@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -33,12 +35,26 @@ public static class ShellEndpoints
         app.MapGet("/api/standards", (Delegate)Standards);
         app.MapGet("/api/assessment", (Delegate)Assessment);
         app.MapGet("/api/home", (Delegate)Home);
+        app.MapGet("/api/assistant", (Delegate)Assistant);
+        app.MapPost("/api/assistant/messages", (Delegate)AskAssistant);
         app.MapGet("/api/skills", (Delegate)Skills);
         app.MapGet("/api/documents", (Delegate)Documents);
+        app.MapGet("/api/assessment/result", (Delegate)LatestResult);
         app.MapGet("/api/documents/{evidenceId:guid}", (Delegate)DocumentFile);
-        app.MapPost("/api/sittings/start", (Delegate)StartSitting);
-        app.MapPost("/api/sittings/answer", (Delegate)AnswerSitting);
-        app.MapPost("/api/sittings/seal", (Delegate)SealSitting);
+        app.MapPost("/api/sittings/start", (Delegate)StartSitting).RequireRateLimiting(SittingLimits.Policy);
+        app.MapPost("/api/sittings/answer", (Delegate)AnswerSitting).RequireRateLimiting(SittingLimits.Policy);
+        app.MapPost("/api/sittings/seal", (Delegate)SealSitting).RequireRateLimiting(SittingLimits.Policy);
+        app.MapPost("/api/sittings/panel", (Delegate)OpenSittingPanel).RequireRateLimiting(SittingLimits.Policy);
+        app.MapPost("/api/sittings/followup", (Delegate)AnswerSittingFollowUp).RequireRateLimiting(SittingLimits.Policy);
+        app.MapGet("/api/studio/tables", (Delegate)StudioTables);
+        app.MapPost("/api/studio/tables", (Delegate)StudioTableEdit);
+        app.MapGet("/api/studio/families", (Delegate)StudioFamilies);
+        app.MapPost("/api/studio/families/{familyId}/preview", (Delegate)StudioFamilyPreview);
+        app.MapPost("/api/studio/families/{familyId}/retire", (Delegate)StudioFamilyRetire);
+        app.MapGet("/api/studio/family-statistics", (Delegate)StudioFamilyStatistics);
+        app.MapPost("/api/studio/family-statistics", (Delegate)StudioFamilySnapshot);
+        app.MapGet("/api/studio/validator/{sittingId:guid}", (Delegate)StudioValidator);
+        app.MapPost("/api/studio/content", (Delegate)StudioContent);
         app.MapGet("/api/studio/bank", (Delegate)StudioBank);
         app.MapPost("/api/studio/items", (Delegate)StudioItem);
         app.MapGet("/api/studio/marks", (Delegate)StudioMarks);
@@ -66,6 +82,7 @@ public static class ShellEndpoints
         app.MapPost("/api/benchmarks/publish", (Delegate)PublishBenchmark);
         app.MapGet("/api/catalogue/taxonomy", (Delegate)CatalogueTaxonomy);
         app.MapPost("/api/catalogue/taxonomy/draft", (Delegate)SaveTaxonomy);
+        app.MapPost("/api/catalogue/taxonomy/publish", (Delegate)PublishTaxonomy);
         app.MapGet("/api/catalogue/benchmark", (Delegate)CatalogueBenchmark);
         app.MapGet("/api/catalogue/requests", (Delegate)CatalogueRequests);
         app.MapPost("/api/catalogue/requests/{requestId:guid}/open", (Delegate)OpenProfileRequest);
@@ -173,12 +190,30 @@ public static class ShellEndpoints
         }
         catch (JsonException)
         {
-            return Results.BadRequest(new { error = "That identity is not in the local development directory." });
+            return Results.BadRequest(new { error = WrongSignIn });
         }
 
-        var match = identity.FindDevelopmentIdentity(body?.SubjectId?.Trim() ?? "");
-        if (match is null)
-            return Results.BadRequest(new { error = "That identity is not in the local development directory." });
+        // One shared password for every local account, from the zone's configuration
+        // (SKILLHORIZON_SIGNIN_PASSWORD in the untracked .env). With none set, nobody signs in.
+        var expected = http.RequestServices.GetRequiredService<IConfiguration>()["SkillHorizon:SignInPassword"] ?? "";
+        if (expected.Length == 0)
+            return Results.BadRequest(new { error = "Sign-in is not set up in this zone: no password is configured." });
+
+        var userId = (body?.SubjectId ?? "").Trim().ToLowerInvariant();
+        if (SignInLocked(userId))
+            return Results.Json(new { error = "Too many wrong attempts. Wait a minute and try again." }, statusCode: StatusCodes.Status429TooManyRequests);
+
+        var match = identity.FindDevelopmentIdentity(userId);
+        var given = SHA256.HashData(Encoding.UTF8.GetBytes(body?.Password ?? ""));
+        var wanted = SHA256.HashData(Encoding.UTF8.GetBytes(expected));
+        if (match is null || !CryptographicOperations.FixedTimeEquals(given, wanted))
+        {
+            NoteFailedSignIn(userId);
+            await Task.Delay(400, http.RequestAborted).ConfigureAwait(false);
+            return Results.BadRequest(new { error = WrongSignIn });
+        }
+
+        FailedSignIns.TryRemove(userId, out _);
 
         var claims = new List<Claim>
         {
@@ -269,6 +304,14 @@ public static class ShellEndpoints
             return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
         var body = await ReadBody(http).ConfigureAwait(false);
         return await Proxy(http, HttpMethod.Post, "commands/taxonomy/draft", body).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> PublishTaxonomy(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await Proxy(http, HttpMethod.Post, "commands/taxonomy/publish", body).ConfigureAwait(false);
     }
 
     private static Task<IResult> CatalogueBenchmark(HttpContext http) =>
@@ -488,6 +531,133 @@ public static class ShellEndpoints
         return await ForwardSitting(http, "responses").ConfigureAwait(false);
     }
 
+    private static async Task<IResult> OpenSittingPanel(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var refused = await EmployeeContext(http).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        var body = await ReadBody(http).ConfigureAwait(false) ?? "{}";
+        string token;
+        Guid sittingId;
+        string panelId;
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            token = document.RootElement.GetProperty("token").GetString() ?? "";
+            sittingId = document.RootElement.GetProperty("sittingId").GetGuid();
+            panelId = document.RootElement.GetProperty("panelId").GetString() ?? "";
+        }
+        catch (Exception exception) when (exception is JsonException or KeyNotFoundException or FormatException or InvalidOperationException)
+        {
+            return Results.BadRequest(new { error = "That panel could not be opened." });
+        }
+
+        var reply = await Learning(http, HttpMethod.Post, $"sittings/{sittingId}/panels/{Uri.EscapeDataString(panelId)}", token, null).ConfigureAwait(false);
+        return Results.Text(reply.Body, "application/json", statusCode: reply.Status);
+    }
+
+    // Follow-up pilot: the answer to a choice-only follow-up, passed to the learning service.
+    private static async Task<IResult> AnswerSittingFollowUp(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var refused = await EmployeeContext(http).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        var body = await ReadBody(http).ConfigureAwait(false) ?? "{}";
+        string token;
+        Guid sittingId;
+        Guid stepId;
+        Guid optionId;
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            token = document.RootElement.GetProperty("token").GetString() ?? "";
+            sittingId = document.RootElement.GetProperty("sittingId").GetGuid();
+            stepId = document.RootElement.GetProperty("stepId").GetGuid();
+            optionId = document.RootElement.GetProperty("optionId").GetGuid();
+        }
+        catch (Exception exception) when (exception is JsonException or KeyNotFoundException or FormatException or InvalidOperationException)
+        {
+            return Results.BadRequest(new { error = "That answer could not be read." });
+        }
+
+        var reply = await Learning(http, HttpMethod.Post, $"sittings/{sittingId}/followups/{stepId}", token, JsonSerializer.Serialize(new { optionId })).ConfigureAwait(false);
+        return Results.Text(reply.Body, "application/json", statusCode: reply.Status);
+    }
+
+    private static Task<IResult> StudioTables(HttpContext http) =>
+        Studio(http, HttpMethod.Get, "studio/tables", null);
+
+    private static async Task<IResult> StudioTableEdit(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await Studio(http, HttpMethod.Post, "studio/tables", body).ConfigureAwait(false);
+    }
+
+    private static Task<IResult> StudioFamilies(HttpContext http) =>
+        Studio(http, HttpMethod.Get, "studio/families", null);
+
+    private static async Task<IResult> StudioFamilyPreview(HttpContext http, string familyId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Studio(http, HttpMethod.Post, $"studio/families/{Uri.EscapeDataString(familyId)}/preview", "{}").ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> StudioFamilyRetire(HttpContext http, string familyId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Studio(http, HttpMethod.Post, $"studio/families/{Uri.EscapeDataString(familyId)}/retire", "{}").ConfigureAwait(false);
+    }
+
+    private static Task<IResult> StudioFamilyStatistics(HttpContext http) =>
+        Studio(http, HttpMethod.Get, "studio/family-statistics", null);
+
+    private static async Task<IResult> StudioFamilySnapshot(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Studio(http, HttpMethod.Post, "studio/family-statistics", "{}").ConfigureAwait(false);
+    }
+
+    private static Task<IResult> StudioValidator(HttpContext http, Guid sittingId) =>
+        Studio(http, HttpMethod.Get, $"studio/validator/{sittingId}", null);
+
+    /// <summary>ADR-018: a content bundle goes straight through to the learning service, which checks its signature and every hash.</summary>
+    private static async Task<IResult> StudioContent(HttpContext http)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        if (http.User.Identity?.IsAuthenticated != true)
+            return Results.Unauthorized();
+        if (!string.Equals(http.User.FindFirst("active_workspace")?.Value, "learning_and_development", StringComparison.Ordinal))
+            return Results.Json(new { error = "Choose the learning and development workspace first." }, statusCode: StatusCodes.Status403Forbidden);
+        var session = await Session(http).ConfigureAwait(false);
+        if (session is null)
+            return Results.Unauthorized();
+        var limit = http.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
+        if (limit is { IsReadOnly: false })
+            limit.MaxRequestBodySize = 512L * 1024 * 1024;
+        var map = http.Request.Query["map"].ToString();
+        var learning = http.RequestServices.GetRequiredService<LearningApiClient>();
+        var reply = await learning.UploadAsync(
+            "studio/content" + (map.Length > 0 ? "?map=" + Uri.EscapeDataString(map) : ""),
+            http.Request.Body,
+            "application/zip",
+            session.Value.Bearer,
+            "learning_and_development",
+            Correlation(http),
+            http.RequestAborted).ConfigureAwait(false);
+        return Results.Text(reply.Body, "application/json", statusCode: reply.Status);
+    }
+
     private static async Task<IResult> SealSitting(HttpContext http)
     {
         if (!await IsValidForm(http).ConfigureAwait(false))
@@ -545,6 +715,27 @@ public static class ShellEndpoints
         });
     }
 
+    private static async Task<IResult> Assistant(HttpContext http)
+    {
+        var refused = await EmployeeContext(http).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        var session = await Session(http).ConfigureAwait(false);
+        return await LearningUser(http, HttpMethod.Get, "assistant/conversation", session!.Value.Bearer, "employee", null).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> AskAssistant(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var refused = await EmployeeContext(http).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        var session = await Session(http).ConfigureAwait(false);
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await LearningUser(http, HttpMethod.Post, "assistant/messages", session!.Value.Bearer, "employee", body).ConfigureAwait(false);
+    }
+
     private static async Task<IResult> Skills(HttpContext http)
     {
         var refused = await EmployeeContext(http).ConfigureAwait(false);
@@ -554,6 +745,15 @@ public static class ShellEndpoints
         if (other is not null)
             return other;
         return await EmployeeProxy(http, HttpMethod.Get, "employee/skills", null).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> LatestResult(HttpContext http)
+    {
+        var refused = await EmployeeContext(http).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        var session = await Session(http).ConfigureAwait(false);
+        return await LearningUser(http, HttpMethod.Get, "employee/result", session!.Value.Bearer, "employee", null).ConfigureAwait(false);
     }
 
     private static async Task<IResult> Documents(HttpContext http)
@@ -1129,12 +1329,8 @@ public static class ShellEndpoints
         var authenticated = http.User.Identity?.IsAuthenticated == true;
         if (!authenticated)
         {
-            var identities = identityProvider.IsLocalDevelopment
-                ? identityProvider.DevelopmentIdentities
-                    .Select(identity => new ShellIdentity(identity.SubjectId, identity.LegalEntityId, identity.DisplayName))
-                    .ToArray()
-                : [];
-            return new ShellState(false, identityProvider.IsLocalDevelopment, null, null, null, "unauthenticated", null, [], null, identities, correlationId, requestToken);
+            // Sign-in takes a user ID and password, so the accounts are not listed to a signed-out caller.
+            return new ShellState(false, identityProvider.IsLocalDevelopment, null, null, null, "unauthenticated", null, [], null, [], correlationId, requestToken);
         }
 
         var subject = http.User.FindFirst("sub")?.Value;
@@ -1234,7 +1430,26 @@ public static class ShellEndpoints
     private static string? Correlation(HttpContext http) =>
         http.Items[SkillHorizonContext.CorrelationItem]?.ToString();
 
-    private sealed record SignInRequest(string? SubjectId);
+    private sealed record SignInRequest(string? SubjectId, string? Password);
+
+    // The same message for an unknown user and a wrong password, so neither can be probed.
+    private const string WrongSignIn = "That user ID and password do not match.";
+    private const int MaxFailedSignIns = 5;
+    private static readonly TimeSpan SignInLockout = TimeSpan.FromMinutes(1);
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (int Failures, DateTimeOffset LockedUntil)> FailedSignIns = new(StringComparer.Ordinal);
+
+    private static bool SignInLocked(string userId) =>
+        FailedSignIns.TryGetValue(userId, out var state) && state.LockedUntil > DateTimeOffset.UtcNow;
+
+    private static void NoteFailedSignIn(string userId) =>
+        FailedSignIns.AddOrUpdate(
+            userId,
+            _ => (1, DateTimeOffset.MinValue),
+            (_, state) =>
+            {
+                var failures = state.LockedUntil > DateTimeOffset.MinValue && state.LockedUntil <= DateTimeOffset.UtcNow ? 1 : state.Failures + 1;
+                return failures >= MaxFailedSignIns ? (failures, DateTimeOffset.UtcNow + SignInLockout) : (failures, DateTimeOffset.MinValue);
+            });
 
     private sealed record WorkspaceRequest(string? Workspace);
 

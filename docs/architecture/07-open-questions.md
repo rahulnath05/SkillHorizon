@@ -44,3 +44,30 @@ These are real, and they are not allowed to distract the blocking set.
 - A shared multi-tenant installation where many clients share one running system. Each client gets their own installation (ADR-014).
 - Mobile native applications. The web shell is the client until a later decision.
 - Mira’s conversational assessment. Required, and scheduled after the framework (ADR-004). She does not gain write access to benchmarks, seals, or approvals.
+
+## Needed before scored assessment goes live (ADR-016 to ADR-018)
+
+| # | Question | Why it matters |
+|---|----------|----------------|
+| A1 | An AI answered 59 of 60 hands-on L3–L5 versions when it could choose which commands to run. Are L3+ results provisional until a manager or expert validates them, or is the sitting proctored? | Multiple choice alone does not prove L3+ for someone using an AI. This decides whether validation is required before a level counts. It extends B7 |
+| A2 | Time limit per item by level, and per sitting | ADR-016 deadlines. Reference sitting is 30 minutes. Proposed per item: 2 min at L1–L2, 5 min at L3, 8 min at L4–L5 |
+| A3 | How narrow the band must be before a skill stops, the maximum items per skill, and who signs off the estimator | ADR-016. Reference: at least 3 items, about 8 at most. A psychometric owner should approve it before results are used for decisions |
+| A4 | Pool size per family, and how far ahead of exposure to top it up | ADR-017 storage and repeat guarantee |
+| A5 | Who may run the content importer, and does a release need a second approver? | ADR-018. The importer changes what is served |
+| A6 | Free-text marking is keyword matching today. Is it kept, replaced by expert marking, or dropped for scored sittings? | Keyword marking is easy to game and should not seal a level on its own |
+| A7 | The reference sitting shows right or wrong, the correct option, and "the next question moves up" after every answer. Keep that, show it only after the sitting is sealed, or not at all? | Showing the key during the sitting lets people copy keys and read the staircase. With families every version is different, which lowers the cost, but the direction note still tells the person whether they were right. Decides 18.1 and 19.5 |
+
+## Needed before Mira's conversation goes live (ADR-019 to ADR-023)
+
+Each question has a default, so plan 07 can be built before it is answered. The default is what ships until the owner decides.
+
+| # | Question | Why it matters |
+|---|----------|----------------|
+| M1 | Which language model, from which provider, and may a person's fact sheet leave the zone to reach it? | ADR-001 and ADR-021. The fact sheet is personal data (levels, gaps, dates). Default: no model connected. Briefings, cards, chips and fixed answers work without one. A model is connected per zone only after this is answered, with an in-region endpoint and the model listed in `audit.model_register`<br>**Answered 3 Dec 2026 (for now):** start with OpenAI. The OpenAI API is used for local development with test people only. A client zone uses Azure OpenAI in the client's own subscription and region, so the fact sheet stays in the zone's region; that is the same adapter with a different address and key. A model is still used only when it is listed in `audit.model_register` for the purpose `employee-assistant`. Revisit with a second adapter (Anthropic) for comparison once the evaluation set (07.9) exists |
+| M2 | Mira inside the learning service, or a separate service (plan 07 first said Python)? | ADR-021. Default: inside the learning service, behind the model port |
+| M3 | One sitting for all areas, or one short sitting per area with its own due date? | The prototype says both: day 1 says "one sitting, all six areas", while the hand-off card and its data assume six sittings landing on different days. Default: one sitting, as built in slice 18. Per-area dates (plan 21.5) wait for this answer |
+| M4 | Is the first release plan 07 only (conversation on the data that exists), with plans 21 and 22 after? | Scope. Default: yes |
+| M5 | Who can read a person's conversation, and for how long is it kept? | Transcripts hold personal data and may hold things a person would not say to a manager. Default: the person only; kept 12 months; included in their personal export (A2); not visible to the manager or L&D |
+| M6 | Does the manager see the working estimate (ADR-022), or only the recorded level? | A manager acting on a practice number is the failure ADR-022 exists to stop. Default: recorded level only |
+| M7 | Does the sitting start from grade and current project (the prototype's "where this session starts"), or from the target level? | ADR-016 and A3. Needs grade and project in the workforce feed (plan 21.1) and a psychometric sign-off. Default: target level, as built |
+| M8 | May Mira answer questions outside the person's record, such as general career advice or what a course covers? | ADR-019 keeps her to the record. Default: no; she says she can only speak to their record and points to the path |

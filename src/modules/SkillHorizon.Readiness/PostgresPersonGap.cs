@@ -26,8 +26,10 @@ public sealed class PostgresPersonGap : IPersonGap
         string correlationId,
         CancellationToken cancellationToken)
     {
-        if (skills.Count == 0)
-            throw new InvalidOperationException("A sealed result needs a proficiency for each measured skill.");
+        // ADR-016: a skill whose answers contradicted each other, or that ran out
+        // of time, is sealed as not measured. It is left out here, and the gap
+        // shows it as not measured instead of as a low level. A result in which
+        // nothing was measured is still a sealed result.
 
         await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
@@ -67,8 +69,8 @@ public sealed class PostgresPersonGap : IPersonGap
 
         var targets = await Targets(connection, transaction, benchmarkVersionId, cancellationToken).ConfigureAwait(false);
         var measured = skills.ToDictionary(skill => skill.SkillCode, StringComparer.Ordinal);
-        if (measured.Count != skills.Count || targets.Count != measured.Count || targets.Any(target => !measured.ContainsKey(target)))
-            throw new InvalidOperationException("A sealed result names each skill on the benchmark version.");
+        if (measured.Count != skills.Count || measured.Keys.Any(skill => !targets.Contains(skill)))
+            throw new InvalidOperationException("A sealed result names only skills on the benchmark version, each once.");
 
         await using (var insert = new NpgsqlCommand(
             """

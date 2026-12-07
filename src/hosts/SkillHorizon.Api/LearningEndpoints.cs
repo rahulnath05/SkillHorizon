@@ -1,5 +1,6 @@
 using SkillHorizon.Access;
 using SkillHorizon.Activation;
+using SkillHorizon.Audit;
 using SkillHorizon.Hosting;
 using SkillHorizon.Readiness;
 using SkillHorizon.Workforce;
@@ -25,6 +26,8 @@ public static class LearningEndpoints
         app.MapPost("/internal/results", ApplyResult);
         app.MapGet("/employee/subject", EmployeeSubject);
         app.MapGet("/employee/skills", Skills);
+        app.MapGet("/employee/assistant-model", AssistantModel);
+        app.MapGet("/employee/record", EmployeeRecordView);
         app.MapPost("/commands/paths/open", OpenPath);
         app.MapPost("/commands/validations/authorize", AuthorizeValidation);
         return app;
@@ -254,6 +257,36 @@ public static class LearningEndpoints
             return other;
         var skills = await gap.ReadSkillsAsync(Subject(context), cancellationToken).ConfigureAwait(false);
         return Results.Ok(new { skills });
+    }
+
+    // Plan 07. What the HR feed and the role profile hold for the signed-in person only,
+    // so the assistant can say where it read each fact.
+    private static async Task<IResult> EmployeeRecordView(HttpContext context, IGrantCheck grants, IWaveAdmission waves, CancellationToken cancellationToken)
+    {
+        var refused = await RefuseUnless(context, grants, Workspaces.Employee, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        var other = OtherPerson(context);
+        if (other is not null)
+            return other;
+        return Results.Ok(await waves.ReadRecordAsync(Subject(context), cancellationToken).ConfigureAwait(false));
+    }
+
+    // ADR-021. The learning service asks whether a model is registered and connected
+    // for the employee assistant before it sends a person's record to it.
+    private static async Task<IResult> AssistantModel(HttpContext context, IGrantCheck grants, IPlatformRegister register, CancellationToken cancellationToken)
+    {
+        var refused = await RefuseUnless(context, grants, Workspaces.Employee, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        var name = context.Request.Query["name"].ToString();
+        var purpose = context.Request.Query["purpose"].ToString();
+        var models = await register.ListModelsAsync(cancellationToken).ConfigureAwait(false);
+        var registered = models.Any(model =>
+            model.Connected
+            && string.Equals(model.ModelName, name, StringComparison.Ordinal)
+            && string.Equals(model.Purpose, purpose, StringComparison.Ordinal));
+        return Results.Ok(new { registered });
     }
 
     private static IResult? OtherPerson(HttpContext context)

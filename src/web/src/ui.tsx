@@ -150,3 +150,15 @@ export function Platform({ shell, children }: { shell: ShellState; children: Rea
     </div>
   );
 }
+
+// Levels read as "L2 Working" everywhere, so the scale is clear at a glance.
+export function levelLabel(rank: number, name: string | null | undefined): string {
+  return name ? `L${rank} ${name}` : "Not measured yet";
+}
+
+export function gapText(currentRank: number, targetRank: number, measured: boolean): string {
+  if (!measured) return "Not measured yet";
+  if (currentRank >= targetRank) return "At target ✓";
+  const levels = targetRank - currentRank;
+  return levels === 1 ? "1 level to go" : `${levels} levels to go`;
+}

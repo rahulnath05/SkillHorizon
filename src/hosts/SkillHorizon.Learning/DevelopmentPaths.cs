@@ -11,7 +11,9 @@ public sealed record PathStepView(
     string Title,
     string Provider,
     string Status,
-    string? EvidenceName);
+    string? EvidenceName,
+    DateOnly? DueOn,
+    DateTimeOffset? ClosedAt);
 
 public sealed record DevelopmentPathView(Guid PathId, Guid BenchmarkVersionId, IReadOnlyList<PathStepView> Steps);
 
@@ -40,8 +42,12 @@ public sealed class DevelopmentPaths
         var plan = await Core<PathPlanBody>(HttpMethod.Post, "commands/paths/open", bearer, workspace, correlationId, new { }, cancellationToken).ConfigureAwait(false);
         await using var connection = await _progress.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         var pathId = await EnsurePath(connection, subject, plan, cancellationToken).ConfigureAwait(false);
-        foreach (var step in plan.Steps ?? [])
-            await EnsureStep(connection, pathId, subject, plan, step, cancellationToken).ConfigureAwait(false);
+        /* Steps are spread across the quarter rather than all landing on one
+           date. A plan where everything is due the same day cannot be read
+           against what has actually closed, which is the point of the path. */
+        var planned = plan.Steps ?? [];
+        for (var index = 0; index < planned.Length; index++)
+            await EnsureStep(connection, pathId, subject, plan, planned[index], index, planned.Length, cancellationToken).ConfigureAwait(false);
         return await Read(connection, pathId, cancellationToken).ConfigureAwait(false);
     }
 
@@ -317,13 +323,18 @@ public sealed class DevelopmentPaths
         return (Guid)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
     }
 
-    private static async Task EnsureStep(NpgsqlConnection connection, Guid pathId, string subjectId, PathPlanBody plan, StepPlanBody step, CancellationToken cancellationToken)
+    /// <summary>One quarter, divided by the number of steps, so the last one
+    /// falls at the end of it and the rest are evenly spaced before it.</summary>
+    private const int QuarterDays = 84;
+
+    private static async Task EnsureStep(NpgsqlConnection connection, Guid pathId, string subjectId, PathPlanBody plan, StepPlanBody step, int index, int count, CancellationToken cancellationToken)
     {
+        var dueInDays = count <= 0 ? QuarterDays : (int)Math.Round((double)QuarterDays * (index + 1) / count);
         await using var command = new NpgsqlCommand(
             """
             INSERT INTO progress.step (
                 step_id, path_id, subject_id, provider, title, skill_code, benchmark_version_id, status, recorded_at, due_on)
-            SELECT $1, $2, $3, 'external', $4, $5, $6, 'assigned', now(), (timezone('utc', now()))::date + 28
+            SELECT $1, $2, $3, 'external', $4, $5, $6, 'assigned', now(), (timezone('utc', now()))::date + $7
             WHERE NOT EXISTS (
                 SELECT 1 FROM progress.step
                 WHERE path_id = $2 AND skill_code = $5)
@@ -335,6 +346,7 @@ public sealed class DevelopmentPaths
         command.Parameters.AddWithValue(step.SkillName);
         command.Parameters.AddWithValue(step.SkillCode);
         command.Parameters.AddWithValue(plan.BenchmarkVersionId);
+        command.Parameters.AddWithValue(dueInDays);
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -352,7 +364,9 @@ public sealed class DevelopmentPaths
         var steps = new List<PathStepView>();
         await using var command = new NpgsqlCommand(
             """
-            SELECT step.step_id, step.skill_code, step.title, step.provider, step.status, evidence.file_name
+            SELECT step.step_id, step.skill_code, step.title, step.provider, step.status, evidence.file_name,
+                   step.due_on,
+                   CASE WHEN step.status = 'completed' THEN step.recorded_at END
             FROM progress.step AS step
             LEFT JOIN LATERAL (
                 SELECT file_name FROM progress.evidence
@@ -360,7 +374,7 @@ public sealed class DevelopmentPaths
                 ORDER BY recorded_at DESC
                 LIMIT 1) AS evidence ON true
             WHERE step.path_id = $1
-            ORDER BY step.title
+            ORDER BY step.due_on NULLS LAST, step.title
             """,
             connection);
         command.Parameters.AddWithValue(pathId);
@@ -373,7 +387,9 @@ public sealed class DevelopmentPaths
                 reader.GetString(2),
                 reader.GetString(3),
                 reader.GetString(4),
-                reader.IsDBNull(5) ? null : reader.GetString(5)));
+                reader.IsDBNull(5) ? null : reader.GetString(5),
+                reader.IsDBNull(6) ? null : reader.GetFieldValue<DateOnly>(6),
+                reader.IsDBNull(7) ? null : reader.GetFieldValue<DateTimeOffset>(7)));
         }
 
         return new DevelopmentPathView(pathId, benchmarkVersionId, steps);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { chooseWorkspace, signIn, signOut, useShell } from "./api";
 import { activeWorkspaceCode, resolveDestination, type ShellState } from "./shell";
@@ -9,20 +9,6 @@ import { ManagerHome } from "./manager";
 import { CatalogueHome } from "./catalogue";
 import { AdminHome } from "./admin";
 import { workspaceCopy } from "./workspaces";
-
-type PersonaChoice = {
-  label: string;
-  subjectId: string;
-  workspace?: string;
-};
-
-const personaChoices: PersonaChoice[] = [
-  { label: "Employee", subjectId: "person-single" },
-  { label: "People manager", subjectId: "person-multi", workspace: "people_manager" },
-  { label: "L&D", subjectId: "person-ld" },
-  { label: "Competency lead", subjectId: "person-lead" },
-  { label: "Platform admin", subjectId: "person-admin" },
-];
 
 function destinationFor(shell: ShellState) {
   return resolveDestination(shell);
@@ -57,7 +43,9 @@ export function SignInPage() {
   const { shell, setShell, problem, reload } = useShell();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [current, setCurrent] = useState<string | null>(null);
+  const [userId, setUserId] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     if (!shell?.authenticated || shell.status === "unauthenticated") return;
@@ -78,54 +66,63 @@ export function SignInPage() {
 
   if (!shell) return <Loading label="Loading SkillHorizon…" />;
 
-  const available = new Set(shell.identities.map((identity) => identity.subjectId));
-  const choices = personaChoices.filter((persona) => available.has(persona.subjectId));
-
-  async function onChoose(persona: PersonaChoice) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (userId.trim().length === 0 || password.length === 0) {
+      setError("Enter your user ID and password.");
+      return;
+    }
     setPending(true);
-    setCurrent(persona.subjectId);
     setError(null);
     try {
-      let next = await signIn(persona.subjectId);
-      if (persona.workspace) next = await chooseWorkspace(persona.workspace);
-      setShell(next);
+      setShell(await signIn(userId.trim(), password));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Sign-in did not succeed.");
+      setPassword("");
       setPending(false);
-      setCurrent(null);
     }
   }
 
   return (
-    <Gate screen="sign-in" title="SkillHorizon" lede={shell.localDevelopment ? undefined : "Sign in with your work account to open your workspace."}>
-      {error ? <p className="gate-alert" role="alert">{error}</p> : null}
+    <Gate screen="sign-in" title="SkillHorizon">
       {shell.localDevelopment ? (
-        choices.length === 0 ? (
-          <div className="gate-sso">
-            <h2>Sign in</h2>
-            <p className="sso-sub">No development identities are configured for the local identity provider.</p>
-          </div>
-        ) : (
-          <div className="persona-panel">
-            <div className="persona-choices" role="group" aria-label="Personas" aria-busy={pending}>
-              {choices.map((persona) => {
-                const selected = current === persona.subjectId;
-                return (
-                  <button
-                    key={persona.subjectId}
-                    type="button"
-                    className={selected ? "persona-choice is-current" : "persona-choice"}
-                    aria-current={selected ? "true" : undefined}
-                    disabled={pending}
-                    onClick={() => void onChoose(persona)}
-                  >
-                    {persona.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )
+        <form className="gate-sso sso-form" onSubmit={(event) => void onSubmit(event)} aria-busy={pending} noValidate>
+          <span className="sso-mark" aria-hidden="true">S</span>
+          <h2>Sign in to SkillHorizon</h2>
+          <p className="sso-sub">Use the user ID and password you were given.</p>
+          {error ? <p className="sso-error" role="alert">{error}</p> : null}
+          <label className="sso-field">
+            <span>User ID</span>
+            <input
+              name="username"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={userId}
+              onChange={(event) => setUserId(event.target.value)}
+              disabled={pending}
+              autoFocus
+            />
+          </label>
+          <label className="sso-field">
+            <span>Password</span>
+            <span className="sso-password">
+              <input
+                name="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                disabled={pending}
+              />
+              <button type="button" className="sso-show" onClick={() => setShowPassword(!showPassword)} aria-pressed={showPassword}>
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </span>
+          </label>
+          <button type="submit" className="sso-go" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
+          <p className="sso-meta">Test zone · one shared password for now</p>
+        </form>
       ) : (
         <div className="gate-sso">
           <span className="sso-mark" aria-hidden="true">S</span>

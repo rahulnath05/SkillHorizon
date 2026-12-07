@@ -7,7 +7,10 @@ import {
   filePracticeRequest,
   getCatalogueTaxonomy,
   getPacks,
+  getPracticeBaseline,
   getPracticeBriefing,
+  getPracticeMarket,
+  getPracticePicture,
   getPracticeProfile,
   getPracticeProgression,
   getStandards,
@@ -18,6 +21,7 @@ import {
   type AttestationPack,
   type CatalogueTaxonomy,
   type PracticeBriefing,
+  type ReadinessCut,
   type ProfileLens,
   type Standards,
 } from "./api";
@@ -190,7 +194,7 @@ export function PracticeHome() {
       {current === "sign-off" ? <SignOffPage /> : null}
       {current === "baseline" ? <BaselinePage /> : null}
       {current === "progression" ? <ProgressionPage /> : null}
-      {current === "market" ? <MarketPage /> : null}
+      {current === "market" ? <MarketDemandPage /> : null}
       {current === "readiness" ? <ReadinessPage /> : null}
       {current === "briefing" ? <BriefingPage /> : null}
     </PersonaFrame>
@@ -1021,17 +1025,163 @@ function GapStudio({
   );
 }
 
-function ComingSoon({ screen, title }: { screen: string; title: string }) {
-  useTitle(title);
+/* Slice 13 shipped the baseline, market and readiness reads, and the pages
+   that show them were never written, so all three fell through to the
+   ComingSoon stub. Each one below reads the endpoint that already exists.
+   Where the stored snapshot is narrower than the prototype, the page says
+   what it holds rather than inventing the rest. */
+
+function BaselinePage() {
+  useTitle("Baseline");
+  const picture = usePicture(getPracticeBaseline);
+  const cells = picture.value?.cells ?? [];
+
+  /* Columns are the level bands in rank order, rows the anchor skills.
+     A band a skill does not use has no cell, and reads as a dash. */
+  const bands: { code: string; name: string; rank: number }[] = [];
+  for (const cell of cells) {
+    if (!bands.some((band) => band.code === cell.levelCode))
+      bands.push({ code: cell.levelCode, name: cell.levelName, rank: cell.levelRank });
+  }
+  bands.sort((left, right) => left.rank - right.rank);
+
+  const skills: { code: string; name: string }[] = [];
+  for (const cell of cells) {
+    if (!skills.some((skill) => skill.code === cell.skillCode))
+      skills.push({ code: cell.skillCode, name: cell.skillName });
+  }
+  skills.sort((left, right) => left.name.localeCompare(right.name));
+
+  const at = (skillCode: string, levelCode: string) =>
+    cells.find((cell) => cell.skillCode === skillCode && cell.levelCode === levelCode) ?? null;
+
   return (
-    <section data-screen={screen}>
-      <PageHead eyebrow={title} title="Coming soon." lede="This part of the workspace is not open yet." />
+    <section data-screen="baseline">
+      <PageHead
+        eyebrow="Practice baseline"
+        title="Where this practice actually stands."
+        lede="Anchor skills against role bands, from the attested baseline. A dash means that band does not use the skill at all, which is not the same as a gap."
+      />
+      {picture.problem ? <p className="gate-alert" role="alert">{picture.problem}</p> : null}
+      {picture.value?.asOf ? <p data-as-of={picture.value.asOf}>As of {formatAsOf(picture.value.asOf)}</p> : null}
+      {picture.ready && cells.length === 0 ? (
+        <p>No baseline snapshot has been written for this practice yet.</p>
+      ) : null}
+      {cells.length > 0 ? (
+        <table className="pack-table" data-rows={String(skills.length)}>
+          <thead>
+            <tr>
+              <th scope="col">Anchor skill</th>
+              {bands.map((band) => <th key={band.code} scope="col">{band.name}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {skills.map((skill) => (
+              <tr key={skill.code}>
+                <th scope="row"><b>{skill.code.toUpperCase()}</b> {skill.name}</th>
+                {bands.map((band) => {
+                  const cell = at(skill.code, band.code);
+                  return (
+                    <td key={band.code} data-rank={cell ? String(cell.proficiencyRank) : undefined}>
+                      {cell ? cell.proficiencyName : "\u2014"}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
     </section>
   );
 }
 
-function BaselinePage() {
-  return <ComingSoon screen="baseline" title="Baseline" />;
+function MarketDemandPage() {
+  useTitle("Market demand");
+  const picture = usePicture(getPracticeMarket);
+  const demand = picture.value;
+  return (
+    <section data-screen="market">
+      <PageHead
+        eyebrow="Beyond the attestation"
+        title="What the market is paying for."
+        lede="The note and counts L&D published for this practice. Aggregate figures only, with no person rows on this page."
+      />
+      {picture.problem ? <p className="gate-alert" role="alert">{picture.problem}</p> : null}
+      {picture.ready && !demand ? <p>L&amp;D has not published a market note for this practice yet.</p> : null}
+      {demand ? (
+        <>
+          <ul className="home-figures">
+            <li><b>{demand.postingCount}</b><span>Postings seen</span></li>
+            <li><b>{demand.roleCount}</b><span>Roles hiring</span></li>
+          </ul>
+          <p data-note={demand.note}>{demand.note}</p>
+          {demand.publishedAt ? <p>Published {formatAsOf(demand.publishedAt)}.</p> : null}
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function ReadinessPage() {
+  useTitle("Readiness");
+  const picture = usePicture(getPracticePicture);
+  const snapshot = picture.value?.snapshot ?? null;
+  const groups = picture.value?.talentGroups ?? [];
+  const countries = picture.value?.countries ?? [];
+
+  const cut = (title: string, rows: ReadinessCut[]) =>
+    rows.length === 0 ? null : (
+      <table className="pack-table">
+        <caption>{title}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{title}</th>
+            <th scope="col">People</th>
+            <th scope="col">Measured</th>
+            <th scope="col">With a gap</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.key}>
+              <th scope="row">{row.key}</th>
+              <td>{row.memberCount}</td>
+              <td>{row.measuredCount}</td>
+              <td>{row.gapCount}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+
+  return (
+    <section data-screen="readiness">
+      <PageHead
+        eyebrow="After attestation"
+        title="How ready this practice is."
+        lede="The stored readiness snapshot for this practice, cut by talent group and by country. Counts only; no named people reach this page."
+      />
+      {picture.problem ? <p className="gate-alert" role="alert">{picture.problem}</p> : null}
+      {snapshot ? (
+        <>
+          <p data-as-of={snapshot.asOf}>
+            As of {formatAsOf(snapshot.asOf)}{snapshot.dirty ? " \u00b7 a newer attestation has not been projected yet" : ""}
+          </p>
+          <ul className="home-figures">
+            <li><b>{snapshot.memberCount}</b><span>People</span></li>
+            <li><b>{snapshot.measuredCount}</b><span>Measured</span></li>
+            <li><b>{snapshot.gapCount}</b><span>With a gap</span></li>
+            <li><b>{snapshot.cohortCount}</b><span>Cohorts</span></li>
+          </ul>
+        </>
+      ) : picture.ready ? (
+        <p>No readiness snapshot has been written for this practice yet.</p>
+      ) : null}
+      {cut("Talent group", groups)}
+      {cut("Country", countries)}
+    </section>
+  );
 }
 
 function ProgressionPage() {
@@ -1056,14 +1206,6 @@ function ProgressionPage() {
       ) : null}
     </section>
   );
-}
-
-function MarketPage() {
-  return <ComingSoon screen="market" title="Market demand" />;
-}
-
-function ReadinessPage() {
-  return <ComingSoon screen="readiness" title="Readiness" />;
 }
 
 function usePicture<T>(load: (practice: string) => Promise<T>) {

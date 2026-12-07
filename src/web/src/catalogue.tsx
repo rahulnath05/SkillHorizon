@@ -9,6 +9,9 @@ import {
   useShell,
 } from "./api";
 import { ActivationPage, ApprovalsPage, OverviewPage, RequestsPage, TaxonomyPage, WorkspacePage } from "./ld";
+import { EnginePage, StudioPage } from "./studio";
+import { TablesPage } from "./tables";
+import { OperationsPage } from "./operations";
 import { formatAsOf, useTitle } from "./ui";
 
 const primaryNav: RailItem[] = [
@@ -18,7 +21,7 @@ const primaryNav: RailItem[] = [
   { id: "requests", label: "Profile requests", icon: "+" },
   { id: "approvals", label: "Approval queue", icon: "✓" },
   { id: "activation", label: "Activation centre", icon: "→" },
-  { id: "studio", label: "Assessment & programme", icon: "▦", pill: "Coming soon" },
+  { id: "studio", label: "Assessment & programme", icon: "▦" },
 ];
 
 const studioNav = [
@@ -27,6 +30,7 @@ const studioNav = [
   { id: "marking", icon: "◇", label: "Rubric & marking" },
   { id: "panel", icon: "✓", label: "SME panel" },
   { id: "bank", icon: "→", label: "Item bank" },
+  { id: "tables", icon: "▤", label: "Rules & wording" },
   { id: "scorecard", icon: "▦", label: "Programme scorecard" },
   { id: "operations", icon: "◔", label: "Assessment operations" },
   { id: "declared", icon: "◎", label: "Declared vs assessed" },
@@ -78,6 +82,12 @@ export function CatalogueHome() {
       items={items}
       currentId={inStudio ? "studio" : raw}
       highlightId={inStudio ? "studio" : raw === "market" ? "workspace" : raw}
+      studio={{
+        parentId: "studio",
+        open: inStudio,
+        currentId: studioCurrent ?? "studio",
+        items: studioNav,
+      }}
     >
       {raw === "taxonomy" ? <TaxonomyPage /> : null}
       {raw === "workspace" ? <WorkspacePage /> : null}
@@ -85,19 +95,23 @@ export function CatalogueHome() {
       {raw === "approvals" ? <ApprovalsPage /> : null}
       {raw === "market" ? <MarketPage /> : null}
       {raw === "activation" ? <ActivationPage /> : null}
-      {inStudio ? <ComingSoonPage /> : null}
+      {inStudio ? <StudioScreen id={studioCurrent!} /> : null}
       {raw === "overview" ? <OverviewPage /> : null}
     </PersonaFrame>
   );
 }
 
-function ComingSoonPage() {
-  useTitle("Coming soon.");
-  return (
-    <section data-screen="studio">
-      <PageHead eyebrow="Assessment and programme" title="Coming soon." lede="This part of the workspace is not open yet." />
-    </section>
-  );
+/* The assessment screens were built and then left unreachable: studio.tsx
+   and operations.tsx were imported nowhere, the rail entry carried a
+   "Coming soon" pill, and every screen fell through to a stub. The API
+   calls they need already exist, so this only connects what was there. */
+type StudioId = "studio" | "scorecard" | "operations" | "declared" | "pilot" | "rolling";
+
+function StudioScreen({ id }: { id: string }) {
+  if (id === "engine") return <EnginePage />;
+  if (id === "tables") return <TablesPage />;
+  if (id === "bank" || id === "marking" || id === "panel") return <StudioPage screen={id} />;
+  return <OperationsPage screen={id as StudioId} />;
 }
 
 function MarketPage() {

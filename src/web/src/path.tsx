@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { addEvidence, getTeamPaths, openPath, validateStep, type DevelopmentPath, type ReportPath } from "./api";
+import { addEvidence, getTeamPaths, openPath, validateStep, type DevelopmentPath, type PathStep, type ReportPath } from "./api";
 import { PageHead } from "./frame";
 import { useTitle } from "./ui";
 
@@ -40,6 +40,7 @@ export function DevelopmentPathPanel() {
           <button type="button" className="team-retry" onClick={() => void load()}>Try again</button>
         </p>
       ) : null}
+      <PlannedAgainstActual steps={steps} />
       <article className="surface-card">
         <header>
           <div>
@@ -188,4 +189,58 @@ function encode(bytes: Uint8Array): string {
   let text = "";
   for (const byte of bytes) text += String.fromCharCode(byte);
   return btoa(text);
+}
+
+/* Planned against actual. Every step carries the date it is due and, once
+   it is closed, the date it closed. Drawing the two running totals against
+   each other is what turns a list of steps into whether the quarter is on
+   track. The prototype also showed a "working estimate" that drifted up as
+   steps closed; that number is not measured anywhere, and a closed step
+   does not move a sealed proficiency, so it is not drawn here. */
+function PlannedAgainstActual({ steps }: { steps: PathStep[] }) {
+  const dated = steps.filter((step) => step.dueOn);
+  if (dated.length === 0) return null;
+
+  const day = (value: string) => Math.floor(new Date(value).getTime() / 86400000);
+  const dues = dated.map((step) => day(step.dueOn!));
+  const closes = dated.filter((step) => step.closedAt).map((step) => day(step.closedAt!));
+  const first = Math.min(...dues, ...closes);
+  const last = Math.max(...dues, ...closes, day(new Date().toISOString()));
+  const span = Math.max(1, last - first);
+  const total = dated.length;
+
+  const W = 560, H = 170, PAD = 28;
+  const x = (d: number) => PAD + ((d - first) / span) * (W - PAD * 2);
+  const y = (n: number) => H - PAD - (n / Math.max(1, total)) * (H - PAD * 2);
+
+  const run = (days: number[]) => {
+    const sorted = [...days].sort((left, right) => left - right);
+    return sorted.map((d, index) => `${x(d)},${y(index + 1)}`);
+  };
+  const planned = [`${x(first)},${y(0)}`, ...run(dues)].join(" ");
+  const actual = [`${x(first)},${y(0)}`, ...run(closes)].join(" ");
+  const today = x(day(new Date().toISOString()));
+  const expected = dues.filter((d) => d <= day(new Date().toISOString())).length;
+  const behind = expected - closes.length;
+
+  return (
+    <article className="surface-card" data-screen="path-curve">
+      <header>
+        <div>
+          <h2>Planned against actual</h2>
+          <p className="card-note">{closes.length} of {total} closed{behind > 0 ? ` \u00b7 ${behind} behind plan` : ""}</p>
+        </div>
+      </header>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${closes.length} of ${total} steps closed, ${behind > 0 ? behind + " behind plan" : "on or ahead of plan"}`}>
+        <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="currentColor" strokeOpacity="0.25" />
+        <line x1={PAD} y1={PAD} x2={PAD} y2={H - PAD} stroke="currentColor" strokeOpacity="0.25" />
+        <line x1={today} y1={PAD} x2={today} y2={H - PAD} stroke="currentColor" strokeOpacity="0.3" strokeDasharray="3 3" />
+        <polyline points={planned} fill="none" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.6" strokeDasharray="4 3" />
+        {closes.length > 0 ? <polyline points={actual} fill="none" stroke="currentColor" strokeWidth="2.2" /> : null}
+      </svg>
+      <p className="seqfoot">
+        Dashed is what the plan expected by each due date. Solid is what you have closed. The upright line is today.
+      </p>
+    </article>
+  );
 }

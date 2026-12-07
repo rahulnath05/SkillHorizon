@@ -453,6 +453,72 @@ public sealed class PostgresWaveAdmission : IWaveAdmission
         return new WaveAdmission(reader.GetGuid(0), reader.GetGuid(1), reader.GetString(2), reader.GetInt32(3));
     }
 
+    // The person's HR row and the role profile their current wave measures against.
+    public async Task<EmployeeRecord> ReadRecordAsync(string subjectId, CancellationToken cancellationToken)
+    {
+        await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        EmployeeHr? hr = null;
+        await using (var command = new NpgsqlCommand(
+            """
+            SELECT country_code, employment_status, manager_employee_id IS NOT NULL, joined_at, projected_at
+            FROM workforce.person
+            WHERE employee_id = $1
+            """,
+            connection))
+        {
+            command.Parameters.AddWithValue(subjectId);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                hr = new EmployeeHr(
+                    reader.GetString(0),
+                    reader.GetString(1),
+                    reader.GetBoolean(2),
+                    reader.IsDBNull(3) ? null : reader.GetFieldValue<DateTimeOffset>(3),
+                    reader.GetFieldValue<DateTimeOffset>(4));
+            }
+        }
+
+        Guid? version = null;
+        string profile = "";
+        await using (var command = new NpgsqlCommand(
+            """
+            SELECT wave.benchmark_version_id, profile.display_name
+            FROM activation.admission AS admission
+            JOIN activation.wave AS wave ON wave.wave_id = admission.wave_id
+            JOIN benchmark.version AS version ON version.benchmark_version_id = wave.benchmark_version_id
+            JOIN job_architecture.job_profile AS profile ON profile.profile_id = version.job_profile_id
+            WHERE admission.subject_id = $1
+            ORDER BY wave.created_at DESC
+            LIMIT 1
+            """,
+            connection))
+        {
+            command.Parameters.AddWithValue(subjectId);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                version = reader.GetGuid(0);
+                profile = reader.GetString(1);
+            }
+        }
+
+        EmployeeRole? role = null;
+        if (version is { } benchmarkVersionId)
+        {
+            try
+            {
+                role = new EmployeeRole(profile, await Skills(connection, benchmarkVersionId, cancellationToken).ConfigureAwait(false));
+            }
+            catch (InvalidOperationException)
+            {
+                role = new EmployeeRole(profile, []);
+            }
+        }
+
+        return new EmployeeRecord(hr, role);
+    }
+
     private async Task<string> ProfileName(Guid benchmarkVersionId, CancellationToken cancellationToken)
     {
         await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);

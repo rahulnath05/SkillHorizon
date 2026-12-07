@@ -68,7 +68,22 @@ public sealed partial class AssessmentBank
             smeName = reader.GetString(8),
             state = reader.GetString(9)
         }).ConfigureAwait(false);
-        var bankPlans = await Read(connection, "SELECT skill_code, current_count, target_depth, author_name, reviewer_name, due_on, phase FROM assessment.bank_plan ORDER BY due_on, skill_code", cancellationToken, reader => new
+        var bankPlans = await Read(connection,
+            """
+            SELECT plan.skill_code,
+                   (SELECT count(*) FROM assessment.item AS item WHERE item.skill_code = plan.skill_code)::int AS current_count,
+                   plan.target_depth, plan.author_name, plan.reviewer_name, plan.due_on,
+                   CASE
+                       WHEN (SELECT count(*) FROM assessment.item AS item WHERE item.skill_code = plan.skill_code) = 0
+                           THEN 'No items stored'
+                       WHEN (SELECT count(*) FROM assessment.item AS item WHERE item.skill_code = plan.skill_code) < plan.target_depth
+                           THEN 'Short of target'
+                       ELSE 'Target met'
+                   END AS phase
+            FROM assessment.bank_plan AS plan
+            ORDER BY plan.due_on, plan.skill_code
+            """,
+            cancellationToken, reader => new
         {
             skillCode = reader.GetString(0),
             currentCount = reader.GetInt32(1),

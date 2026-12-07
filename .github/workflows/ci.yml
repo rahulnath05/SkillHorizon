@@ -1,0 +1,85 @@
+# Slice 20.6. Build and unit tests on every push and pull request. The load
+# test runs only when someone starts it by hand, because it takes about
+# 40 minutes and a large runner.
+name: ci
+
+on:
+  push:
+    branches: [main, "assessment-*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      load_test:
+        description: Run the capacity load test (compose.scale.yaml + k6)
+        type: boolean
+        default: false
+      sitters:
+        description: People taking a sitting at once
+        default: "1000"
+      readers:
+        description: People reading dashboards
+        default: "200"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+      - name: Web client (types, unit tests, bundle)
+        working-directory: src/web
+        run: |
+          npm ci
+          npm run build
+      - name: Build
+        run: dotnet build SkillHorizon.slnx -c Release -p:SkipWebClientBuild=true
+      - name: Tests (Postgres and Redis come from Testcontainers)
+        run: dotnet test SkillHorizon.slnx -c Release --no-build --logger "trx;LogFileName=tests.trx"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: "**/TestResults/*.trx"
+
+  load:
+    if: github.event_name == 'workflow_dispatch' && inputs.load_test
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start one zone in its capacity shape
+        run: |
+          docker compose -f compose.yaml -f compose.scale.yaml up -d --build --wait
+      - name: Import no content
+        run: echo "The load test uses the seeded item bank. Question families are never stored in this repository."
+      - uses: grafana/setup-k6-action@v1
+      - name: Load test
+        env:
+          SITTERS: ${{ inputs.sitters }}
+          READERS: ${{ inputs.readers }}
+        run: k6 run --summary-export load-summary.json tests/load/sitting.js
+      - name: Database connections at the end
+        if: always()
+        run: |
+          docker compose -f compose.yaml -f compose.scale.yaml exec -T postgres \
+            psql -U skillhorizon -d skillhorizon_domain -c "select count(*) as connections, current_setting('max_connections') as max from pg_stat_activity"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: load-report
+          path: load-summary.json
+      - name: Logs
+        if: failure()
+        run: docker compose -f compose.yaml -f compose.scale.yaml logs --tail 300 > compose.log; tail -200 compose.log

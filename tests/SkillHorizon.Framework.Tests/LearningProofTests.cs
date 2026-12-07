@@ -125,11 +125,29 @@ public sealed class LearningProofTests
         var sittingId = sitting.GetProperty("sittingId").GetGuid();
         var itemId = sitting.GetProperty("item").GetProperty("itemId").GetGuid();
 
-        var answered = await LearningSend(learning, HttpMethod.Post, $"/sittings/{sittingId}/responses", token, new { itemId, rank = 1 });
-        var answeredBody = await answered.Content.ReadAsStringAsync();
-        Assert.Equal(HttpStatusCode.OK, answered.StatusCode);
-        Assert.True(JsonSerializer.Deserialize<JsonElement>(answeredBody).GetProperty("readyToSeal").GetBoolean());
-        Assert.Equal(1, await AssessmentCount("SELECT count(*) FROM assessment.response WHERE sitting_id = $1 AND selected_rank = 1", sittingId));
+        // ADR-016: a rank posted by the caller is refused and nothing is stored.
+        Assert.DoesNotContain("\"rank\"", openedBody, StringComparison.Ordinal);
+        var forged = await LearningSend(learning, HttpMethod.Post, $"/sittings/{sittingId}/responses", token, new { itemId, rank = 5 });
+        Assert.Equal(HttpStatusCode.BadRequest, forged.StatusCode);
+        var foreign = await LearningSend(learning, HttpMethod.Post, $"/sittings/{sittingId}/responses", token, new { itemId = Guid.NewGuid(), choiceId = Guid.NewGuid() });
+        Assert.Equal(HttpStatusCode.BadRequest, foreign.StatusCode);
+        Assert.Equal(0, await AssessmentCount("SELECT count(*) FROM assessment.response WHERE sitting_id = $1", sittingId));
+
+        // Three answers, each the option labelled Choice (level 1), seal the skill at 1.
+        var current = sitting;
+        for (var answer = 0; answer < 3; answer++)
+        {
+            var item = current.GetProperty("item");
+            var choiceId = item.GetProperty("choices").EnumerateArray()
+                .Single(option => option.GetProperty("label").GetString() == Choice)
+                .GetProperty("choiceId").GetGuid();
+            var answered = await LearningSend(learning, HttpMethod.Post, $"/sittings/{sittingId}/responses", token, new { itemId = item.GetProperty("itemId").GetGuid(), choiceId });
+            Assert.Equal(HttpStatusCode.OK, answered.StatusCode);
+            current = JsonSerializer.Deserialize<JsonElement>(await answered.Content.ReadAsStringAsync());
+        }
+
+        Assert.True(current.GetProperty("readyToSeal").GetBoolean());
+        Assert.Equal(3, await AssessmentCount("SELECT count(*) FROM assessment.response WHERE sitting_id = $1 AND choice_id IS NOT NULL", sittingId));
 
         var sealedOnce = await LearningSend(learning, HttpMethod.Post, $"/sittings/{sittingId}/seal", token, null);
         var sealedBody = await sealedOnce.Content.ReadAsStringAsync();
@@ -210,23 +228,28 @@ public sealed class LearningProofTests
 
     private string Code(string name) => name + "-" + _suffix;
 
+    /// <summary>Three graded items, because a skill needs three answers to be measured.</summary>
     private async Task InsertItem(string skillCode)
     {
         await using var connection = new NpgsqlConnection(_infrastructure.AssessmentConnection);
         await connection.OpenAsync();
-        var itemId = Guid.NewGuid();
-        await using (var item = new NpgsqlCommand("INSERT INTO assessment.item (item_id, skill_code, prompt) VALUES ($1, $2, $3)", connection))
+        for (var difficulty = 1; difficulty <= 3; difficulty++)
         {
-            item.Parameters.AddWithValue(itemId);
-            item.Parameters.AddWithValue(skillCode);
-            item.Parameters.AddWithValue(Prompt);
-            await item.ExecuteNonQueryAsync();
-        }
+            var itemId = Guid.NewGuid();
+            await using (var item = new NpgsqlCommand("INSERT INTO assessment.item (item_id, skill_code, prompt, difficulty, kind) VALUES ($1, $2, $3, $4, 'graded')", connection))
+            {
+                item.Parameters.AddWithValue(itemId);
+                item.Parameters.AddWithValue(skillCode);
+                item.Parameters.AddWithValue(Prompt);
+                item.Parameters.AddWithValue(difficulty);
+                await item.ExecuteNonQueryAsync();
+            }
 
-        await using var choice = new NpgsqlCommand("INSERT INTO assessment.choice (item_id, rank, label) VALUES ($1, 1, $2), ($1, 2, 'Later')", connection);
-        choice.Parameters.AddWithValue(itemId);
-        choice.Parameters.AddWithValue(Choice);
-        await choice.ExecuteNonQueryAsync();
+            await using var choice = new NpgsqlCommand("INSERT INTO assessment.choice (item_id, rank, label) VALUES ($1, 1, $2), ($1, 2, 'Later')", connection);
+            choice.Parameters.AddWithValue(itemId);
+            choice.Parameters.AddWithValue(Choice);
+            await choice.ExecuteNonQueryAsync();
+        }
     }
 
     private async Task<HttpResponseMessage> Send(HttpClient client, HttpMethod method, string path, string subjectId, string workspace, object? body, string? correlationId = null)

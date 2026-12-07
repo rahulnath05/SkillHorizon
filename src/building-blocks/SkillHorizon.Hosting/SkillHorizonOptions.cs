@@ -34,6 +34,9 @@ public sealed class SkillHorizonOptions
 
     public string DevIdentities { get; set; } = "";
 
+    /// <summary>Local and load-test zones only: how many load-N people to create and admit (slice 20.5).</summary>
+    public int LoadTestPeople { get; set; }
+
     public bool MigrateOnStartup { get; set; } = true;
 
     public bool EnableConsoleExporter { get; set; } = true;

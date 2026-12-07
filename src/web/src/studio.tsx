@@ -1,13 +1,23 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
+  getFamilies,
+  getFamilyStatistics,
   getItemBank,
   getMarks,
+  previewFamily,
+  retireFamily,
+  snapshotFamilyStatistics,
+  uploadContent,
   getPanel,
   getStudioMeasures,
   nameExpert,
   writeItem,
   type BankItem,
   type BankMark,
+  type ContentRelease,
+  type FamilyPreview,
+  type FamilyStatistic,
+  type FamilySummary,
   type PanelExpert,
   type StudioMeasures,
 } from "./api";
@@ -26,7 +36,8 @@ function BankPage() {
   const [skillCode, setSkillCode] = useState("");
   const [difficulty, setDifficulty] = useState("3");
   const [prompt, setPrompt] = useState("");
-  const [choices, setChoices] = useState("Beginner\nAdvanced");
+  const [kind, setKind] = useState<"keyed" | "graded">("keyed");
+  const [choices, setChoices] = useState("* The option that is right\nA plausible option that is wrong\nAnother option that is wrong");
   const [problem, setProblem] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -42,9 +53,27 @@ function BankPage() {
   function save(event: FormEvent) {
     event.preventDefault();
     const level = Number(difficulty);
-    const labels = choices.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
+    const lines = choices.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
     if (!Number.isInteger(level) || level < 1 || level > 5) {
       setProblem("Difficulty is a whole number from 1 to 5.");
+      return;
+    }
+    // ADR-016: a keyed item marks its one right option with *; a graded item
+    // gives each option its level as "3|label". Order never sets a level.
+    const parsed = lines.map((line, index) => {
+      if (kind === "keyed") {
+        const correct = line.startsWith("*");
+        return { rank: index + 1, label: correct ? line.slice(1).trim() : line, correct };
+      }
+      const [head, ...rest] = line.split("|");
+      return { rank: Number(head), label: rest.join("|").trim(), correct: false };
+    });
+    if (kind === "keyed" && parsed.filter((choice) => choice.correct).length !== 1) {
+      setProblem("Mark exactly one option as right by starting its line with *.");
+      return;
+    }
+    if (kind === "graded" && parsed.some((choice) => !Number.isInteger(choice.rank) || choice.rank < 1 || choice.rank > 5 || choice.label.length === 0)) {
+      setProblem("Write each graded option as level|label, for example 3|I write and test models on my own.");
       return;
     }
     setPending(true);
@@ -53,10 +82,12 @@ function BankPage() {
       skillCode: skillCode.trim(),
       prompt: prompt.trim(),
       difficulty: level,
-      choices: labels.map((label, index) => ({ rank: index + 1, label })),
+      kind,
+      choices: parsed,
     })
       .then(() => load())
       .then(() => {
+        noteItemsChanged();
         setProblem(null);
         setNotice("The item is in the bank.");
         setPrompt("");
@@ -67,7 +98,7 @@ function BankPage() {
 
   return (
     <section data-screen="item-bank">
-      <PageHead eyebrow="Item bank" title="What exists, and how hard it is." lede="Difficulty spread runs L1 to L5. The counts below are the stored bank rows, and writing an item still uses the assessment authoring grant." />
+      <PageHead eyebrow="Item bank" title="What exists, and how hard it is." lede="Difficulty spread runs L1 to L5. The counts below are read from the items themselves, so they move the moment one is written. Writing an item still uses the assessment authoring grant." />
       <BankDepth />
       {problem ? <p className="gate-alert" role="alert">{problem}</p> : null}
       {notice ? <p role="status">{notice}</p> : null}
@@ -87,7 +118,7 @@ function BankPage() {
                 <tr key={item.itemId} data-item={item.itemId}>
                   <td>{item.skillCode}</td>
                   <td>{item.difficulty}</td>
-                  <td>{item.rubric ? "Typed answer" : "Selected answer"}</td>
+                  <td>{item.rubric ? "Typed answer" : item.kind === "keyed" ? "Keyed (one right option)" : "Graded (level per option)"}</td>
                   <td>{item.prompt}</td>
                 </tr>
               ))}
@@ -116,11 +147,212 @@ function BankPage() {
           <textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} required />
         </label>
         <label>
-          Choices, one per line
+          Kind
+          <select
+            value={kind}
+            onChange={(event) => {
+              const next = event.target.value === "graded" ? "graded" : "keyed";
+              setKind(next);
+              setChoices(next === "keyed"
+                ? "* The option that is right\nA plausible option that is wrong\nAnother option that is wrong"
+                : "1|I have seen it done\n3|I do it on my own\n5|I set the standard others follow");
+            }}
+          >
+            <option value="keyed">Keyed: one right option</option>
+            <option value="graded">Graded: each option has a level</option>
+          </select>
+        </label>
+        <label>
+          {kind === "keyed" ? "Options, one per line. Start the right one with *" : "Options, one per line, as level|label"}
           <textarea value={choices} onChange={(event) => setChoices(event.target.value)} required />
         </label>
+        <p className="card-note">The person taking the sitting sees the options in a shuffled order and never sees which is right or what level an option carries.</p>
         <button type="submit" className="draft-save" disabled={pending}>Save item</button>
       </form>
+      <FamiliesSection />
+    </section>
+  );
+}
+
+/** ADR-017 and ADR-018: question families, imported as a signed bundle and served from pools. */
+function FamiliesSection() {
+  const [families, setFamilies] = useState<FamilySummary[]>([]);
+  const [releases, setReleases] = useState<ContentRelease[]>([]);
+  const [stats, setStats] = useState<FamilyStatistic[]>([]);
+  const [preview, setPreview] = useState<FamilyPreview | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [map, setMap] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  const load = useCallback(async () => {
+    const [listed, latest] = await Promise.all([getFamilies(), getFamilyStatistics()]);
+    setFamilies(listed.families);
+    setReleases(listed.releases);
+    setStats(latest);
+  }, []);
+
+  useEffect(() => {
+    void load().catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The families could not be loaded."));
+  }, [load]);
+
+  function run(action: () => Promise<unknown>, done: string) {
+    setPending(true);
+    setNotice(null);
+    void action()
+      .then(() => load())
+      .then(() => {
+        setProblem(null);
+        setNotice(done);
+      })
+      .catch((error: unknown) => setProblem(error instanceof Error ? error.message : "That was refused."))
+      .finally(() => setPending(false));
+  }
+
+  const totalPool = families.reduce((sum, family) => sum + family.poolTotal, 0);
+  const usedPool = families.reduce((sum, family) => sum + family.poolUsed, 0);
+
+  return (
+    <section data-screen="question-families">
+      <h2>Question families</h2>
+      <p className="card-note">
+        One reviewed scenario per family, rendered offline into many distinct versions. A person never meets the same family twice and no version is served twice in this zone.
+        {families.length > 0 ? ` ${families.length} families · ${usedPool} of ${totalPool} versions used.` : ""}
+      </p>
+      {problem ? <p className="gate-alert" role="alert">{problem}</p> : null}
+      {notice ? <p role="status">{notice}</p> : null}
+      <form
+        className="task-close"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!file) return;
+          run(async () => {
+            const result = await uploadContent(file, map);
+            setNotice(`Imported ${result.contentVersion}: ${result.families} families, ${result.instances} versions.`);
+          }, "The bundle is imported.");
+        }}
+      >
+        <h3>Import a content bundle</h3>
+        <label>
+          Signed bundle (.zip)
+          <input type="file" accept=".zip,application/zip" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+        </label>
+        <label>
+          Skill map (optional), from:to pairs
+          <input value={map} onChange={(event) => setMap(event.target.value)} placeholder="C-01:e-01" />
+        </label>
+        <button type="submit" className="draft-save" disabled={pending || !file}>Import</button>
+      </form>
+      {releases.length > 0 ? (
+        <p className="card-note">
+          Releases: {releases.map((release) => `${release.contentVersion} (${release.instanceCount} versions, by ${release.importedBy}${release.skillMap !== "{}" ? `, mapped ${release.skillMap}` : ""})`).join(" · ")}
+        </p>
+      ) : null}
+      {families.length === 0 ? <p>No family is imported.</p> : (
+        <div className="team-scroll">
+          <table className="team-table">
+            <thead>
+              <tr>
+                <th>Family</th>
+                <th>Question and record</th>
+                <th>Shown</th>
+                <th>Pool used</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {families.map((family) => {
+                const share = family.poolTotal === 0 ? 1 : family.poolUsed / family.poolTotal;
+                return (
+                  <tr key={family.familyId} data-family={family.familyId}>
+                    <td className="fam-id">
+                      <b>{family.familyId}</b>
+                      <small>L{family.level} · {family.format === "hands_on" ? "Hands-on" : "Scenario"}</small>
+                      <small>{family.sourceSkill} → {family.skillCode} · {family.facet}</small>
+                    </td>
+                    <td className="fam-title">
+                      {family.title}
+                      <small>{family.versionLabel} · {family.statusLabel} · author {family.authorName} · reviewer {family.reviewerName}</small>
+                    </td>
+                    <td>{family.exposure}</td>
+                    <td className="fam-pool">
+                      <span className={share >= 0.8 ? "fam-bar low" : "fam-bar"}><i style={{ width: `${Math.round(share * 100)}%` }} /></span>{" "}
+                      {family.poolUsed}/{family.poolTotal}
+                    </td>
+                    <td className="fam-actions">
+                      {family.status === "approved" ? (
+                        <>
+                          <button type="button" className="team-retry" disabled={pending} onClick={() => run(async () => setPreview(await previewFamily(family.familyId)), "One version is shown below and taken out of the pool.")}>Preview</button>{" "}
+                          <button type="button" className="team-retry" disabled={pending} onClick={() => run(() => retireFamily(family.familyId), `${family.familyId} is retired. Its history is kept.`)}>Retire</button>
+                        </>
+                      ) : "Retired"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {preview ? (
+        <article className="surface-card fam-preview">
+          <header>
+            <div>
+              <h3>{preview.familyId} · {preview.platform} · branch {preview.branch}</h3>
+              <p className="card-note">Author view, with the key. This version is now out of the pool. Open limit {preview.openLimit}.</p>
+            </div>
+          </header>
+          <p>{preview.stem}</p>
+          {preview.screen ? <pre>{preview.screen}</pre> : null}
+          {preview.panels.map((panel) => (
+            <details key={panel.panelId}>
+              <summary>{panel.title}</summary>
+              <pre>{panel.body}</pre>
+            </details>
+          ))}
+          <ol type="A">
+            {preview.choices.map((choice) => (
+              <li key={choice.choiceId} className={choice.correct ? "correct" : ""}>{choice.label}{choice.correct ? " (key)" : ""}</li>
+            ))}
+          </ol>
+          {preview.probe?.question ? (
+            <p className="card-note">Probe for a validator: {preview.probe.question}</p>
+          ) : null}
+        </article>
+      ) : null}
+      <h3>Family statistics</h3>
+      <button type="button" className="draft-save" disabled={pending} onClick={() => run(async () => setStats(await snapshotFamilyStatistics()), "A new statistics snapshot is stored.")}>Take a snapshot</button>
+      {stats.length === 0 ? <p>No snapshot yet.</p> : (
+        <div className="team-scroll">
+          <table className="team-table">
+            <thead>
+              <tr>
+                <th>Family</th>
+                <th>Level</th>
+                <th>Branch</th>
+                <th>Served</th>
+                <th>Right</th>
+                <th>Median time</th>
+                <th>Panels opened</th>
+              </tr>
+            </thead>
+            <tbody>
+              {stats.map((row) => (
+                <tr key={`${row.familyId}-${row.branch}`}>
+                  <td>{row.familyId}</td>
+                  <td>L{row.level}</td>
+                  <td>{row.branch}</td>
+                  <td>{row.served}</td>
+                  <td>{row.served === 0 ? "-" : `${Math.round((row.right * 100) / row.served)}%`}</td>
+                  <td>{row.medianSeconds}s</td>
+                  <td>{row.meanOpens}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }
@@ -325,14 +557,26 @@ export function EnginePage() {
   );
 }
 
+const itemsChanged = "skillhorizon-items";
+
+function noteItemsChanged() {
+  window.dispatchEvent(new Event(itemsChanged));
+}
+
 function useMeasures() {
   const [measures, setMeasures] = useState<StudioMeasures | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  useEffect(() => {
+  const load = useCallback(() => {
     void getStudioMeasures()
       .then(setMeasures)
       .catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The studio measures could not be loaded."));
   }, []);
+  useEffect(() => {
+    load();
+    /* The bank summary is read from the items, so writing one moves it. */
+    window.addEventListener(itemsChanged, load);
+    return () => window.removeEventListener(itemsChanged, load);
+  }, [load]);
   return { measures, problem };
 }
 
@@ -463,7 +707,7 @@ function BankDepth() {
   return (
     <>
       {problem ? <p className="gate-alert" role="alert">{problem}</p> : null}
-      {(measures?.bankDepth.length ?? 0) === 0 ? <p className="empty-note">No bank depth row is stored.</p> : (
+      {(measures?.bankDepth.length ?? 0) === 0 ? <p className="empty-note">No item is stored, and no bank is planned.</p> : (
         <table className="team-table"><thead><tr><th>Anchor skill</th><th>Population</th><th>Typed</th><th>L1–L5</th><th>SME</th><th>State</th></tr></thead><tbody>
           {measures?.bankDepth.map((row) => <tr key={row.skillCode}><td>{row.skillCode}</td><td>{row.populationBand}</td><td>{row.typedPercent}%</td><td>{(row.spread ?? []).join(" · ")}</td><td>{row.smeName}</td><td>{row.state === "live" ? "Live" : row.state === "review" ? "In review" : "Too thin"}</td></tr>)}
         </tbody></table>
@@ -476,7 +720,7 @@ function BankDepth() {
           </tbody></table>
         )}
       </article>
-      <p className="card-note">IB-01 · every stored bank row is listed. Thin rows have no population to calibrate.</p>
+      <p className="card-note">IB-01 · counted from the stored items. A bank is too thin while any difficulty band from L1 to L5 is empty, because the engine cannot walk the staircase. Past that it stays in review until it has been sat, since nothing can be calibrated without responses.</p>
     </>
   );
 }

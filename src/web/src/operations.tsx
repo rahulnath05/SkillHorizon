@@ -385,7 +385,7 @@ function StudioOverviewBoard({ intake, snapshot }: { intake: IntakeSummary | nul
   return (
     <>
       <div className="stat-row">
-        <div><span className="kicker">Items live</span><strong>{items}</strong><span className="hint">Sum of the stored L1–L5 spreads</span></div>
+        <div><span className="kicker">Items live</span><strong>{items}</strong><span className="hint">Counted across every anchor skill</span></div>
         <div><span className="kicker">Typed-answer banks</span><strong>{typed}</strong></div>
         <div><span className="kicker">SMEs on panel</span><strong>{experts}</strong></div>
         <div className="ink"><span className="kicker">Needs authoring</span><strong>{thin}</strong><span className="hint">Thin bank rows</span></div>

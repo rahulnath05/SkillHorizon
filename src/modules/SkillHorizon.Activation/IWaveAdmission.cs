@@ -19,6 +19,13 @@ public sealed record IntakeSummary(int LaunchCount, int RollingCount, IReadOnlyL
 
 public sealed record ZonePerson(string EmployeeId, string LegalEntityId, string EmploymentStatus, DateTimeOffset? JoinedAt);
 
+// What the HR feed and the role profile hold for one person, for the employee's own view.
+public sealed record EmployeeHr(string CountryCode, string EmploymentStatus, bool HasManager, DateTimeOffset? JoinedAt, DateTimeOffset ProjectedAt);
+
+public sealed record EmployeeRole(string ProfileName, IReadOnlyList<AuthorizedSkill> Targets);
+
+public sealed record EmployeeRecord(EmployeeHr? Hr, EmployeeRole? Role);
+
 public sealed record AuthorizedSkill(
     Guid SkillId,
     string SkillCode,
@@ -72,4 +79,6 @@ public interface IWaveAdmission
     Task<SittingGrant?> ReadGrantAsync(string token, CancellationToken cancellationToken);
 
     Task<WaveAdmission?> CurrentWaveAsync(string subjectId, CancellationToken cancellationToken);
+
+    Task<EmployeeRecord> ReadRecordAsync(string subjectId, CancellationToken cancellationToken);
 }

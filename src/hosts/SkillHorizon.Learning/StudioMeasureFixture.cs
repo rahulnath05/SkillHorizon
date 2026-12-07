@@ -68,34 +68,12 @@ public sealed class StudioMeasureFixture
             ON CONFLICT (skill_code) DO NOTHING
             """, cancellationToken).ConfigureAwait(false);
 
-        await Execute(connection, """
-            INSERT INTO assessment.bank_depth (
-                skill_code, population_band, typed_percent, spread_l1, spread_l2, spread_l3, spread_l4, spread_l5, sme_name, state)
-            SELECT item.skill_code, 'Local',
-                   round(100.0 * count(rubric.item_id) / count(*), 1),
-                   count(*) FILTER (WHERE item.difficulty = 1)::int,
-                   count(*) FILTER (WHERE item.difficulty = 2)::int,
-                   count(*) FILTER (WHERE item.difficulty = 3)::int,
-                   count(*) FILTER (WHERE item.difficulty = 4)::int,
-                   count(*) FILTER (WHERE item.difficulty = 5)::int,
-                   'Named on the panel',
-                   'live'
-            FROM assessment.item AS item
-            LEFT JOIN assessment.rubric AS rubric ON rubric.item_id = item.item_id
-            GROUP BY item.skill_code
-            ON CONFLICT (skill_code) DO NOTHING
-            """, cancellationToken).ConfigureAwait(false);
+        // assessment.bank_depth is a view over the items. Nothing seeds it,
+        // which is the point: it cannot fall behind what was authored.
 
         await Execute(connection, """
-            INSERT INTO assessment.bank_depth (
-                skill_code, population_band, typed_percent, spread_l1, spread_l2, spread_l3, spread_l4, spread_l5, sme_name, state)
-            VALUES ('storytelling', 'None', 0, 0, 0, 0, 0, 0, 'Unassigned', 'thin')
-            ON CONFLICT (skill_code) DO NOTHING
-            """, cancellationToken).ConfigureAwait(false);
-
-        await Execute(connection, """
-            INSERT INTO assessment.bank_plan (skill_code, current_count, target_depth, author_name, reviewer_name, due_on, phase)
-            VALUES ('storytelling', 0, 8, 'Ananya Rao', 'Sunita Varma', (timezone('utc', now()))::date + 45, 'No items stored')
+            INSERT INTO assessment.bank_plan (skill_code, target_depth, author_name, reviewer_name, due_on)
+            VALUES ('storytelling', 8, 'Ananya Rao', 'Sunita Varma', (timezone('utc', now()))::date + 45)
             ON CONFLICT (skill_code) DO NOTHING
             """, cancellationToken).ConfigureAwait(false);
 

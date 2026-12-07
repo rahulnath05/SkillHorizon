@@ -3,7 +3,7 @@ using Npgsql;
 
 namespace SkillHorizon.Learning;
 
-public sealed record BankItem(Guid ItemId, string SkillCode, int Difficulty, string Prompt, string? Rubric);
+public sealed record BankItem(Guid ItemId, string SkillCode, int Difficulty, string Prompt, string? Rubric, string Kind = "graded", int Exposure = 0);
 
 public sealed record BankMark(Guid ItemId, string SkillCode, int Band, string ResponseBody, DateTimeOffset MarkedAt);
 
@@ -26,7 +26,7 @@ public sealed partial class AssessmentBank
         await using var connection = await _assessment.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var command = new NpgsqlCommand(
             """
-            SELECT item.item_id, item.skill_code, item.difficulty, item.prompt, rubric.body
+            SELECT item.item_id, item.skill_code, item.difficulty, item.prompt, rubric.body, item.kind, (SELECT count(*) FROM assessment.subject_seen AS shown WHERE shown.item_id = item.item_id)::int
             FROM assessment.item AS item
             LEFT JOIN assessment.rubric AS rubric ON rubric.item_id = item.item_id
             ORDER BY item.skill_code, item.difficulty, item.prompt
@@ -41,7 +41,9 @@ public sealed partial class AssessmentBank
                 reader.GetString(1),
                 reader.GetInt32(2),
                 reader.GetString(3),
-                reader.IsDBNull(4) ? null : reader.GetString(4)));
+                reader.IsDBNull(4) ? null : reader.GetString(4),
+                reader.GetString(5),
+                reader.GetInt32(6)));
         }
 
         return items;
@@ -55,7 +57,8 @@ public sealed partial class AssessmentBank
         string? prompt,
         int difficulty,
         string? rubric,
-        IReadOnlyList<(int Rank, string Label)>? choices,
+        IReadOnlyList<(int Rank, string Label, bool Correct)>? choices,
+        string? kind,
         CancellationToken cancellationToken)
     {
         await RequireAuthor(bearer, workspace, correlationId, cancellationToken).ConfigureAwait(false);
@@ -68,13 +71,21 @@ public sealed partial class AssessmentBank
             throw new InvalidOperationException("Difficulty is a whole number from 1 to 5.");
 
         var options = (choices ?? [])
-            .Select(choice => (choice.Rank, Label: choice.Label.Trim()))
+            .Select(choice => (choice.Rank, Label: choice.Label.Trim(), choice.Correct))
             .Where(choice => choice.Label.Length > 0)
             .ToArray();
+        // ADR-016: keyed is one correct choice; graded is a rank on every choice,
+        // set by the author, never by the order the options happen to be typed in.
+        var named = kind?.Trim().ToLowerInvariant();
+        var itemKind = bands is not null
+            ? "free_text"
+            : named is "graded" or "keyed" ? named : options.Any(choice => choice.Correct) ? "keyed" : "graded";
         if (bands is null && options.Length < 2)
             throw new InvalidOperationException("A selected-answer item needs at least two choices.");
-        if (bands is null && (options.Any(choice => choice.Rank < 1) || options.Select(choice => choice.Rank).Distinct().Count() != options.Length))
-            throw new InvalidOperationException("Each choice needs its own positive rank.");
+        if (itemKind == "keyed" && options.Count(choice => choice.Correct) != 1)
+            throw new InvalidOperationException("A keyed item needs exactly one correct choice.");
+        if (itemKind == "graded" && (options.Any(choice => choice.Rank < 1 || choice.Rank > 5) || options.Select(choice => choice.Rank).Distinct().Count() != options.Length))
+            throw new InvalidOperationException("Each graded choice needs its own level from 1 to 5.");
         if (bands is not null && options.Length > 0)
             throw new InvalidOperationException("A typed item is marked from its rubric and has no choices.");
 
@@ -83,8 +94,8 @@ public sealed partial class AssessmentBank
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         await using (var insert = new NpgsqlCommand(
             """
-            INSERT INTO assessment.item (item_id, skill_code, prompt, difficulty)
-            VALUES ($1, $2, $3, $4)
+            INSERT INTO assessment.item (item_id, skill_code, prompt, difficulty, kind)
+            VALUES ($1, $2, $3, $4, $5)
             """,
             connection,
             transaction))
@@ -93,6 +104,7 @@ public sealed partial class AssessmentBank
             insert.Parameters.AddWithValue(skill);
             insert.Parameters.AddWithValue(stem);
             insert.Parameters.AddWithValue(difficulty);
+            insert.Parameters.AddWithValue(itemKind);
             await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 
@@ -108,21 +120,25 @@ public sealed partial class AssessmentBank
         }
         else
         {
+            var position = 0;
             foreach (var choice in options)
             {
+                position++;
                 await using var store = new NpgsqlCommand(
-                    "INSERT INTO assessment.choice (item_id, rank, label) VALUES ($1, $2, $3)",
+                    "INSERT INTO assessment.choice (item_id, rank, label, is_correct) VALUES ($1, $2, $3, $4)",
                     connection,
                     transaction);
                 store.Parameters.AddWithValue(itemId);
-                store.Parameters.AddWithValue(choice.Rank);
+                // A keyed choice has no level of its own; its rank only keeps the key unique.
+                store.Parameters.AddWithValue(itemKind == "keyed" ? position : choice.Rank);
                 store.Parameters.AddWithValue(choice.Label);
+                store.Parameters.AddWithValue(itemKind == "keyed" && choice.Correct);
                 await store.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
         }
 
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-        return new BankItem(itemId, skill, difficulty, stem, bands);
+        return new BankItem(itemId, skill, difficulty, stem, bands, itemKind);
     }
 
     public async Task<IReadOnlyList<BankMark>> MarksAsync(string bearer, string workspace, string correlationId, CancellationToken cancellationToken)
@@ -210,7 +226,7 @@ public sealed partial class AssessmentBank
         return panel;
     }
 
-    private async Task RequireAuthor(string bearer, string workspace, string correlationId, CancellationToken cancellationToken)
+    internal async Task RequireAuthor(string bearer, string workspace, string correlationId, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "studio/author");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
