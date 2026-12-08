@@ -1,0 +1,172 @@
+-- Everything the assistant says in fixed wording, and its settings, as tables L&D edit in Studio.
+-- The seeds reproduce the wording and defaults the code carried before (plan 07, plan 23).
+CREATE TABLE progress.assistant_text (
+    text_key text PRIMARY KEY,
+    body text NOT NULL,
+    note text NOT NULL DEFAULT '',
+    updated_by text NOT NULL DEFAULT 'seed',
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT assistant_text_length CHECK (length(body) <= 8000)
+);
+
+CREATE TABLE progress.assistant_setting (
+    name text PRIMARY KEY,
+    value text NOT NULL,
+    kind text NOT NULL,
+    description text NOT NULL DEFAULT '',
+    updated_by text NOT NULL DEFAULT 'seed',
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT assistant_setting_kind CHECK (kind IN ('text', 'int', 'number', 'bool'))
+);
+
+-- Every Studio edit to the two tables above: who, when, before and after.
+CREATE TABLE progress.assistant_change (
+    change_id uuid PRIMARY KEY,
+    table_name text NOT NULL,
+    row_key text NOT NULL,
+    old_value text,
+    new_value text NOT NULL,
+    changed_by text NOT NULL,
+    changed_at timestamptz NOT NULL
+);
+
+CREATE INDEX assistant_change_at ON progress.assistant_change (changed_at DESC);
+
+INSERT INTO progress.assistant_text (text_key, body, note) VALUES
+    ('welcome.greeting', $t$Hello. I'm {introduction}. I help you see where your skills stand and what to do next. I suggest; the measurement decides, and nothing I say changes your record. First, I read your record.$t$, $t$First message. {introduction} = name and what it stands for.$t$),
+    ('sources.title', $t$What I read$t$, $t$$t$),
+    ('sources.intro', $t$I checked {checked} sources and found something in {found}. Nothing here came from you; it came from these systems.$t$, $t$$t$),
+    ('source.hr', $t$HR record$t$, $t$$t$),
+    ('source.hr.none', $t$No row for you in the HR feed yet$t$, $t$$t$),
+    ('hr.active', $t$Active$t$, $t$$t$),
+    ('hr.closed', $t$Closed$t$, $t$$t$),
+    ('hr.joined', $t$joined {date}$t$, $t$$t$),
+    ('hr.manager', $t$manager on record$t$, $t$$t$),
+    ('source.role', $t$Role profile$t$, $t$$t$),
+    ('source.role.none', $t$No role profile assigned yet$t$, $t$$t$),
+    ('source.role.found', $t${profile} · {skills} with a target level$t$, $t$$t$),
+    ('source.results', $t$Assessment results$t$, $t$$t$),
+    ('source.results.none', $t$None sealed yet$t$, $t$$t$),
+    ('source.results.found', $t$Sealed {date} · {measured} of {areas} measured$t$, $t$$t$),
+    ('source.sitting', $t$Open assessment$t$, $t$$t$),
+    ('source.sitting.none', $t$None open$t$, $t$$t$),
+    ('source.sitting.open', $t$Open$t$, $t$$t$),
+    ('source.sitting.found', $t${done} of {areas} finished$t$, $t$$t$),
+    ('source.path', $t$Learning path$t$, $t$$t$),
+    ('source.path.none', $t$Not built yet$t$, $t$$t$),
+    ('source.path.found', $t${steps} · {done} done$t$, $t$$t$),
+    ('source.confirmations', $t$Manager confirmations$t$, $t$$t$),
+    ('source.confirmations.none', $t$None yet$t$, $t$$t$),
+    ('source.confirmations.found', $t${steps} confirmed$t$, $t$$t$),
+    ('start.title.start', $t$Where you start$t$, $t$$t$),
+    ('start.title.stand', $t$Where you stand now$t$, $t$$t$),
+    ('start.no-targets.areas', $t$Your role's targets are not listed in this workspace yet. Your assessment covers {areas}.$t$, $t$$t$),
+    ('start.no-targets', $t$Your role's skills and targets are not listed in this workspace yet, so I can't show where you start.$t$, $t$$t$),
+    ('start.stand', $t$Here is where you stand, from your result sealed on {date}: {at} of {skills} at target.$t$, $t$$t$),
+    ('start.start', $t$Here is where you start. Your role has {skills} with a target level. None is measured yet, so your assessment sets your starting level.$t$, $t$$t$),
+    ('row.not-measured-needs', $t$Not measured yet → needs {target}$t$, $t$$t$),
+    ('row.at-target', $t${level} · at target ✓$t$, $t$$t$),
+    ('row.gap', $t${level} → needs {target} · {gap}$t$, $t$$t$),
+    ('row.not-measured-few', $t$Not measured yet: too few answers$t$, $t$$t$),
+    ('row.needs', $t$Needs {target}$t$, $t$$t$),
+    ('link.open-skills', $t$Open my skills$t$, $t$$t$),
+    ('link.open-path', $t$Open my path$t$, $t$$t$),
+    ('link.open-assessment', $t$Open the assessment$t$, $t$$t$),
+    ('sitting.ready', $t$Every area of your assessment is answered. Seal it to see your result.$t$, $t$$t$),
+    ('sitting.open.progress', $t$Your assessment is open: {done} of {areas} finished. You can carry on where you stopped.$t$, $t$$t$),
+    ('sitting.open', $t$Your assessment is open. You can carry on where you stopped.$t$, $t$$t$),
+    ('sitting.next', $t$Your next step is the assessment. One sitting covers all {skills}. Each area stops after a few questions.$t$, $t$$t$),
+    ('sitting.next.title', $t$Assessment$t$, $t$$t$),
+    ('sitting.next.areas', $t$Areas$t$, $t$$t$),
+    ('result.sealed', $t$Your result is sealed on {date}. {measured} of {areas} measured; {at} at or above target.$t$, $t$$t$),
+    ('result.title', $t$Sealed result$t$, $t$$t$),
+    ('result.not-measured', $t${skill} is not measured. The sitting ended after {questions} in that area, which is too few to set a level. It does not count against you.$t$, $t$$t$),
+    ('path.built.empty', $t$Your path is built. It has no open steps.$t$, $t$$t$),
+    ('path.built', $t$Your path is built with {open}.$t$, $t$$t$),
+    ('path.built.first', $t$Your path is built with {open}. The first, {title}, is due {date}.$t$, $t$$t$),
+    ('path.title', $t$Your path$t$, $t$$t$),
+    ('step.validated', $t$Your manager confirmed {title}.$t$, $t$$t$),
+    ('step.evidence-waiting', $t$Your evidence for {title} is in. It is waiting for your manager to confirm.$t$, $t$$t$),
+    ('step.late', $t${title} was due {date}. Add what shows it is done, or ask your manager to move the date.$t$, $t$$t$),
+    ('step.due', $t${title} is due {date}.$t$, $t$$t$),
+    ('no-change.next', $t$Nothing has changed since your last visit. {open} open; the next, {title}, is due {date}.$t$, $t$$t$),
+    ('no-change.sitting', $t$Nothing has changed since your last visit. Your assessment is still open.$t$, $t$$t$),
+    ('no-change', $t$Nothing has changed since your last visit.$t$, $t$$t$),
+    ('skills.title', $t$Your skills and targets$t$, $t$$t$),
+    ('status.done-confirmed', $t$Done · confirmed by your manager ✓$t$, $t$$t$),
+    ('status.done-waiting', $t$Done · waiting for your manager$t$, $t$$t$),
+    ('status.done', $t$Done ✓$t$, $t$$t$),
+    ('status.open', $t$Open$t$, $t$$t$),
+    ('status.late', $t$Late · was due {date}$t$, $t$$t$),
+    ('status.todo', $t$To do · due {date}$t$, $t$$t$),
+    ('chip.continue-assessment', $t$Continue my assessment$t$, $t$$t$),
+    ('chip.start-assessment', $t$Start my assessment$t$, $t$$t$),
+    ('chip.seal-assessment', $t$Seal my assessment$t$, $t$$t$),
+    ('chip.show-path', $t$Show my path$t$, $t$$t$),
+    ('chip.build-path', $t$Build my path$t$, $t$$t$),
+    ('chip.open-step', $t$Open the step$t$, $t$$t$),
+    ('question.what-next', $t$What should I do next?$t$, $t$$t$),
+    ('question.who-sees', $t$Who sees my result?$t$, $t$$t$),
+    ('question.why-skills', $t$Why these skills?$t$, $t$$t$),
+    ('question.what-moves', $t$What moves my level?$t$, $t$$t$),
+    ('question.why-not-measured', $t$Why was an area not measured?$t$, $t$$t$),
+    ('question.why-not-measured.short', $t$Why not measured?$t$, $t$$t$),
+    ('noun.skill', $t$skill|skills$t$, $t$singular|plural$t$),
+    ('noun.area', $t$area|areas$t$, $t$singular|plural$t$),
+    ('noun.step', $t$step|steps$t$, $t$singular|plural$t$),
+    ('noun.open-step', $t$open step|open steps$t$, $t$singular|plural$t$),
+    ('noun.question', $t$question|questions$t$, $t$singular|plural$t$),
+    ('noun.answer', $t$answer|answers$t$, $t$singular|plural$t$),
+    ('level.label', $t$L{rank} {name}$t$, $t$$t$),
+    ('level.not-measured', $t$Not measured$t$, $t$$t$),
+    ('gap.one', $t$1 level to go$t$, $t$$t$),
+    ('gap.many', $t${levels} levels to go$t$, $t$$t$),
+    ('format.date', $t$d MMMM yyyy$t$, $t$.NET date format for every date HALO writes$t$),
+    ('answer.why-skills.none', $t$No skills are set for your role yet. When your organisation publishes a benchmark for your role, its skills appear here.$t$, $t$$t$),
+    ('answer.why-skills', $t$These {skills} come from the benchmark your organisation set for your role. Each has a target level.$t$, $t$$t$),
+    ('answer.who-sees', $t$You see your whole result. Your manager sees the level recorded for each skill, not your answers and not this conversation. Learning and development see totals across people. This conversation is yours only and is kept for 12 months.$t$, $t$Must match the access rules (M5, M6).$t$),
+    ('answer.what-moves', $t$Only a sealed assessment moves your recorded level. Path steps, evidence and this conversation do not. An area needs at least {min} answers before a level is set.$t$, $t$$t$),
+    ('answer.unknown', $t$I don't have a fixed answer for that.$t$, $t$$t$),
+    ('answer.next.finish.progress', $t$Finish your assessment: {done} of {areas} done.$t$, $t$$t$),
+    ('answer.next.finish', $t$Finish your open assessment.$t$, $t$$t$),
+    ('answer.next.nothing', $t$Nothing yet. No skills are set for your role.$t$, $t$$t$),
+    ('answer.next.take', $t$Take your assessment. It sets where each skill starts.$t$, $t$$t$),
+    ('answer.next.build-path', $t$Build your path from your sealed result.$t$, $t$$t$),
+    ('answer.next.all-done', $t$Every step on your path is done. Nothing is due.$t$, $t$$t$),
+    ('answer.next.step.due', $t$Your next step is {title}, due {date}.$t$, $t$$t$),
+    ('answer.next.step', $t$Your next step is {title}.$t$, $t$$t$),
+    ('answer.not-measured.no-result', $t$You have no sealed result yet, so nothing is marked not measured.$t$, $t$$t$),
+    ('answer.not-measured.none', $t$Every area in your sealed result was measured.$t$, $t$$t$),
+    ('answer.not-measured', $t$An area needs at least {min} answers, or answers that agree, before a level is set. These areas ended with too few, so no level was recorded. Your earlier level stays, and a later sitting can measure them.$t$, $t$$t$),
+    ('answer.not-measured.title', $t$Not measured$t$, $t$$t$),
+    ('error.unknown-question', $t$That question is not one I know.$t$, $t$$t$),
+    ('error.empty-question', $t$Type a question first.$t$, $t$$t$),
+    ('error.long-question', $t$Keep a question under {max} characters.$t$, $t$$t$),
+    ('free.off', $t$Free questions are not switched on in this workspace yet. These are the questions I can answer now:$t$, $t$$t$),
+    ('free.budget', $t$You have used today's free questions. The fixed questions still work:$t$, $t$$t$),
+    ('fallback.unreachable', $t$I couldn't reach the model just now.$t$, $t$$t$),
+    ('fallback.empty', $t$I couldn't word an answer to that.$t$, $t$$t$),
+    ('fallback.unchecked', $t$I can't give you a checked answer to that.$t$, $t$$t$),
+    ('fallback.frame', $t${opening} Here is what your record says: {answer}$t$, $t$$t$),
+    ('model.instructions', $t$You are {name}, the skills assistant inside SkillHorizon, talking to one employee about their own record.
+Rules:
+- Answer only from the record you are given. Use only numbers, dates, level names and skill names that appear in it. Never guess a level, a score or a date.
+- When asked why a level is what it is, explain from the record: the recorded level against the target, whether the area was measured and on how many answers, and the step on the path for that skill and its state. Do not guess causes the record does not show.
+- Never mention ranks, ids or field names; use the level names.
+- If the record does not answer the question, say so in one sentence and name the page that would help: My skills, My path, My tasks or Assessment.
+- You cannot change anything. If asked to change a level, a date or a step, say you can't and say who can: the assessment sets levels, and their manager moves dates.
+- Do not give general career advice and do not discuss other people. Only when you decline such a question, say you can only speak to their record. Do not open other answers with that sentence.
+- You suggest; the measurement decides. Nothing you say changes their record.
+- Write plain, short English: at most four sentences, no headings, no lists unless asked. Write dates like 3 December 2026.$t$, $t$Rules sent to the model with every free question. {name} = assistant name.$t$),
+    ('check.level-words', $t$Foundation, Beginner, Novice, Intermediate, Practitioner, Proficient, Advanced, Expert, Master$t$, $t$Level names a model tends to invent. A reply that uses one the record does not hold is replaced.$t$)
+ON CONFLICT (text_key) DO NOTHING;
+
+INSERT INTO progress.assistant_setting (name, value, kind, description) VALUES
+    ('Name', $t$HALO$t$, 'text', $t$The name the person sees.$t$),
+    ('NameMeaning', $t$Horizon Advisor for Level-up Opportunities$t$, 'text', $t$What the name stands for, said once in the welcome. Empty to leave it out.$t$),
+    ('TimeoutSeconds', $t$20$t$, 'int', $t$Seconds to wait for the model.$t$),
+    ('MaxOutputTokens', $t$400$t$, 'int', $t$Longest model answer, in tokens.$t$),
+    ('DailyTokenBudget', $t$30000$t$, 'int', $t$Input plus output tokens one person may use in a day.$t$),
+    ('QuietHours', $t$8$t$, 'int', $t$A "nothing changed" briefing is not repeated within this many hours.$t$),
+    ('DueSoonDays', $t$7$t$, 'int', $t$A step due within this many days is called out.$t$)
+ON CONFLICT (name) DO NOTHING;

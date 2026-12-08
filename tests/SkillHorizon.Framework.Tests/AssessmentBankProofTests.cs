@@ -87,16 +87,31 @@ public sealed class AssessmentBankProofTests
             var high = await Open(learning, api, highWave, "person-single");
             Assert.Equal(mid, high.Item.GetProperty("prompt").GetString());
             Assert.False(high.Item.GetProperty("freeText").GetBoolean());
-            var harder = await Answer(learning, high, 5, null);
+            // ADR-016: the page never learns an option's level, and a posted rank is refused.
+            Assert.DoesNotContain("\"rank\"", high.Item.GetRawText(), StringComparison.Ordinal);
+            var forged = await LearningSend(learning, HttpMethod.Post, $"/sittings/{high.SittingId}/responses", high.Token, new
+            {
+                itemId = high.Item.GetProperty("itemId").GetGuid(),
+                rank = 5
+            });
+            Assert.Equal(HttpStatusCode.BadRequest, forged.StatusCode);
+            Assert.Equal(0, await AssessmentCount("SELECT count(*) FROM assessment.response WHERE sitting_id::text = $1", high.SittingId.ToString()));
+            var harder = await Answer(learning, high, "High", null);
             Assert.Equal(hard, harder.Item.GetProperty("prompt").GetString());
 
+            // A skill needs at least three answers. The low person answers Low
+            // three times, so the staircase walks down and seals the skill at 1.
             var low = await Open(learning, api, lowWave, "person-multi");
             Assert.Equal(mid, low.Item.GetProperty("prompt").GetString());
-            var freer = await Answer(learning, low, 1, null);
+            var lower = await Answer(learning, low, "Low", null);
+            Assert.Equal(easy, lower.Item.GetProperty("prompt").GetString());
+            var last = await Answer(learning, lower, "Low", null);
+            Assert.Equal(hard, last.Item.GetProperty("prompt").GetString());
+            var freer = await Answer(learning, last, "Low", null);
             Assert.Equal(typed, freer.Item.GetProperty("prompt").GetString());
             Assert.True(freer.Item.GetProperty("freeText").GetBoolean());
             Assert.Empty(freer.Item.GetProperty("choices").EnumerateArray());
-            var marked = await Answer(learning, freer, 0, response);
+            var marked = await Answer(learning, freer, null, response);
             Assert.Equal(2, await AssessmentCount("SELECT band FROM assessment.mark WHERE response_body = $1", response));
             Assert.True(marked.Ready || marked.Item.ValueKind == JsonValueKind.Object);
 
@@ -106,7 +121,9 @@ public sealed class AssessmentBankProofTests
             var resultId = JsonSerializer.Deserialize<JsonElement>(sealedBody).GetProperty("resultId").GetGuid();
             Assert.DoesNotContain(typed, sealedBody, StringComparison.Ordinal);
             Assert.DoesNotContain(response, sealedBody, StringComparison.Ordinal);
-            Assert.Equal(2, await DomainCount("SELECT proficiency_rank FROM readiness.proficiency WHERE result_id = $1 AND skill_code = $2", resultId, typedSkill));
+            // The typed skill had one question, fewer than the three a level needs:
+            // it is sealed as not measured, and core holds no level for it.
+            Assert.Equal(0, await DomainCount("SELECT count(*)::int FROM readiness.proficiency WHERE result_id = $1 AND skill_code = $2", resultId, typedSkill));
             Assert.Equal(1, await DomainCount("SELECT proficiency_rank FROM readiness.proficiency WHERE result_id = $1 AND skill_code = $2", resultId, skill));
 
             Assert.Equal(0, await Scan(_infrastructure.DomainConnection, typed));
@@ -236,12 +253,17 @@ public sealed class AssessmentBankProofTests
         return new Opened(json.GetProperty("sittingId").GetGuid(), token, json.GetProperty("item"), json.GetProperty("readyToSeal").GetBoolean());
     }
 
-    private async Task<Opened> Answer(HttpClient learning, Opened sitting, int rank, string? responseBody)
+    private async Task<Opened> Answer(HttpClient learning, Opened sitting, string? label, string? responseBody)
     {
+        Guid? choiceId = label is null
+            ? null
+            : sitting.Item.GetProperty("choices").EnumerateArray()
+                .Single(choice => choice.GetProperty("label").GetString() == label)
+                .GetProperty("choiceId").GetGuid();
         var answered = await LearningSend(learning, HttpMethod.Post, $"/sittings/{sitting.SittingId}/responses", sitting.Token, new
         {
             itemId = sitting.Item.GetProperty("itemId").GetGuid(),
-            rank,
+            choiceId,
             responseBody
         });
         var body = await answered.Content.ReadAsStringAsync();

@@ -1,0 +1,107 @@
+# Slice 20: the capacity shape of one zone, on one machine.
+#
+#   docker compose -f compose.yaml -f compose.localports.yaml -f compose.scale.yaml up -d
+#
+# What changes against compose.yaml:
+# - Postgres allows 200 connections. Every host reaches it through PgBouncer in
+#   transaction mode, which keeps at most 25 server connections per database.
+#   The connection table is in docs/runbooks/assessment-capacity.md.
+# - Two replicas of web and two of learning, behind one nginx (lb). The web
+#   replicas share their data-protection keys, so a cookie or form token made by
+#   one is accepted by the other.
+# - 1,400 load-test people. A run uses 1,200 of them (k6 OFFSET picks where to
+#   start), so a smoke run and a full run never share a person. Local and
+#   load-test zones only. LOAD_PEOPLE=6500 raises it for the 19.8 replay.
+# The browser address stays http://localhost:8080; it is now the load balancer.
+
+services:
+  postgres:
+    command: ["postgres", "-c", "max_connections=200", "-c", "shared_buffers=512MB"]
+
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.23.1-p3
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: skillhorizon
+      DB_PASSWORD: skillhorizon
+      AUTH_TYPE: scram-sha-256
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: "2000"
+      DEFAULT_POOL_SIZE: "25"
+      RESERVE_POOL_SIZE: "5"
+      MAX_DB_CONNECTIONS: "40"
+      SERVER_RESET_QUERY: ""
+      IGNORE_STARTUP_PARAMETERS: extra_float_digits,options
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 5432"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  control:
+    environment:
+      SkillHorizon__ControlConnectionString: Host=pgbouncer;Port=5432;Database=skillhorizon_control;Username=skillhorizon;Password=skillhorizon;Pooling=true;Maximum Pool Size=20;No Reset On Close=true;Max Auto Prepare=0
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+
+  api:
+    environment:
+      SkillHorizon__DomainConnectionString: Host=pgbouncer;Port=5432;Database=skillhorizon_domain;Username=skillhorizon;Password=skillhorizon;Pooling=true;Maximum Pool Size=80;No Reset On Close=true;Max Auto Prepare=0;Timeout=15
+      SkillHorizon__LoadTestPeople: "${LOAD_PEOPLE:-1400}"
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+
+  worker:
+    environment:
+      SkillHorizon__DomainConnectionString: Host=pgbouncer;Port=5432;Database=skillhorizon_domain;Username=skillhorizon;Password=skillhorizon;Pooling=true;Maximum Pool Size=20;No Reset On Close=true;Max Auto Prepare=0
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+
+  learning:
+    deploy:
+      replicas: 2
+    ports: !reset []
+    environment:
+      SkillHorizon__AssessmentConnectionString: Host=pgbouncer;Port=5432;Database=skillhorizon_assessment;Username=skillhorizon;Password=skillhorizon;Pooling=true;Maximum Pool Size=60;No Reset On Close=true;Max Auto Prepare=0;Timeout=15
+      SkillHorizon__ProgressConnectionString: Host=pgbouncer;Port=5432;Database=skillhorizon_progress;Username=skillhorizon;Password=skillhorizon;Pooling=true;Maximum Pool Size=30;No Reset On Close=true;Max Auto Prepare=0;Timeout=15
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+
+  web:
+    deploy:
+      replicas: 2
+    ports: !reset []
+    environment:
+      SkillHorizon__LearningUrl: http://lb:8085
+      SkillHorizon__DataProtectionKeysPath: /keys
+      SkillHorizon__DevIdentities: person-multi|LE-LOCAL|person-multi;person-single|LE-LOCAL|person-single;person-ld|LE-LOCAL|person-ld;person-admin|LE-LOCAL|person-admin;load-{1..${LOAD_PEOPLE:-1400}}|LE-LOCAL|Load person
+    volumes:
+      - skillhorizon-keys:/keys
+
+  lb:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./deploy/scale/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      web:
+        condition: service_healthy
+      learning:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  skillhorizon-keys:

@@ -170,7 +170,7 @@ export function OverviewPage() {
                   <h2>What needs your attention</h2>
                   <p className="card-note">Prioritized by submission impact and age</p>
                 </div>
-                <button type="button" className="text-link" disabled title="Mira is not available yet">Ask Mira to prioritize</button>
+                <button type="button" className="text-link" disabled title="HALO is not available in this workspace yet">Ask HALO to prioritize</button>
               </div>
               <div className="panel">
                 {board.attention.length === 0 ? <p className="empty-note">Nothing is waiting on these rows.</p> : null}

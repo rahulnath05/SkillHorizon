@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Options;
 using SkillHorizon.Hosting;
 using SkillHorizon.Web;
@@ -23,6 +24,18 @@ builder.Services.AddAntiforgery(antiforgery =>
     antiforgery.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
 });
 builder.Services.AddAuthorization();
+builder.Services.AddSittingLimits(builder.Configuration);
+
+// Slice 20.4. With more than one web replica, the session cookie and the form
+// tokens must open on whichever replica gets the next request, so the keys
+// that protect them live in one shared place.
+var keysPath = builder.Configuration["SkillHorizon:DataProtectionKeysPath"];
+if (!string.IsNullOrWhiteSpace(keysPath))
+{
+    builder.Services.AddDataProtection()
+        .SetApplicationName("skillhorizon-web")
+        .PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+}
 
 var authentication = builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -62,12 +75,21 @@ builder.Services.AddHttpClient<CoreApiClient>((serviceProvider, client) =>
     var apiUrl = serviceProvider.GetRequiredService<IOptions<SkillHorizonOptions>>().Value.ApiUrl;
     client.BaseAddress = new Uri(apiUrl.TrimEnd('/') + "/");
     client.Timeout = TimeSpan.FromSeconds(10);
+}).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+{
+    PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+    MaxConnectionsPerServer = 512
 });
 builder.Services.AddHttpClient<LearningApiClient>((serviceProvider, client) =>
 {
     var learningUrl = serviceProvider.GetRequiredService<IOptions<SkillHorizonOptions>>().Value.LearningUrl;
     client.BaseAddress = new Uri(learningUrl.TrimEnd('/') + "/");
-    client.Timeout = TimeSpan.FromSeconds(10);
+    // Each call sets its own timeout (LearningApiClient), so an upload can run longer than a read.
+    client.Timeout = Timeout.InfiniteTimeSpan;
+}).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+{
+    PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+    MaxConnectionsPerServer = 512
 });
 builder.Services.AddHealthChecks();
 
@@ -77,6 +99,7 @@ app.UseSkillHorizonRequestLogging();
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapHealthChecks("/health");
 app.MapSkillHorizonShell();
 app.Run();

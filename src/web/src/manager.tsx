@@ -20,7 +20,7 @@ import {
   type TeamSnapshot,
 } from "./api";
 import { PublishedStandards } from "./standards";
-import { useTitle } from "./ui";
+import { gapText, levelLabel, useTitle } from "./ui";
 
 const screens: RailItem[] = [
   { id: "overview", label: "Overview", icon: "◫" },
@@ -451,9 +451,9 @@ function SkillsPage() {
                   {person.skills.map((skill) => (
                     <tr key={skill.skillCode}>
                       <td>{skill.skillName}</td>
-                      <td>{skill.currentName || "Not measured"}</td>
-                      <td>{skill.targetName}</td>
-                      <td>{skill.currentRank >= skill.targetRank ? "At target" : `${skill.targetRank - skill.currentRank} below`}</td>
+                      <td>{skill.currentName ? levelLabel(skill.currentRank, skill.currentName) : "Not measured yet"}</td>
+                      <td>{levelLabel(skill.targetRank, skill.targetName)}</td>
+                      <td>{gapText(skill.currentRank, skill.targetRank, Boolean(skill.currentName))}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -108,6 +108,20 @@ public sealed class PathProofTests
         Assert.Contains("Gap measure", openedBody, StringComparison.Ordinal);
         Assert.Contains("Later measure", openedBody, StringComparison.Ordinal);
         Assert.Contains("external", openedBody, StringComparison.Ordinal);
+
+        // Every step used to be due on the same day, which made a plan
+        // impossible to read against what had actually been closed. They are
+        // spread across a quarter now, so no two of them share a date and the
+        // last of them lands at the end of the quarter.
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var dueDates = steps
+            .Select(step => DateOnly.Parse(step.GetProperty("dueOn").GetString()!))
+            .OrderBy(date => date)
+            .ToArray();
+        Assert.Equal(steps.Length, dueDates.Distinct().Count());
+        Assert.True(dueDates[0] > today, $"The first step is due on {dueDates[0]}, which is not ahead of {today}.");
+        Assert.Equal(today.AddDays(84), dueDates[^1]);
+
         var pathId = path.GetProperty("pathId").GetGuid();
         var again = await LearningSend(learning, HttpMethod.Post, "/paths", bearer, "employee", new { });
         Assert.Equal(pathId, JsonSerializer.Deserialize<JsonElement>(await again.Content.ReadAsStringAsync()).GetProperty("pathId").GetGuid());

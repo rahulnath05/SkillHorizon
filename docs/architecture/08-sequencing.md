@@ -52,7 +52,7 @@ After the first territories, build the reference screens that slices 00 through 
 
 Employee home and tasks come first, then the manager workspace, the L&D catalogue, the competency-lead review, the practice picture, activation, the assessment bank, assessment operations, and platform admin. A manager sees direct reports only. Item text and responses stay in the assessment database. An admin grant does not open a response or an evidence file. The persona switcher stays out.
 
-Mira is still slice 07. It waits until 17 is done.
+Mira is still slice 07. It now waits for 18 (sealed levels the server decided), and is followed by 21 (coaching on facets) and 22 (the four measurements). ADR-019 to ADR-023.
 
 ## 7. Outbound aggregates, then Mira
 

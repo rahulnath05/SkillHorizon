@@ -2,13 +2,15 @@ import { useEffect, useState } from "react";
 import { NavLink, useParams } from "react-router-dom";
 import { getDocuments, getHome, getSkills, getTasks, type EmployeeHome as HomeFigures, type EvidenceDocument, type PersonSkill } from "./api";
 import { PageHead, PersonaFrame, type RailItem } from "./frame";
+import { AssistantPage } from "./assistant";
 import { DevelopmentPathPanel } from "./path";
 import { Sitting } from "./sitting";
 import { PublishedStandards } from "./standards";
 import { TaskPage, TasksPage } from "./tasks";
-import { formatAsOf, useTitle } from "./ui";
+import { formatAsOf, gapText, levelLabel, useTitle } from "./ui";
 
 const screens: RailItem[] = [
+  { id: "assistant", label: "Conversation", icon: "◌" },
   { id: "dashboard", label: "Dashboard", icon: "◫" },
   { id: "skills", label: "My skills", icon: "◇" },
   { id: "path", label: "My path", icon: "↗" },
@@ -19,7 +21,7 @@ const screens: RailItem[] = [
 
 export function EmployeeHome() {
   const { screen, stepId } = useParams();
-  const current = stepId || screen === "tasks" ? "tasks" : screens.some((item) => item.id === screen) ? screen! : "dashboard";
+  const current = stepId || screen === "tasks" ? "tasks" : screens.some((item) => item.id === screen) ? screen! : "assistant";
   const [openTasks, setOpenTasks] = useState<number | undefined>(undefined);
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export function EmployeeHome() {
     ...item,
     count: item.id === "tasks" ? openTasks : undefined,
   }));
-  const page = stepId ? "Task" : screens.find((item) => item.id === current)?.label ?? "Dashboard";
+  const page = stepId ? "Task" : screens.find((item) => item.id === current)?.label ?? "Conversation";
 
   return (
     <PersonaFrame
@@ -63,6 +65,7 @@ export function EmployeeHome() {
       {current === "assessment" ? <Sitting /> : null}
       {current === "documents" ? <DocumentsPage /> : null}
       {current === "dashboard" ? <DashboardPage /> : null}
+      {current === "assistant" ? <AssistantPage /> : null}
     </PersonaFrame>
   );
 }
@@ -290,7 +293,7 @@ export function SkillSheet({ skills }: { skills: PersonSkill[] | null }) {
               <b>{skill.skillName}</b>
               <span className="ref">{skill.skillCode}</span>
             </div>
-            <div className="skill-target">{skill.targetName}</div>
+            <div className="skill-target">{levelLabel(skill.targetRank, skill.targetName)}</div>
             <div
               className={measured ? "skill-bar" : "skill-bar none"}
               role="img"
@@ -300,7 +303,8 @@ export function SkillSheet({ skills }: { skills: PersonSkill[] | null }) {
               <span className="mark" style={{ left: `${track(skill.targetRank)}%` }} />
             </div>
             <div className={measured ? (hit ? "gap-ok" : "gap-low") : "gap-none"}>
-              {measured ? (hit ? "At target" : `${skill.targetRank - skill.currentRank} below`) : "Not measured"}
+              {measured ? <small className="skill-now">Now {levelLabel(skill.currentRank, skill.currentName)}</small> : null}
+              {gapText(skill.currentRank, skill.targetRank, measured)}
             </div>
           </div>
         );

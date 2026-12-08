@@ -17,6 +17,21 @@ public sealed record DocumentView(
 
 public sealed record DocumentFile(string FileName, string ContentType, byte[] Content);
 
+/// <summary>
+/// One area of a sealed result, with the answers behind it. Answered counts every question closed, not voided.
+/// Keyed questions have one right option (Keyed, Right, TimedOut, Hardest = the hardest level answered right).
+/// Graded questions have a level on every option; GradedLevels are the levels picked, in order. Neither is right or wrong.
+/// </summary>
+public sealed record ResultArea(
+    string SkillCode, string SkillName, int LevelRank, string LevelName, bool Measured,
+    int Answered, int Keyed, int Right, int TimedOut, int Hardest, IReadOnlyList<int> GradedLevels);
+
+/// <summary>
+/// The person's latest sealed result as they may see it at any time, not only at the moment of sealing.
+/// FromAnswers is false for a result loaded without answers (demo data), which has levels but no score.
+/// </summary>
+public sealed record LatestResult(Guid ResultId, DateTimeOffset SealedAt, bool FromAnswers, IReadOnlyList<ResultArea> Areas, IReadOnlyList<FollowUpSummary> FollowUps);
+
 public sealed class EmployeeRecord
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -42,6 +57,62 @@ public sealed class EmployeeRecord
         var openSteps = await OpenSteps(subject, cancellationToken).ConfigureAwait(false);
         var sittingOpen = await SittingOpen(subject, cancellationToken).ConfigureAwait(false);
         return new EmployeeActivity(openSteps, sittingOpen);
+    }
+
+    public async Task<LatestResult?> ReadLatestResultAsync(string bearer, string workspace, string correlationId, CancellationToken cancellationToken)
+    {
+        var subject = await Subject(bearer, workspace, correlationId, cancellationToken).ConfigureAwait(false);
+        await using var connection = await _assessment.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+
+        Guid resultId;
+        Guid sittingId;
+        DateTimeOffset sealedAt;
+        await using (var read = new NpgsqlCommand(
+            "SELECT result_id, sitting_id, sealed_at FROM assessment.sealed_result WHERE subject_id = $1 ORDER BY sealed_at DESC LIMIT 1",
+            connection))
+        {
+            read.Parameters.AddWithValue(subject);
+            await using var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                return null;
+            resultId = reader.GetGuid(0);
+            sittingId = reader.GetGuid(1);
+            sealedAt = reader.GetFieldValue<DateTimeOffset>(2);
+        }
+
+        var areas = new List<ResultArea>();
+        await using (var read = new NpgsqlCommand(
+            """
+            SELECT proficiency.skill_code, proficiency.skill_name, proficiency.proficiency_rank, proficiency.proficiency_name, proficiency.measured,
+                   count(served.served_id) FILTER (WHERE served.outcome IS NOT NULL AND served.outcome <> 'voided')::int,
+                   count(served.served_id) FILTER (WHERE served.outcome IN ('right', 'part', 'wrong', 'timed_out'))::int,
+                   count(served.served_id) FILTER (WHERE served.outcome = 'right')::int,
+                   count(served.served_id) FILTER (WHERE served.outcome = 'timed_out')::int,
+                   COALESCE(max(served.difficulty) FILTER (WHERE served.outcome = 'right'), 0)::int,
+                   COALESCE(array_agg(response.selected_rank ORDER BY served.served_at) FILTER (WHERE served.outcome = 'graded' AND response.selected_rank IS NOT NULL), '{}')
+            FROM assessment.sealed_proficiency AS proficiency
+            LEFT JOIN assessment.served AS served ON served.sitting_id = $2 AND served.skill_code = proficiency.skill_code
+            LEFT JOIN assessment.response AS response ON response.served_id = served.served_id
+            WHERE proficiency.result_id = $1
+            GROUP BY proficiency.skill_code, proficiency.skill_name, proficiency.proficiency_rank, proficiency.proficiency_name, proficiency.measured
+            ORDER BY proficiency.skill_name
+            """,
+            connection))
+        {
+            read.Parameters.AddWithValue(resultId);
+            read.Parameters.AddWithValue(sittingId);
+            await using var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                areas.Add(new ResultArea(
+                    reader.GetString(0), reader.GetString(1), reader.IsDBNull(2) ? 0 : reader.GetInt32(2), reader.IsDBNull(3) ? "" : reader.GetString(3),
+                    reader.GetBoolean(4), reader.GetInt32(5), reader.GetInt32(6), reader.GetInt32(7), reader.GetInt32(8), reader.GetInt32(9),
+                    reader.GetFieldValue<int[]>(10)));
+            }
+        }
+
+        var followUps = await AssessmentSession.FollowUpSummariesAsync(_assessment, resultId, cancellationToken).ConfigureAwait(false);
+        return new LatestResult(resultId, sealedAt, areas.Any(area => area.Answered > 0), areas, followUps);
     }
 
     public async Task<IReadOnlyList<DocumentView>> ListDocumentsAsync(string bearer, string workspace, string correlationId, string? requestedSubject, CancellationToken cancellationToken)

@@ -50,6 +50,7 @@ export function PersonaFrame({
   railAction?: ReactNode;
   children: ReactNode;
 }) {
+  const assistantOn = label === "Employee";
   const today = new Date().toLocaleDateString("en-GB", {
     timeZone: "Asia/Kolkata",
     weekday: "long",
@@ -111,17 +112,21 @@ export function PersonaFrame({
         </nav>
         <div className="persona-railfoot">
           {railAction}
-          <button
-            type="button"
-            className="mira-rail"
-            aria-disabled="true"
-            title="Mira is not available yet"
-            onClick={(event) => event.preventDefault()}
-          >
-            <span className="mira-orb" aria-hidden="true" />
-            Mira
-          </button>
-          <p>Mira stays off until that assistant is built.</p>
+          {assistantOn ? null : (
+            <>
+              <button
+                type="button"
+                className="mira-rail"
+                aria-disabled="true"
+                title="The assistant is not available in this workspace yet"
+                onClick={(event) => event.preventDefault()}
+              >
+                <span className="mira-orb" aria-hidden="true" />
+                HALO
+              </button>
+              <p>HALO works in the employee workspace only, for now.</p>
+            </>
+          )}
         </div>
       </aside>
       <div className="persona-main">
@@ -133,15 +138,7 @@ export function PersonaFrame({
             {page}
           </p>
           <div className="persona-top-actions">
-            <button
-              type="button"
-              className="mira-top"
-              aria-disabled="true"
-              title="Mira is not available yet"
-              onClick={(event) => event.preventDefault()}
-            >
-              Work with Mira
-            </button>
+
             <span className="persona-date">{today}</span>
           </div>
         </header>

@@ -20,7 +20,8 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0
 USER root
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /keys && chown $APP_UID /keys
 USER $APP_UID
 WORKDIR /app
 COPY --from=build /app /app

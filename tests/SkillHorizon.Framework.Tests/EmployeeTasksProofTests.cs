@@ -106,7 +106,12 @@ public sealed class EmployeeTasksProofTests
         var row = tasks.GetProperty("tasks").EnumerateArray().Single();
         Assert.Equal("Task measure", row.GetProperty("title").GetString());
         Assert.Equal("assigned", row.GetProperty("status").GetString());
-        Assert.Equal(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(28), DateOnly.Parse(row.GetProperty("dueOn").GetString()!));
+        // Steps are spread across a quarter, with the last one falling at the
+        // end of it. This path holds a single step, so it is that last one.
+        var due = DateOnly.Parse(row.GetProperty("dueOn").GetString()!);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        Assert.True(due > today, $"The step is due on {due}, which is not ahead of {today}.");
+        Assert.Equal(today.AddDays(84), due);
         var stepId = row.GetProperty("stepId").GetGuid();
         var task = await Read(employee, "/api/tasks/" + stepId);
         Assert.Equal(stepId, task.GetProperty("stepId").GetGuid());
