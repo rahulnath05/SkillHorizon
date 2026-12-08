@@ -152,6 +152,15 @@ public sealed class LdBoardFixture
                 return id;
         }
 
+        // The demo draft is created once. After it has been published (or superseded) its id is taken,
+        // so there is nothing to seed and the API must not fail on start-up.
+        await using (var used = new NpgsqlCommand("SELECT 1 FROM taxonomy.version WHERE taxonomy_version_id = $1", connection))
+        {
+            used.Parameters.AddWithValue(DraftVersionId);
+            if (await used.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is not null)
+                return null;
+        }
+
         await using (var command = new NpgsqlCommand(
             """
             INSERT INTO taxonomy.version (taxonomy_version_id, version_number, status, created_at)
