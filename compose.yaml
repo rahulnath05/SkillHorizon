@@ -1,7 +1,8 @@
-name: skillhorizon
+# Project name prefixes containers (e.g. skillhorizon-v2-web-1). Keep "skillhorizon" for the legacy stack.
+name: skillhorizon-v2
 
 x-app: &app
-  image: skillhorizon:local
+  image: skillhorizon-v2:local
   build:
     context: .
     dockerfile: deploy/docker/Dockerfile
@@ -23,7 +24,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - skillhorizon-pg:/var/lib/postgresql/data
+      - skillhorizon-v2-pg:/var/lib/postgresql/data
       - ./deploy/local/init-databases.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U skillhorizon -d skillhorizon_domain"]
@@ -41,26 +42,6 @@ services:
       timeout: 3s
       retries: 20
 
-  control:
-    <<: *app
-    working_dir: /app/control
-    command: ["dotnet", "SkillHorizon.Control.dll"]
-    environment:
-      <<: *runtime
-      SkillHorizon__ZoneId: control
-      SkillHorizon__ControlConnectionString: Host=postgres;Port=5432;Database=skillhorizon_control;Username=skillhorizon;Password=skillhorizon
-    depends_on:
-      postgres:
-        condition: service_healthy
-    ports:
-      - "8082:8080"
-    healthcheck: &health
-      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
-      interval: 5s
-      timeout: 5s
-      retries: 30
-      start_period: 25s
-
   api:
     <<: *app
     working_dir: /app/api
@@ -70,7 +51,6 @@ services:
       SkillHorizon__ZoneId: local
       SkillHorizon__DomainConnectionString: Host=postgres;Port=5432;Database=skillhorizon_domain;Username=skillhorizon;Password=skillhorizon
       SkillHorizon__Redis: redis:6379
-      SkillHorizon__ControlRegistryUrl: http://control:8080
       SKILLHORIZON_SECRET_LEARNING_SERVICE_KEY: local-learning-key
       # Local only: people load-1 .. load-40, admitted to the data-analyst wave, for
       # trying sittings again and again. compose.scale.yaml raises this for the load test.
@@ -80,11 +60,14 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      control:
-        condition: service_healthy
     ports:
       - "8081:8080"
-    healthcheck: *health
+    healthcheck: &health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 25s
 
   worker:
     <<: *app
@@ -95,7 +78,6 @@ services:
       SkillHorizon__ZoneId: local
       SkillHorizon__DomainConnectionString: Host=postgres;Port=5432;Database=skillhorizon_domain;Username=skillhorizon;Password=skillhorizon
       SkillHorizon__Redis: redis:6379
-      SkillHorizon__ControlRegistryUrl: http://control:8080
       SkillHorizon__PublishOutbox: "true"
       SkillHorizon__FanoutReference: "true"
       SkillHorizon__ReceiveReference: "false"
@@ -150,11 +132,10 @@ services:
     environment:
       <<: *runtime
       SkillHorizon__ZoneId: local
+      SkillHorizon__DomainConnectionString: Host=postgres;Port=5432;Database=skillhorizon_domain;Username=skillhorizon;Password=skillhorizon
       SkillHorizon__ApiUrl: http://api:8080
       SkillHorizon__LearningUrl: http://learning:8080
-      # One shared sign-in password for local accounts. Set it in the untracked .env; empty means nobody can sign in.
-      SkillHorizon__SignInPassword: ${SKILLHORIZON_SIGNIN_PASSWORD:-}
-      SkillHorizon__DevIdentities: person-multi|LE-LOCAL|person-multi;person-single|LE-LOCAL|person-single;person-unmapped|LE-OTHER|person-unmapped;person-nogrant|LE-LOCAL|person-nogrant;person-ld|LE-LOCAL|person-ld;person-lead|LE-LOCAL|person-lead;person-north|LE-NORTH|person-north;person-admin|LE-LOCAL|person-admin;load-{1..40}|LE-LOCAL|Load person
+      SkillHorizon__DevIdentities: person-multi|LE-LOCAL|person-multi;person-single|LE-LOCAL|person-single;person-unmapped|LE-OTHER|person-unmapped;person-nogrant|LE-LOCAL|person-nogrant;person-ld|LE-LOCAL|person-ld;person-lead|LE-LOCAL|person-lead;person-admin|LE-LOCAL|person-admin;load-{1..40}|LE-LOCAL|Load person
     depends_on:
       api:
         condition: service_healthy
@@ -169,20 +150,22 @@ services:
     depends_on:
       api:
         condition: service_healthy
-      control:
-        condition: service_healthy
     environment:
       PGPASSWORD: skillhorizon
     volumes:
-      - ./deploy/local/seed-control.sql:/seed-control.sql:ro
       - ./deploy/local/seed-domain.sql:/seed-domain.sql:ro
+      - ./deploy/local/seed-designation-profiles.sql:/seed-designation-profiles.sql:ro
+      - ./deploy/local/seed-competency-job-roles.sql:/seed-competency-job-roles.sql:ro
+      - ./deploy/local/seed-workforce-demo.sql:/seed-workforce-demo.sql:ro
     entrypoint:
       - sh
       - -c
       - |
-        psql -h postgres -U skillhorizon -d skillhorizon_control -v ON_ERROR_STOP=1 -f /seed-control.sql
         psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-domain.sql
+        psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-designation-profiles.sql
+        psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-competency-job-roles.sql
+        psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-workforce-demo.sql
     restart: "no"
 
 volumes:
-  skillhorizon-pg:
+  skillhorizon-v2-pg:

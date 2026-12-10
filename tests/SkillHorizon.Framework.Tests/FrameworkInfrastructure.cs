@@ -1,5 +1,4 @@
 extern alias ApiHost;
-extern alias ControlHost;
 extern alias LearningHost;
 extern alias WebHost;
 extern alias WorkerHost;
@@ -29,13 +28,11 @@ public sealed class FrameworkInfrastructure : IAsyncLifetime
     public const string LearningKey = "local-learning-key";
 
     public string DomainConnection { get; private set; } = "";
-    public string ControlConnection { get; private set; } = "";
     public string AssessmentConnection { get; private set; } = "";
     public string ProgressConnection { get; private set; } = "";
     public string RedisConnection { get; private set; } = "";
 
     public ApiFactory Api { get; private set; } = null!;
-    public ControlFactory Control { get; private set; } = null!;
     public LearningFactory Learning { get; private set; } = null!;
     public WorkerFactory Worker { get; private set; } = null!;
     public WebFactory Web { get; private set; } = null!;
@@ -64,29 +61,11 @@ public sealed class FrameworkInfrastructure : IAsyncLifetime
             RedisConnection = _redis.GetConnectionString();
         }
 
-        var controlBuilder = new NpgsqlConnectionStringBuilder(DomainConnection) { Database = "skillhorizon_control" };
-        await using (var connection = new NpgsqlConnection(DomainConnection))
-        {
-            await connection.OpenAsync();
-            await using var exists = new NpgsqlCommand("SELECT 1 FROM pg_database WHERE datname = 'skillhorizon_control'", connection);
-            if (await exists.ExecuteScalarAsync() is null)
-            {
-                await using var create = new NpgsqlCommand("CREATE DATABASE skillhorizon_control", connection);
-                await create.ExecuteNonQueryAsync();
-            }
-        }
-
-        ControlConnection = controlBuilder.ConnectionString;
         AssessmentConnection = await EnsureDatabase("skillhorizon_assessment");
         ProgressConnection = await EnsureDatabase("skillhorizon_progress");
         Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Test");
-        ApplyProcessConfiguration("control");
-        Control = new ControlFactory(this);
-        using (var _ = Control.CreateClient())
-        {
-        }
+        ApplyProcessConfiguration();
 
-        ApplyProcessConfiguration("local");
         Api = new ApiFactory(this);
         using (var _ = Api.CreateClient())
         {
@@ -120,8 +99,6 @@ public sealed class FrameworkInfrastructure : IAsyncLifetime
             await Worker.DisposeAsync();
         if (Api is not null)
             await Api.DisposeAsync();
-        if (Control is not null)
-            await Control.DisposeAsync();
         if (_redis is not null)
             await _redis.DisposeAsync();
         if (_postgres is not null)
@@ -147,35 +124,27 @@ public sealed class FrameworkInfrastructure : IAsyncLifetime
 
     private async Task SeedAsync()
     {
-        await using (var control = new NpgsqlConnection(ControlConnection))
-        {
-            await control.OpenAsync();
-            await using var command = new NpgsqlCommand(
-                """
-                INSERT INTO zone.zone (zone_id, display_name, status, api_base_url, registered_at)
-                VALUES ('local', 'Local zone', 'active', 'http://api:8080', now())
-                ON CONFLICT (zone_id) DO NOTHING;
-
-                INSERT INTO routing.legal_entity (legal_entity_id, zone_id, display_name)
-                VALUES ('LE-LOCAL', 'local', 'Local employing entity')
-                ON CONFLICT (legal_entity_id) DO NOTHING;
-
-                INSERT INTO integration.connector (connector_id, zone_id, connector_type, endpoint, secret_name, enabled)
-                VALUES ('local-hr', 'local', 'hr', NULL, NULL, true)
-                ON CONFLICT (connector_id) DO NOTHING;
-
-                INSERT INTO capability.flag (zone_id, capability_code, enabled)
-                VALUES ('local', 'reference_replication', true)
-                ON CONFLICT (zone_id, capability_code) DO NOTHING;
-                """,
-                control);
-            await command.ExecuteNonQueryAsync();
-        }
-
         await using var domain = new NpgsqlConnection(DomainConnection);
         await domain.OpenAsync();
-        await using var grants = new NpgsqlCommand(
+        await using var seed = new NpgsqlCommand(
             """
+            INSERT INTO workforce.person (
+                employee_id, legal_entity_id, country_code, manager_employee_id, employment_status,
+                personal_learning_assigned, display_name, projected_at, email)
+            VALUES
+                ('person-multi', 'LE-LOCAL', 'ZZ', NULL, 'active', true, 'Multi workspace', now(), 'person-multi@local'),
+                ('person-single', 'LE-LOCAL', 'ZZ', NULL, 'active', true, 'Single workspace', now(), 'person-single@local'),
+                ('person-unmapped', 'LE-OTHER', 'ZZ', NULL, 'active', false, 'Unmapped grant', now(), 'person-unmapped@local'),
+                ('person-nogrant', 'LE-LOCAL', 'ZZ', NULL, 'active', true, 'No grant', now(), 'person-nogrant@local'),
+                ('person-ld', 'LE-LOCAL', 'ZZ', NULL, 'active', false, 'L&D operator', now(), 'person-ld@local'),
+                ('person-lead', 'LE-LOCAL', 'ZZ', NULL, 'active', false, 'Competency lead', now(), 'person-lead@local'),
+                ('person-admin', 'LE-LOCAL', 'ZZ', NULL, 'active', false, 'Platform admin (legacy)', now(), 'person-admin@local')
+            ON CONFLICT (employee_id) DO UPDATE
+            SET email = EXCLUDED.email,
+                display_name = EXCLUDED.display_name,
+                legal_entity_id = EXCLUDED.legal_entity_id,
+                personal_learning_assigned = EXCLUDED.personal_learning_assigned;
+
             INSERT INTO access.workspace_grant (grant_id, subject_id, workspace, granted_at)
             VALUES
                 ('11111111-1111-1111-1111-111111111111', 'person-multi', 'employee', now()),
@@ -183,11 +152,12 @@ public sealed class FrameworkInfrastructure : IAsyncLifetime
                 ('33333333-3333-3333-3333-333333333333', 'person-single', 'employee', now()),
                 ('44444444-4444-4444-4444-444444444444', 'person-ld', 'learning_and_development', now()),
                 ('55555555-5555-5555-5555-555555555555', 'person-lead', 'competency_lead', now()),
-                ('66666666-6666-6666-6666-666666666666', 'person-admin', 'platform_admin', now())
+                ('66666666-6666-6666-6666-666666666666', 'person-admin', 'platform_admin', now()),
+                ('77777777-7777-7777-7777-777777777777', 'admin', 'platform_admin', now())
             ON CONFLICT (subject_id, workspace) DO NOTHING;
             """,
             domain);
-        await grants.ExecuteNonQueryAsync();
+        await seed.ExecuteNonQueryAsync();
     }
 
     private async Task<string> EnsureDatabase(string database)
@@ -206,13 +176,11 @@ public sealed class FrameworkInfrastructure : IAsyncLifetime
         return builder.ConnectionString;
     }
 
-    private void ApplyProcessConfiguration(string zoneId)
+    private void ApplyProcessConfiguration()
     {
-        Environment.SetEnvironmentVariable("SkillHorizon__ZoneId", zoneId);
+        Environment.SetEnvironmentVariable("SkillHorizon__ZoneId", "local");
         Environment.SetEnvironmentVariable("SkillHorizon__DomainConnectionString", DomainConnection);
-        Environment.SetEnvironmentVariable("SkillHorizon__ControlConnectionString", ControlConnection);
         Environment.SetEnvironmentVariable("SkillHorizon__Redis", RedisConnection);
-        Environment.SetEnvironmentVariable("SkillHorizon__ControlRegistryUrl", "http://control");
         Environment.SetEnvironmentVariable("SkillHorizon__ApiUrl", "http://api");
         Environment.SetEnvironmentVariable("SkillHorizon__EnableConsoleExporter", "false");
         Environment.SetEnvironmentVariable("SkillHorizon__MigrateOnStartup", "true");
@@ -257,20 +225,6 @@ public sealed class ApiFactory : WebApplicationFactory<ApiHost::Program>
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<ILoggerProvider>(new CaptureLoggerProvider(_infrastructure.Logs));
-            services.AddSingleton<IZoneDirectory>(sp =>
-            {
-                var handler = _infrastructure.Control.Server.CreateHandler();
-                var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://control/") };
-                return new ControlRegistryClient(
-                    http,
-                    sp.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>(),
-                    sp.GetRequiredService<ISecretStore>(),
-                    Microsoft.Extensions.Options.Options.Create(new SkillHorizonOptions
-                    {
-                        RegistryKeySecretName = "registry-key",
-                        ZoneId = "local"
-                    }));
-            });
         });
     }
 
@@ -279,7 +233,6 @@ public sealed class ApiFactory : WebApplicationFactory<ApiHost::Program>
         ["SkillHorizon:ZoneId"] = "local",
         ["SkillHorizon:DomainConnectionString"] = infrastructure.DomainConnection,
         ["SkillHorizon:Redis"] = infrastructure.RedisConnection,
-        ["SkillHorizon:ControlRegistryUrl"] = "http://control",
         ["SkillHorizon:EnableConsoleExporter"] = "false",
         ["SkillHorizon:MigrateOnStartup"] = "true",
         ["SkillHorizon:PublishOutbox"] = "false",
@@ -297,30 +250,6 @@ public sealed class ApiFactory : WebApplicationFactory<ApiHost::Program>
         ["SkillHorizon:Secrets:registry-key"] = FrameworkInfrastructure.RegistryKey,
         ["SkillHorizon:DevIdentities"] = FrameworkInfrastructure.DevIdentities
     };
-}
-
-public sealed class ControlFactory : WebApplicationFactory<ControlHost::Program>
-{
-    private readonly FrameworkInfrastructure _infrastructure;
-
-    public ControlFactory(FrameworkInfrastructure infrastructure)
-    {
-        _infrastructure = infrastructure;
-    }
-
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
-    {
-        builder.UseEnvironment("Test");
-        builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["SkillHorizon:ZoneId"] = "control",
-            ["SkillHorizon:ControlConnectionString"] = _infrastructure.ControlConnection,
-            ["SkillHorizon:EnableConsoleExporter"] = "false",
-            ["SkillHorizon:MigrateOnStartup"] = "true",
-            ["SkillHorizon:RegistryKeySecretName"] = "registry-key",
-            ["SkillHorizon:Secrets:registry-key"] = FrameworkInfrastructure.RegistryKey
-        }));
-    }
 }
 
 public sealed class WorkerFactory : WebApplicationFactory<WorkerHost::Program>
@@ -354,6 +283,7 @@ public sealed class WebFactory : WebApplicationFactory<WebHost::Program>
         var settings = ApiFactory.Shared(_infrastructure);
         settings["SkillHorizon:ApiUrl"] = "http://api";
         settings["SkillHorizon:LearningUrl"] = "http://learning";
+        settings["SkillHorizon:DomainConnectionString"] = _infrastructure.DomainConnection;
         settings["SkillHorizon:ZoneId"] = "local";
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(settings));
         builder.ConfigureTestServices(services =>

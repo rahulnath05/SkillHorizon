@@ -16,7 +16,7 @@ Run it on one machine:
 docker compose -f compose.yaml -f compose.localports.yaml -f compose.scale.yaml up -d
 ```
 
-The two web replicas share their data-protection keys (volume `skillhorizon-keys`), so a sign-in cookie or form token made by one replica is accepted by the other. Nothing a second replica needs is held in memory, except two things that are safe to keep per replica:
+The two web replicas share their data-protection keys (volume `skillhorizon-v2-keys` under the `skillhorizon-v2` compose project), so a sign-in cookie or form token made by one replica is accepted by the other. Nothing a second replica needs is held in memory, except two things that are safe to keep per replica:
 
 - the sitting grant cache in learning (60 s; sealing always reads the grant fresh);
 - the rate-limit counters in web (60 sitting calls a minute per person). With two replicas, one person can reach at most twice that. A shared limiter in Redis is the next step if that matters.
@@ -32,11 +32,10 @@ Every host talks to PgBouncer in transaction mode. PgBouncer keeps the real conn
 | PgBouncer | `pool_mode` | transaction |
 | PgBouncer | `default_pool_size` per database | 25, plus 5 reserve |
 | PgBouncer | `max_db_connections` per database | 40 |
-| PgBouncer | databases | 4 (domain, assessment, progress, control): at most 4 × 40 = 160 server connections |
+| PgBouncer | databases | 3 (domain, assessment, progress): at most 3 × 40 = 120 server connections |
 | api | `Maximum Pool Size` (domain) | 80, to PgBouncer |
 | learning, each replica | assessment / progress | 60 / 30, to PgBouncer |
 | worker | domain | 20, to PgBouncer |
-| control | control | 20, to PgBouncer |
 
 Client pool sizes are connections to PgBouncer, not to Postgres, so they can add up to more than 200. What reaches Postgres is capped by PgBouncer at 160.
 
@@ -72,7 +71,7 @@ SITTERS=20 READERS=5 THINK_MIN=1 THINK_MAX=2 RAMP=10s READ_FOR=1m OFFSET=100 k6 
 - On a Mac with Colima, run k6 **inside the Docker network**, not from the Mac. The Mac-to-VM port forward is not built for 1,200 open connections: on 3 Dec 2026 it collapsed six minutes into a run and took the Docker socket with it, while every container inside stayed healthy. Inside the network:
 
   ```
-  docker run --rm --network skillhorizon_default -v "$PWD/tests/load:/scripts" \
+  docker run --rm --network skillhorizon-v2_default -v "$PWD/tests/load:/scripts" \
     -e BASE_URL=http://lb:8080 -e OFFSET=1400 grafana/k6:0.54.0 run /scripts/sitting.js
   ```
 

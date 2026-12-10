@@ -221,9 +221,10 @@ public sealed class LearningProofTests
         Assert.DoesNotContain(Prompt, teamBody, StringComparison.Ordinal);
         Assert.DoesNotContain(Choice, teamBody, StringComparison.Ordinal);
 
-        using var unmapped = WebClient();
-        var refusedPerson = await SignIn(unmapped, "person-unmapped");
-        Assert.Equal("refused", refusedPerson.GetProperty("status").GetString());
+        using var ungranted = WebClient();
+        var shell = await SignIn(ungranted, "person-unmapped");
+        Assert.Equal("ok", shell.GetProperty("status").GetString());
+        Assert.Equal("grant", shell.GetProperty("reason").GetString());
     }
 
     private string Code(string name) => name + "-" + _suffix;
@@ -303,7 +304,7 @@ public sealed class LearningProofTests
     private static async Task<JsonElement> SignIn(HttpClient client, string subjectId)
     {
         var shell = await Read(client, "/api/shell");
-        var response = await Post(client, "/api/signin", new { subjectId }, shell.GetProperty("requestToken").GetString()!);
+        var response = await Post(client, "/api/signin", new { subjectId, password = "password" }, shell.GetProperty("requestToken").GetString()!);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         return await Read(client, "/api/shell");
     }

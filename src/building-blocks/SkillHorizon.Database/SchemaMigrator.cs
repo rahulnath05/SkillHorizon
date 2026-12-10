@@ -15,9 +15,6 @@ public static class SchemaMigrator
     public static void ApplyCatalogueSeed(string connectionString) =>
         Apply(connectionString, ".Scripts.Seed.");
 
-    public static void ApplyControl(string connectionString) =>
-        Apply(connectionString, ".Scripts.Control.");
-
     public static void ApplyAssessment(string connectionString) =>
         Apply(connectionString, ".Scripts.Assessment.");
 

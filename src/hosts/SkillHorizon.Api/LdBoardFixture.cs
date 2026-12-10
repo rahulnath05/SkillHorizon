@@ -99,7 +99,7 @@ public sealed class LdBoardFixture
             SELECT $1, competency_id, 'storytelling', 'Storytelling', 'Communication',
                    'Explains a result so a decision maker can use it.', 'active'
             FROM taxonomy.competency
-            WHERE code = 'analysis'
+            WHERE code = 'data-analytics'
             ON CONFLICT (code) DO UPDATE SET
                 category = EXCLUDED.category,
                 definition = EXCLUDED.definition,
@@ -137,7 +137,7 @@ public sealed class LdBoardFixture
             UPDATE taxonomy.competency
             SET com_lead = COALESCE((SELECT display_name FROM workforce.person WHERE employee_id = 'person-lead'), 'person-lead'),
                 approval_status = 'review'
-            WHERE code = 'analysis'
+            WHERE code = 'data-analytics'
             """,
             connection))
             await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
@@ -221,7 +221,7 @@ public sealed class LdBoardFixture
                 END,
                 band = CASE code WHEN 'data-consultant' THEN 'Consultant' ELSE 'Associate' END,
                 family_name = 'Consulting',
-                competency_code = 'analysis'
+                competency_code = 'data-analytics'
             WHERE code = 'data-consultant'
             """,
             connection))
@@ -354,7 +354,7 @@ public sealed class LdBoardFixture
                     WHEN correction.report_employee_id = 'dev-kapoor' THEN 'needs-context'
                     ELSE 'new'
                 END,
-                competency_code = COALESCE(correction.competency_code, 'analysis')
+                competency_code = COALESCE(correction.competency_code, 'data-analytics')
             """,
             connection);
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);

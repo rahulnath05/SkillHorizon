@@ -26,7 +26,6 @@ import {
   type Standards,
 } from "./api";
 import { formatAsOf, useTitle } from "./ui";
-import { initials } from "./workspaces";
 
 function greeting(name: string) {
   const hour = new Date().getHours();
@@ -158,8 +157,6 @@ const screens: RailItem[] = [
 
 export function PracticeHome() {
   const { screen } = useParams();
-  const { shell } = useShell();
-  const name = shell?.displayName?.trim() || "";
   const current = screens.some((item) => item.id === screen) ? screen! : "briefing";
   const { briefing, load } = useBriefing();
   useEffect(() => {
@@ -181,8 +178,6 @@ export function PracticeHome() {
   return (
     <PersonaFrame
       label="Competency Lead"
-      kicker={name ? `${name} · Data` : "Data"}
-      mark={name ? initials(name) : "CL"}
       crumb="Data"
       navLabel="Your practice"
       page={page}

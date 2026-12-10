@@ -106,7 +106,6 @@ public static class LearningEndpoints
         HttpContext context,
         IGrantCheck grants,
         IWaveAdmission waves,
-        IZoneDirectory directory,
         Microsoft.Extensions.Options.IOptions<SkillHorizonOptions> options,
         RollingRequest? body,
         CancellationToken cancellationToken)
@@ -119,24 +118,8 @@ public static class LearningEndpoints
         if (subjectId.Length == 0 || body is null || body.WaveId == Guid.Empty)
             return Results.Problem(title: "Wave refused", detail: "Rolling intake admits one person into an open wave.", statusCode: StatusCodes.Status400BadRequest);
 
-        var person = await waves.FindPersonAsync(subjectId, cancellationToken).ConfigureAwait(false);
-        if (person is null)
-            return Results.Problem(title: "Wave refused", detail: "That person is not in this zone.", statusCode: StatusCodes.Status400BadRequest);
-
-        ZoneRoute? route;
-        try
-        {
-            route = await directory.FindByLegalEntityAsync(person.LegalEntityId, cancellationToken).ConfigureAwait(false);
-        }
-        catch (ZoneDirectoryUnavailableException)
-        {
-            return Results.Problem(title: "Zone directory unavailable", detail: "The legal-entity route could not be read.", statusCode: StatusCodes.Status503ServiceUnavailable);
-        }
-
-        if (route is null
-            || !string.Equals(route.ZoneId, options.Value.ZoneId, StringComparison.Ordinal)
-            || !string.Equals(route.Status, "active", StringComparison.OrdinalIgnoreCase))
-            return Results.Problem(title: "Wave refused", detail: "That legal entity is not mapped to this zone.", statusCode: StatusCodes.Status400BadRequest);
+        if (await waves.FindPersonAsync(subjectId, cancellationToken).ConfigureAwait(false) is null)
+            return Results.Problem(title: "Wave refused", detail: "That person is not in the workforce.", statusCode: StatusCodes.Status400BadRequest);
 
         try
         {

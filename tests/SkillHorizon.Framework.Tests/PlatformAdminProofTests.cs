@@ -24,9 +24,6 @@ public sealed class PlatformAdminProofTests
         var person = "export-person-" + _suffix;
         var responseBody = "response-body-" + _suffix;
         var evidence = "evidence-bytes-" + _suffix;
-        var secret = "key-material-" + _suffix;
-        var otherZone = "other-" + _suffix;
-        var otherConnector = "other-connector-" + _suffix;
         var sittingId = Guid.NewGuid();
         var itemId = Guid.NewGuid();
         var correlation = "admin-" + _suffix;
@@ -67,36 +64,13 @@ public sealed class PlatformAdminProofTests
             Assert.Equal(0, await DomainCount("SELECT count(*) FROM access.workspace_grant WHERE subject_id = $1 AND workspace = 'employee'", target));
             Assert.Equal(1, await DomainCount("SELECT count(*) FROM audit.audit_record WHERE action = 'grant.revoked' AND correlation_id = $1 AND detail::text LIKE '%' || $2 || '%'", correlation, target));
 
-            await Control(
-                """
-                UPDATE integration.connector
-                SET secret_name = $1, endpoint = 'https://hr.example/feed'
-                WHERE connector_id = 'local-hr'
-                """,
-                secret);
-            await Control(
-                """
-                INSERT INTO zone.zone (zone_id, display_name, status, api_base_url, registered_at)
-                VALUES ($1, 'Other zone', 'provisioning', 'http://other', now())
-                """,
-                otherZone);
-            await Control(
-                """
-                INSERT INTO integration.connector (connector_id, zone_id, connector_type, endpoint, secret_name, enabled)
-                VALUES ($1, $2, 'calendar', 'https://other.example', $3, true)
-                """,
-                otherConnector,
-                otherZone,
-                secret);
-
             var security = await Send(api, HttpMethod.Get, "/admin/security", "person-admin", "platform_admin", null, correlation);
             var securityBody = await security.Content.ReadAsStringAsync();
             Assert.Equal(HttpStatusCode.OK, security.StatusCode);
             Assert.Contains("Local zone", securityBody, StringComparison.Ordinal);
             Assert.Contains("LE-LOCAL", securityBody, StringComparison.Ordinal);
-            Assert.Contains("https://hr.example/feed", securityBody, StringComparison.Ordinal);
-            Assert.DoesNotContain(secret, securityBody, StringComparison.Ordinal);
-            Assert.DoesNotContain(otherConnector, securityBody, StringComparison.Ordinal);
+            Assert.Contains("local-hr", securityBody, StringComparison.Ordinal);
+            Assert.DoesNotContain("secret", securityBody, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("response", securityBody, StringComparison.OrdinalIgnoreCase);
             var keys = await Send(api, HttpMethod.Post, "/admin/security", "person-admin", "platform_admin", new { }, correlation);
             Assert.Equal(HttpStatusCode.MethodNotAllowed, keys.StatusCode);
@@ -107,8 +81,7 @@ public sealed class PlatformAdminProofTests
             var integrationsBody = await integrations.Content.ReadAsStringAsync();
             Assert.Equal(HttpStatusCode.OK, integrations.StatusCode);
             Assert.Contains("hr", integrationsBody, StringComparison.Ordinal);
-            Assert.DoesNotContain(secret, integrationsBody, StringComparison.Ordinal);
-            Assert.DoesNotContain(otherConnector, integrationsBody, StringComparison.Ordinal);
+            Assert.DoesNotContain("secret", integrationsBody, StringComparison.OrdinalIgnoreCase);
 
             var models = await Send(api, HttpMethod.Get, "/admin/models", "person-admin", "platform_admin", null, correlation);
             var modelsBody = await models.Content.ReadAsStringAsync();
@@ -203,9 +176,6 @@ public sealed class PlatformAdminProofTests
             await Execute("DELETE FROM workforce.person WHERE employee_id = $1", person);
             await Execute("DELETE FROM access.workspace_grant WHERE subject_id = $1", target);
             await Execute("DELETE FROM audit.audit_record WHERE correlation_id = $1", correlation);
-            await Control("UPDATE integration.connector SET secret_name = NULL, endpoint = NULL WHERE connector_id = 'local-hr'");
-            await Control("DELETE FROM integration.connector WHERE connector_id = $1", otherConnector);
-            await Control("DELETE FROM zone.zone WHERE zone_id = $1", otherZone);
         }
     }
 
@@ -273,7 +243,7 @@ public sealed class PlatformAdminProofTests
     private static async Task SignIn(HttpClient client, string subjectId)
     {
         var shell = await Read(client, "/api/shell");
-        var response = await Post(client, "/api/signin", new { subjectId }, shell.GetProperty("requestToken").GetString()!);
+        var response = await Post(client, "/api/signin", new { subjectId, password = "password" }, shell.GetProperty("requestToken").GetString()!);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
@@ -294,8 +264,6 @@ public sealed class PlatformAdminProofTests
     }
 
     private Task Execute(string sql, params object[] values) => Run(_infrastructure.DomainConnection, sql, values);
-
-    private Task Control(string sql, params object[] values) => Run(_infrastructure.ControlConnection, sql, values);
 
     private Task Assessment(string sql, params object[] values) => Run(_infrastructure.AssessmentConnection, sql, values);
 

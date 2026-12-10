@@ -14,7 +14,7 @@ if (string.IsNullOrWhiteSpace(options.DomainConnectionString))
 builder.AddSkillHorizonTelemetry("skillhorizon-api");
 builder.Services.AddSkillHorizonSecrets();
 builder.Services.AddSkillHorizonIdentity(options);
-builder.Services.AddSkillHorizonZoneDirectory(options);
+builder.Services.AddSkillHorizonZoneDirectory();
 builder.Services.AddSingleton(services =>
     NpgsqlDataSource.Create(services.GetRequiredService<Microsoft.Extensions.Options.IOptions<SkillHorizonOptions>>().Value.DomainConnectionString));
 builder.Services.AddSkillHorizonModules();
@@ -27,6 +27,7 @@ builder.Services.AddSingleton<PersonaContentFixture>();
 builder.Services.AddSingleton(services => new LdBoardFixture(
     services.GetRequiredService<NpgsqlDataSource>(),
     services.GetRequiredService<Microsoft.Extensions.Options.IOptions<SkillHorizonOptions>>().Value.ZoneId));
+builder.Services.AddSingleton<PlatformProvisioningStore>();
 builder.Services.AddHealthChecks()
     .AddNpgSql(options.DomainConnectionString, name: "domain-postgres")
     .AddRedis(options.Redis, name: "redis");
@@ -54,6 +55,7 @@ app.MapLearning();
 app.MapPractice();
 app.MapAggregates();
 app.MapAdmin();
+app.MapProvisioning();
 if (options.LoadStandardsFixture)
     app.Services.GetRequiredService<StandardsFixture>().LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
 app.Services.GetRequiredService<LearningAdmissionFixture>().LoadAsync(CancellationToken.None).GetAwaiter().GetResult();

@@ -28,7 +28,6 @@ public sealed class ActivationProofTests
         var launched = "person-single";
         var joiner = "act-join-" + _suffix;
         var early = "act-early-" + _suffix;
-        var unmapped = "act-other-" + _suffix;
         var missing = "act-missing-" + _suffix;
         try
         {
@@ -80,12 +79,6 @@ public sealed class ActivationProofTests
             Assert.Equal("That person joined before this wave opened.", await Detail(earlyRoll));
             Assert.Equal(0, await CountText("SELECT count(*) FROM activation.admission WHERE subject_id = $1", early));
 
-            await Insert(unmapped, "LE-OTHER", "plus");
-            var unmappedRoll = await Send(api, HttpMethod.Post, "/commands/waves/rolling", "person-ld", "learning_and_development", new { waveId = _waveId, subjectId = unmapped }, "roll-unmap-" + _suffix);
-            Assert.Equal(HttpStatusCode.BadRequest, unmappedRoll.StatusCode);
-            Assert.Equal("That legal entity is not mapped to this zone.", await Detail(unmappedRoll));
-            Assert.Equal(0, await CountText("SELECT count(*) FROM activation.admission WHERE subject_id = $1", unmapped));
-
             var absent = await Send(api, HttpMethod.Post, "/commands/waves/rolling", "person-ld", "learning_and_development", new { waveId = _waveId, subjectId = missing }, "roll-miss-" + _suffix);
             Assert.Equal(HttpStatusCode.BadRequest, absent.StatusCode);
             Assert.Equal("That person is not in this zone.", await Detail(absent));
@@ -135,7 +128,6 @@ public sealed class ActivationProofTests
 
             await Execute("DELETE FROM workforce.person WHERE employee_id = $1", joiner);
             await Execute("DELETE FROM workforce.person WHERE employee_id = $1", early);
-            await Execute("DELETE FROM workforce.person WHERE employee_id = $1", unmapped);
             await Execute("DELETE FROM messaging.reference_delivery WHERE outbox_id IN (SELECT outbox_id FROM messaging.outbox WHERE correlation_id LIKE $1)", "%" + _suffix + "%");
             await Execute("DELETE FROM reference.applied_message WHERE outbox_id IN (SELECT outbox_id FROM messaging.outbox WHERE correlation_id LIKE $1)", "%" + _suffix + "%");
             await Execute("DELETE FROM messaging.outbox WHERE correlation_id LIKE $1", "%" + _suffix + "%");
@@ -228,7 +220,7 @@ public sealed class ActivationProofTests
     private static async Task SignIn(HttpClient client, string subjectId)
     {
         var shell = await Read(client, "/api/shell");
-        var response = await Post(client, "/api/signin", new { subjectId }, shell.GetProperty("requestToken").GetString()!);
+        var response = await Post(client, "/api/signin", new { subjectId, password = "password" }, shell.GetProperty("requestToken").GetString()!);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 

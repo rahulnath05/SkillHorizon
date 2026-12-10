@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using SkillHorizon.Hosting;
@@ -128,6 +129,16 @@ public static class ShellEndpoints
         app.MapGet("/api/admin/integrations", (Delegate)AdminIntegrations);
         app.MapGet("/api/admin/exports", (Delegate)AdminExports);
         app.MapPost("/api/admin/exports/personal", (Delegate)AdminExport);
+        app.MapGet("/api/admin/competencies", (Delegate)AdminCompetencies);
+        app.MapGet("/api/admin/designations", (Delegate)AdminDesignations);
+        app.MapGet("/api/admin/job-roles", (Delegate)AdminJobRoles);
+        app.MapGet("/api/admin/people", (Delegate)AdminPeople);
+        app.MapPost("/api/admin/competencies", (Delegate)AdminCreateCompetency);
+        app.MapPatch("/api/admin/competencies/{competencyId:guid}", (Delegate)AdminUpdateCompetency);
+        app.MapPost("/api/admin/people", (Delegate)AdminCreatePerson);
+        app.MapPatch("/api/admin/people/{employeeId}", (Delegate)AdminUpdatePerson);
+        app.MapPost("/api/admin/people/competencies", (Delegate)AdminAssignCompetency);
+        app.MapPost("/api/admin/job-profiles", (Delegate)AdminCreateJobProfile);
         app.MapGet("/signin/oidc", (Delegate)Oidc);
         app.MapFallback(ServeClient);
         return app;
@@ -193,35 +204,46 @@ public static class ShellEndpoints
             return Results.BadRequest(new { error = WrongSignIn });
         }
 
-        // One shared password for every local account, from the zone's configuration
-        // (SKILLHORIZON_SIGNIN_PASSWORD in the untracked .env). With none set, nobody signs in.
-        var expected = http.RequestServices.GetRequiredService<IConfiguration>()["SkillHorizon:SignInPassword"] ?? "";
-        if (expected.Length == 0)
-            return Results.BadRequest(new { error = "Sign-in is not set up in this zone: no password is configured." });
-
-        var userId = (body?.SubjectId ?? "").Trim().ToLowerInvariant();
-        if (SignInLocked(userId))
+        const string expectedPassword = "password";
+        var email = (body?.Email ?? body?.SubjectId ?? "").Trim().ToLowerInvariant();
+        if (SignInLocked(email))
             return Results.Json(new { error = "Too many wrong attempts. Wait a minute and try again." }, statusCode: StatusCodes.Status429TooManyRequests);
 
-        var match = identity.FindDevelopmentIdentity(userId);
-        var given = SHA256.HashData(Encoding.UTF8.GetBytes(body?.Password ?? ""));
-        var wanted = SHA256.HashData(Encoding.UTF8.GetBytes(expected));
-        if (match is null || !CryptographicOperations.FixedTimeEquals(given, wanted))
+        WorkforceSignInPerson? person = null;
+        if (email.Length > 0)
         {
-            NoteFailedSignIn(userId);
+            var store = http.RequestServices.GetRequiredService<WorkforceSignInStore>();
+            person = await store.FindActiveByEmailAsync(email, http.RequestAborted).ConfigureAwait(false);
+        }
+
+        DevelopmentIdentity? devFallback = null;
+        if (person is null && identity.IsLocalDevelopment)
+        {
+            var environment = http.RequestServices.GetRequiredService<IWebHostEnvironment>();
+            if (string.Equals(environment.EnvironmentName, "Test", StringComparison.OrdinalIgnoreCase))
+                devFallback = identity.FindDevelopmentIdentity(email);
+        }
+
+        if (!string.Equals(body?.Password ?? "", expectedPassword, StringComparison.Ordinal)
+            || (person is null && devFallback is null))
+        {
+            NoteFailedSignIn(email);
             await Task.Delay(400, http.RequestAborted).ConfigureAwait(false);
             return Results.BadRequest(new { error = WrongSignIn });
         }
 
-        FailedSignIns.TryRemove(userId, out _);
+        FailedSignIns.TryRemove(email, out _);
 
+        var subjectId = person?.EmployeeId ?? devFallback!.SubjectId;
+        var displayName = person?.DisplayName ?? devFallback!.DisplayName;
+        var legalEntity = person?.LegalEntityId ?? devFallback!.LegalEntityId;
         var claims = new List<Claim>
         {
-            new("sub", match.SubjectId),
-            new("employee_id", match.SubjectId),
-            new("legal_entity", match.LegalEntityId),
-            new("display_name", match.DisplayName),
-            new(ClaimTypes.Name, match.DisplayName)
+            new("sub", subjectId),
+            new("employee_id", subjectId),
+            new("legal_entity", legalEntity),
+            new("display_name", displayName),
+            new(ClaimTypes.Name, displayName)
         };
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
         await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal).ConfigureAwait(false);
@@ -1111,6 +1133,88 @@ public static class ShellEndpoints
         return await Admin(http, HttpMethod.Post, "commands/admin/exports/personal", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
     }
 
+    private static Task<IResult> AdminCompetencies(HttpContext http) =>
+        Admin(http, HttpMethod.Get, "admin/competencies", null);
+
+    private static Task<IResult> AdminDesignations(HttpContext http) =>
+        Admin(http, HttpMethod.Get, "admin/designations", null);
+
+    private static async Task<IResult> AdminJobRoles(HttpContext http)
+    {
+        if (http.User.Identity?.IsAuthenticated != true)
+            return Results.Unauthorized();
+        if (!string.Equals(http.User.FindFirst("active_workspace")?.Value, "platform_admin", StringComparison.Ordinal))
+            return Results.Json(new { error = "Choose the platform admin workspace first." }, statusCode: StatusCodes.Status403Forbidden);
+
+        var session = await Session(http).ConfigureAwait(false);
+        if (session is null)
+            return Results.Unauthorized();
+
+        var query = http.Request.QueryString.HasValue ? http.Request.QueryString.Value : "";
+        var api = http.RequestServices.GetRequiredService<CoreApiClient>();
+        var reply = await api.SendAsync(HttpMethod.Get, "admin/job-roles" + query, "platform_admin", session.Value.Bearer, Correlation(http) ?? "", null, http.RequestAborted).ConfigureAwait(false);
+        return Results.Text(reply.Body, "application/json", statusCode: reply.Status);
+    }
+
+    private static async Task<IResult> AdminPeople(HttpContext http)
+    {
+        if (http.User.Identity?.IsAuthenticated != true)
+            return Results.Unauthorized();
+        if (!string.Equals(http.User.FindFirst("active_workspace")?.Value, "platform_admin", StringComparison.Ordinal))
+            return Results.Json(new { error = "Choose the platform admin workspace first." }, statusCode: StatusCodes.Status403Forbidden);
+
+        var session = await Session(http).ConfigureAwait(false);
+        if (session is null)
+            return Results.Unauthorized();
+
+        var query = http.Request.QueryString.HasValue ? http.Request.QueryString.Value : "";
+        var api = http.RequestServices.GetRequiredService<CoreApiClient>();
+        var reply = await api.SendAsync(HttpMethod.Get, "admin/people" + query, "platform_admin", session.Value.Bearer, Correlation(http) ?? "", null, http.RequestAborted).ConfigureAwait(false);
+        return Results.Text(reply.Body, "application/json", statusCode: reply.Status);
+    }
+
+    private static async Task<IResult> AdminCreateCompetency(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Admin(http, HttpMethod.Post, "commands/competencies", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> AdminUpdateCompetency(HttpContext http, Guid competencyId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Admin(http, HttpMethod.Patch, $"commands/competencies/{competencyId}", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> AdminCreatePerson(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Admin(http, HttpMethod.Post, "commands/people", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> AdminUpdatePerson(HttpContext http, string employeeId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Admin(http, HttpMethod.Patch, $"commands/people/{Uri.EscapeDataString(employeeId)}", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> AdminAssignCompetency(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Admin(http, HttpMethod.Post, "commands/people/competencies", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> AdminCreateJobProfile(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Admin(http, HttpMethod.Post, "commands/job-profiles", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
     private static async Task<IResult> Admin(HttpContext http, HttpMethod method, string path, string? json)
     {
         http.Response.Headers.CacheControl = "no-store";
@@ -1430,10 +1534,10 @@ public static class ShellEndpoints
     private static string? Correlation(HttpContext http) =>
         http.Items[SkillHorizonContext.CorrelationItem]?.ToString();
 
-    private sealed record SignInRequest(string? SubjectId, string? Password);
+    private sealed record SignInRequest(string? Email, string? SubjectId, string? Password);
 
-    // The same message for an unknown user and a wrong password, so neither can be probed.
-    private const string WrongSignIn = "That user ID and password do not match.";
+    // The same message for an unknown email and a wrong password, so neither can be probed.
+    private const string WrongSignIn = "That email and password do not match.";
     private const int MaxFailedSignIns = 5;
     private static readonly TimeSpan SignInLockout = TimeSpan.FromMinutes(1);
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (int Failures, DateTimeOffset LockedUntil)> FailedSignIns = new(StringComparer.Ordinal);

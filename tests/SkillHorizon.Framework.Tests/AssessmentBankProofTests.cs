@@ -309,7 +309,7 @@ public sealed class AssessmentBankProofTests
     private static async Task SignIn(HttpClient client, string subjectId)
     {
         var shell = await Read(client, "/api/shell");
-        var response = await Post(client, "/api/signin", new { subjectId }, shell.GetProperty("requestToken").GetString()!);
+        var response = await Post(client, "/api/signin", new { subjectId, password = "password" }, shell.GetProperty("requestToken").GetString()!);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 

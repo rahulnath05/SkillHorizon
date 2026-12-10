@@ -1,5 +1,5 @@
-using System.Net.Http.Headers;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace SkillHorizon.Hosting;
@@ -33,19 +33,9 @@ public static class HostBuilderExtensions
         return services;
     }
 
-    public static IServiceCollection AddSkillHorizonZoneDirectory(this IServiceCollection services, SkillHorizonOptions options)
+    public static IServiceCollection AddSkillHorizonZoneDirectory(this IServiceCollection services)
     {
-        if (string.IsNullOrWhiteSpace(options.ControlRegistryUrl))
-            throw new InvalidOperationException("SkillHorizon:ControlRegistryUrl is required.");
-
-        services.AddMemoryCache();
-        services.AddHttpClient<IZoneDirectory, ControlRegistryClient>((serviceProvider, client) =>
-        {
-            var configured = serviceProvider.GetRequiredService<IOptions<SkillHorizonOptions>>().Value.ControlRegistryUrl;
-            client.BaseAddress = new Uri(configured.TrimEnd('/') + "/");
-            client.Timeout = TimeSpan.FromSeconds(5);
-            client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        });
+        services.AddSingleton<IZoneDirectory, SingleZoneDirectory>();
         return services;
     }
 }

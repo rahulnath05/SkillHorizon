@@ -42,13 +42,6 @@ services:
       timeout: 3s
       retries: 20
 
-  control:
-    environment:
-      SkillHorizon__ControlConnectionString: Host=pgbouncer;Port=5432;Database=skillhorizon_control;Username=skillhorizon;Password=skillhorizon;Pooling=true;Maximum Pool Size=20;No Reset On Close=true;Max Auto Prepare=0
-    depends_on:
-      pgbouncer:
-        condition: service_healthy
-
   api:
     environment:
       SkillHorizon__DomainConnectionString: Host=pgbouncer;Port=5432;Database=skillhorizon_domain;Username=skillhorizon;Password=skillhorizon;Pooling=true;Maximum Pool Size=80;No Reset On Close=true;Max Auto Prepare=0;Timeout=15
@@ -84,7 +77,7 @@ services:
       SkillHorizon__DataProtectionKeysPath: /keys
       SkillHorizon__DevIdentities: person-multi|LE-LOCAL|person-multi;person-single|LE-LOCAL|person-single;person-ld|LE-LOCAL|person-ld;person-admin|LE-LOCAL|person-admin;load-{1..${LOAD_PEOPLE:-1400}}|LE-LOCAL|Load person
     volumes:
-      - skillhorizon-keys:/keys
+      - skillhorizon-v2-keys:/keys
 
   lb:
     image: nginx:1.27-alpine
@@ -104,4 +97,4 @@ services:
       retries: 20
 
 volumes:
-  skillhorizon-keys:
+  skillhorizon-v2-keys:

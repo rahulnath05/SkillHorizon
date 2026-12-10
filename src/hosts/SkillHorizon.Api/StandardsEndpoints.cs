@@ -61,11 +61,18 @@ public static class StandardsEndpoints
             return Results.Ok(await jobs.ListAsync(cancellationToken).ConfigureAwait(false));
         });
 
-    private static Task<IResult> SaveTaxonomy(HttpContext context, IGrantCheck grants, ITaxonomyAuthoring taxonomy, TaxonomyDraft? body, CancellationToken cancellationToken) =>
+    private static Task<IResult> SaveTaxonomy(
+        HttpContext context,
+        IGrantCheck grants,
+        ITaxonomyAuthoring taxonomy,
+        Npgsql.NpgsqlDataSource dataSource,
+        TaxonomyDraft? body,
+        CancellationToken cancellationToken) =>
         Command(context, grants, cancellationToken, async () =>
         {
             if (body is null)
                 throw new InvalidOperationException("A taxonomy draft needs a practice and a proficiency scale.");
+            await TaxonomyLearningGuard.EnsureSkillsOnlyAsync(dataSource, body, cancellationToken).ConfigureAwait(false);
             return Results.Ok(await taxonomy.SaveDraftAsync(body, cancellationToken).ConfigureAwait(false));
         });
 

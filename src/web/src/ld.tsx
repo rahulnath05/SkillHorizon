@@ -116,25 +116,19 @@ export function OverviewPage() {
                 const total = competency.profiles.length;
                 const ready = competency.profiles.filter(readyProfile).length;
                 const percent = total === 0 ? 0 : Math.round((ready / total) * 100);
-                const requests = board.requests.filter((request) => request.competencyCode === competency.code && (request.requestStatus === "new" || request.requestStatus === "needs-context")).length;
                 return (
                   <div className="readiness-row" key={competency.code}>
-                    <div>
+                    <div className="readiness-row-title">
                       <strong>{competency.name}</strong>
-                      <span>{competency.comLead || "No lead stored"} · com-lead</span>
                     </div>
-                    <div>
+                    <div className="readiness-row-meter">
                       <div className="meter-label"><span>{ready} of {total} profiles ready</span><b>{percent}%</b></div>
                       <div className="meter"><i style={{ width: `${percent}%` }} data-full={percent === 100 ? "true" : "false"} /></div>
-                    </div>
-                    <div className="pill-row">
-                      <span className={competency.approvalStatus === "approved" || competency.approvalStatus === "review" ? "pill mint" : "pill amber"}>{statusLabel(competency.approvalStatus)}</span>
-                      {requests > 0 ? <span className="pill grey">{requests} request</span> : null}
                     </div>
                     {competency.approvalStatus === "approved" ? (
                       <NavLink className="fill-btn" to="/workspace/activation">Activate</NavLink>
                     ) : (
-                      <NavLink className="outline-btn" to="/workspace/workspace">Open</NavLink>
+                      <NavLink className="outline-btn" to={`/workspace/workspace?competency=${encodeURIComponent(competency.code)}`}>Open</NavLink>
                     )}
                   </div>
                 );
@@ -223,13 +217,6 @@ function attentionLabel(tone: string, detail: string) {
   return tone;
 }
 
-function statusLabel(status: string) {
-  if (status === "changes-requested") return "Changes requested";
-  if (status === "review") return "With com-lead";
-  if (status === "approved") return "Approved";
-  return "Draft";
-}
-
 export function WorkspacePage() {
   const [board, setBoard] = useState<CatalogueBoard | null>(null);
   const [standards, setStandards] = useState<Standards | null>(null);
@@ -245,20 +232,35 @@ export function WorkspacePage() {
   const [pending, setPending] = useState(false);
   const [searchParams] = useSearchParams();
   const openedCompetency = useRef("");
+  const competencyFromUrl = searchParams.get("competency")?.trim() ?? "";
   useTitle("Benchmark profiles side by side.");
   const load = useCallback(async () => {
     const [next, catalogue] = await Promise.all([getCatalogueBoards(), getStandards()]);
     setBoard(next);
     setStandards(catalogue);
-    setCompetencyCode((current) => current || next.competencies[0]?.code || "");
+    setCompetencyCode((current) => {
+      if (current && next.competencies.some((item) => item.code === current)) return current;
+      if (competencyFromUrl && next.competencies.some((item) => item.code === competencyFromUrl)) return competencyFromUrl;
+      return next.competencies[0]?.code || "";
+    });
     setProblem(null);
-  }, []);
+  }, [competencyFromUrl]);
   useEffect(() => {
     void load().catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The workspace could not be loaded."));
   }, [load]);
   useEffect(() => {
     if (searchParams.get("new") === "1") setModal("profile");
   }, [searchParams]);
+  useEffect(() => {
+    if (!board || !competencyFromUrl) return;
+    if (!board.competencies.some((item) => item.code === competencyFromUrl)) return;
+    setCompetencyCode((current) => {
+      if (current === competencyFromUrl) return current;
+      openedCompetency.current = "";
+      setSelected([]);
+      return competencyFromUrl;
+    });
+  }, [board, competencyFromUrl]);
 
   const competency = board?.competencies.find((item) => item.code === competencyCode) ?? board?.competencies[0];
   const profiles = useMemo(() => {
@@ -350,7 +352,14 @@ export function WorkspacePage() {
           <div className="head-actions">
             <label>
               <span className="sr-only">Competency</span>
-              <select value={competency?.code ?? ""} onChange={(event) => { setCompetencyCode(event.target.value); setSelected([]); }}>
+              <select
+                value={competency?.code ?? ""}
+                onChange={(event) => {
+                  setCompetencyCode(event.target.value);
+                  setSelected([]);
+                  openedCompetency.current = "";
+                }}
+              >
                 {(board?.competencies ?? []).map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
               </select>
             </label>
@@ -650,6 +659,8 @@ function TaxonomyDialog({
 }) {
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
+  const competencies = board.competencies ?? [];
+  const [competencyCode, setCompetencyCode] = useState(competencies[0]?.code ?? "");
   return (
     <div className="ld-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="ld-sheet" role="dialog" aria-modal="true" aria-labelledby="new-taxonomy-skill-title">
@@ -673,9 +684,19 @@ function TaxonomyDialog({
               practice.competencies.set(skill.competencyCode, competency);
               practices.set(skill.practiceCode, practice);
             }
-            const practice = [...practices.values()][0];
-            const competency = practice ? [...practice.competencies.values()][0] : undefined;
-            if (practice && competency) competency.skills.push({ code: code.trim(), name: name.trim() });
+            const chosenCode = competencyCode.trim();
+            if (chosenCode.length === 0) return;
+            let targetPractice = [...practices.values()].find((item) => [...item.competencies.values()].some((row) => row.code === chosenCode));
+            let targetCompetency = targetPractice?.competencies.get(chosenCode);
+            if (!targetPractice || !targetCompetency) {
+              const meta = competencies.find((item) => item.code === chosenCode);
+              if (!meta) return;
+              targetPractice = { code: "organization", name: "Organization", competencies: new Map() };
+              targetCompetency = { code: meta.code, name: meta.name, skills: [] };
+              targetPractice.competencies.set(meta.code, targetCompetency);
+              practices.set(targetPractice.code, targetPractice);
+            }
+            targetCompetency.skills.push({ code: code.trim(), name: name.trim() });
             onSave({
               practices: [...practices.values()].map((item) => ({ code: item.code, name: item.name, competencies: [...item.competencies.values()] })),
               proficiencies: taxonomy.proficiencies.map((item) => ({ code: item.code, name: item.name, rank: item.rank })),
@@ -683,12 +704,19 @@ function TaxonomyDialog({
           }}
         >
           <p className="card-note">Create the shared definition first. Profiles will reference it and set only the target level.</p>
+          <label>
+            Competency
+            <select value={competencyCode} required onChange={(event) => setCompetencyCode(event.target.value)}>
+              <option value="" disabled>Choose a competency</option>
+              {competencies.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
+            </select>
+          </label>
           <label>Skill name<input value={name} onChange={(event) => { setName(event.target.value); setCode(event.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")); }} required placeholder="e.g. Semantic layer design" /></label>
           <label>Skill code<input value={code} onChange={(event) => setCode(event.target.value)} required /></label>
           <p className="ld-note"><strong>Proficiency model:</strong> the new skill joins the shared scale already stored for this taxonomy. A profile chooses the target level when it maps this skill.</p>
           <div className="dialog-actions">
             <button type="button" className="outline-btn" onClick={onClose}>Cancel</button>
-            <button type="submit" className="fill-btn" disabled={pending || name.trim().length === 0 || code.trim().length === 0}>Create taxonomy skill</button>
+            <button type="submit" className="fill-btn" disabled={pending || competencyCode.trim().length === 0 || name.trim().length === 0 || code.trim().length === 0}>Create taxonomy skill</button>
           </div>
         </form>
       </section>
@@ -699,7 +727,7 @@ function TaxonomyDialog({
 export function TaxonomyPage() {
   const [board, setBoard] = useState<CatalogueBoard | null>(null);
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("all");
+  const [competencyFilter, setCompetencyFilter] = useState("all");
   const [selected, setSelected] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -713,12 +741,13 @@ export function TaxonomyPage() {
     void load().catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The taxonomy could not be loaded."));
   }, [load]);
   const skills = board?.taxonomy?.skills ?? [];
-  const categories = [...new Set(skills.map((skill) => skill.category).filter((item) => item.length > 0))];
+  const competencyCodesWithSkills = new Set(skills.map((skill) => skill.competencyCode).filter((item) => item.length > 0));
+  const competencyFilters = (board?.competencies ?? []).filter((item) => competencyCodesWithSkills.has(item.code));
   const filtered = skills.filter((skill) => {
     const query = search.trim().toLowerCase();
-    const categoryMatch = category === "all" || skill.category === category;
-    const text = `${skill.name} ${skill.category} ${skill.definition}`.toLowerCase();
-    return categoryMatch && (!query || text.includes(query));
+    const competencyMatch = competencyFilter === "all" || skill.competencyCode === competencyFilter;
+    const text = `${skill.name} ${skill.competencyName} ${skill.category} ${skill.definition}`.toLowerCase();
+    return competencyMatch && (!query || text.includes(query));
   });
   const current = filtered.find((skill) => skill.skillId === selected) ?? filtered[0];
   const usages = (board?.profiles ?? []).flatMap((profile) => profile.skills.filter((skill) => current && skill.code === current.code).map((skill) => ({ profile, skill })));
@@ -733,7 +762,7 @@ export function TaxonomyPage() {
       {problem ? <Problem text={problem} onRetry={() => void load()} /> : null}
       <div className="stat-row cols-3">
         <div><span className="kicker">Taxonomy skills</span><strong>{skills.length}</strong></div>
-        <div><span className="kicker">Skill categories</span><strong>{categories.length}</strong></div>
+        <div><span className="kicker">Competencies</span><strong>{competencyFilters.length}</strong></div>
         <div><span className="kicker">Draft definitions</span><strong>{skills.filter((skill) => skill.status === "draft").length}</strong></div>
       </div>
       <div className="composer">
@@ -742,9 +771,11 @@ export function TaxonomyPage() {
             <span className="sr-only">Search skill taxonomy</span>
             <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search skills, categories, definitions…" />
           </label>
-          <div className="filter-row">
-            <button type="button" className={category === "all" ? "is-on" : undefined} onClick={() => setCategory("all")}>All</button>
-            {categories.map((item) => <button key={item} type="button" className={category === item ? "is-on" : undefined} onClick={() => setCategory(item)}>{item}</button>)}
+          <div className="filter-row" role="group" aria-label="Competency filter">
+            <button type="button" className={competencyFilter === "all" ? "is-on" : undefined} onClick={() => setCompetencyFilter("all")}>All</button>
+            {competencyFilters.map((item) => (
+              <button key={item.code} type="button" className={competencyFilter === item.code ? "is-on" : undefined} onClick={() => setCompetencyFilter(item.code)}>{item.name}</button>
+            ))}
           </div>
           <p className="card-note">{filtered.length} skills</p>
           <div className="skill-list">
@@ -758,7 +789,7 @@ export function TaxonomyPage() {
                     <em className={skill.status === "active" ? "pill mint" : "pill amber"}>{skill.status}</em>
                   </span>
                   <span className="tax-skill-meta">
-                    <span>{skill.category || "Uncategorised"}</span>
+                    <span>{skill.competencyName || skill.category || "Uncategorised"}</span>
                     <span>{count} profile{count === 1 ? "" : "s"}</span>
                   </span>
                 </button>

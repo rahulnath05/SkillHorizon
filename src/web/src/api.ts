@@ -51,8 +51,8 @@ async function readError(response: Response): Promise<string> {
   return "That request was not accepted.";
 }
 
-export async function signIn(subjectId: string, password: string): Promise<ShellState> {
-  const response = await postJson("/api/signin", { subjectId, password });
+export async function signIn(email: string, password: string): Promise<ShellState> {
+  const response = await postJson("/api/signin", { email, password });
   if (response.status === 204) return getShell();
   throw new Error(await readError(response));
 }
@@ -1348,6 +1348,142 @@ export type PersonalMetadata = {
   employmentStatus: string;
   workspaces: string[];
 };
+
+export type AdminCompetency = {
+  competencyId: string;
+  code: string;
+  displayName: string;
+  employeeCount?: number;
+  leadEmail?: string | null;
+  jobRoleCount?: number;
+};
+
+export type AdminJobRole = {
+  profileId: string;
+  code: string;
+  displayName: string;
+  band: string;
+  competencyCode: string;
+  purpose: string;
+  skills: string[];
+};
+
+export type AdminPerson = {
+  employeeId: string;
+  email: string;
+  displayName: string;
+  employmentStatus: string;
+  personalLearningAssigned: boolean;
+  countryCode: string;
+  managerEmployeeId: string | null;
+  managerEmail: string | null;
+  designationCode: string | null;
+  designationName: string | null;
+  jobProfileId: string | null;
+  jobProfileName: string | null;
+  competencies: string[];
+  workspaces: string[];
+};
+
+export type AdminDesignation = {
+  designationCode: string;
+  displayName: string;
+  rank: number;
+};
+
+export function getAdminCompetencies(): Promise<AdminCompetency[]> {
+  return readOk<{ competencies?: AdminCompetency[] }>("/api/admin/competencies").then((body) => body.competencies ?? []);
+}
+
+export function getAdminDesignations(): Promise<AdminDesignation[]> {
+  return readOk<{ designations?: AdminDesignation[] }>("/api/admin/designations").then((body) => body.designations ?? []);
+}
+
+export function getAdminJobRoles(competencyCode?: string): Promise<AdminJobRole[]> {
+  const query = competencyCode ? `?competencyCode=${encodeURIComponent(competencyCode)}` : "";
+  return readOk<{ jobRoles?: AdminJobRole[] }>(`/api/admin/job-roles${query}`).then((body) => body.jobRoles ?? []);
+}
+
+export function getAdminPeople(params: {
+  competencyId?: string;
+  workspace?: string;
+  q?: string;
+}): Promise<AdminPerson[]> {
+  const query = new URLSearchParams();
+  if (params.competencyId) query.set("competencyId", params.competencyId);
+  if (params.workspace) query.set("workspace", params.workspace);
+  if (params.q) query.set("q", params.q);
+  const suffix = query.toString();
+  return readOk<{ people?: AdminPerson[] }>(`/api/admin/people${suffix ? `?${suffix}` : ""}`).then((body) => body.people ?? []);
+}
+
+export async function createAdminCompetency(name: string, code?: string): Promise<AdminCompetency> {
+  const response = await postJson("/api/admin/competencies", { name, code: code ?? "" });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as AdminCompetency;
+}
+
+export async function updateAdminCompetency(competencyId: string, name: string, code?: string): Promise<AdminCompetency> {
+  const response = await fetch(`/api/admin/competencies/${encodeURIComponent(competencyId)}`, {
+    method: "PATCH",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(requestToken ? { RequestVerificationToken: requestToken } : {}),
+    },
+    body: JSON.stringify({ name, code: code ?? "" }),
+  });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as AdminCompetency;
+}
+
+export async function updateAdminPerson(
+  employeeId: string,
+  displayName: string,
+  managerEmail: string,
+  designationCode?: string,
+): Promise<void> {
+  const response = await fetch(`/api/admin/people/${encodeURIComponent(employeeId)}`, {
+    method: "PATCH",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(requestToken ? { RequestVerificationToken: requestToken } : {}),
+    },
+    body: JSON.stringify({ displayName, managerEmail, designationCode: designationCode || undefined }),
+  });
+  if (!response.ok && response.status !== 204) throw new Error(await readError(response));
+}
+
+export async function createAdminPerson(body: {
+  email: string;
+  displayName: string;
+  managerEmail: string;
+  competencyId: string;
+  designationCode: string;
+}): Promise<{ employeeId: string; email: string; displayName: string }> {
+  const response = await postJson("/api/admin/people", body);
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { employeeId: string; email: string; displayName: string };
+}
+
+export async function assignAdminCompetency(email: string, competencyId: string): Promise<void> {
+  const response = await postJson("/api/admin/people/competencies", { email, competencyId });
+  if (!response.ok && response.status !== 204) throw new Error(await readError(response));
+}
+
+export async function createAdminJobProfile(body: {
+  profileName: string;
+  competencyCode: string;
+  frameworkCode?: string;
+  levelCode?: string;
+  purpose?: string;
+  band?: string;
+  family?: string;
+}): Promise<void> {
+  const response = await postJson("/api/admin/job-profiles", body);
+  if (!response.ok) throw new Error(await readError(response));
+}
 
 export function getAdminGrants(): Promise<AdminGrant[]> {
   return readOk<{ grants?: AdminGrant[] }>("/api/admin/grants").then((body) => body.grants ?? []);

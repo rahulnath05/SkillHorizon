@@ -61,8 +61,6 @@ export function ManagerHome() {
   return (
     <PersonaFrame
       label="People manager"
-      kicker="Direct reports"
-      mark="PM"
       page={page}
       items={items}
       currentId={current}

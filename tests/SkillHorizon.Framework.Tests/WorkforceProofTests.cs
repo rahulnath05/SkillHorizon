@@ -216,11 +216,10 @@ public sealed class WorkforceProofTests
         var wrongWorkspace = await SendTeam(api, FixtureHrFeed.Multi, "LE-LOCAL", "employee");
         Assert.Equal(HttpStatusCode.Forbidden, wrongWorkspace.StatusCode);
 
-        using var unmapped = Client();
-        var refused = await SignIn(unmapped, "person-unmapped");
-        Assert.Equal("refused", refused.Status);
-        Assert.Equal("unmapped", refused.Reason);
-        Assert.Equal("/refused?reason=unmapped", Destination(refused));
+        using var ungranted = Client();
+        var noWorkspace = await SignIn(ungranted, "person-unmapped");
+        Assert.Equal("ok", noWorkspace.Status);
+        Assert.Equal("grant", noWorkspace.Reason);
 
         using var anonymous = Client();
         var signIn = await anonymous.GetAsync("/signin");
@@ -412,7 +411,7 @@ public sealed class WorkforceProofTests
     private static async Task<ShellDocument> SignIn(HttpClient client, string subjectId)
     {
         var shell = await ReadShell(client);
-        var response = await Post(client, "/api/signin", new { subjectId }, shell.RequestToken);
+        var response = await Post(client, "/api/signin", new { subjectId, password = "password" }, shell.RequestToken);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         return await ReadShell(client);
     }

@@ -12,7 +12,7 @@ if (string.IsNullOrWhiteSpace(options.DomainConnectionString))
 
 builder.AddSkillHorizonTelemetry("skillhorizon-worker");
 builder.Services.AddSkillHorizonSecrets();
-builder.Services.AddSkillHorizonZoneDirectory(options);
+builder.Services.AddSkillHorizonZoneDirectory();
 builder.Services.AddSingleton(services =>
     NpgsqlDataSource.Create(services.GetRequiredService<Microsoft.Extensions.Options.IOptions<SkillHorizonOptions>>().Value.DomainConnectionString));
 builder.Services.AddSkillHorizonModules();

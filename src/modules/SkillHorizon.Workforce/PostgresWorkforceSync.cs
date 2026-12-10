@@ -159,7 +159,8 @@ public sealed class PostgresWorkforceSync : IWorkforceSync
                   WHERE person.employee_id = grant_row.subject_id
                     AND (
                         person.employment_status <> 'active'
-                        OR NOT person.personal_learning_assigned))
+                        OR NOT person.personal_learning_assigned
+                        OR person.employee_id = 'admin'))
             """,
             connection,
             transaction);
@@ -173,6 +174,7 @@ public sealed class PostgresWorkforceSync : IWorkforceSync
             FROM workforce.person AS person
             WHERE person.employment_status = 'active'
               AND person.personal_learning_assigned
+              AND person.employee_id <> 'admin'
             ON CONFLICT (subject_id, workspace) DO NOTHING
             """,
             connection,

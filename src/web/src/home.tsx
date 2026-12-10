@@ -52,8 +52,6 @@ export function EmployeeHome() {
   return (
     <PersonaFrame
       label="Employee"
-      kicker="Your skills, path, and evidence"
-      mark="E"
       page={page}
       items={items}
       currentId={current}

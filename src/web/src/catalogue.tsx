@@ -6,7 +6,6 @@ import {
   getCatalogueMarket,
   publishMarket,
   saveMarketDraft,
-  useShell,
 } from "./api";
 import { ActivationPage, ApprovalsPage, OverviewPage, RequestsPage, TaxonomyPage, WorkspacePage } from "./ld";
 import { EnginePage, StudioPage } from "./studio";
@@ -46,7 +45,6 @@ export function CatalogueHome() {
   const raw = known ? screen! : "overview";
   const studioCurrent = raw === "assessment" ? "studio" : studioIds.has(raw) ? raw : null;
   const inStudio = studioCurrent !== null;
-  const { shell } = useShell();
   const [counts, setCounts] = useState<{ requests?: number; approvals?: number; activation?: number }>({});
 
   useEffect(() => {
@@ -73,8 +71,6 @@ export function CatalogueHome() {
   return (
     <PersonaFrame
       label="Learning & Development"
-      kicker={shell?.displayName?.trim() || "Learning and development"}
-      mark="LD"
       crumb="L&D Workspace"
       navLabel="Your workspace"
       railAction={<NavLink className="rail-new" to="/workspace/workspace">New profile</NavLink>}

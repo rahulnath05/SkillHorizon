@@ -18,8 +18,6 @@ export type StudioItem = {
 
 export function PersonaFrame({
   label,
-  kicker,
-  mark,
   section,
   page,
   items,
@@ -32,8 +30,6 @@ export function PersonaFrame({
   children,
 }: {
   label: string;
-  kicker: string;
-  mark: string;
   section?: string;
   page: string;
   items: RailItem[];
@@ -62,13 +58,6 @@ export function PersonaFrame({
   return (
     <div className="persona-app">
       <aside className="persona-rail" aria-label={`${label} screens`}>
-        <div className="persona-who">
-          <span className="persona-av" aria-hidden="true">{mark}</span>
-          <div>
-            <b>{label}</b>
-            <span>{kicker}</span>
-          </div>
-        </div>
         <p className="persona-navlab">{navLabel}</p>
         <nav className="persona-nav">
           {items.map((item) => {
