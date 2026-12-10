@@ -235,6 +235,48 @@ export type PersonSkill = {
   targetName: string;
 };
 
+export type AssignedJobProfile = {
+  profileId: string;
+  profileCode: string;
+  profileName: string;
+  designationCode: string | null;
+  designationName: string | null;
+  competencyCode: string;
+  competencyName: string;
+  benchmarkVersionId: string;
+  taxonomyVersionNumber: number;
+};
+
+export type DeclaredSkill = {
+  skillCode: string;
+  skillName: string;
+  competencyName: string;
+  proficiencyRank: number;
+  proficiencyName: string;
+  note: string | null;
+  recordedAt: string;
+};
+
+export type SkillCatalogEntry = {
+  skillCode: string;
+  skillName: string;
+  competencyName: string;
+  ownCompetency: boolean;
+};
+
+export type ProficiencyLevel = { rank: number; name: string };
+
+export type SkillCatalog = {
+  skills: SkillCatalogEntry[];
+  levels: ProficiencyLevel[];
+};
+
+export type PersonSkillsPayload = {
+  profile: AssignedJobProfile | null;
+  skills: PersonSkill[];
+  declared: DeclaredSkill[];
+};
+
 export type EvidenceDocument = {
   evidenceId: string;
   fileName: string;
@@ -254,9 +296,37 @@ export function getHome(): Promise<EmployeeHome> {
   return readJson<EmployeeHome>("/api/home");
 }
 
-export async function getSkills(): Promise<PersonSkill[]> {
-  const body = await readJson<{ skills?: PersonSkill[] }>("/api/skills");
-  return body.skills ?? [];
+export async function getSkills(): Promise<PersonSkillsPayload> {
+  return readJson<PersonSkillsPayload>("/api/skills");
+}
+
+export function getSkillCatalog(): Promise<SkillCatalog> {
+  return readJson<SkillCatalog>("/api/skill-catalog");
+}
+
+export async function saveDeclaredSkill(body: { skillCode: string; proficiencyRank: number; note?: string }): Promise<DeclaredSkill> {
+  const response = await fetch("/api/declared-skills", {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(requestToken ? { RequestVerificationToken: requestToken } : {}),
+    },
+    body: JSON.stringify({ ...body, note: body.note || undefined }),
+  });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as DeclaredSkill;
+}
+
+export async function removeDeclaredSkill(skillCode: string): Promise<void> {
+  const response = await fetch(`/api/declared-skills/${encodeURIComponent(skillCode)}`, {
+    method: "DELETE",
+    headers: {
+      Accept: "application/json",
+      ...(requestToken ? { RequestVerificationToken: requestToken } : {}),
+    },
+  });
+  if (!response.ok) throw new Error(await readError(response));
 }
 
 export type EmployeeTask = {
@@ -661,6 +731,7 @@ export type TeamSkillPerson = {
   employeeId: string;
   displayName: string;
   position: string;
+  profileName: string | null;
   skills: TeamSkillMeasure[];
 };
 

@@ -437,7 +437,7 @@ function SkillsPage() {
       {people?.map((person) => (
         <article key={person.employeeId}>
           <h2>{person.displayName}</h2>
-          <p>{positionLabel(person.position)}</p>
+          <p>{person.profileName ? `${person.profileName} · ` : ""}{positionLabel(person.position)}</p>
           {person.skills.length === 0 ? <p>Nothing is sealed yet.</p> : null}
           {person.skills.length > 0 ? (
             <div className="team-scroll">

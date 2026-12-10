@@ -488,7 +488,7 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
         if (!await CompetencyExistsAsync(connection, transaction, competencyId, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException("That competency does not exist.");
 
-        await InsertPersonCompetencyAsync(connection, transaction, employeeId, competencyId, cancellationToken).ConfigureAwait(false);
+        await ReplacePersonCompetencyAsync(connection, transaction, employeeId, competencyId, cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -694,11 +694,37 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
         Guid competencyId,
         CancellationToken cancellationToken)
     {
+        await ReplacePersonCompetencyAsync(connection, transaction, employeeId, competencyId, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task ReplacePersonCompetencyAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        string employeeId,
+        Guid competencyId,
+        CancellationToken cancellationToken)
+    {
+        Guid? existing = null;
+        await using (var read = new NpgsqlCommand(
+            "SELECT competency_id FROM workforce.person_competency WHERE employee_id = $1",
+            connection,
+            transaction))
+        {
+            read.Parameters.AddWithValue(employeeId);
+            var found = await read.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            if (found is Guid competency)
+                existing = competency;
+        }
+
+        if (existing is { } held && held != competencyId)
+            throw new InvalidOperationException("A person holds at most one competency.");
+        if (existing == competencyId)
+            return;
+
         await using var command = new NpgsqlCommand(
             """
             INSERT INTO workforce.person_competency (employee_id, competency_id)
             VALUES ($1, $2)
-            ON CONFLICT DO NOTHING
             """,
             connection,
             transaction);

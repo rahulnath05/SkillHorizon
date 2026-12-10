@@ -18,7 +18,7 @@ public sealed record TeamSkillMeasure(
     int TargetRank,
     string TargetName);
 
-public sealed record TeamSkillPerson(string EmployeeId, string DisplayName, string Position, IReadOnlyList<TeamSkillMeasure> Skills);
+public sealed record TeamSkillPerson(string EmployeeId, string DisplayName, string Position, string? ProfileName, IReadOnlyList<TeamSkillMeasure> Skills);
 
 public sealed record CoachingCommitment(Guid CommitmentId, string EmployeeId, string DisplayName, string Title, DateOnly DueOn);
 

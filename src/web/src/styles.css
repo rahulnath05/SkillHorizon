@@ -1968,6 +1968,116 @@ button { cursor: pointer; }
 
 .skill-sheet { overflow: hidden; }
 
+.role-facts li {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+
+.supplemental-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--persona-line);
+}
+
+.supplemental-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.supplemental-form h3 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.declared-sheet .skill-head,
+.declared-sheet .skill-row {
+  grid-template-columns: minmax(0, 1.3fr) 140px minmax(0, 1fr) auto;
+}
+
+.declared-note {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.declared-actions,
+.declared-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.declared-notice {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(159, 212, 197, 0.25);
+  color: var(--forest);
+  font-size: 12px;
+}
+
+.level-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.level-picker legend {
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.level-picker label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--persona-line);
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.level-picker label.chosen {
+  border-color: var(--forest);
+  background: var(--forest);
+  color: #fff;
+}
+
+.level-picker input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.level-picker label:focus-within {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .declared-sheet .skill-head { display: none; }
+  .declared-sheet .skill-row { grid-template-columns: 1fr; gap: 6px; }
+}
+
+.supplemental-form select,
+.supplemental-form input {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--persona-line);
+  border-radius: 10px;
+  background: var(--persona-paper);
+}
+
 .skill-head,
 .skill-row {
   display: grid;

@@ -1,11 +1,26 @@
 import { useEffect, useState } from "react";
 import { NavLink, useParams } from "react-router-dom";
-import { getDocuments, getHome, getSkills, getTasks, type EmployeeHome as HomeFigures, type EvidenceDocument, type PersonSkill } from "./api";
+import {
+  getDocuments,
+  getHome,
+  getSkillCatalog,
+  getSkills,
+  getTasks,
+  removeDeclaredSkill,
+  saveDeclaredSkill,
+  type AssignedJobProfile,
+  type DeclaredSkill,
+  type EmployeeHome as HomeFigures,
+  type EvidenceDocument,
+  type PersonSkill,
+  type PersonSkillsPayload,
+  type SkillCatalog,
+  type SkillCatalogEntry,
+} from "./api";
 import { PageHead, PersonaFrame, type RailItem } from "./frame";
 import { AssistantPage } from "./assistant";
 import { DevelopmentPathPanel } from "./path";
 import { Sitting } from "./sitting";
-import { PublishedStandards } from "./standards";
 import { TaskPage, TasksPage } from "./tasks";
 import { formatAsOf, gapText, levelLabel, useTitle } from "./ui";
 
@@ -70,7 +85,7 @@ export function EmployeeHome() {
 
 function DashboardPage() {
   const [home, setHome] = useState<HomeFigures | null>(null);
-  const [skills, setSkills] = useState<PersonSkill[] | null>(null);
+  const [skillsPayload, setSkillsPayload] = useState<PersonSkillsPayload | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useTitle("Dashboard");
 
@@ -80,7 +95,7 @@ function DashboardPage() {
       .then(([nextHome, nextSkills]) => {
         if (!live) return;
         setHome(nextHome);
-        setSkills(nextSkills);
+        setSkillsPayload(nextSkills);
         setProblem(null);
       })
       .catch((error: unknown) => {
@@ -92,11 +107,11 @@ function DashboardPage() {
     };
   }, []);
 
+  const skills = skillsPayload?.skills ?? null;
   const measured = skills?.filter((skill) => skill.currentName).length ?? 0;
   return (
     <section data-screen="dashboard">
       <PageHead
-        eyebrow="Employee"
         title="Your progress"
         lede="Skills against the benchmark in force, open path steps, and whether a sitting is still open."
       />
@@ -172,16 +187,27 @@ function DashboardPage() {
 }
 
 function SkillsPage() {
-  const [skills, setSkills] = useState<PersonSkill[] | null>(null);
+  const [payload, setPayload] = useState<PersonSkillsPayload | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useTitle("My skills");
+
+  const reload = () => {
+    void getSkills()
+      .then((next) => {
+        setPayload(next);
+        setProblem(null);
+      })
+      .catch((error: unknown) => {
+        setProblem(error instanceof Error ? error.message : "The skills could not be loaded.");
+      });
+  };
 
   useEffect(() => {
     let live = true;
     void getSkills()
       .then((next) => {
         if (!live) return;
-        setSkills(next);
+        setPayload(next);
         setProblem(null);
       })
       .catch((error: unknown) => {
@@ -196,22 +222,198 @@ function SkillsPage() {
   return (
     <section data-screen="skills">
       <PageHead
-        eyebrow="Employee"
         title="My skills"
-        lede="Each skill on the benchmark in force, with the sealed proficiency and the gap. Nothing here is a sample score."
+        lede="Add the skills you have and rate where you are today. Your people manager uses this record to assign your job profile."
       />
       {problem ? <Problem text={problem} onRetry={() => window.location.reload()} /> : null}
-      <article className="surface-card">
-        <header>
-          <div>
-            <h2>Sealed against the bar</h2>
-            <p className="card-note">The marker is the target rank</p>
-          </div>
-        </header>
-        <SkillSheet skills={skills} />
-      </article>
-      <PublishedStandards />
+      <DeclaredSkillsPanel rows={payload?.declared ?? null} onChanged={reload} />
+      {payload?.profile ? (
+        <JobProfileCard profile={payload.profile} skills={payload.skills} />
+      ) : (
+        <p className="callout">
+          <i aria-hidden="true">i</i>
+          <span><b>No job profile is assigned yet.</b> Your people manager assigns it. The targets for that profile will then show here.</span>
+        </p>
+      )}
     </section>
+  );
+}
+
+function JobProfileCard({ profile, skills }: { profile: AssignedJobProfile; skills: PersonSkill[] }) {
+  return (
+    <article className="surface-card">
+      <header>
+        <div>
+          <h2>{profile.profileName}</h2>
+          <p className="card-note">
+            Assigned job profile · {profile.designationName ?? profile.designationCode ?? "No designation"} · {profile.competencyName}
+          </p>
+        </div>
+      </header>
+      <SkillSheet skills={skills} emptyLabel="No benchmark is published for this job profile yet." />
+    </article>
+  );
+}
+
+function DeclaredSkillsPanel({ rows, onChanged }: { rows: DeclaredSkill[] | null; onChanged: () => void }) {
+  const [catalog, setCatalog] = useState<SkillCatalog | null>(null);
+  const [skillCode, setSkillCode] = useState("");
+  const [rank, setRank] = useState(0);
+  const [note, setNote] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [localProblem, setLocalProblem] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    void getSkillCatalog()
+      .then((next) => {
+        if (live) setCatalog(next);
+      })
+      .catch((error: unknown) => {
+        if (live) setLocalProblem(error instanceof Error ? error.message : "The skill catalogue could not be loaded.");
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const held = new Set((rows ?? []).map((row) => row.skillCode));
+  const available = (catalog?.skills ?? []).filter((skill) => skill.skillCode === editing || !held.has(skill.skillCode));
+  const groups = new Map<string, SkillCatalogEntry[]>();
+  for (const skill of available) {
+    const key = skill.ownCompetency ? `${skill.competencyName} (your competency)` : skill.competencyName;
+    groups.set(key, [...(groups.get(key) ?? []), skill]);
+  }
+
+  function resetForm() {
+    setEditing(null);
+    setSkillCode("");
+    setRank(0);
+    setNote("");
+  }
+
+  function startEdit(row: DeclaredSkill) {
+    setEditing(row.skillCode);
+    setSkillCode(row.skillCode);
+    setRank(row.proficiencyRank);
+    setNote(row.note ?? "");
+    setNotice(null);
+    setLocalProblem(null);
+  }
+
+  async function save() {
+    if (!skillCode || rank < 1) return;
+    setPending(true);
+    setLocalProblem(null);
+    setNotice(null);
+    try {
+      const saved = await saveDeclaredSkill({ skillCode, proficiencyRank: rank, note });
+      setNotice(editing ? `${saved.skillName} updated.` : `${saved.skillName} added.`);
+      resetForm();
+      onChanged();
+    } catch (error: unknown) {
+      setLocalProblem(error instanceof Error ? error.message : "That skill could not be saved.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function remove(row: DeclaredSkill) {
+    if (!window.confirm(`Remove ${row.skillName} from your skills?`)) return;
+    setPending(true);
+    setLocalProblem(null);
+    setNotice(null);
+    try {
+      await removeDeclaredSkill(row.skillCode);
+      if (editing === row.skillCode) resetForm();
+      setNotice(`${row.skillName} removed.`);
+      onChanged();
+    } catch (error: unknown) {
+      setLocalProblem(error instanceof Error ? error.message : "That skill could not be removed.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <article className="surface-card">
+      <header>
+        <div>
+          <h2>Your skills</h2>
+          <p className="card-note">{rows ? `${rows.length} added · rated by you` : "Not loaded"}</p>
+        </div>
+      </header>
+      {localProblem ? <p className="gate-alert" role="alert">{localProblem}</p> : null}
+      {notice ? <p className="declared-notice" role="status">{notice}</p> : null}
+      {rows && rows.length === 0 ? <p className="empty-note">You have not added any skills yet. Add your first one below.</p> : null}
+      {rows && rows.length > 0 ? (
+        <div className="skill-sheet declared-sheet">
+          <div className="skill-head">
+            <span>Skill</span>
+            <span>Your level</span>
+            <span>Note</span>
+            <span><span className="sr-only">Actions</span></span>
+          </div>
+          {rows.map((row) => (
+            <div className="skill-row" key={row.skillCode}>
+              <div>
+                <b>{row.skillName}</b>
+                <span className="ref">{row.competencyName}</span>
+              </div>
+              <div className="skill-target">{levelLabel(row.proficiencyRank, row.proficiencyName)}</div>
+              <div className="declared-note">{row.note ?? "—"}</div>
+              <div className="declared-actions">
+                <button type="button" className="team-retry" disabled={pending} onClick={() => startEdit(row)} aria-label={`Edit ${row.skillName}`}>Edit</button>
+                <button type="button" className="team-retry" disabled={pending} onClick={() => void remove(row)} aria-label={`Remove ${row.skillName}`}>Remove</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      <form
+        className="supplemental-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <h3>{editing ? "Change a skill" : "Add a skill"}</h3>
+        <label>
+          Skill
+          <select value={skillCode} required disabled={Boolean(editing)} onChange={(event) => setSkillCode(event.target.value)}>
+            <option value="">Choose a skill</option>
+            {[...groups.entries()].map(([group, skills]) => (
+              <optgroup key={group} label={group}>
+                {skills.map((skill) => (
+                  <option key={skill.skillCode} value={skill.skillCode}>{skill.skillName}</option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        <fieldset className="level-picker">
+          <legend>Your level today</legend>
+          {(catalog?.levels ?? []).map((level) => (
+            <label key={level.rank} className={rank === level.rank ? "chosen" : undefined}>
+              <input type="radio" name="declared-level" value={level.rank} checked={rank === level.rank} onChange={() => setRank(level.rank)} required />
+              <span>L{level.rank} {level.name}</span>
+            </label>
+          ))}
+        </fieldset>
+        <label>
+          Note <span className="ref">optional · where you used it</span>
+          <input value={note} maxLength={240} onChange={(event) => setNote(event.target.value)} placeholder="Project, certification, or years of use" />
+        </label>
+        <div className="declared-buttons">
+          <button type="submit" className="fill-btn" disabled={pending || !skillCode || rank < 1}>
+            {pending ? "Saving…" : editing ? "Save change" : "Add skill"}
+          </button>
+          {editing ? <button type="button" className="team-retry" disabled={pending} onClick={resetForm}>Cancel</button> : null}
+        </div>
+      </form>
+    </article>
   );
 }
 
@@ -240,7 +442,6 @@ function DocumentsPage() {
   return (
     <section data-screen="documents">
       <PageHead
-        eyebrow="Employee"
         title="My documents"
         lede="Evidence stored for your path. The file stays in this zone. An upload closes a step. It does not change your sealed proficiency."
       />
@@ -271,9 +472,9 @@ function DocumentsPage() {
   );
 }
 
-export function SkillSheet({ skills }: { skills: PersonSkill[] | null }) {
+export function SkillSheet({ skills, emptyLabel }: { skills: PersonSkill[] | null; emptyLabel?: string }) {
   if (!skills) return <p className="empty-note">The skills have not been loaded.</p>;
-  if (skills.length === 0) return <p className="empty-note">Nothing is sealed yet.</p>;
+  if (skills.length === 0) return <p className="empty-note">{emptyLabel ?? "No skills are on the bar yet."}</p>;
   return (
     <div className="skill-sheet">
       <div className="skill-head">

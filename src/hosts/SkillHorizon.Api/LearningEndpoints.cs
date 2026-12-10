@@ -26,6 +26,9 @@ public static class LearningEndpoints
         app.MapPost("/internal/results", ApplyResult);
         app.MapGet("/employee/subject", EmployeeSubject);
         app.MapGet("/employee/skills", Skills);
+        app.MapGet("/employee/skill-catalog", SkillCatalog);
+        app.MapPost("/employee/declared-skills", SaveDeclaredSkill);
+        app.MapDelete("/employee/declared-skills/{skillCode}", RemoveDeclaredSkill);
         app.MapGet("/employee/assistant-model", AssistantModel);
         app.MapGet("/employee/record", EmployeeRecordView);
         app.MapPost("/commands/paths/open", OpenPath);
@@ -230,7 +233,7 @@ public static class LearningEndpoints
         return Results.Ok(new { subjectId = Subject(context) });
     }
 
-    private static async Task<IResult> Skills(HttpContext context, IGrantCheck grants, IPersonGap gap, CancellationToken cancellationToken)
+    private static async Task<IResult> Skills(HttpContext context, IGrantCheck grants, IPersonGap gap, IDeclaredSkills declared, CancellationToken cancellationToken)
     {
         var refused = await RefuseUnless(context, grants, Workspaces.Employee, cancellationToken).ConfigureAwait(false);
         if (refused is not null)
@@ -238,8 +241,64 @@ public static class LearningEndpoints
         var other = OtherPerson(context);
         if (other is not null)
             return other;
-        var skills = await gap.ReadSkillsAsync(Subject(context), cancellationToken).ConfigureAwait(false);
-        return Results.Ok(new { skills });
+        var subject = Subject(context);
+        var view = await gap.ReadSkillsViewAsync(subject, cancellationToken).ConfigureAwait(false);
+        var mine = await declared.ListAsync(subject, cancellationToken).ConfigureAwait(false);
+        return Results.Ok(new
+        {
+            profile = view.Profile,
+            skills = view.Skills,
+            declared = mine
+        });
+    }
+
+    private static async Task<IResult> SkillCatalog(HttpContext context, IGrantCheck grants, IDeclaredSkills declared, CancellationToken cancellationToken)
+    {
+        var refused = await RefuseUnless(context, grants, Workspaces.Employee, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        var other = OtherPerson(context);
+        if (other is not null)
+            return other;
+        return Results.Ok(await declared.ReadCatalogAsync(Subject(context), cancellationToken).ConfigureAwait(false));
+    }
+
+    private static async Task<IResult> SaveDeclaredSkill(HttpContext context, IGrantCheck grants, IDeclaredSkills declared, DeclaredSkillRequest? body, CancellationToken cancellationToken)
+    {
+        var refused = await RefuseUnless(context, grants, Workspaces.Employee, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        var other = OtherPerson(context);
+        if (other is not null)
+            return other;
+        try
+        {
+            var row = await declared.SaveAsync(Subject(context), body?.SkillCode ?? "", body?.ProficiencyRank ?? 0, body?.Note, cancellationToken).ConfigureAwait(false);
+            return Results.Ok(row);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Results.Problem(title: "Skill refused", detail: exception.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
+    }
+
+    private static async Task<IResult> RemoveDeclaredSkill(HttpContext context, IGrantCheck grants, IDeclaredSkills declared, string skillCode, CancellationToken cancellationToken)
+    {
+        var refused = await RefuseUnless(context, grants, Workspaces.Employee, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        var other = OtherPerson(context);
+        if (other is not null)
+            return other;
+        try
+        {
+            await declared.RemoveAsync(Subject(context), skillCode, cancellationToken).ConfigureAwait(false);
+            return Results.NoContent();
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Results.Problem(title: "Skill refused", detail: exception.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
     }
 
     // Plan 07. What the HR feed and the role profile hold for the signed-in person only,
@@ -325,4 +384,6 @@ public static class LearningEndpoints
     private sealed record ApplyResultRequest(Guid AuthorizationId, Guid ResultId, MeasuredSkill[]? Proficiencies);
 
     private sealed record ValidationRequest(string? SubjectId);
+
+    private sealed record DeclaredSkillRequest(string? SkillCode, int ProficiencyRank, string? Note);
 }

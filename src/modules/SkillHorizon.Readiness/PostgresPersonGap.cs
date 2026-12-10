@@ -136,45 +136,104 @@ public sealed class PostgresPersonGap : IPersonGap
 
     public async Task<IReadOnlyList<PersonSkill>> ReadSkillsAsync(string subjectId, CancellationToken cancellationToken)
     {
+        var view = await ReadSkillsViewAsync(subjectId, cancellationToken).ConfigureAwait(false);
+        return view.Skills;
+    }
+
+    public async Task<PersonSkillsView> ReadSkillsViewAsync(string subjectId, CancellationToken cancellationToken)
+    {
         await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        AssignedJobProfile? profile = null;
+        await using (var profileCommand = new NpgsqlCommand(
+            """
+            SELECT profile.profile_id, profile.code, profile.display_name,
+                   person.designation_code, designation.display_name,
+                   competency.code, competency.display_name,
+                   published.benchmark_version_id, taxonomy.version_number
+            FROM workforce.person AS person
+            JOIN job_architecture.job_profile AS profile ON profile.profile_id = person.job_profile_id
+            JOIN benchmark.version AS published
+                ON published.job_profile_id = profile.profile_id
+               AND published.status = 'published'
+            JOIN taxonomy.version AS taxonomy ON taxonomy.taxonomy_version_id = published.taxonomy_version_id
+            JOIN taxonomy.competency AS competency ON competency.competency_id = (
+                SELECT link.competency_id
+                FROM workforce.person_competency AS link
+                WHERE link.employee_id = person.employee_id
+                LIMIT 1)
+            LEFT JOIN workforce.designation AS designation ON designation.designation_code = person.designation_code
+            WHERE person.employee_id = $1
+            """,
+            connection))
+        {
+            profileCommand.Parameters.AddWithValue(subjectId);
+            await using var reader = await profileCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                profile = new AssignedJobProfile(
+                    reader.GetGuid(0),
+                    reader.GetString(1),
+                    reader.GetString(2),
+                    reader.IsDBNull(3) ? null : reader.GetString(3),
+                    reader.IsDBNull(4) ? null : reader.GetString(4),
+                    reader.GetString(5),
+                    reader.GetString(6),
+                    reader.GetGuid(7),
+                    reader.GetInt32(8));
+            }
+        }
+
+        if (profile is null)
+            return new PersonSkillsView(null, []);
+
         await using var command = new NpgsqlCommand(
             """
             SELECT target.skill_code, target.skill_name,
-                   COALESCE(person.proficiency_rank, 0), COALESCE(person.proficiency_name, ''),
+                   CASE
+                       WHEN sealed.job_profile_id = person.job_profile_id
+                       THEN COALESCE(proficiency.proficiency_rank, 0)
+                       ELSE 0
+                   END,
+                   CASE
+                       WHEN sealed.job_profile_id = person.job_profile_id
+                       THEN COALESCE(proficiency.proficiency_name, '')
+                       ELSE ''
+                   END,
                    target.proficiency_rank, target.proficiency_name
-            FROM readiness.sealed_result AS result
-            JOIN benchmark.version AS sealed ON sealed.benchmark_version_id = result.benchmark_version_id
-            JOIN benchmark.version AS published
-                ON published.job_profile_id = sealed.job_profile_id
-               AND published.status = 'published'
-            JOIN benchmark.target AS target ON target.benchmark_version_id = published.benchmark_version_id
-            LEFT JOIN readiness.proficiency AS person
-                ON person.result_id = result.result_id AND person.skill_code = target.skill_code
-            WHERE result.subject_id = $1
-              AND result.result_id = (
-                  SELECT latest.result_id
-                  FROM readiness.sealed_result AS latest
-                  WHERE latest.subject_id = $1
-                  ORDER BY latest.sealed_at DESC
-                  LIMIT 1)
+            FROM workforce.person AS person
+            JOIN benchmark.target AS target ON target.benchmark_version_id = $2
+            LEFT JOIN readiness.sealed_result AS result
+                ON result.subject_id = person.employee_id
+               AND result.result_id = (
+                   SELECT latest.result_id
+                   FROM readiness.sealed_result AS latest
+                   WHERE latest.subject_id = person.employee_id
+                   ORDER BY latest.sealed_at DESC
+                   LIMIT 1)
+            LEFT JOIN benchmark.version AS sealed ON sealed.benchmark_version_id = result.benchmark_version_id
+            LEFT JOIN readiness.proficiency AS proficiency
+                ON proficiency.result_id = result.result_id
+               AND proficiency.skill_code = target.skill_code
+            WHERE person.employee_id = $1
             ORDER BY target.skill_name
             """,
             connection);
         command.Parameters.AddWithValue(subjectId);
+        command.Parameters.AddWithValue(profile.BenchmarkVersionId);
         var skills = new List<PersonSkill>();
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        await using var skillReader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await skillReader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
             skills.Add(new PersonSkill(
-                reader.GetString(0),
-                reader.GetString(1),
-                reader.GetInt32(2),
-                reader.GetString(3),
-                reader.GetInt32(4),
-                reader.GetString(5)));
+                skillReader.GetString(0),
+                skillReader.GetString(1),
+                skillReader.GetInt32(2),
+                skillReader.GetString(3),
+                skillReader.GetInt32(4),
+                skillReader.GetString(5)));
         }
 
-        return skills;
+        return new PersonSkillsView(profile, skills);
     }
 
     public async Task<PathPlan> PlanAsync(string subjectId, CancellationToken cancellationToken)

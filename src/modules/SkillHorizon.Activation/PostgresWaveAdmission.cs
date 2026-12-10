@@ -90,6 +90,7 @@ public sealed class PostgresWaveAdmission : IWaveAdmission
 
         foreach (var subject in people)
         {
+            await EnsurePersonBenchmarkAsync(connection, transaction, subject, benchmarkVersionId, cancellationToken).ConfigureAwait(false);
             await using var admit = new NpgsqlCommand(
                 """
                 INSERT INTO activation.admission (wave_id, subject_id, admitted_at, route)
@@ -288,6 +289,8 @@ public sealed class PostgresWaveAdmission : IWaveAdmission
             throw new InvalidOperationException("A closed person is not admitted.");
         if (joinedAt is null || joinedAt <= openedAt)
             throw new InvalidOperationException("That person joined before this wave opened.");
+
+        await EnsurePersonBenchmarkAsync(connection, transaction, personId, benchmarkVersionId, cancellationToken).ConfigureAwait(false);
 
         await using (var existing = new NpgsqlCommand(
             "SELECT 1 FROM activation.admission WHERE wave_id = $1 AND subject_id = $2",
@@ -517,6 +520,32 @@ public sealed class PostgresWaveAdmission : IWaveAdmission
         }
 
         return new EmployeeRecord(hr, role);
+    }
+
+    private static async Task EnsurePersonBenchmarkAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        string subjectId,
+        Guid benchmarkVersionId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT version.benchmark_version_id
+            FROM workforce.person AS person
+            JOIN benchmark.version AS version
+                ON version.job_profile_id = person.job_profile_id
+               AND version.status = 'published'
+            WHERE person.employee_id = $1
+            """,
+            connection,
+            transaction);
+        command.Parameters.AddWithValue(subjectId);
+        var found = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        if (found is not Guid assigned)
+            return;
+        if (assigned != benchmarkVersionId)
+            throw new InvalidOperationException("That wave measures a different job profile than the one assigned to this person.");
     }
 
     private async Task<string> ProfileName(Guid benchmarkVersionId, CancellationToken cancellationToken)

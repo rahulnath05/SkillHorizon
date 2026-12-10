@@ -39,6 +39,9 @@ public static class ShellEndpoints
         app.MapGet("/api/assistant", (Delegate)Assistant);
         app.MapPost("/api/assistant/messages", (Delegate)AskAssistant);
         app.MapGet("/api/skills", (Delegate)Skills);
+        app.MapGet("/api/skill-catalog", (Delegate)SkillCatalog);
+        app.MapPost("/api/declared-skills", (Delegate)SaveDeclaredSkill);
+        app.MapDelete("/api/declared-skills/{skillCode}", (Delegate)RemoveDeclaredSkill);
         app.MapGet("/api/documents", (Delegate)Documents);
         app.MapGet("/api/assessment/result", (Delegate)LatestResult);
         app.MapGet("/api/documents/{evidenceId:guid}", (Delegate)DocumentFile);
@@ -722,6 +725,10 @@ public static class ShellEndpoints
         var belowTarget = 0;
         foreach (var skill in skillDocument.RootElement.GetProperty("skills").EnumerateArray())
         {
+            var measured = skill.GetProperty("currentRank").GetInt32() > 0
+                && skill.GetProperty("currentName").GetString() is { Length: > 0 };
+            if (!measured)
+                continue;
             if (skill.GetProperty("currentRank").GetInt32() >= skill.GetProperty("targetRank").GetInt32())
                 atTarget++;
             else
@@ -767,6 +774,24 @@ public static class ShellEndpoints
         if (other is not null)
             return other;
         return await EmployeeProxy(http, HttpMethod.Get, "employee/skills", null).ConfigureAwait(false);
+    }
+
+    private static Task<IResult> SkillCatalog(HttpContext http) =>
+        EmployeeProxy(http, HttpMethod.Get, "employee/skill-catalog", null);
+
+    private static async Task<IResult> SaveDeclaredSkill(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await EmployeeProxy(http, HttpMethod.Post, "employee/declared-skills", body).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> RemoveDeclaredSkill(HttpContext http, string skillCode)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await EmployeeProxy(http, HttpMethod.Delete, "employee/declared-skills/" + Uri.EscapeDataString(skillCode), null).ConfigureAwait(false);
     }
 
     private static async Task<IResult> LatestResult(HttpContext http)
