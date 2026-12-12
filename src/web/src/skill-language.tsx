@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   createSkillLanguageArea,
   createSkillLanguageGroup,
@@ -56,6 +56,92 @@ function typePill(type: string) {
 
 function countLabel(count: number, singular: string, plural = `${singular}s`) {
   return `${count} ${count === 1 ? singular : plural}`;
+}
+
+type FilterChoice = { value: string; label: string; section?: string; mark?: string };
+
+function FilterMenu({
+  label,
+  value,
+  emptyLabel,
+  choices,
+  searchable,
+  wide,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  emptyLabel: string;
+  choices: FilterChoice[];
+  searchable?: boolean;
+  wide?: boolean;
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [find, setFind] = useState("");
+  const root = useRef<HTMLDivElement>(null);
+  const current = choices.find((choice) => choice.value === value);
+  const needle = fold(find);
+  const shown = choices.filter((choice) => !needle || fold(`${choice.section ?? ""} ${choice.label}`).includes(needle));
+  const sections: { name: string; items: FilterChoice[] }[] = [];
+  for (const choice of shown) {
+    const name = choice.section ?? "";
+    const last = sections.at(-1);
+    if (last && last.name === name) last.items.push(choice);
+    else sections.push({ name, items: [choice] });
+  }
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(event: PointerEvent) {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  function choose(next: string) {
+    onChange(next);
+    setOpen(false);
+    setFind("");
+  }
+
+  return (
+    <div className={`lang-filter${value ? " is-set" : ""}${wide ? " is-wide" : ""}`} ref={root}>
+      <button type="button" className="lang-filter-btn" aria-haspopup="listbox" aria-expanded={open} aria-label={label} onClick={() => { setOpen((currentOpen) => !currentOpen); setFind(""); }}>
+        <span>{current?.label ?? emptyLabel}</span>
+        <svg className={open ? "lang-caret is-open" : "lang-caret"} width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+          <path d="M3.2 5.2 7 9l3.8-3.8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open ? (
+        <div className="lang-filter-menu" role="listbox" aria-label={label}>
+          {searchable ? (
+            <input className="lang-filter-find" type="search" value={find} autoFocus placeholder={`Find a ${label.toLowerCase()}`} aria-label={`Find a ${label.toLowerCase()}`} onChange={(event) => setFind(event.target.value)} />
+          ) : null}
+          <button type="button" role="option" aria-selected={!value} className={value ? "lang-filter-option" : "lang-filter-option is-on"} onClick={() => choose("")}>{emptyLabel}</button>
+          {shown.length === 0 ? <p className="lang-filter-empty">No matches.</p> : null}
+          {sections.map((section) => (
+            <div key={section.name || "choices"}>
+              {section.name ? <p className="lang-filter-section">{section.name}</p> : null}
+              {section.items.map((choice) => (
+                <button key={choice.value} type="button" role="option" aria-selected={choice.value === value} className={choice.value === value ? "lang-filter-option is-on" : "lang-filter-option"} onClick={() => choose(choice.value)}>
+                  {choice.mark ? <i className={`lang-filter-dot ${choice.mark}`} aria-hidden="true" /> : null}
+                  <span>{choice.label}</span>
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 function Chevron({ open }: { open: boolean }) {
@@ -144,6 +230,9 @@ function download(name: string, mime: string, text: string) {
 export function TaxonomyPage() {
   const [catalogue, setCatalogue] = useState<SkillLanguageCatalogue | null>(null);
   const [query, setQuery] = useState("");
+  const [areaId, setAreaId] = useState("");
+  const [groupId, setGroupId] = useState("");
+  const [skillType, setSkillType] = useState("");
   const [view, setView] = useState<"tree" | "table">("tree");
   const [page, setPage] = useState(0);
   const [openAreas, setOpenAreas] = useState<Set<string>>(() => new Set());
@@ -190,17 +279,26 @@ export function TaxonomyPage() {
   const areas = catalogue?.areas ?? [];
   const rows = useMemo(() => placed(catalogue), [catalogue]);
   const needle = fold(query);
+  const narrowed = Boolean(needle || areaId || groupId || skillType);
+  const groupChoices = useMemo(() => {
+    const source = areaId ? areas.filter((area) => area.areaId === areaId) : areas;
+    return source.flatMap((area) => area.groups.map((group) => ({ value: group.groupId, label: group.name, section: areaId ? undefined : area.name })));
+  }, [areas, areaId]);
   const visible = useMemo(() => {
-    if (!needle) return areas;
     return areas.flatMap((area) => {
+      if (areaId && area.areaId !== areaId) return [];
       const groups = area.groups.flatMap((group) => {
-        const skills = group.skills.filter((skill) =>
-          `${skill.code} ${skill.name} ${aliasText(skill)} ${group.name} ${area.name}`.toLowerCase().includes(needle));
+        if (groupId && group.groupId !== groupId) return [];
+        const skills = group.skills.filter((skill) => {
+          if (skillType && skill.type !== skillType) return false;
+          if (!needle) return true;
+          return `${skill.code} ${skill.name} ${aliasText(skill)} ${group.name} ${area.name}`.toLowerCase().includes(needle);
+        });
         return skills.length > 0 ? [{ ...group, skills }] : [];
       });
       return groups.length > 0 ? [{ ...area, groups }] : [];
     });
-  }, [areas, needle]);
+  }, [areas, areaId, groupId, needle, skillType]);
   const flat = useMemo(() => {
     const ids = new Set(visible.flatMap((area) => area.groups.flatMap((group) => group.skills.map((skill) => skill.skillId))));
     return rows.filter((row) => ids.has(row.skill.skillId));
@@ -228,6 +326,9 @@ export function TaxonomyPage() {
     setOpenAreas((current) => new Set(current).add(areaId));
     if (groupId) setOpenGroups((current) => new Set(current).add(groupKey(areaId, groupId)));
     setQuery("");
+    setAreaId("");
+    setGroupId("");
+    setSkillType("");
     setPage(0);
   }
 
@@ -330,7 +431,7 @@ export function TaxonomyPage() {
       <PageHead
         eyebrow="Shared skill language"
         title="Skill taxonomy"
-        lede="Create a skill once, under its technology area and skill group, and reuse that name and definition everywhere."
+        lede="Create each skill once, under its technology area and skill group."
         action={(
           <div className="lang-actions">
             <button type="button" className="outline-btn" onClick={() => { setImportNote(""); setModal("import"); }}>Import / export</button>
@@ -339,7 +440,6 @@ export function TaxonomyPage() {
         )}
       />
       {problem ? <p className="gate-alert" role="alert">{problem} <button type="button" className="team-retry" onClick={() => void load()}>Try again</button></p> : null}
-      <p className="lang-note">Skills are organised in three levels: technology area, then skill group, then skill. Expand an area to see its groups, then a group to see its skills, or use Expand all.</p>
       <div className="stat-row cols-3">
         <div><span className="kicker">Technology areas</span><strong>{areas.length}</strong></div>
         <div><span className="kicker">Skill groups</span><strong>{groupCount}</strong></div>
@@ -359,14 +459,20 @@ export function TaxonomyPage() {
           <button type="button" className={view === "table" ? "is-on" : undefined} onClick={() => setView("table")}>Table view</button>
         </div>
       </div>
-      <p className="lang-match">{needle ? `${flat.length} ${flat.length === 1 ? "skill" : "skills"} in ${matchGroups} ${matchGroups === 1 ? "skill group" : "skill groups"} matching “${query.trim()}”` : ""}</p>
+      <div className="lang-filters">
+        <FilterMenu label="Technology area" value={areaId} emptyLabel="All technology areas" searchable choices={areas.map((area) => ({ value: area.areaId, label: area.name }))} onChange={(next) => { setAreaId(next); setGroupId(""); setPage(0); }} />
+        <FilterMenu label="Skill group" value={groupId} emptyLabel="All skill groups" searchable wide choices={groupChoices} onChange={(next) => { setGroupId(next); setPage(0); }} />
+        <FilterMenu label="Skill type" value={skillType} emptyLabel="All skill types" choices={TYPES.map((type) => ({ value: type, label: type, mark: typePill(type).replace("pill ", "") }))} onChange={(next) => { setSkillType(next); setPage(0); }} />
+        {narrowed ? <button type="button" className="text-link" onClick={() => { setQuery(""); setAreaId(""); setGroupId(""); setSkillType(""); setPage(0); }}>Clear</button> : null}
+      </div>
+      <p className="lang-match">{narrowed ? `${flat.length} ${flat.length === 1 ? "skill" : "skills"} in ${matchGroups} ${matchGroups === 1 ? "skill group" : "skill groups"}${needle ? ` matching “${query.trim()}”` : ""}` : ""}</p>
       <div className="lang-cols">
         <div className="lang-panel">
           {view === "tree" ? (
             <>
               <div className="lang-panel-head">
-                <span>{needle ? "Matching skills" : "Skill tree"}</span>
-                {needle ? null : (
+                <span>{narrowed ? "Matching skills" : "Skill tree"}</span>
+                {narrowed ? null : (
                   <span className="lang-actions">
                     <button type="button" className="outline-btn" onClick={() => {
                       setOpenAreas(new Set(areas.map((area) => area.areaId)));
@@ -377,9 +483,9 @@ export function TaxonomyPage() {
                 )}
               </div>
               <div className="lang-scroll">
-                {catalogue && visible.length === 0 ? <p className="empty-note">No skills match “{query.trim()}”.</p> : null}
+                {catalogue && visible.length === 0 ? <p className="empty-note">No skills match these filters.</p> : null}
                 {visible.map((area) => {
-                  const open = Boolean(needle) || openAreas.has(area.areaId);
+                  const open = narrowed || openAreas.has(area.areaId);
                   const count = area.groups.reduce((total, group) => total + group.skills.length, 0);
                   return (
                     <div className="lang-branch" key={area.areaId}>
@@ -401,7 +507,7 @@ export function TaxonomyPage() {
                           {area.description ? <p className="lang-desc">{area.description}</p> : null}
                           {area.groups.length === 0 ? <p className="empty-note">No skill groups yet. Use + to add one.</p> : null}
                           {area.groups.map((group) => {
-                            const groupOpen = Boolean(needle) || openGroups.has(groupKey(area.areaId, group.groupId));
+                            const groupOpen = narrowed || openGroups.has(groupKey(area.areaId, group.groupId));
                             return (
                               <div key={group.groupId}>
                                 <div className={highlight === `group:${group.groupId}` ? "lang-group is-on" : "lang-group"}>
@@ -461,7 +567,7 @@ export function TaxonomyPage() {
                       </button>
                     );
                   })}
-                  {catalogue && pageRows.length === 0 ? <p className="empty-note">No skills match “{query.trim()}”.</p> : null}
+                  {catalogue && pageRows.length === 0 ? <p className="empty-note">No skills match these filters.</p> : null}
                 </div>
               </div>
               <div className="lang-pager">
