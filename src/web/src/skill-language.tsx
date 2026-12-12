@@ -449,11 +449,10 @@ export function TaxonomyPage() {
                   {pageRows.map((row, index) => {
                     const previous = pageRows[index - 1];
                     const sameArea = previous?.area.areaId === row.area.areaId;
-                    const sameGroup = sameArea && previous?.group.groupId === row.group.groupId;
                     return (
                       <button key={row.skill.skillId} type="button" role="row" className={`lang-grid lang-row${selected === row.skill.skillId ? " is-on" : ""}${index > 0 && !sameArea ? " is-break" : ""}`} onClick={() => setSelected(row.skill.skillId)}>
-                        <span className={sameArea ? "lang-continued" : undefined} title={row.area.name}>{row.area.name}</span>
-                        <span className={sameGroup ? "lang-continued" : "lang-group-name"} title={row.group.name}>{row.group.name}</span>
+                        <span className="lang-cell" title={row.area.name}>{row.area.name}</span>
+                        <span className="lang-cell" title={row.group.name}>{row.group.name}</span>
                         <span className="lang-skill-cell">
                           <strong>{row.skill.name}</strong>
                           <small><span className="code-chip">{row.skill.code}</span>{row.skill.aliases.length > 0 ? aliasText(row.skill) : ""}</small>
