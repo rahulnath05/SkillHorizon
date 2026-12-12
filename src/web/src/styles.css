@@ -4527,13 +4527,24 @@ button { cursor: pointer; }
 [data-screen="roles"] .jr-counts article { padding: 14px 16px; border: 1px solid rgba(23, 34, 31, 0.08); border-radius: 16px; background: var(--surface); }
 [data-screen="roles"] .jr-counts b { display: block; font-size: 22px; }
 [data-screen="roles"] .jr-counts span, [data-screen="roles"] .jr-row p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
-[data-screen="roles"] .jr-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
-[data-screen="roles"] .jr-filters span { color: var(--muted); font-size: 12px; font-weight: 700; }
-[data-screen="roles"] .jr-filters button { min-height: 36px; padding: 6px 12px; border: 1px solid rgba(23, 34, 31, 0.12); border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; }
-[data-screen="roles"] .jr-filters button.is-on { border-color: var(--forest); background: var(--forest); color: #fff; }
+[data-screen="roles"] .jr-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin: 4px 0 14px; padding: 10px 12px; border: 1px solid #e2d9c3; border-radius: 14px; background: #fffdf8; }
+[data-screen="roles"] .jr-filter-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+[data-screen="roles"] .jr-filter-group > span { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+[data-screen="roles"] .jr-status { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: #ece4cf; }
+[data-screen="roles"] .jr-status button, [data-screen="roles"] .jr-comp-filters button { min-height: 32px; padding: 4px 12px; border: 0; border-radius: 999px; background: transparent; color: #4d5948; font: inherit; font-size: 12.5px; cursor: pointer; }
+[data-screen="roles"] .jr-status button:hover:not(.is-on), [data-screen="roles"] .jr-comp-filters button:hover:not(.is-on) { color: var(--ink); }
+[data-screen="roles"] .jr-status button.is-on, [data-screen="roles"] .jr-comp-filters button.is-on { background: var(--forest); color: #f6f1e4; font-weight: 600; }
+[data-screen="roles"] .jr-status button:focus-visible, [data-screen="roles"] .jr-comp-filters button:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+[data-screen="roles"] .jr-comp-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+[data-screen="roles"] .jr-comp-filters button { background: #ece4cf; }
+[data-screen="roles"] .jr-comp-filters button:hover:not(.is-on) { background: #e2d9c3; }
 [data-screen="roles"] .jr-table { display: grid; gap: 8px; margin-top: 12px; }
 [data-screen="roles"] .jr-row { display: grid; grid-template-columns: minmax(220px, 1.6fr) 140px minmax(140px, 1fr) minmax(240px, 1.4fr) auto; gap: 12px; align-items: start; padding: 14px 16px; border: 1px solid rgba(23, 34, 31, 0.08); border-radius: 16px; background: var(--surface); }
 [data-screen="roles"] .jr-head { background: transparent; border: 0; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+[data-screen="roles"] .jr-variants { display: flex; flex-direction: column; gap: 8px; }
+[data-screen="roles"] .jr-vrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+[data-screen="roles"] .jr-vn { min-width: 150px; color: var(--ink); font-size: 12.5px; }
+[data-screen="roles"] .jr-vn-only { color: var(--muted); font-size: 10.5px; }
 [data-screen="roles"] .jr-row em { display: inline-block; margin: 0 6px 6px 0; padding: 2px 8px; border-radius: 999px; background: rgba(23, 34, 31, 0.06); font-style: normal; font-size: 12px; }
 [data-screen="roles"] .jr-row .outline-btn, [data-screen="roles"] .jr-row .fill-btn { margin: 0 6px 6px 0; }
 [data-screen="roles"] .jr-builder-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 4px; }
@@ -4662,5 +4673,23 @@ button { cursor: pointer; }
 [data-screen="roles"] .jr-foot-sub { font-size: 12px; color: var(--muted); }
 [data-screen="roles"] .jr-foot-spacer { width: 90px; flex: none; }
 [data-screen="roles"] .jr-basics-levels > .jr-label { display: block; margin-bottom: 4px; }
-[data-screen="roles"] .jr-picker { max-height: 360px; overflow: auto; }
+[data-screen="roles"] .jr-pick-sheet { width: min(640px, 100%); background: #fffdf8; }
+[data-screen="roles"] .jr-pick-sheet header h2 { font-size: 16px; font-weight: 600; }
+[data-screen="roles"] .jr-pick-note { margin: -6px 0 0; font-size: 12px; color: var(--muted); }
+[data-screen="roles"] .jr-picker { max-height: 380px; overflow: auto; border: 1px solid #e2d9c3; border-radius: 8px; padding: 4px; background: #fff; }
+[data-screen="roles"] .jr-pick-area { display: flex; align-items: center; gap: 6px; width: 100%; padding: 8px; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: inherit; text-align: left; cursor: pointer; }
+[data-screen="roles"] .jr-pick-area:hover { background: #f6f1e4; border-radius: 6px; }
+[data-screen="roles"] .jr-pick-chev { width: 12px; flex: none; color: var(--muted); }
+[data-screen="roles"] .jr-pick-area > span:nth-child(2) { flex: 1 1 0; min-width: 0; }
+[data-screen="roles"] .jr-pick-count { flex: none; font-size: 11px; font-weight: 400; color: var(--muted); }
+[data-screen="roles"] .jr-pick-group { margin: 0 0 4px 22px; }
+[data-screen="roles"] .jr-pick-grp { padding: 3px 8px; font-size: 11.5px; font-weight: 600; color: #2e5442; }
+[data-screen="roles"] .jr-pick-items { margin-left: 8px; border-left: 2px solid #e2d9c3; }
+[data-screen="roles"] .jr-pick-it { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 12px; color: inherit; text-align: left; cursor: pointer; }
+[data-screen="roles"] .jr-pick-it.is-on { background: #ece4cf; }
+[data-screen="roles"] .jr-pick-it.is-on .jr-box { background: var(--forest); border-color: var(--forest); }
+[data-screen="roles"] .jr-pick-it.is-added { opacity: 0.5; cursor: default; }
+[data-screen="roles"] .jr-pick-name { flex: 1 1 0; min-width: 0; }
+[data-screen="roles"] .jr-pick-name small, [data-screen="roles"] .jr-pick-in { font-size: 10px; color: var(--muted); }
+[data-screen="roles"] .jr-pick-empty { margin: 0; padding: 14px 8px; font-size: 12px; color: var(--muted); }
 @media (max-width: 800px) { [data-screen="roles"] .jr-row { grid-template-columns: 1fr; } }

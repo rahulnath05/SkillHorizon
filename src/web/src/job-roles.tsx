@@ -370,8 +370,20 @@ export function JobRolesPage() {
           <div className="lang-bar">
             <input className="lang-search" type="search" aria-label="Search job roles" placeholder="Search roles, codes, tracks or competencies" value={query} onChange={(event) => setQuery(event.target.value)} />
           </div>
-          <div className="jr-filters"><span>Status</span>{STAGES.map((item) => <button key={item} type="button" className={stage === item ? "is-on" : ""} onClick={() => setStage(item)}>{item}</button>)}</div>
-          <div className="jr-filters"><span>Competency</span>{["All", ...COMPETENCIES].map((item) => <button key={item} type="button" className={competency === item ? "is-on" : ""} onClick={() => setCompetency(item)}>{item}</button>)}</div>
+          <div className="jr-filterbar">
+            <div className="jr-filter-group" role="group" aria-label="Status">
+              <span>Status</span>
+              <div className="jr-status">
+                {STAGES.map((item) => <button key={item} type="button" className={stage === item ? "is-on" : ""} aria-pressed={stage === item} onClick={() => setStage(item)}>{item}</button>)}
+              </div>
+            </div>
+            <div className="jr-filter-group" role="group" aria-label="Competency">
+              <span>Competency</span>
+              <div className="jr-comp-filters">
+                {["All", ...COMPETENCIES].map((item) => <button key={item} type="button" className={competency === item ? "is-on" : ""} aria-pressed={competency === item} onClick={() => setCompetency(item)}>{item}</button>)}
+              </div>
+            </div>
+          </div>
           {problem ? <p className="gate-alert" role="alert">{problem}</p> : null}
           {notice ? <p className="empty-note">{notice}</p> : null}
           <div className="jr-table">
@@ -385,14 +397,20 @@ export function JobRolesPage() {
                 </div>
                 <div>{item.levels.length} levels<p>{item.levels.length ? `${item.levels[0]} → ${item.levels[item.levels.length - 1]}` : "—"}</p></div>
                 <div>{item.tracks.length ? item.tracks.map((track) => <em key={track}>{track}</em>) : <p>—</p>}</div>
-                <div>
-                  {item.variants.length ? item.variants.map((variant) => (
-                    <p key={variant.id}>
-                      <span>{variant.competency}{item.tracks.length && variant.enabledTracks.length < item.tracks.length ? ` · ${variant.enabledTracks.join(", ") || "none"} only` : ""}</span>
-                      <Status status={variant.status} version={variant.version} />
-                      {variant.status === "Approved" ? <button type="button" className="fill-btn" onClick={() => setActivate({ id: variant.id, name: item.name, competency: variant.competency, date: new Date().toISOString().slice(0, 10) })}>Activate</button> : null}
-                    </p>
-                  )) : <p>No competency linked yet</p>}
+                <div className="jr-variants">
+                  {item.variants.length ? item.variants.map((variant) => {
+                    const limited = item.tracks.length > 0 && variant.enabledTracks.length < item.tracks.length;
+                    return (
+                      <div className="jr-vrow" key={variant.id}>
+                        <span className="jr-vn">
+                          {variant.competency}
+                          {limited ? <span className="jr-vn-only"> · {variant.enabledTracks.join(", ") || "none"} only</span> : null}
+                        </span>
+                        <Status status={variant.status} version={variant.version} />
+                        {variant.status === "Approved" ? <button type="button" className="fill-btn" onClick={() => setActivate({ id: variant.id, name: item.name, competency: variant.competency, date: new Date().toISOString().slice(0, 10) })}>Activate</button> : null}
+                      </div>
+                    );
+                  }) : <p>No competency linked yet</p>}
                 </div>
                 <div>
                   <button type="button" className="outline-btn" onClick={() => void openRole(item.id, "edit").catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The role could not be opened."))}>Edit</button>
@@ -1009,6 +1027,12 @@ function OverrideEditor({ role, variant, selected, names, onChange }: { role: Ro
   );
 }
 
+function pickerTarget(role: Role, target: string): string {
+  if (target === "common") return "Common skills";
+  const index = Number(target.slice("track:".length));
+  return `${role.tracks[index]?.name ?? "track"} track`;
+}
+
 function Picker({ taxonomy, role, picker, onChange, onClose, onAdd }: {
   taxonomy: SkillLanguageCatalogue | null;
   role: Role;
@@ -1020,31 +1044,74 @@ function Picker({ taxonomy, role, picker, onChange, onClose, onAdd }: {
   const taken = new Set(allSkills(role).map((item) => item.skill.id));
   const needle = picker.query.trim().toLowerCase();
   const areas = taxonomy?.areas ?? [];
+  const skillCount = areas.reduce((total, area) => total + area.groups.reduce((count, group) => count + group.skills.length, 0), 0);
+  const toggle = (id: string) => onChange({
+    ...picker,
+    selected: picker.selected.includes(id) ? picker.selected.filter((item) => item !== id) : [...picker.selected, id],
+  });
+  const hits = needle
+    ? areas.flatMap((area) => area.groups.flatMap((group) => group.skills.filter((skill) => `${skill.code} ${skill.name} ${skill.aliases.join(" ")} ${group.name}`.toLowerCase().includes(needle)).map((skill) => ({ skill, group: group.name }))))
+    : [];
   return (
     <div className="ld-backdrop">
-      <div className="ld-sheet" role="dialog" aria-modal="true" aria-labelledby="picker-title">
-        <header><div><p>Skill taxonomy</p><h2 id="picker-title">Add skills</h2></div><button type="button" className="close-x" aria-label="Close" onClick={onClose}>×</button></header>
+      <div className="ld-sheet jr-pick-sheet" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+        <header>
+          <h2 id="picker-title">Add skills to {pickerTarget(role, picker.target)}</h2>
+          <button type="button" className="close-x" aria-label="Close" onClick={onClose}>×</button>
+        </header>
         <form onSubmit={(event) => event.preventDefault()}>
-          <input aria-label="Search skills" placeholder="Search by name, alias or ID" value={picker.query} onChange={(event) => onChange({ ...picker, query: event.target.value })} />
+          <input aria-label="Search skills" placeholder='Search by name, alias or ID, e.g. "Postgres", "K8s", "EF Core"' value={picker.query} onChange={(event) => onChange({ ...picker, query: event.target.value })} autoComplete="off" />
+          <p className="jr-pick-note">Skill taxonomy · {skillCount} skills · browse an area, then a skill group</p>
           <div className="jr-picker">
-            {needle ? areas.flatMap((area) => area.groups.flatMap((group) => group.skills)).filter((skill) => `${skill.code} ${skill.name} ${skill.aliases.join(" ")}`.toLowerCase().includes(needle)).map((skill) => (
-              <PickRow key={skill.code} id={skill.code} name={skill.name} taken={taken.has(skill.code)} selected={picker.selected.includes(skill.code)} onToggle={() => onChange({ ...picker, selected: picker.selected.includes(skill.code) ? picker.selected.filter((id) => id !== skill.code) : [...picker.selected, skill.code] })} />
-            )) : areas.map((area) => (
-              <div key={area.areaId}>
-                <button type="button" className="text-link" onClick={() => onChange({ ...picker, open: picker.open.includes(area.name) ? picker.open.filter((name) => name !== area.name) : [...picker.open, area.name] })}>{picker.open.includes(area.name) ? "▾" : "▸"} {area.name}</button>
-                {picker.open.includes(area.name) ? area.groups.map((group) => (
-                  <div key={group.groupId}><p>{group.name}</p>{group.skills.map((skill) => <PickRow key={skill.code} id={skill.code} name={skill.name} taken={taken.has(skill.code)} selected={picker.selected.includes(skill.code)} onToggle={() => onChange({ ...picker, selected: picker.selected.includes(skill.code) ? picker.selected.filter((id) => id !== skill.code) : [...picker.selected, skill.code] })} />)}</div>
-                )) : null}
-              </div>
-            ))}
+            {needle ? (
+              hits.length ? hits.map(({ skill, group }) => (
+                <PickRow key={skill.code} id={skill.code} name={skill.name} aliases={skill.aliases.join("; ")} group={group} taken={taken.has(skill.code)} selected={picker.selected.includes(skill.code)} onToggle={() => toggle(skill.code)} />
+              )) : <p className="jr-pick-empty">No skills match “{picker.query.trim()}”.</p>
+            ) : areas.map((area) => {
+              const open = picker.open.includes(area.name);
+              const count = area.groups.reduce((total, group) => total + group.skills.length, 0);
+              return (
+                <div key={area.areaId}>
+                  <button
+                    type="button"
+                    className="jr-pick-area"
+                    aria-expanded={open}
+                    onClick={() => onChange({ ...picker, open: open ? picker.open.filter((name) => name !== area.name) : [...picker.open, area.name] })}
+                  >
+                    <span className="jr-pick-chev" aria-hidden="true">{open ? "▾" : "▸"}</span>
+                    <span>{area.name}</span>
+                    <span className="jr-pick-count">{count}</span>
+                  </button>
+                  {open ? area.groups.map((group) => (
+                    <div key={group.groupId} className="jr-pick-group">
+                      <div className="jr-pick-grp">{group.name}</div>
+                      <div className="jr-pick-items">
+                        {group.skills.map((skill) => (
+                          <PickRow key={skill.code} id={skill.code} name={skill.name} aliases={skill.aliases.join("; ")} taken={taken.has(skill.code)} selected={picker.selected.includes(skill.code)} onToggle={() => toggle(skill.code)} />
+                        ))}
+                      </div>
+                    </div>
+                  )) : null}
+                </div>
+              );
+            })}
           </div>
-          <div className="dialog-actions"><button type="button" className="outline-btn" onClick={onClose}>Cancel</button><button type="button" className="fill-btn" disabled={picker.selected.length === 0} onClick={() => onAdd(picker.selected)}>Add {picker.selected.length || ""} skill{picker.selected.length === 1 ? "" : "s"}</button></div>
+          <div className="dialog-actions">
+            <button type="button" className="outline-btn" onClick={onClose}>Cancel</button>
+            <button type="button" className="fill-btn" disabled={picker.selected.length === 0} onClick={() => onAdd(picker.selected)}>Add {picker.selected.length || ""} skill{picker.selected.length === 1 ? "" : "s"}</button>
+          </div>
         </form>
       </div>
     </div>
   );
 }
 
-function PickRow({ id, name, taken, selected, onToggle }: { id: string; name: string; taken: boolean; selected: boolean; onToggle: () => void }) {
-  return <button type="button" className="jr-check" disabled={taken} role="checkbox" aria-checked={selected} onClick={onToggle}><b>{name}</b><span>{id}{taken ? " · in role" : ""}</span></button>;
+function PickRow({ id, name, aliases, group, taken, selected, onToggle }: { id: string; name: string; aliases?: string; group?: string; taken: boolean; selected: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" className={`jr-pick-it${selected ? " is-on" : ""}${taken ? " is-added" : ""}`} disabled={taken} role="checkbox" aria-checked={selected} onClick={onToggle}>
+      <span className="jr-box" aria-hidden="true">{selected ? "✓" : ""}</span>
+      <span className="jr-pick-name">{name} <small>{id}{aliases ? ` · ${aliases}` : ""}{group ? ` · ${group}` : ""}</small></span>
+      {taken ? <small className="jr-pick-in">in role</small> : null}
+    </button>
+  );
 }
