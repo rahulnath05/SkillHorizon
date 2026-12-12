@@ -9,6 +9,7 @@ import {
 } from "./api";
 import { ActivationPage, ApprovalsPage, OverviewPage, RequestsPage, WorkspacePage } from "./ld";
 import { TaxonomyPage } from "./skill-language";
+import { JobRolesPage } from "./job-roles";
 import { EnginePage, StudioPage } from "./studio";
 import { TablesPage } from "./tables";
 import { OperationsPage } from "./operations";
@@ -17,6 +18,7 @@ import { formatAsOf, useTitle } from "./ui";
 const primaryNav: RailItem[] = [
   { id: "overview", label: "Overview", icon: "◫" },
   { id: "workspace", label: "Benchmark workspace", icon: "≡" },
+  { id: "roles", label: "Job Roles", icon: "▣" },
   { id: "taxonomy", label: "Skill taxonomy", icon: "◇" },
   { id: "requests", label: "Profile requests", icon: "+" },
   { id: "approvals", label: "Approval queue", icon: "✓" },
@@ -86,6 +88,7 @@ export function CatalogueHome() {
         items: studioNav,
       }}
     >
+      {raw === "roles" ? <JobRolesPage /> : null}
       {raw === "taxonomy" ? <TaxonomyPage /> : null}
       {raw === "workspace" ? <WorkspacePage /> : null}
       {raw === "requests" ? <RequestsPage /> : null}

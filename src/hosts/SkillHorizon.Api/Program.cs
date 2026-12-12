@@ -4,6 +4,7 @@ using SkillHorizon.Api;
 using SkillHorizon.Composition;
 using SkillHorizon.Database;
 using SkillHorizon.Hosting;
+using SkillHorizon.JobRoles;
 using SkillHorizon.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -52,6 +53,7 @@ app.MapManager();
 app.MapStandards();
 app.MapCatalogue();
 app.MapSkillLanguage();
+app.MapJobRoles();
 app.MapLearning();
 app.MapPractice();
 app.MapAggregates();
@@ -65,6 +67,7 @@ if (options.LoadLearningFixture)
 {
     app.Services.GetRequiredService<PersonaContentFixture>().LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
     app.Services.GetRequiredService<LdBoardFixture>().LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
+    app.Services.GetRequiredService<IJobRoles>().SeedAsync(CancellationToken.None).GetAwaiter().GetResult();
 }
 if (args.Contains("--seed-only"))
     return;

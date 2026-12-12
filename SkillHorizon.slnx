@@ -19,6 +19,7 @@
     <Project Path="src/modules/SkillHorizon.Audit/SkillHorizon.Audit.csproj" />
     <Project Path="src/modules/SkillHorizon.Benchmark/SkillHorizon.Benchmark.csproj" />
     <Project Path="src/modules/SkillHorizon.JobArchitecture/SkillHorizon.JobArchitecture.csproj" />
+    <Project Path="src/modules/SkillHorizon.JobRoles/SkillHorizon.JobRoles.csproj" />
     <Project Path="src/modules/SkillHorizon.Readiness/SkillHorizon.Readiness.csproj" />
     <Project Path="src/modules/SkillHorizon.Taxonomy/SkillHorizon.Taxonomy.csproj" />
     <Project Path="src/modules/SkillHorizon.Workforce/SkillHorizon.Workforce.csproj" />

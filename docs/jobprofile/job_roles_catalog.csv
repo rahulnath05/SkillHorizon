@@ -1,0 +1,398 @@
+﻿role_code,role_family,record_type,competency,track,skill_id,skill,technology_area,skill_group,core_or_secondary,choice_group,target_junior,target_mid,target_senior,target_lead,target_principal,enabled_tracks,notes
+RF-DE,Data Engineer,base_skill,,,PRG-015,SQL,Programming languages & frameworks,Data & scripting languages,Core,,L2,L3,L4,L4,L5,,
+RF-DE,Data Engineer,base_skill,,,PRG-014,Python programming,Programming languages & frameworks,Data & scripting languages,Core,,L2,L3,L4,L4,L5,,
+RF-DE,Data Engineer,base_skill,,,DNG-043,Apache Spark,Data engineering & integration,Big data processing,Core,,L1,L2,L3,L4,L4,,
+RF-DE,Data Engineer,base_skill,,,DNG-016,ELT design,Data engineering & integration,Data transformation & analytics engineering,Core,,L1,L2,L3,L4,L4,,
+RF-DE,Data Engineer,base_skill,,,DNG-026,Apache Airflow,Data engineering & integration,Pipeline orchestration,Core,,L1,L2,L3,L3,L4,,
+RF-DE,Data Engineer,base_skill,,,DBS-043,Dimensional modelling,Databases & data storage,Database design & modelling,Core,,L1,L2,L3,L4,L4,,
+RF-DE,Data Engineer,base_skill,,,DBS-001,PostgreSQL,Databases & data storage,Relational databases,Core,,L1,L2,L3,L3,L4,,
+RF-DE,Data Engineer,base_skill,,,DNG-050,Data pipeline testing,Data engineering & integration,Data platform operations,Core,,L1,L2,L3,L3,L4,,
+RF-DE,Data Engineer,base_skill,,,SEP-047,Git,"Software engineering, DevOps & quality","CI/CD, Git & GitOps",Core,,L1,L2,L3,L3,L4,,
+RF-DE,Data Engineer,base_skill,,,DNG-034,Apache Kafka,Data engineering & integration,Streaming & real-time data,Secondary,,L1,L1,L2,L3,L3,,
+RF-DE,Data Engineer,base_skill,,,DMG-011,Data quality rules & monitoring,Data management & governance,Data quality,Secondary,,L1,L2,L3,L3,L4,,
+RF-DE,Data Engineer,base_skill,,,DBS-060,Snowflake,Databases & data storage,Cloud data warehouses,Core,Cloud data platform,L2,L3,L3,L4,L4,,Pick any 1 of the group
+RF-DE,Data Engineer,base_skill,,,DBS-073,Databricks,Databases & data storage,Lakehouse platforms & data lakes,Core,Cloud data platform,L2,L3,L3,L4,L4,,Pick any 1 of the group
+RF-DE,Data Engineer,base_skill,,,DBS-061,Google BigQuery,Databases & data storage,Cloud data warehouses,Core,Cloud data platform,L2,L3,L3,L4,L4,,Pick any 1 of the group
+RF-DE,Data Engineer,base_skill,,,DBS-085,Microsoft Fabric,Databases & data storage,Microsoft Fabric data platform,Core,Cloud data platform,L2,L3,L3,L4,L4,,Pick any 1 of the group
+RF-DE,Data Engineer,variant_config,Data & Analytics,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead, Principal - Analytics platforms: Spark depth expected one level earlier."
+RF-DE,Data Engineer,variant_override,Data & Analytics,,DNG-043,Apache Spark,Data engineering & integration,Big data processing,,,,,L4,,,,Target override at Senior
+RF-DE,Data Engineer,variant_config,Application Technology,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead, Principal - Product data: operational PostgreSQL depth over Spark until Lead."
+RF-DE,Data Engineer,variant_override,Application Technology,,DNG-043,Apache Spark,Data engineering & integration,Big data processing,,,,,L2,,,,Target override at Senior
+RF-DE,Data Engineer,variant_override,Application Technology,,DBS-001,PostgreSQL,Databases & data storage,Relational databases,,,,,L4,,,,Target override at Senior
+RF-DE,Data Engineer,variant_override,Application Technology,,DBS-001,PostgreSQL,Databases & data storage,Relational databases,,,,,,L4,,,Target override at Lead
+RF-DE,Data Engineer,variant_config,Microsoft,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead, Principal - Microsoft stack: Databricks or Fabric only, Azure Data Factory added as core."
+RF-DE,Data Engineer,variant_override,Microsoft,,DBS-060,Snowflake,Databases & data storage,Cloud data warehouses,,,,,,,,,EXCLUDED: skill removed for this variant
+RF-DE,Data Engineer,variant_override,Microsoft,,DBS-061,Google BigQuery,Databases & data storage,Cloud data warehouses,,,,,,,,,EXCLUDED: skill removed for this variant
+RF-DE,Data Engineer,variant_override,Microsoft,,DNG-074,Azure Data Factory,Data engineering & integration,Microsoft Azure data services,Core,,L1,L2,L3,L4,L4,,EXTRA: skill added for this variant
+RF-BI,Power BI / BI Developer,base_skill,,,ANL-015,Power BI Desktop,Analytics & business intelligence,Microsoft Power BI,Core,,L2,L3,L4,L4,,,
+RF-BI,Power BI / BI Developer,base_skill,,,ANL-016,Power BI semantic models,Analytics & business intelligence,Microsoft Power BI,Core,,L2,L3,L4,L4,,,
+RF-BI,Power BI / BI Developer,base_skill,,,ANL-017,DAX,Analytics & business intelligence,Microsoft Power BI,Core,,L2,L3,L4,L4,,,
+RF-BI,Power BI / BI Developer,base_skill,,,ANL-018,Power Query (M),Analytics & business intelligence,Microsoft Power BI,Core,,L1,L2,L3,L4,,,
+RF-BI,Power BI / BI Developer,base_skill,,,ANL-021,Power BI report design,Analytics & business intelligence,Microsoft Power BI,Core,,L1,L2,L3,L4,,,
+RF-BI,Power BI / BI Developer,base_skill,,,ANL-032,Dashboard design,Analytics & business intelligence,Reporting & dashboard design,Core,,L1,L2,L3,L4,,,
+RF-BI,Power BI / BI Developer,base_skill,,,PRG-015,SQL,Programming languages & frameworks,Data & scripting languages,Core,,L1,L2,L3,L4,,,
+RF-BI,Power BI / BI Developer,base_skill,,,ANL-023,Power BI row-level security,Analytics & business intelligence,Microsoft Power BI,Core,,L1,L2,L3,L3,,,
+RF-BI,Power BI / BI Developer,base_skill,,,ANL-026,Power BI performance optimisation,Analytics & business intelligence,Microsoft Power BI,Core,,L1,L2,L3,L3,,,
+RF-BI,Power BI / BI Developer,base_skill,,,ANL-052,KPI & metric definition,Analytics & business intelligence,Semantic layer & metrics,Secondary,,L1,L2,L3,L4,,,
+RF-BI,Power BI / BI Developer,base_skill,,,ANL-022,Power BI Service administration,Analytics & business intelligence,Microsoft Power BI,Secondary,,L1,L1,L2,L3,,,
+RF-BI,Power BI / BI Developer,variant_config,Data & Analytics,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead - Metric definition owned earlier in D&A delivery."
+RF-BI,Power BI / BI Developer,variant_override,Data & Analytics,,ANL-052,KPI & metric definition,Analytics & business intelligence,Semantic layer & metrics,,,,,L4,,,,Target override at Senior
+RF-BI,Power BI / BI Developer,variant_config,Microsoft,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead - Microsoft stack: Fabric and Direct Lake modelling added."
+RF-BI,Power BI / BI Developer,variant_override,Microsoft,,DBS-085,Microsoft Fabric,Databases & data storage,Microsoft Fabric data platform,Secondary,,-,L1,L2,L3,,,EXTRA: skill added for this variant
+RF-BI,Power BI / BI Developer,variant_override,Microsoft,,ANL-019,Direct Lake & DirectQuery modelling,Analytics & business intelligence,Microsoft Power BI,Secondary,,-,L1,L2,L3,,,EXTRA: skill added for this variant
+RF-DA,Data Analyst,base_skill,,,ANL-042,Analytical SQL,Analytics & business intelligence,Analytical querying & data preparation,Core,,L2,L3,L4,L4,,,
+RF-DA,Data Analyst,base_skill,,,ANL-044,Data wrangling,Analytics & business intelligence,Analytical querying & data preparation,Core,,L1,L2,L3,L4,,,
+RF-DA,Data Analyst,base_skill,,,ANL-033,Data visualisation,Analytics & business intelligence,Reporting & dashboard design,Core,,L1,L2,L3,L4,,,
+RF-DA,Data Analyst,base_skill,,,ANL-072,Data storytelling,Analytics & business intelligence,Data storytelling & analytics translation,Core,,L1,L2,L3,L4,,,
+RF-DA,Data Analyst,base_skill,,,AIM-007,Descriptive statistics,"AI, machine learning & generative AI",Statistics & experimentation,Core,,L1,L2,L3,L4,,,
+RF-DA,Data Analyst,base_skill,,,ANL-059,Descriptive analytics,Analytics & business intelligence,Business analytics methods,Core,,L1,L2,L3,L3,,,
+RF-DA,Data Analyst,base_skill,,,ANL-060,Diagnostic analytics,Analytics & business intelligence,Business analytics methods,Core,,L1,L2,L3,L3,,,
+RF-DA,Data Analyst,base_skill,,,ANL-075,Analytics requirements gathering,Analytics & business intelligence,Data storytelling & analytics translation,Core,,L1,L2,L3,L3,,,
+RF-DA,Data Analyst,base_skill,,,CLB-015,Microsoft Excel,Collaboration & productivity platforms,Microsoft 365 development & productivity apps,Secondary,,L1,L2,L3,L3,,,
+RF-DA,Data Analyst,base_skill,,,PRG-014,Python programming,Programming languages & frameworks,Data & scripting languages,Secondary,,L1,L1,L2,L3,,,
+RF-DA,Data Analyst,base_skill,,,ANL-015,Power BI Desktop,Analytics & business intelligence,Microsoft Power BI,Core,BI tool,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-DA,Data Analyst,base_skill,,,ANL-001,Tableau,Analytics & business intelligence,BI platforms,Core,BI tool,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-DA,Data Analyst,base_skill,,,ANL-003,Looker,Analytics & business intelligence,BI platforms,Core,BI tool,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-DA,Data Analyst,base_skill,,,ANL-002,Qlik Sense,Analytics & business intelligence,BI platforms,Core,BI tool,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-DA,Data Analyst,variant_config,Data & Analytics,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead"
+RF-DS,Data Scientist,base_skill,,,PRG-014,Python programming,Programming languages & frameworks,Data & scripting languages,Core,,L2,L3,L4,L4,,,
+RF-DS,Data Scientist,base_skill,,,AIM-044,pandas,"AI, machine learning & generative AI",Data science tools,Core,,L2,L3,L4,L4,,,
+RF-DS,Data Scientist,base_skill,,,PRG-015,SQL,Programming languages & frameworks,Data & scripting languages,Core,,L1,L2,L3,L4,,,
+RF-DS,Data Scientist,base_skill,,,AIM-046,scikit-learn,"AI, machine learning & generative AI",Data science tools,Core,,L1,L2,L3,L4,,,
+RF-DS,Data Scientist,base_skill,,,AIM-011,Supervised learning,"AI, machine learning & generative AI",Machine learning,Core,,L1,L2,L3,L4,,,
+RF-DS,Data Scientist,base_skill,,,AIM-013,Feature engineering,"AI, machine learning & generative AI",Machine learning,Core,,L1,L2,L3,L4,,,
+RF-DS,Data Scientist,base_skill,,,AIM-014,Model evaluation & validation,"AI, machine learning & generative AI",Machine learning,Core,,L1,L2,L3,L4,,,
+RF-DS,Data Scientist,base_skill,,,AIM-001,Inferential statistics,"AI, machine learning & generative AI",Statistics & experimentation,Core,,L1,L2,L3,L4,,,
+RF-DS,Data Scientist,base_skill,,,AIM-002,A/B testing,"AI, machine learning & generative AI",Statistics & experimentation,Core,,L1,L2,L3,L4,,,
+RF-DS,Data Scientist,base_skill,,,ANL-072,Data storytelling,Analytics & business intelligence,Data storytelling & analytics translation,Core,,L1,L2,L3,L3,,,
+RF-DS,Data Scientist,base_skill,,,AIM-047,Jupyter notebooks,"AI, machine learning & generative AI",Data science tools,Secondary,,L1,L2,L3,L3,,,
+RF-DS,Data Scientist,base_skill,,,AIM-053,MLflow,"AI, machine learning & generative AI",MLOps & model operations,Secondary,,L1,L1,L2,L3,,,
+RF-DS,Data Scientist,variant_config,Data & Analytics,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead - Experimentation leadership expected at Senior."
+RF-DS,Data Scientist,variant_override,Data & Analytics,,AIM-002,A/B testing,"AI, machine learning & generative AI",Statistics & experimentation,,,,,L4,,,,Target override at Senior
+RF-DS,Data Scientist,variant_config,Emerging Technology,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead - Emerging Tech: LLM foundations core, RAG secondary."
+RF-DS,Data Scientist,variant_override,Emerging Technology,,AIM-095,Large language model concepts,"AI, machine learning & generative AI",Generative AI foundations,Core,,L1,L2,L3,L4,,,EXTRA: skill added for this variant
+RF-DS,Data Scientist,variant_override,Emerging Technology,,AIM-106,Retrieval-augmented generation (RAG),"AI, machine learning & generative AI",Retrieval-augmented generation,Secondary,,-,L1,L2,L3,,,EXTRA: skill added for this variant
+RF-DAR,Data Architect,base_skill,,,DNG-060,Enterprise data architecture,Data engineering & integration,Data architecture patterns,Core,,,,L4,L5,L5,,
+RF-DAR,Data Architect,base_skill,,,DNG-065,Cloud data architecture,Data engineering & integration,Data architecture patterns,Core,,,,L4,L4,L5,,
+RF-DAR,Data Architect,base_skill,,,DBS-041,Logical data modelling,Databases & data storage,Database design & modelling,Core,,,,L4,L4,L5,,
+RF-DAR,Data Architect,base_skill,,,DBS-043,Dimensional modelling,Databases & data storage,Database design & modelling,Core,,,,L4,L4,L5,,
+RF-DAR,Data Architect,base_skill,,,DNG-061,Lakehouse architecture,Data engineering & integration,Data architecture patterns,Core,,,,L3,L4,L4,,
+RF-DAR,Data Architect,base_skill,,,DMG-029,Metadata management,Data management & governance,"Metadata, cataloguing & governance tools",Core,,,,L3,L4,L4,,
+RF-DAR,Data Architect,base_skill,,,DNG-062,Data mesh,Data engineering & integration,Data architecture patterns,Core,,,,L3,L3,L4,,
+RF-DAR,Data Architect,base_skill,,,DMG-001,Data governance framework design,Data management & governance,Data governance,Core,,,,L3,L3,L4,,
+RF-DAR,Data Architect,base_skill,,,DNG-070,Data contracts,Data engineering & integration,Data integration architecture,Core,,,,L3,L3,L4,,
+RF-DAR,Data Architect,base_skill,,,SEP-009,Architecture decision records,"Software engineering, DevOps & quality",Software architecture,Secondary,,,,L3,L3,L4,,
+RF-DAR,Data Architect,base_skill,,,DNG-064,Streaming data architecture,Data engineering & integration,Data architecture patterns,Secondary,,,,L3,L3,L4,,
+RF-DAR,Data Architect,variant_config,Data & Analytics,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Senior, Lead, Principal"
+RF-DGQ,Data Governance & Quality Specialist,base_skill,,,DMG-002,Data stewardship,Data management & governance,Data governance,Core,,L2,L3,L4,L4,,,
+RF-DGQ,Data Governance & Quality Specialist,base_skill,,,DMG-011,Data quality rules & monitoring,Data management & governance,Data quality,Core,,L2,L3,L4,L4,,,
+RF-DGQ,Data Governance & Quality Specialist,base_skill,,,DMG-010,Data profiling,Data management & governance,Data quality,Core,,L2,L3,L4,L4,,,
+RF-DGQ,Data Governance & Quality Specialist,base_skill,,,DMG-001,Data governance framework design,Data management & governance,Data governance,Core,,L1,L2,L3,L4,,,
+RF-DGQ,Data Governance & Quality Specialist,base_skill,,,DMG-003,Data policies & standards,Data management & governance,Data governance,Core,,L1,L2,L3,L4,,,
+RF-DGQ,Data Governance & Quality Specialist,base_skill,,,DMG-014,Data quality dimensions & scorecards,Data management & governance,Data quality,Core,,L1,L2,L3,L4,,,
+RF-DGQ,Data Governance & Quality Specialist,base_skill,,,DMG-029,Metadata management,Data management & governance,"Metadata, cataloguing & governance tools",Core,,L1,L2,L3,L4,,,
+RF-DGQ,Data Governance & Quality Specialist,base_skill,,,DMG-030,Data lineage,Data management & governance,"Metadata, cataloguing & governance tools",Core,,L1,L2,L3,L4,,,
+RF-DGQ,Data Governance & Quality Specialist,base_skill,,,DMG-046,Data classification,Data management & governance,Data privacy & protection,Core,,L1,L2,L3,L3,,,
+RF-DGQ,Data Governance & Quality Specialist,base_skill,,,DMG-045,Data privacy compliance,Data management & governance,Data privacy & protection,Core,,L1,L2,L3,L3,,,
+RF-DGQ,Data Governance & Quality Specialist,base_skill,,,DMG-031,Business glossary management,Data management & governance,"Metadata, cataloguing & governance tools",Secondary,,L1,L2,L3,L3,,,
+RF-DGQ,Data Governance & Quality Specialist,base_skill,,,DMG-032,Collibra,Data management & governance,"Metadata, cataloguing & governance tools",Core,Data catalog,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-DGQ,Data Governance & Quality Specialist,base_skill,,,DMG-036,Microsoft Purview Unified Catalog,Data management & governance,"Metadata, cataloguing & governance tools",Core,Data catalog,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-DGQ,Data Governance & Quality Specialist,base_skill,,,DMG-035,Databricks Unity Catalog,Data management & governance,"Metadata, cataloguing & governance tools",Core,Data catalog,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-DGQ,Data Governance & Quality Specialist,base_skill,,,DMG-033,Alation,Data management & governance,"Metadata, cataloguing & governance tools",Core,Data catalog,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-DGQ,Data Governance & Quality Specialist,variant_config,Data & Analytics,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead"
+RF-PPD,Power Platform Developer,base_skill,,,APP-069,Power Apps canvas apps,Application development & low-code,Microsoft Power Platform,Core,,L2,L3,L4,L4,,,
+RF-PPD,Power Platform Developer,base_skill,,,APP-071,Power Fx,Application development & low-code,Microsoft Power Platform,Core,,L2,L3,L4,L4,,,
+RF-PPD,Power Platform Developer,base_skill,,,APP-074,Power Automate cloud flows,Application development & low-code,Microsoft Power Platform,Core,,L2,L3,L4,L4,,,
+RF-PPD,Power Platform Developer,base_skill,,,APP-079,Microsoft Dataverse,Application development & low-code,Microsoft Power Platform,Core,,L2,L3,L4,L4,,,
+RF-PPD,Power Platform Developer,base_skill,,,APP-070,Power Apps model-driven apps,Application development & low-code,Microsoft Power Platform,Core,,L1,L2,L3,L4,,,
+RF-PPD,Power Platform Developer,base_skill,,,APP-080,Dataverse security model,Application development & low-code,Microsoft Power Platform,Core,,L1,L2,L3,L4,,,
+RF-PPD,Power Platform Developer,base_skill,,,APP-078,Power Platform custom connectors,Application development & low-code,Microsoft Power Platform,Core,,L1,L2,L3,L3,,,
+RF-PPD,Power Platform Developer,base_skill,,,APP-081,Power Platform ALM,Application development & low-code,Microsoft Power Platform,Core,,L1,L2,L3,L3,,,
+RF-PPD,Power Platform Developer,base_skill,,,APP-085,Microsoft Copilot Studio,Application development & low-code,Microsoft Power Platform,Core,,L1,L2,L3,L3,,,
+RF-PPD,Power Platform Developer,base_skill,,,APP-082,Power Platform governance,Application development & low-code,Microsoft Power Platform,Secondary,,L1,L1,L2,L3,,,
+RF-PPD,Power Platform Developer,base_skill,,,APP-087,AI Builder,Application development & low-code,Microsoft Power Platform,Secondary,,L1,L1,L2,L3,,,
+RF-PPD,Power Platform Developer,variant_config,Microsoft,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead"
+RF-D365,Dynamics 365 Consultant,base_skill,,,ENT-065,Fit-gap analysis,Enterprise applications,Microsoft Dynamics 365,Core,,L2,L3,L4,L4,,,
+RF-D365,Dynamics 365 Consultant,base_skill,,,ENT-067,Dynamics 365 functional configuration,Enterprise applications,Microsoft Dynamics 365,Core,,L2,L3,L4,L4,,,
+RF-D365,Dynamics 365 Consultant,base_skill,,,ENT-070,Power Platform integration with Dynamics 365,Enterprise applications,Microsoft Dynamics 365,Core,,L1,L2,L3,L4,,,
+RF-D365,Dynamics 365 Consultant,base_skill,,,ENT-066,Success by Design,Enterprise applications,Microsoft Dynamics 365,Core,,L1,L2,L3,L3,,,
+RF-D365,Dynamics 365 Consultant,base_skill,,,ENT-062,Dynamics 365 data migration,Enterprise applications,Microsoft Dynamics 365,Core,,L1,L2,L3,L3,,,
+RF-D365,Dynamics 365 Consultant,base_skill,,,ENT-071,Dynamics 365 Copilot,Enterprise applications,Microsoft Dynamics 365,Secondary,,L1,L1,L2,L3,,,
+RF-D365,Dynamics 365 Consultant,base_skill,,,APP-079,Microsoft Dataverse,Application development & low-code,Microsoft Power Platform,Secondary,,L1,L1,L2,L3,,,
+RF-D365,Dynamics 365 Consultant,track_skill,,Customer Engagement,ENT-049,Dynamics 365 Sales,Enterprise applications,Microsoft Dynamics 365,Core,,L2,L3,L4,L4,,,
+RF-D365,Dynamics 365 Consultant,track_skill,,Customer Engagement,ENT-050,Dynamics 365 Customer Service,Enterprise applications,Microsoft Dynamics 365,Core,,L1,L2,L3,L4,,,
+RF-D365,Dynamics 365 Consultant,track_skill,,Customer Engagement,ENT-061,Dynamics 365 plug-in development,Enterprise applications,Microsoft Dynamics 365,Core,,L1,L2,L3,L3,,,
+RF-D365,Dynamics 365 Consultant,track_skill,,Finance & Operations,ENT-054,Dynamics 365 Finance,Enterprise applications,Microsoft Dynamics 365,Core,,L2,L3,L4,L4,,,
+RF-D365,Dynamics 365 Consultant,track_skill,,Finance & Operations,ENT-055,Dynamics 365 Supply Chain Management,Enterprise applications,Microsoft Dynamics 365,Core,,L1,L2,L3,L4,,,
+RF-D365,Dynamics 365 Consultant,track_skill,,Finance & Operations,ENT-059,X++ development,Enterprise applications,Microsoft Dynamics 365,Core,,L1,L2,L3,L3,,,
+RF-D365,Dynamics 365 Consultant,variant_config,Microsoft,,,,,,,,,,,,,Customer Engagement; Finance & Operations,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead"
+RF-M365,Microsoft 365 & Copilot Specialist,base_skill,,,CLB-001,Microsoft 365 tenant administration,Collaboration & productivity platforms,Microsoft 365 administration,Core,,L2,L3,L4,L4,,,
+RF-M365,Microsoft 365 & Copilot Specialist,base_skill,,,CLB-010,Microsoft 365 Copilot deployment,Collaboration & productivity platforms,Microsoft 365 Copilot,Core,,L2,L3,L4,L4,,,
+RF-M365,Microsoft 365 & Copilot Specialist,base_skill,,,CLB-011,Copilot prompting,Collaboration & productivity platforms,Microsoft 365 Copilot,Core,,L2,L3,L4,L4,,,
+RF-M365,Microsoft 365 & Copilot Specialist,base_skill,,,CLB-002,Exchange Online,Collaboration & productivity platforms,Microsoft 365 administration,Core,,L1,L2,L3,L4,,,
+RF-M365,Microsoft 365 & Copilot Specialist,base_skill,,,CLB-003,SharePoint Online,Collaboration & productivity platforms,Microsoft 365 administration,Core,,L1,L2,L3,L4,,,
+RF-M365,Microsoft 365 & Copilot Specialist,base_skill,,,CLB-004,Microsoft Teams administration,Collaboration & productivity platforms,Microsoft 365 administration,Core,,L1,L2,L3,L4,,,
+RF-M365,Microsoft 365 & Copilot Specialist,base_skill,,,CLB-013,Copilot adoption & change management,Collaboration & productivity platforms,Microsoft 365 Copilot,Core,,L1,L2,L3,L4,,,
+RF-M365,Microsoft 365 & Copilot Specialist,base_skill,,,CLB-014,Copilot data governance,Collaboration & productivity platforms,Microsoft 365 Copilot,Core,,L1,L2,L3,L4,,,
+RF-M365,Microsoft 365 & Copilot Specialist,base_skill,,,CLB-005,Microsoft Intune,Collaboration & productivity platforms,Microsoft 365 administration,Core,,L1,L2,L3,L3,,,
+RF-M365,Microsoft 365 & Copilot Specialist,base_skill,,,CLB-012,Copilot extensibility,Collaboration & productivity platforms,Microsoft 365 Copilot,Core,,L1,L2,L3,L3,,,
+RF-M365,Microsoft 365 & Copilot Specialist,base_skill,,,SEC-024,Microsoft Purview Information Protection,Security & identity,Microsoft Purview information protection & compliance,Secondary,,L1,L1,L2,L3,,,
+RF-M365,Microsoft 365 & Copilot Specialist,base_skill,,,CLB-018,Microsoft Graph API,Collaboration & productivity platforms,Microsoft 365 development & productivity apps,Secondary,,L1,L1,L2,L3,,,
+RF-M365,Microsoft 365 & Copilot Specialist,variant_config,Microsoft,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead"
+RF-MSI,Microsoft Security & Identity Engineer,base_skill,,,SEC-009,Microsoft Entra ID,Security & identity,Microsoft Entra identity & access,Core,,L2,L3,L4,L4,,,
+RF-MSI,Microsoft Security & Identity Engineer,base_skill,,,SEC-010,Conditional Access,Security & identity,Microsoft Entra identity & access,Core,,L2,L3,L4,L4,,,
+RF-MSI,Microsoft Security & Identity Engineer,base_skill,,,SEC-001,Zero Trust architecture,Security & identity,Security foundations & architecture,Core,,L1,L2,L3,L4,,,
+RF-MSI,Microsoft Security & Identity Engineer,base_skill,,,SEC-011,Privileged Identity Management (PIM),Security & identity,Microsoft Entra identity & access,Core,,L1,L2,L3,L4,,,
+RF-MSI,Microsoft Security & Identity Engineer,base_skill,,,SEC-014,Microsoft Defender XDR,Security & identity,Microsoft security operations & threat protection,Core,,L1,L2,L3,L4,,,
+RF-MSI,Microsoft Security & Identity Engineer,base_skill,,,SEC-015,Microsoft Sentinel,Security & identity,Microsoft security operations & threat protection,Core,,L1,L2,L3,L4,,,
+RF-MSI,Microsoft Security & Identity Engineer,base_skill,,,SEC-017,Microsoft Defender for Cloud,Security & identity,Microsoft security operations & threat protection,Core,,L1,L2,L3,L4,,,
+RF-MSI,Microsoft Security & Identity Engineer,base_skill,,,SEC-018,Threat hunting with KQL,Security & identity,Microsoft security operations & threat protection,Core,,L1,L2,L3,L3,,,
+RF-MSI,Microsoft Security & Identity Engineer,base_skill,,,SEC-024,Microsoft Purview Information Protection,Security & identity,Microsoft Purview information protection & compliance,Core,,L1,L2,L3,L3,,,
+RF-MSI,Microsoft Security & Identity Engineer,base_skill,,,SEC-033,Azure Key Vault,Security & identity,Azure security engineering,Core,,L1,L2,L3,L3,,,
+RF-MSI,Microsoft Security & Identity Engineer,base_skill,,,SEC-012,Microsoft Entra ID Governance,Security & identity,Microsoft Entra identity & access,Secondary,,L1,L1,L2,L3,,,
+RF-MSI,Microsoft Security & Identity Engineer,variant_config,Microsoft,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead"
+RF-MSI,Microsoft Security & Identity Engineer,variant_config,Application Technology,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead - Application Technology: SSO/federation for apps instead of Purview information protection."
+RF-MSI,Microsoft Security & Identity Engineer,variant_override,Application Technology,,SEC-024,Microsoft Purview Information Protection,Security & identity,Microsoft Purview information protection & compliance,,,,,,,,,EXCLUDED: skill removed for this variant
+RF-MSI,Microsoft Security & Identity Engineer,variant_override,Application Technology,,SEC-044,Single sign-on & federation,Security & identity,Identity & access management platforms,Core,,L1,L2,L3,L4,,,EXTRA: skill added for this variant
+RF-BE,Backend Developer,base_skill,,,APP-020,REST API design,Application development & low-code,API design & management,Core,,L2,L3,L4,L5,L5,,
+RF-BE,Backend Developer,base_skill,,,PRG-015,SQL,Programming languages & frameworks,Data & scripting languages,Core,,L2,L3,L3,L4,L4,,
+RF-BE,Backend Developer,base_skill,,,SEP-047,Git,"Software engineering, DevOps & quality","CI/CD, Git & GitOps",Core,,L2,L3,L3,L3,L4,,
+RF-BE,Backend Developer,base_skill,,,SEP-137,Unit testing,"Software engineering, DevOps & quality",Engineering quality practices,Core,,L2,L3,L3,L4,L4,,
+RF-BE,Backend Developer,base_skill,,,SEP-031,Docker,"Software engineering, DevOps & quality",Containers & Kubernetes,Secondary,,L1,L2,L3,L3,L4,,
+RF-BE,Backend Developer,base_skill,,,SEP-011,System design,"Software engineering, DevOps & quality",Software architecture,Secondary,,-,-,L2,L3,L4,,
+RF-BE,Backend Developer,track_skill,,.NET,PRG-031,C#,Programming languages & frameworks,.NET development,Core,,L2,L3,L4,L4,L5,,
+RF-BE,Backend Developer,track_skill,,.NET,PRG-033,ASP.NET Core,Programming languages & frameworks,.NET development,Core,,L2,L3,L4,L4,L5,,
+RF-BE,Backend Developer,track_skill,,.NET,PRG-035,Entity Framework Core,Programming languages & frameworks,.NET development,Core,,L1,L2,L3,L3,L4,,
+RF-BE,Backend Developer,track_skill,,Python,PRG-014,Python programming,Programming languages & frameworks,Data & scripting languages,Core,,L2,L3,L4,L4,L5,,
+RF-BE,Backend Developer,track_skill,,Python,PRG-023,FastAPI,Programming languages & frameworks,Backend frameworks,Core,,L2,L3,L4,L4,L5,,
+RF-BE,Backend Developer,track_skill,,Python,APP-048,ORM & data access,Application development & low-code,Backend engineering practices,Core,,L1,L2,L3,L3,L4,,
+RF-BE,Backend Developer,track_skill,,Java,PRG-001,Java,Programming languages & frameworks,General-purpose programming languages,Core,,L2,L3,L4,L4,L5,,
+RF-BE,Backend Developer,track_skill,,Java,PRG-021,Spring Boot,Programming languages & frameworks,Backend frameworks,Core,,L2,L3,L4,L4,L5,,
+RF-BE,Backend Developer,track_skill,,Java,SEP-119,JUnit,"Software engineering, DevOps & quality",Test automation,Core,,L1,L2,L3,L3,L4,,
+RF-BE,Backend Developer,variant_config,Application Technology,,,,,,,,,,,,,.NET; Python; Java,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead, Principal - All three stacks enabled."
+RF-BE,Backend Developer,variant_config,Microsoft,,,,,,,,,,,,,.NET,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead, Principal - Microsoft: .NET only, Azure App Service from Senior."
+RF-BE,Backend Developer,variant_override,Microsoft,.NET,CLD-009,Azure App Service,Cloud platforms & infrastructure,Microsoft Azure compute,Secondary,,-,-,L2,L3,L4,,EXTRA: skill added for this variant
+RF-FE,Frontend Developer,base_skill,,,PRG-013,TypeScript,Programming languages & frameworks,Web languages & markup,Core,,L2,L3,L4,L4,,,
+RF-FE,Frontend Developer,base_skill,,,PRG-012,JavaScript,Programming languages & frameworks,Web languages & markup,Core,,L2,L3,L4,L4,,,
+RF-FE,Frontend Developer,base_skill,,,PRG-010,HTML,Programming languages & frameworks,Web languages & markup,Core,,L2,L3,L3,L4,,,
+RF-FE,Frontend Developer,base_skill,,,PRG-011,CSS,Programming languages & frameworks,Web languages & markup,Core,,L2,L3,L3,L4,,,
+RF-FE,Frontend Developer,base_skill,,,PRG-042,Frontend state management,Programming languages & frameworks,Frontend frameworks & tooling,Core,,L1,L2,L3,L4,,,
+RF-FE,Frontend Developer,base_skill,,,APP-001,Web accessibility,Application development & low-code,Frontend & web engineering,Core,,L1,L2,L3,L3,,,
+RF-FE,Frontend Developer,base_skill,,,SEP-121,Jest,"Software engineering, DevOps & quality",Test automation,Core,,L1,L2,L3,L3,,,
+RF-FE,Frontend Developer,base_skill,,,APP-002,Responsive web design,Application development & low-code,Frontend & web engineering,Core,,L1,L2,L3,L3,,,
+RF-FE,Frontend Developer,base_skill,,,APP-003,Web performance optimisation,Application development & low-code,Frontend & web engineering,Secondary,,-,L1,L2,L3,,,
+RF-FE,Frontend Developer,base_skill,,,APP-004,Design systems,Application development & low-code,Frontend & web engineering,Secondary,,L1,L1,L2,L3,,,
+RF-FE,Frontend Developer,track_skill,,React,PRG-037,React,Programming languages & frameworks,Frontend frameworks & tooling,Core,,L2,L3,L4,L4,,,
+RF-FE,Frontend Developer,track_skill,,Angular,PRG-038,Angular,Programming languages & frameworks,Frontend frameworks & tooling,Core,,L2,L3,L4,L4,,,
+RF-FE,Frontend Developer,variant_config,Application Technology,,,,,,,,,,,,,React; Angular,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead"
+RF-MOB,Mobile App Developer,base_skill,,,APP-068,Mobile app architecture,Application development & low-code,Mobile development,Core,,L2,L3,L4,L4,,,
+RF-MOB,Mobile App Developer,base_skill,,,APP-060,Mobile app security,Application development & low-code,Mobile development,Core,,L1,L2,L3,L4,,,
+RF-MOB,Mobile App Developer,base_skill,,,APP-020,REST API design,Application development & low-code,API design & management,Core,,L1,L2,L3,L3,,,
+RF-MOB,Mobile App Developer,base_skill,,,APP-061,Mobile CI/CD,Application development & low-code,Mobile development,Core,,L1,L2,L3,L3,,,
+RF-MOB,Mobile App Developer,base_skill,,,APP-062,App store release management,Application development & low-code,Mobile development,Core,,L1,L2,L3,L3,,,
+RF-MOB,Mobile App Developer,base_skill,,,APP-063,Mobile performance optimisation,Application development & low-code,Mobile development,Core,,L1,L2,L3,L3,,,
+RF-MOB,Mobile App Developer,base_skill,,,APP-065,Offline-first design,Application development & low-code,Mobile development,Core,,L1,L2,L3,L3,,,
+RF-MOB,Mobile App Developer,base_skill,,,APP-064,Push notifications,Application development & low-code,Mobile development,Secondary,,L1,L1,L2,L3,,,
+RF-MOB,Mobile App Developer,base_skill,,,APP-067,Mobile analytics & crash reporting,Application development & low-code,Mobile development,Secondary,,L1,L1,L2,L3,,,
+RF-MOB,Mobile App Developer,track_skill,,iOS,APP-052,Swift,Application development & low-code,Mobile development,Core,,L2,L3,L4,L4,,,
+RF-MOB,Mobile App Developer,track_skill,,iOS,APP-053,SwiftUI,Application development & low-code,Mobile development,Core,,L1,L2,L3,L4,,,
+RF-MOB,Mobile App Developer,track_skill,,Android,PRG-004,Kotlin,Programming languages & frameworks,General-purpose programming languages,Core,,L2,L3,L4,L4,,,
+RF-MOB,Mobile App Developer,track_skill,,Android,APP-055,Jetpack Compose,Application development & low-code,Mobile development,Core,,L1,L2,L3,L4,,,
+RF-MOB,Mobile App Developer,track_skill,,Cross-platform,APP-056,Flutter,Application development & low-code,Mobile development,Core,,L2,L3,L4,L4,,,
+RF-MOB,Mobile App Developer,track_skill,,Cross-platform,APP-057,React Native,Application development & low-code,Mobile development,Core,,L1,L2,L3,L4,,,
+RF-MOB,Mobile App Developer,variant_config,Application Technology,,,,,,,,,,,,,iOS; Android; Cross-platform,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead"
+RF-CE,Cloud Engineer,base_skill,,,SEP-071,Terraform,"Software engineering, DevOps & quality",Infrastructure as code & configuration,Core,,L1,L3,L4,L4,L5,,
+RF-CE,Cloud Engineer,base_skill,,,SEP-031,Docker,"Software engineering, DevOps & quality",Containers & Kubernetes,Core,,L2,L3,L3,L4,L4,,
+RF-CE,Cloud Engineer,base_skill,,,CLD-124,Linux administration,Cloud platforms & infrastructure,"Operating systems, virtualisation & networking",Core,,L2,L3,L3,L4,L4,,
+RF-CE,Cloud Engineer,base_skill,,,SEP-032,Kubernetes,"Software engineering, DevOps & quality",Containers & Kubernetes,Core,,L1,L2,L3,L4,L4,,
+RF-CE,Cloud Engineer,base_skill,,,SEP-046,CI/CD pipeline design,"Software engineering, DevOps & quality","CI/CD, Git & GitOps",Core,,L1,L2,L3,L4,L4,,
+RF-CE,Cloud Engineer,base_skill,,,CLD-001,Cloud computing fundamentals,Cloud platforms & infrastructure,"Cloud foundations, architecture & FinOps",Core,,L1,L2,L3,L3,L4,,
+RF-CE,Cloud Engineer,base_skill,,,SEP-085,Incident management,"Software engineering, DevOps & quality","Observability, SRE & platform engineering",Secondary,,L1,L2,L3,L4,L4,,
+RF-CE,Cloud Engineer,base_skill,,,CLD-005,FinOps & cloud cost optimisation,Cloud platforms & infrastructure,"Cloud foundations, architecture & FinOps",Secondary,,-,L1,L2,L3,L4,,
+RF-CE,Cloud Engineer,track_skill,,AWS,CLD-049,Amazon EC2,Cloud platforms & infrastructure,AWS compute & containers,Core,,L2,L3,L4,L4,L5,,
+RF-CE,Cloud Engineer,track_skill,,AWS,CLD-059,Amazon VPC,Cloud platforms & infrastructure,AWS storage & networking,Core,,L1,L3,L4,L4,L5,,
+RF-CE,Cloud Engineer,track_skill,,AWS,CLD-081,AWS IAM,Cloud platforms & infrastructure,"AWS integration, security & operations",Core,,L1,L3,L4,L4,L5,,
+RF-CE,Cloud Engineer,track_skill,,AWS,CLD-084,Amazon CloudWatch,Cloud platforms & infrastructure,"AWS integration, security & operations",Core,,L1,L2,L3,L3,L4,,
+RF-CE,Cloud Engineer,track_skill,,Azure,CLD-008,Azure Virtual Machines,Cloud platforms & infrastructure,Microsoft Azure compute,Core,,L2,L3,L4,L4,L5,,
+RF-CE,Cloud Engineer,track_skill,,Azure,CLD-016,Azure Virtual Network design,Cloud platforms & infrastructure,Microsoft Azure networking,Core,,L1,L3,L4,L4,L5,,
+RF-CE,Cloud Engineer,track_skill,,Azure,SEC-009,Microsoft Entra ID,Security & identity,Microsoft Entra identity & access,Core,,L1,L3,L4,L4,L5,,
+RF-CE,Cloud Engineer,track_skill,,Azure,CLD-035,Azure Monitor,Cloud platforms & infrastructure,Microsoft Azure operations & hybrid,Core,,L1,L2,L3,L3,L4,,
+RF-CE,Cloud Engineer,track_skill,,Google Cloud,CLD-093,Google Compute Engine,Cloud platforms & infrastructure,Google Cloud compute & containers,Core,,L2,L3,L4,L4,L5,,
+RF-CE,Cloud Engineer,track_skill,,Google Cloud,CLD-110,Google Cloud VPC,Cloud platforms & infrastructure,Google Cloud operations & governance,Core,,L1,L3,L4,L4,L5,,
+RF-CE,Cloud Engineer,track_skill,,Google Cloud,CLD-109,Google Cloud IAM,Cloud platforms & infrastructure,Google Cloud operations & governance,Core,,L1,L3,L4,L4,L5,,
+RF-CE,Cloud Engineer,track_skill,,Google Cloud,CLD-111,Google Cloud Operations suite,Cloud platforms & infrastructure,Google Cloud operations & governance,Core,,L1,L2,L3,L3,L4,,
+RF-CE,Cloud Engineer,variant_config,Application Technology,,,,,,,,,,,,,AWS; Azure; Google Cloud,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead, Principal - All three hyperscalers enabled."
+RF-CE,Cloud Engineer,variant_config,Microsoft,,,,,,,,,,,,,Azure,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead, Principal - Microsoft: Azure only, Bicep added."
+RF-CE,Cloud Engineer,variant_override,Microsoft,Azure,CLD-026,Bicep,Cloud platforms & infrastructure,"Microsoft Azure storage, governance & deployment",Secondary,,L1,L2,L3,L4,L4,,EXTRA: skill added for this variant
+RF-DEVOPS,DevOps / Site Reliability Engineer,base_skill,,,SEP-046,CI/CD pipeline design,"Software engineering, DevOps & quality","CI/CD, Git & GitOps",Core,,L2,L3,L4,L4,,,
+RF-DEVOPS,DevOps / Site Reliability Engineer,base_skill,,,SEP-047,Git,"Software engineering, DevOps & quality","CI/CD, Git & GitOps",Core,,L2,L3,L4,L4,,,
+RF-DEVOPS,DevOps / Site Reliability Engineer,base_skill,,,SEP-031,Docker,"Software engineering, DevOps & quality",Containers & Kubernetes,Core,,L2,L3,L4,L4,,,
+RF-DEVOPS,DevOps / Site Reliability Engineer,base_skill,,,SEP-032,Kubernetes,"Software engineering, DevOps & quality",Containers & Kubernetes,Core,,L1,L2,L3,L4,,,
+RF-DEVOPS,DevOps / Site Reliability Engineer,base_skill,,,SEP-071,Terraform,"Software engineering, DevOps & quality",Infrastructure as code & configuration,Core,,L1,L2,L3,L4,,,
+RF-DEVOPS,DevOps / Site Reliability Engineer,base_skill,,,SEP-081,Site reliability engineering,"Software engineering, DevOps & quality","Observability, SRE & platform engineering",Core,,L1,L2,L3,L4,,,
+RF-DEVOPS,DevOps / Site Reliability Engineer,base_skill,,,SEP-085,Incident management,"Software engineering, DevOps & quality","Observability, SRE & platform engineering",Core,,L1,L2,L3,L4,,,
+RF-DEVOPS,DevOps / Site Reliability Engineer,base_skill,,,SEP-082,Prometheus,"Software engineering, DevOps & quality","Observability, SRE & platform engineering",Core,,L1,L2,L3,L3,,,
+RF-DEVOPS,DevOps / Site Reliability Engineer,base_skill,,,SEP-083,Grafana,"Software engineering, DevOps & quality","Observability, SRE & platform engineering",Core,,L1,L2,L3,L3,,,
+RF-DEVOPS,DevOps / Site Reliability Engineer,base_skill,,,SEP-084,OpenTelemetry,"Software engineering, DevOps & quality","Observability, SRE & platform engineering",Core,,L1,L2,L3,L3,,,
+RF-DEVOPS,DevOps / Site Reliability Engineer,base_skill,,,SEP-094,Service level objectives (SLOs),"Software engineering, DevOps & quality","Observability, SRE & platform engineering",Core,,L1,L2,L3,L3,,,
+RF-DEVOPS,DevOps / Site Reliability Engineer,base_skill,,,SEP-050,Argo CD,"Software engineering, DevOps & quality","CI/CD, Git & GitOps",Secondary,,L1,L1,L2,L3,,,
+RF-DEVOPS,DevOps / Site Reliability Engineer,base_skill,,,SEP-086,Chaos engineering,"Software engineering, DevOps & quality","Observability, SRE & platform engineering",Secondary,,-,L1,L2,L3,,,
+RF-DEVOPS,DevOps / Site Reliability Engineer,base_skill,,,SEP-064,GitHub Actions,"Software engineering, DevOps & quality",Microsoft Azure DevOps & GitHub,Core,CI/CD platform,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-DEVOPS,DevOps / Site Reliability Engineer,base_skill,,,SEP-049,GitLab CI/CD,"Software engineering, DevOps & quality","CI/CD, Git & GitOps",Core,CI/CD platform,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-DEVOPS,DevOps / Site Reliability Engineer,base_skill,,,SEP-059,Azure Pipelines,"Software engineering, DevOps & quality",Microsoft Azure DevOps & GitHub,Core,CI/CD platform,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-DEVOPS,DevOps / Site Reliability Engineer,base_skill,,,SEP-048,Jenkins,"Software engineering, DevOps & quality","CI/CD, Git & GitOps",Core,CI/CD platform,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-DEVOPS,DevOps / Site Reliability Engineer,variant_config,Application Technology,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead"
+RF-QA,QA & Test Automation Engineer,base_skill,,,SEP-099,Test case design,"Software engineering, DevOps & quality",Test strategy & management,Core,,L2,L3,L4,L4,,,
+RF-QA,QA & Test Automation Engineer,base_skill,,,SEP-098,Test strategy & planning,"Software engineering, DevOps & quality",Test strategy & management,Core,,L1,L2,L3,L4,,,
+RF-QA,QA & Test Automation Engineer,base_skill,,,SEP-111,Test automation framework design,"Software engineering, DevOps & quality",Test automation,Core,,L1,L2,L3,L4,,,
+RF-QA,QA & Test Automation Engineer,base_skill,,,SEP-126,API testing,"Software engineering, DevOps & quality","Performance, API & specialised testing",Core,,L1,L2,L3,L4,,,
+RF-QA,QA & Test Automation Engineer,base_skill,,,SEP-127,Postman,"Software engineering, DevOps & quality","Performance, API & specialised testing",Core,,L1,L2,L3,L3,,,
+RF-QA,QA & Test Automation Engineer,base_skill,,,SEP-123,Performance testing,"Software engineering, DevOps & quality","Performance, API & specialised testing",Core,,L1,L2,L3,L3,,,
+RF-QA,QA & Test Automation Engineer,base_skill,,,SEP-102,Defect management,"Software engineering, DevOps & quality",Test strategy & management,Core,,L1,L2,L3,L3,,,
+RF-QA,QA & Test Automation Engineer,base_skill,,,SEP-145,Continuous testing,"Software engineering, DevOps & quality",Engineering quality practices,Core,,L1,L2,L3,L3,,,
+RF-QA,QA & Test Automation Engineer,base_skill,,,SEP-104,User acceptance testing,"Software engineering, DevOps & quality",Test strategy & management,Secondary,,L1,L1,L2,L3,,,
+RF-QA,QA & Test Automation Engineer,base_skill,,,SEP-112,Behaviour-driven development,"Software engineering, DevOps & quality",Test automation,Secondary,,L1,L1,L2,L3,,,
+RF-QA,QA & Test Automation Engineer,base_skill,,,PRG-014,Python programming,Programming languages & frameworks,Data & scripting languages,Secondary,,L1,L1,L2,L3,,,
+RF-QA,QA & Test Automation Engineer,base_skill,,,SEP-108,Playwright,"Software engineering, DevOps & quality",Test automation,Core,UI automation tool,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-QA,QA & Test Automation Engineer,base_skill,,,SEP-107,Selenium,"Software engineering, DevOps & quality",Test automation,Core,UI automation tool,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-QA,QA & Test Automation Engineer,base_skill,,,SEP-109,Cypress,"Software engineering, DevOps & quality",Test automation,Core,UI automation tool,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-QA,QA & Test Automation Engineer,base_skill,,,SEP-114,Tricentis Tosca,"Software engineering, DevOps & quality",Test automation,Core,UI automation tool,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-QA,QA & Test Automation Engineer,variant_config,Application Technology,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead"
+RF-SA,Solution Architect,base_skill,,,SEP-007,Solution architecture,"Software engineering, DevOps & quality",Software architecture,Core,,,,L4,L5,L5,,
+RF-SA,Solution Architect,base_skill,,,SEP-011,System design,"Software engineering, DevOps & quality",Software architecture,Core,,,,L4,L4,L5,,
+RF-SA,Solution Architect,base_skill,,,SEP-001,Microservices architecture,"Software engineering, DevOps & quality",Software architecture,Core,,,,L4,L4,L5,,
+RF-SA,Solution Architect,base_skill,,,SEP-010,Non-functional requirements,"Software engineering, DevOps & quality",Software architecture,Core,,,,L4,L4,L5,,
+RF-SA,Solution Architect,base_skill,,,SEP-002,Event-driven architecture,"Software engineering, DevOps & quality",Software architecture,Core,,,,L3,L4,L4,,
+RF-SA,Solution Architect,base_skill,,,SEP-009,Architecture decision records,"Software engineering, DevOps & quality",Software architecture,Core,,,,L3,L4,L4,,
+RF-SA,Solution Architect,base_skill,,,SEP-016,Cloud-native architecture,"Software engineering, DevOps & quality",Software architecture,Core,,,,L3,L4,L4,,
+RF-SA,Solution Architect,base_skill,,,SEC-003,Security architecture design,Security & identity,Security foundations & architecture,Core,,,,L3,L4,L4,,
+RF-SA,Solution Architect,base_skill,,,APP-032,Enterprise integration patterns,Application development & low-code,Application integration & messaging,Core,,,,L3,L3,L4,,
+RF-SA,Solution Architect,base_skill,,,SEP-018,Architecture governance,"Software engineering, DevOps & quality",Software architecture,Secondary,,,,L3,L3,L4,,
+RF-SA,Solution Architect,base_skill,,,SEP-017,C4 model,"Software engineering, DevOps & quality",Software architecture,Secondary,,,,L3,L3,L4,,
+RF-SA,Solution Architect,variant_config,Application Technology,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Senior, Lead, Principal"
+RF-SA,Solution Architect,variant_config,Microsoft,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Senior, Lead, Principal - Microsoft: Azure solutions architecture core, Well-Architected secondary."
+RF-SA,Solution Architect,variant_override,Microsoft,,CLD-047,Azure Solutions Architecture,Cloud platforms & infrastructure,Microsoft Azure migration & architecture,Core,,,,L4,L4,L5,,EXTRA: skill added for this variant
+RF-SA,Solution Architect,variant_override,Microsoft,,CLD-039,Azure Well-Architected Framework,Cloud platforms & infrastructure,Microsoft Azure operations & hybrid,Secondary,,,,L3,L4,L4,,EXTRA: skill added for this variant
+RF-SEC,Cybersecurity Engineer,base_skill,,,SEC-002,Information security fundamentals,Security & identity,Security foundations & architecture,Core,,L2,L3,L4,L4,,,
+RF-SEC,Cybersecurity Engineer,base_skill,,,SEC-094,Vulnerability management,Security & identity,Network & infrastructure security,Core,,L2,L3,L4,L4,,,
+RF-SEC,Cybersecurity Engineer,base_skill,,,SEC-004,Threat modelling,Security & identity,Security foundations & architecture,Core,,L1,L2,L3,L4,,,
+RF-SEC,Cybersecurity Engineer,base_skill,,,SEC-074,OWASP Top 10,Security & identity,"Cloud, application & data security",Core,,L1,L2,L3,L4,,,
+RF-SEC,Cybersecurity Engineer,base_skill,,,SEC-047,Security information & event management (SIEM),Security & identity,"Security operations: SIEM, SOAR & EDR",Core,,L1,L2,L3,L4,,,
+RF-SEC,Cybersecurity Engineer,base_skill,,,SEC-054,Endpoint detection & response (EDR),Security & identity,"Security operations: SIEM, SOAR & EDR",Core,,L1,L2,L3,L3,,,
+RF-SEC,Cybersecurity Engineer,base_skill,,,SEC-068,Cloud security posture management (CSPM),Security & identity,"Cloud, application & data security",Core,,L1,L2,L3,L3,,,
+RF-SEC,Cybersecurity Engineer,base_skill,,,SEC-064,Secrets management,Security & identity,"Cloud, application & data security",Core,,L1,L2,L3,L3,,,
+RF-SEC,Cybersecurity Engineer,base_skill,,,SEC-083,Security risk assessment,Security & identity,"Security governance, risk & compliance",Core,,L1,L2,L3,L3,,,
+RF-SEC,Cybersecurity Engineer,base_skill,,,SEC-058,Digital forensics & incident response,Security & identity,"Security operations: SIEM, SOAR & EDR",Core,,L1,L2,L3,L3,,,
+RF-SEC,Cybersecurity Engineer,base_skill,,,SEC-079,ISO/IEC 27001,Security & identity,"Security governance, risk & compliance",Secondary,,L1,L1,L2,L3,,,
+RF-SEC,Cybersecurity Engineer,base_skill,,,SEC-073,Penetration testing,Security & identity,"Cloud, application & data security",Secondary,,-,L1,L2,L3,,,
+RF-SEC,Cybersecurity Engineer,base_skill,,,SEC-015,Microsoft Sentinel,Security & identity,Microsoft security operations & threat protection,Core,SIEM platform,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-SEC,Cybersecurity Engineer,base_skill,,,SEC-048,Splunk Enterprise Security,Security & identity,"Security operations: SIEM, SOAR & EDR",Core,SIEM platform,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-SEC,Cybersecurity Engineer,base_skill,,,SEC-050,Google Security Operations,Security & identity,"Security operations: SIEM, SOAR & EDR",Core,SIEM platform,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-SEC,Cybersecurity Engineer,base_skill,,,SEC-049,IBM QRadar,Security & identity,"Security operations: SIEM, SOAR & EDR",Core,SIEM platform,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-SEC,Cybersecurity Engineer,variant_config,Application Technology,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead"
+RF-EAD,Enterprise Applications Developer,base_skill,,,ENT-065,Fit-gap analysis,Enterprise applications,Microsoft Dynamics 365,Core,,L1,L2,L3,L4,,,
+RF-EAD,Enterprise Applications Developer,base_skill,,,APP-020,REST API design,Application development & low-code,API design & management,Core,,L1,L2,L3,L4,,,
+RF-EAD,Enterprise Applications Developer,base_skill,,,APP-032,Enterprise integration patterns,Application development & low-code,Application integration & messaging,Core,,L1,L2,L3,L3,,,
+RF-EAD,Enterprise Applications Developer,base_skill,,,SEP-019,Agile software development,"Software engineering, DevOps & quality",Engineering practices & agile delivery,Core,,L1,L2,L3,L3,,,
+RF-EAD,Enterprise Applications Developer,base_skill,,,SEP-047,Git,"Software engineering, DevOps & quality","CI/CD, Git & GitOps",Core,,L1,L2,L3,L3,,,
+RF-EAD,Enterprise Applications Developer,base_skill,,,SEP-104,User acceptance testing,"Software engineering, DevOps & quality",Test strategy & management,Secondary,,L1,L1,L2,L3,,,
+RF-EAD,Enterprise Applications Developer,track_skill,,SAP,ENT-002,SAP ABAP,Enterprise applications,SAP,Core,,L2,L3,L4,L4,,,
+RF-EAD,Enterprise Applications Developer,track_skill,,SAP,ENT-003,SAP Fiori,Enterprise applications,SAP,Core,,L1,L2,L3,L4,,,
+RF-EAD,Enterprise Applications Developer,track_skill,,SAP,ENT-004,SAP Business Technology Platform,Enterprise applications,SAP,Core,,L1,L2,L3,L3,,,
+RF-EAD,Enterprise Applications Developer,track_skill,,Salesforce,ENT-020,Apex,Enterprise applications,Salesforce,Core,,L2,L3,L4,L4,,,
+RF-EAD,Enterprise Applications Developer,track_skill,,Salesforce,ENT-021,Lightning Web Components,Enterprise applications,Salesforce,Core,,L1,L2,L3,L4,,,
+RF-EAD,Enterprise Applications Developer,track_skill,,Salesforce,ENT-029,Salesforce integration,Enterprise applications,Salesforce,Core,,L1,L2,L3,L3,,,
+RF-EAD,Enterprise Applications Developer,track_skill,,ServiceNow,ENT-034,ServiceNow platform development,Enterprise applications,ServiceNow & IT service management,Core,,L2,L3,L4,L4,,,
+RF-EAD,Enterprise Applications Developer,track_skill,,ServiceNow,ENT-037,ServiceNow administration,Enterprise applications,ServiceNow & IT service management,Core,,L1,L2,L3,L4,,,
+RF-EAD,Enterprise Applications Developer,track_skill,,ServiceNow,ENT-041,ServiceNow Integration Hub,Enterprise applications,ServiceNow & IT service management,Core,,L1,L2,L3,L3,,,
+RF-EAD,Enterprise Applications Developer,variant_config,Application Technology,,,,,,,,,,,,,SAP; Salesforce; ServiceNow,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead"
+RF-GENAI,Generative AI / LLM Engineer,base_skill,,,PRG-014,Python programming,Programming languages & frameworks,Data & scripting languages,Core,,L2,L3,L4,L4,L5,,
+RF-GENAI,Generative AI / LLM Engineer,base_skill,,,AIM-095,Large language model concepts,"AI, machine learning & generative AI",Generative AI foundations,Core,,L2,L3,L4,L4,L5,,
+RF-GENAI,Generative AI / LLM Engineer,base_skill,,,AIM-096,Prompt engineering,"AI, machine learning & generative AI",Generative AI foundations,Core,,L2,L3,L4,L4,L5,,
+RF-GENAI,Generative AI / LLM Engineer,base_skill,,,AIM-106,Retrieval-augmented generation (RAG),"AI, machine learning & generative AI",Retrieval-augmented generation,Core,,L2,L3,L4,L4,L5,,
+RF-GENAI,Generative AI / LLM Engineer,base_skill,,,AIM-107,Embeddings,"AI, machine learning & generative AI",Retrieval-augmented generation,Core,,L1,L2,L3,L4,L4,,
+RF-GENAI,Generative AI / LLM Engineer,base_skill,,,AIM-108,Chunking & indexing strategies,"AI, machine learning & generative AI",Retrieval-augmented generation,Core,,L1,L2,L3,L4,L4,,
+RF-GENAI,Generative AI / LLM Engineer,base_skill,,,AIM-124,LLM application architecture,"AI, machine learning & generative AI",Generative AI application development,Core,,L1,L2,L3,L4,L4,,
+RF-GENAI,Generative AI / LLM Engineer,base_skill,,,AIM-125,Function calling & structured output,"AI, machine learning & generative AI",Generative AI application development,Core,,L1,L2,L3,L4,L4,,
+RF-GENAI,Generative AI / LLM Engineer,base_skill,,,AIM-098,LLM evaluation,"AI, machine learning & generative AI",Generative AI foundations,Core,,L1,L2,L3,L4,L4,,
+RF-GENAI,Generative AI / LLM Engineer,base_skill,,,AIM-140,LLM guardrails,"AI, machine learning & generative AI",LLMOps & guardrails,Core,,L1,L2,L3,L4,L4,,
+RF-GENAI,Generative AI / LLM Engineer,base_skill,,,DBS-030,Vector databases,Databases & data storage,Vector databases & search,Core,,L1,L2,L3,L3,L4,,
+RF-GENAI,Generative AI / LLM Engineer,base_skill,,,AIM-136,LLM observability,"AI, machine learning & generative AI",LLMOps & guardrails,Secondary,,L1,L2,L3,L3,L4,,
+RF-GENAI,Generative AI / LLM Engineer,base_skill,,,AIM-137,LLM cost & latency optimisation,"AI, machine learning & generative AI",LLMOps & guardrails,Secondary,,-,L1,L2,L3,L4,,
+RF-GENAI,Generative AI / LLM Engineer,base_skill,,,AIM-079,Azure OpenAI,"AI, machine learning & generative AI",Microsoft Azure AI & machine learning,Core,LLM platform,L2,L3,L3,L4,L4,,Pick any 1 of the group
+RF-GENAI,Generative AI / LLM Engineer,base_skill,,,AIM-128,OpenAI API,"AI, machine learning & generative AI",Generative AI application development,Core,LLM platform,L2,L3,L3,L4,L4,,Pick any 1 of the group
+RF-GENAI,Generative AI / LLM Engineer,base_skill,,,AIM-129,Anthropic Claude API,"AI, machine learning & generative AI",Generative AI application development,Core,LLM platform,L2,L3,L3,L4,L4,,Pick any 1 of the group
+RF-GENAI,Generative AI / LLM Engineer,base_skill,,,AIM-130,Google Gemini API,"AI, machine learning & generative AI",Generative AI application development,Core,LLM platform,L2,L3,L3,L4,L4,,Pick any 1 of the group
+RF-GENAI,Generative AI / LLM Engineer,variant_config,Emerging Technology,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead, Principal - Guardrails owned from Mid in AI product teams."
+RF-GENAI,Generative AI / LLM Engineer,variant_override,Emerging Technology,,AIM-140,LLM guardrails,"AI, machine learning & generative AI",LLMOps & guardrails,,,,L3,,,,,Target override at Mid
+RF-GENAI,Generative AI / LLM Engineer,variant_config,Data & Analytics,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead, Principal - D&A: RAG evaluation on enterprise data is core."
+RF-GENAI,Generative AI / LLM Engineer,variant_override,Data & Analytics,,AIM-113,RAG evaluation,"AI, machine learning & generative AI",Retrieval-augmented generation,Core,,L1,L2,L3,L4,L4,,EXTRA: skill added for this variant
+RF-AGENT,Agentic AI Engineer,base_skill,,,PRG-014,Python programming,Programming languages & frameworks,Data & scripting languages,Core,,L2,L3,L4,L4,,,
+RF-AGENT,Agentic AI Engineer,base_skill,,,AIM-145,AI agent architecture,"AI, machine learning & generative AI",Agentic AI,Core,,L2,L3,L4,L4,,,
+RF-AGENT,Agentic AI Engineer,base_skill,,,AIM-148,Agent tool integration,"AI, machine learning & generative AI",Agentic AI,Core,,L2,L3,L4,L4,,,
+RF-AGENT,Agentic AI Engineer,base_skill,,,AIM-146,Agent planning & reasoning,"AI, machine learning & generative AI",Agentic AI,Core,,L1,L2,L3,L4,,,
+RF-AGENT,Agentic AI Engineer,base_skill,,,AIM-152,Model Context Protocol (MCP),"AI, machine learning & generative AI",Agentic AI,Core,,L1,L2,L3,L4,,,
+RF-AGENT,Agentic AI Engineer,base_skill,,,AIM-150,Multi-agent orchestration,"AI, machine learning & generative AI",Agentic AI,Core,,L1,L2,L3,L4,,,
+RF-AGENT,Agentic AI Engineer,base_skill,,,AIM-153,Agentic workflow design,"AI, machine learning & generative AI",Agentic AI,Core,,L1,L2,L3,L4,,,
+RF-AGENT,Agentic AI Engineer,base_skill,,,AIM-158,Agent evaluation,"AI, machine learning & generative AI",Agentic AI,Core,,L1,L2,L3,L4,,,
+RF-AGENT,Agentic AI Engineer,base_skill,,,AIM-149,Human-in-the-loop design,"AI, machine learning & generative AI",Agentic AI,Core,,L1,L2,L3,L3,,,
+RF-AGENT,Agentic AI Engineer,base_skill,,,AIM-159,Agent observability,"AI, machine learning & generative AI",Agentic AI,Core,,L1,L2,L3,L3,,,
+RF-AGENT,Agentic AI Engineer,base_skill,,,AIM-160,Prompt injection defence,"AI, machine learning & generative AI",Agentic AI,Core,,L1,L2,L3,L3,,,
+RF-AGENT,Agentic AI Engineer,base_skill,,,AIM-161,Agent identity & permissions,"AI, machine learning & generative AI",Agentic AI,Secondary,,L1,L2,L3,L3,,,
+RF-AGENT,Agentic AI Engineer,base_skill,,,AIM-166,Agent governance,"AI, machine learning & generative AI",Agentic AI,Secondary,,-,L1,L2,L3,,,
+RF-AGENT,Agentic AI Engineer,base_skill,,,AIM-154,LangGraph,"AI, machine learning & generative AI",Agentic AI,Core,Agent framework,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-AGENT,Agentic AI Engineer,base_skill,,,AIM-155,CrewAI,"AI, machine learning & generative AI",Agentic AI,Core,Agent framework,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-AGENT,Agentic AI Engineer,base_skill,,,AIM-156,OpenAI Agents SDK,"AI, machine learning & generative AI",Agentic AI,Core,Agent framework,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-AGENT,Agentic AI Engineer,base_skill,,,AIM-088,Foundry Agent Service,"AI, machine learning & generative AI",Microsoft Azure AI & machine learning,Core,Agent framework,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-AGENT,Agentic AI Engineer,base_skill,,,AIM-163,Amazon Bedrock Agents,"AI, machine learning & generative AI",Agentic AI,Core,Agent framework,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-AGENT,Agentic AI Engineer,variant_config,Emerging Technology,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead"
+RF-MLOPS,MLOps Engineer,base_skill,,,AIM-055,ML pipeline automation,"AI, machine learning & generative AI",MLOps & model operations,Core,,L2,L3,L4,L4,,,
+RF-MLOPS,MLOps Engineer,base_skill,,,AIM-058,Model serving,"AI, machine learning & generative AI",MLOps & model operations,Core,,L2,L3,L4,L4,,,
+RF-MLOPS,MLOps Engineer,base_skill,,,SEP-031,Docker,"Software engineering, DevOps & quality",Containers & Kubernetes,Core,,L2,L3,L4,L4,,,
+RF-MLOPS,MLOps Engineer,base_skill,,,AIM-052,Experiment tracking,"AI, machine learning & generative AI",MLOps & model operations,Core,,L1,L2,L3,L4,,,
+RF-MLOPS,MLOps Engineer,base_skill,,,AIM-053,MLflow,"AI, machine learning & generative AI",MLOps & model operations,Core,,L1,L2,L3,L4,,,
+RF-MLOPS,MLOps Engineer,base_skill,,,AIM-054,Model registry management,"AI, machine learning & generative AI",MLOps & model operations,Core,,L1,L2,L3,L4,,,
+RF-MLOPS,MLOps Engineer,base_skill,,,AIM-064,Model monitoring,"AI, machine learning & generative AI",MLOps & model operations,Core,,L1,L2,L3,L4,,,
+RF-MLOPS,MLOps Engineer,base_skill,,,AIM-061,Containerised model deployment,"AI, machine learning & generative AI",MLOps & model operations,Core,,L1,L2,L3,L4,,,
+RF-MLOPS,MLOps Engineer,base_skill,,,SEP-032,Kubernetes,"Software engineering, DevOps & quality",Containers & Kubernetes,Core,,L1,L2,L3,L4,,,
+RF-MLOPS,MLOps Engineer,base_skill,,,SEP-046,CI/CD pipeline design,"Software engineering, DevOps & quality","CI/CD, Git & GitOps",Core,,L1,L2,L3,L4,,,
+RF-MLOPS,MLOps Engineer,base_skill,,,AIM-065,Drift detection,"AI, machine learning & generative AI",MLOps & model operations,Core,,L1,L2,L3,L3,,,
+RF-MLOPS,MLOps Engineer,base_skill,,,AIM-074,ML model testing,"AI, machine learning & generative AI",MLOps & model operations,Core,,L1,L2,L3,L3,,,
+RF-MLOPS,MLOps Engineer,base_skill,,,AIM-068,Feature store design,"AI, machine learning & generative AI",MLOps & model operations,Secondary,,L1,L2,L3,L3,,,
+RF-MLOPS,MLOps Engineer,base_skill,,,AIM-086,Azure Machine Learning,"AI, machine learning & generative AI",Microsoft Azure AI & machine learning,Core,ML platform,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-MLOPS,MLOps Engineer,base_skill,,,AIM-062,Amazon SageMaker,"AI, machine learning & generative AI",MLOps & model operations,Core,ML platform,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-MLOPS,MLOps Engineer,base_skill,,,AIM-063,Google Vertex AI,"AI, machine learning & generative AI",MLOps & model operations,Core,ML platform,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-MLOPS,MLOps Engineer,base_skill,,,DBS-073,Databricks,Databases & data storage,Lakehouse platforms & data lakes,Core,ML platform,L2,L3,L3,L4,,,Pick any 1 of the group
+RF-MLOPS,MLOps Engineer,variant_config,Emerging Technology,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead"
+RF-MLOPS,MLOps Engineer,variant_config,Data & Analytics,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead - D&A: production model monitoring owned at Senior."
+RF-MLOPS,MLOps Engineer,variant_override,Data & Analytics,,AIM-064,Model monitoring,"AI, machine learning & generative AI",MLOps & model operations,,,,,L4,,,,Target override at Senior
+RF-AIGOV,AI Governance & Responsible AI Specialist,base_skill,,,AIM-176,AI governance frameworks,"AI, machine learning & generative AI",Responsible AI & AI governance,Core,,,L3,L4,L4,,,
+RF-AIGOV,AI Governance & Responsible AI Specialist,base_skill,,,AIM-180,AI impact assessment,"AI, machine learning & generative AI",Responsible AI & AI governance,Core,,,L3,L4,L4,,,
+RF-AIGOV,AI Governance & Responsible AI Specialist,base_skill,,,AIM-178,NIST AI Risk Management Framework,"AI, machine learning & generative AI",Responsible AI & AI governance,Core,,,L2,L3,L4,,,
+RF-AIGOV,AI Governance & Responsible AI Specialist,base_skill,,,AIM-179,EU AI Act compliance,"AI, machine learning & generative AI",Responsible AI & AI governance,Core,,,L2,L3,L4,,,
+RF-AIGOV,AI Governance & Responsible AI Specialist,base_skill,,,AIM-182,AI fairness & bias testing,"AI, machine learning & generative AI",Responsible AI & AI governance,Core,,,L2,L3,L4,,,
+RF-AIGOV,AI Governance & Responsible AI Specialist,base_skill,,,AIM-183,AI transparency documentation,"AI, machine learning & generative AI",Responsible AI & AI governance,Core,,,L2,L3,L4,,,
+RF-AIGOV,AI Governance & Responsible AI Specialist,base_skill,,,AIM-187,AI ethics,"AI, machine learning & generative AI",Responsible AI & AI governance,Core,,,L2,L3,L4,,,
+RF-AIGOV,AI Governance & Responsible AI Specialist,base_skill,,,AIM-177,ISO/IEC 42001,"AI, machine learning & generative AI",Responsible AI & AI governance,Core,,,L2,L3,L3,,,
+RF-AIGOV,AI Governance & Responsible AI Specialist,base_skill,,,AIM-191,Model risk management,"AI, machine learning & generative AI",Responsible AI & AI governance,Core,,,L2,L3,L3,,,
+RF-AIGOV,AI Governance & Responsible AI Specialist,base_skill,,,AIM-181,AI policy development,"AI, machine learning & generative AI",Responsible AI & AI governance,Core,,,L2,L3,L3,,,
+RF-AIGOV,AI Governance & Responsible AI Specialist,base_skill,,,DMG-045,Data privacy compliance,Data management & governance,Data privacy & protection,Core,,,L2,L3,L3,,,
+RF-AIGOV,AI Governance & Responsible AI Specialist,base_skill,,,AIM-190,AI literacy,"AI, machine learning & generative AI",Responsible AI & AI governance,Secondary,,,L2,L3,L3,,,
+RF-AIGOV,AI Governance & Responsible AI Specialist,base_skill,,,AIM-184,AI red teaming,"AI, machine learning & generative AI",Responsible AI & AI governance,Secondary,,,L1,L2,L3,,,
+RF-AIGOV,AI Governance & Responsible AI Specialist,variant_config,Emerging Technology,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Mid, Senior, Lead"
+RF-AIGOV,AI Governance & Responsible AI Specialist,variant_config,Data & Analytics,,,,,,,,,,,,,,"v1.0 Draft seed - levels: Mid, Senior, Lead - D&A: privacy impact assessment core, data ethics secondary."
+RF-AIGOV,AI Governance & Responsible AI Specialist,variant_override,Data & Analytics,,DMG-049,Privacy impact assessment,Data management & governance,Data privacy & protection,Core,,,L2,L3,L4,,,EXTRA: skill added for this variant
+RF-AIGOV,AI Governance & Responsible AI Specialist,variant_override,Data & Analytics,,DMG-050,Data ethics,Data management & governance,Data privacy & protection,Secondary,,,L2,L3,L3,,,EXTRA: skill added for this variant
+RF-RPA,Intelligent Automation / RPA Engineer,base_skill,,,EMG-080,RPA solution design,Emerging & intelligent automation,Robotic process automation & hyperautomation,Core,,L2,L3,L4,L4,,,
+RF-RPA,Intelligent Automation / RPA Engineer,base_skill,,,EMG-086,Intelligent document processing,Emerging & intelligent automation,Robotic process automation & hyperautomation,Core,,L1,L2,L3,L4,,,
+RF-RPA,Intelligent Automation / RPA Engineer,base_skill,,,EMG-090,RPA bot operations & monitoring,Emerging & intelligent automation,Robotic process automation & hyperautomation,Core,,L1,L2,L3,L4,,,
+RF-RPA,Intelligent Automation / RPA Engineer,base_skill,,,EMG-092,RPA business analysis,Emerging & intelligent automation,Robotic process automation & hyperautomation,Core,,L1,L2,L3,L4,,,
+RF-RPA,Intelligent Automation / RPA Engineer,base_skill,,,EMG-084,Process mining,Emerging & intelligent automation,Robotic process automation & hyperautomation,Core,,L1,L2,L3,L3,,,
+RF-RPA,Intelligent Automation / RPA Engineer,base_skill,,,EMG-091,Process discovery & task mining,Emerging & intelligent automation,Robotic process automation & hyperautomation,Core,,L1,L2,L3,L3,,,
+RF-RPA,Intelligent Automation / RPA Engineer,base_skill,,,EMG-089,Agentic process automation,Emerging & intelligent automation,Robotic process automation & hyperautomation,Core,,-,L1,L2,L3,,,
+RF-RPA,Intelligent Automation / RPA Engineer,base_skill,,,PRG-014,Python programming,Programming languages & frameworks,Data & scripting languages,Secondary,,L1,L1,L2,L3,,,
+RF-RPA,Intelligent Automation / RPA Engineer,track_skill,,UiPath,EMG-081,UiPath,Emerging & intelligent automation,Robotic process automation & hyperautomation,Core,,L2,L3,L4,L4,,,
+RF-RPA,Intelligent Automation / RPA Engineer,track_skill,,Automation Anywhere,EMG-082,Automation Anywhere,Emerging & intelligent automation,Robotic process automation & hyperautomation,Core,,L2,L3,L4,L4,,,
+RF-RPA,Intelligent Automation / RPA Engineer,track_skill,,Power Automate,APP-075,Power Automate desktop flows,Application development & low-code,Microsoft Power Platform,Core,,L2,L3,L4,L4,,,
+RF-RPA,Intelligent Automation / RPA Engineer,variant_config,Emerging Technology,,,,,,,,,,,,,UiPath; Automation Anywhere; Power Automate,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead - All three platforms enabled."
+RF-RPA,Intelligent Automation / RPA Engineer,variant_config,Application Technology,,,,,,,,,,,,,UiPath; Power Automate,"v1.0 Draft seed - levels: Junior, Mid, Senior, Lead - Application Technology: UiPath and Power Automate only."

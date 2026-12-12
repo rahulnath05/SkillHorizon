@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\modules\SkillHorizon.Readiness\SkillHorizon.Readiness.csproj" />
     <ProjectReference Include="..\..\modules\SkillHorizon.Benchmark\SkillHorizon.Benchmark.csproj" />
     <ProjectReference Include="..\..\modules\SkillHorizon.JobArchitecture\SkillHorizon.JobArchitecture.csproj" />
+    <ProjectReference Include="..\..\modules\SkillHorizon.JobRoles\SkillHorizon.JobRoles.csproj" />
     <ProjectReference Include="..\..\modules\SkillHorizon.Taxonomy\SkillHorizon.Taxonomy.csproj" />
     <ProjectReference Include="..\..\modules\SkillHorizon.Workforce\SkillHorizon.Workforce.csproj" />
   </ItemGroup>

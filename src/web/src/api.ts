@@ -29,8 +29,16 @@ export async function getShell(): Promise<ShellState> {
 }
 
 async function postJson(path: string, body: unknown): Promise<Response> {
+  return sendJson("POST", path, body);
+}
+
+async function putJson(path: string, body: unknown): Promise<Response> {
+  return sendJson("PUT", path, body);
+}
+
+async function sendJson(method: string, path: string, body: unknown): Promise<Response> {
   return fetch(path, {
-    method: "POST",
+    method,
     headers: {
       Accept: "application/json",
       "Content-Type": "application/json",
@@ -1279,6 +1287,94 @@ export type SkillLanguageCatalogue = {
 
 export function getSkillLanguage(): Promise<SkillLanguageCatalogue> {
   return readOk("/api/catalogue/skill-language");
+}
+
+export type JobRoleListItem = {
+  id: string;
+  code: string;
+  name: string;
+  summary: string;
+  version: number;
+  status: string;
+  levels: string[];
+  tracks: string[];
+  skillCount: number;
+  pickLabel: string | null;
+  variants: { id: string; competency: string; status: string; version: number; enabledTracks: string[] }[];
+};
+
+export type JobRoleDetail = {
+  id: string;
+  code: string;
+  name: string;
+  summary: string;
+  version: number;
+  status: string;
+  fairnessMode: string;
+  levels: { level: string; rank: number; designationBand: string }[];
+  tracks: { name: string }[];
+  roleSkills: { skillId: string; name: string; track: string | null; isCore: boolean; choiceGroup: string | null; targets: Record<string, number> }[];
+  variants: {
+    id: string;
+    competency: string;
+    version: number;
+    status: string;
+    enabledTracks: string[];
+    disabledTracks: string[];
+    overrides: { skillId: string; level: string; target: number }[];
+    excludedSkills: string[];
+    extraSkills: { skillId: string; name: string; track: string | null; isCore: boolean; targets: Record<string, number> }[];
+    notes: string;
+  }[];
+  validation: { progression: string[]; fairness: string[]; warnings: string[] };
+};
+
+export type JobRoleWrite = {
+  code: string;
+  name: string;
+  summary: string;
+  version?: number;
+  levels: { level: string; designationBand: string }[];
+  tracks: { name: string }[];
+  roleSkills: { skillId: string; track: string | null; isCore: boolean; choiceGroup: string | null; targets: Record<string, number> }[];
+  variants: {
+    competency: string;
+    enabledTracks: string[];
+    disabledTracks: string[];
+    overrides: { skillId: string; level: string; target: number }[];
+    excludedSkills: string[];
+    extraSkills: { skillId: string; track: string | null; isCore: boolean; targets: Record<string, number> }[];
+    notes: string;
+  }[];
+};
+
+export function getJobRoles(status?: string, competency?: string, q?: string): Promise<{ items: JobRoleListItem[] }> {
+  const params = new URLSearchParams();
+  if (status && status !== "All") params.set("status", status);
+  if (competency && competency !== "All") params.set("competency", competency);
+  if (q) params.set("q", q);
+  const query = params.toString();
+  return readOk(`/api/catalogue/roles${query ? `?${query}` : ""}`);
+}
+
+export function getJobRole(id: string): Promise<JobRoleDetail> {
+  return readOk(`/api/catalogue/roles/${id}`);
+}
+
+export async function saveJobRole(id: string | undefined, body: JobRoleWrite): Promise<{ id: string; version: number; status: string; validation: JobRoleDetail["validation"] }> {
+  const response = id ? await putJson(`/api/catalogue/roles/${id}`, body) : await postJson("/api/catalogue/roles", body);
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { id: string; version: number; status: string; validation: JobRoleDetail["validation"] };
+}
+
+export async function submitJobRole(id: string, variantIds: string[], comment: string): Promise<void> {
+  const response = await postJson(`/api/catalogue/roles/${id}/submit`, { variantIds, comment });
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function activateJobVariant(id: string, effectiveFrom: string): Promise<void> {
+  const response = await postJson(`/api/catalogue/variants/${id}/activate`, { effectiveFrom });
+  if (!response.ok) throw new Error(await readError(response));
 }
 
 export async function createSkillLanguageArea(body: { name: string; description: string }): Promise<SkillLanguageArea> {

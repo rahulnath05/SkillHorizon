@@ -99,6 +99,15 @@ public static class ShellEndpoints
         app.MapPost("/api/validations", (Delegate)ValidateStep);
         app.MapPost("/api/benchmarks/draft", (Delegate)SaveBenchmark);
         app.MapPost("/api/benchmarks/publish", (Delegate)PublishBenchmark);
+        app.MapGet("/api/catalogue/roles", (Delegate)JobRolesList);
+        app.MapGet("/api/catalogue/roles/{id:guid}", (Delegate)JobRolesGet);
+        app.MapPost("/api/catalogue/roles", (Delegate)JobRolesCreate);
+        app.MapPut("/api/catalogue/roles/{id:guid}", (Delegate)JobRolesUpdate);
+        app.MapPost("/api/catalogue/roles/{id:guid}/submit", (Delegate)JobRolesSubmit);
+        app.MapPost("/api/catalogue/variants/{id:guid}/approve", (Delegate)JobRolesDecide);
+        app.MapPost("/api/catalogue/variants/{id:guid}/activate", (Delegate)JobRolesActivate);
+        app.MapPost("/api/catalogue/role-assignments", (Delegate)JobRolesAssign);
+        app.MapGet("/api/catalogue/people/{employeeId}/readiness", (Delegate)JobRolesReadiness);
         app.MapGet("/api/catalogue/skill-language", (Delegate)SkillLanguageRead);
         app.MapPost("/api/catalogue/skill-language/areas", (Delegate)SkillLanguageCreateArea);
         app.MapPost("/api/catalogue/skill-language/groups", (Delegate)SkillLanguageCreateGroup);
@@ -343,6 +352,57 @@ public static class ShellEndpoints
 
     private static Task<IResult> Standards(HttpContext http) =>
         Proxy(http, HttpMethod.Get, "standards", null);
+
+    private static Task<IResult> JobRolesList(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, "catalogue/roles" + http.Request.QueryString, null);
+
+    private static Task<IResult> JobRolesGet(HttpContext http, Guid id) =>
+        Proxy(http, HttpMethod.Get, "catalogue/roles/" + id, null);
+
+    private static async Task<IResult> JobRolesCreate(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Post, "catalogue/roles", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> JobRolesUpdate(HttpContext http, Guid id)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Put, "catalogue/roles/" + id, await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> JobRolesSubmit(HttpContext http, Guid id)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Post, "catalogue/roles/" + id + "/submit", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> JobRolesDecide(HttpContext http, Guid id)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Post, "catalogue/variants/" + id + "/approve", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> JobRolesActivate(HttpContext http, Guid id)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Post, "catalogue/variants/" + id + "/activate", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> JobRolesAssign(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Post, "catalogue/role-assignments", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static Task<IResult> JobRolesReadiness(HttpContext http, string employeeId) =>
+        Proxy(http, HttpMethod.Get, "catalogue/people/" + Uri.EscapeDataString(employeeId) + "/readiness" + http.Request.QueryString, null);
 
     private static Task<IResult> SkillLanguageRead(HttpContext http) =>
         Proxy(http, HttpMethod.Get, "catalogue/skill-language", null);

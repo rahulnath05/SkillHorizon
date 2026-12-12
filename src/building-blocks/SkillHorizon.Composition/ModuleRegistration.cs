@@ -7,6 +7,7 @@ using SkillHorizon.Audit;
 using SkillHorizon.Benchmark;
 using SkillHorizon.Hosting;
 using SkillHorizon.JobArchitecture;
+using SkillHorizon.JobRoles;
 using SkillHorizon.Readiness;
 using SkillHorizon.Taxonomy;
 using SkillHorizon.Workforce;
@@ -23,6 +24,7 @@ public static class ModuleRegistration
             .AddAccessModule()
             .AddTaxonomyModule()
             .AddJobArchitectureModule()
+            .AddJobRolesModule()
             .AddBenchmarkModule()
             .AddAttestationModule()
             .AddActivationModule()
