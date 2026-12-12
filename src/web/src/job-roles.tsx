@@ -224,7 +224,7 @@ export function JobRolesPage() {
   const [competency, setCompetency] = useState("All");
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<Role | null>(null);
-  const [mode, setMode] = useState<"new" | "edit" | "clone">("new");
+  const [mode, setMode] = useState<"new" | "edit" | "clone" | "view">("new");
   const [step, setStep] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -273,7 +273,7 @@ export function JobRolesPage() {
   const activeCount = items.reduce((total, item) => total + item.variants.filter((variant) => variant.status === "Active").length, 0);
   const reviewCount = items.reduce((total, item) => total + item.variants.filter((variant) => variant.status === "Submitted").length, 0);
 
-  async function openRole(id: string, nextMode: "edit" | "clone") {
+  async function openRole(id: string, nextMode: "edit" | "clone" | "view") {
     setProblem(null);
     const detail = await getJobRole(id);
     const next = fromDetail(detail);
@@ -412,7 +412,8 @@ export function JobRolesPage() {
                     );
                   }) : <p>No competency linked yet</p>}
                 </div>
-                <div>
+                <div className="jr-actions">
+                  <button type="button" className="outline-btn" onClick={() => void openRole(item.id, "view").catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The role could not be opened."))}>View</button>
                   <button type="button" className="outline-btn" onClick={() => void openRole(item.id, "edit").catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The role could not be opened."))}>Edit</button>
                   <button type="button" className="outline-btn" onClick={() => void openRole(item.id, "clone").catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The role could not be cloned."))}>Clone</button>
                 </div>
@@ -498,7 +499,7 @@ function Builder({
   role, mode, step, names, groups, catalog, pending, blockFairness, openVariants, problem, notice, onChange, onStep, onBack, onSave, onSubmit, onCloneFrom, onToggleVariant, onPick,
 }: {
   role: Role;
-  mode: "new" | "edit" | "clone";
+  mode: "new" | "edit" | "clone" | "view";
   step: number;
   names: Map<string, string>;
   groups: Map<string, string>;
@@ -519,6 +520,7 @@ function Builder({
 }) {
   const report = guard(role, blockFairness);
   const selected = selectedLevels(role);
+  const readOnly = mode === "view";
   const updateSkill = (section: string, index: number, next: Skill) => {
     if (section === "common") onChange({ ...role, common: role.common.map((skill, skillIndex) => skillIndex === index ? next : skill) });
     else {
@@ -537,7 +539,7 @@ function Builder({
             <RoleStatusPill status={role.status} version={role.version} unsaved={mode === "new" && !role.id} />
           </div>
         </div>
-        <button type="button" className="jr-btn" disabled={pending} onClick={onSave}>Save draft</button>
+        {readOnly ? null : <button type="button" className="jr-btn" disabled={pending} onClick={onSave}>Save draft</button>}
       </div>
       <div className="jr-stepper">
         {STEPS.map((label, index) => {
@@ -568,16 +570,16 @@ function Builder({
               <div className="jr-name-row">
                 <label className="jr-field">
                   <span className="jr-label">Role name <span className="jr-req">*</span></span>
-                  <input value={role.name} onChange={(event) => onChange({ ...role, name: event.target.value })} placeholder="e.g. Backend Developer" autoComplete="off" />
+                  <input value={role.name} readOnly={readOnly} onChange={(event) => onChange({ ...role, name: event.target.value })} placeholder="e.g. Backend Developer" autoComplete="off" />
                 </label>
                 <label className="jr-field jr-field-code">
                   <span className="jr-label">Short code</span>
-                  <input value={role.code} onChange={(event) => onChange({ ...role, code: event.target.value })} placeholder="RF-…" autoComplete="off" />
+                  <input value={role.code} readOnly={readOnly} onChange={(event) => onChange({ ...role, code: event.target.value })} placeholder="RF-…" autoComplete="off" />
                 </label>
               </div>
               <label className="jr-field">
                 <span className="jr-label">Summary</span>
-                <textarea rows={2} value={role.summary} onChange={(event) => onChange({ ...role, summary: event.target.value })} placeholder="Two lines on what this role does" />
+                <textarea rows={2} value={role.summary} readOnly={readOnly} onChange={(event) => onChange({ ...role, summary: event.target.value })} placeholder="Two lines on what this role does" />
               </label>
               {mode === "new" && catalog.length > 0 ? (
                 <label className="jr-field">
@@ -592,7 +594,7 @@ function Builder({
             <article className="jr-card jr-basics-levels">
               <span className="jr-label">Levels · mapped designation bands (sample)</span>
               {LEVELS.map((level, index) => (
-                <button key={level.name} type="button" className="jr-check jr-level" role="checkbox" aria-checked={role.levels[index]} onClick={() => onChange({ ...role, levels: role.levels.map((on, current) => current === index ? !on : on) })}>
+                <button key={level.name} type="button" className="jr-check jr-level" role="checkbox" aria-checked={role.levels[index]} disabled={readOnly} onClick={() => onChange({ ...role, levels: role.levels.map((on, current) => current === index ? !on : on) })}>
                   <span className="jr-box" aria-hidden="true">{role.levels[index] ? "✓" : ""}</span>
                   <b>{level.name}</b>
                   <span className="jr-muted-fs">{level.band}{level.optional ? " · optional" : ""}</span>
@@ -607,12 +609,12 @@ function Builder({
           <StepSecHead
             title="Common skills"
             lede="Required for everyone in this role, whatever their track."
-            action={<button type="button" className="jr-btn jr-btn-primary" onClick={() => onPick("common")}>+ Add skills from taxonomy</button>}
+            action={readOnly ? undefined : <button type="button" className="jr-btn jr-btn-primary" onClick={() => onPick("common")}>+ Add skills from taxonomy</button>}
           />
           {report.pickers ? (
             <form className="jr-card jr-pick-banner" onSubmit={(event) => event.preventDefault()}>
               <span>Pick-any-1 group ({report.pickers} options):</span>
-              <input aria-label="Pick any 1 group label" value={role.pickLabel} onChange={(event) => onChange({ ...role, pickLabel: event.target.value })} placeholder="e.g. Cloud data platform" autoComplete="off" />
+              <input aria-label="Pick any 1 group label" value={role.pickLabel} readOnly={readOnly} onChange={(event) => onChange({ ...role, pickLabel: event.target.value })} placeholder="e.g. Cloud data platform" autoComplete="off" />
               <span className="jr-muted-fs">Use only for interchangeable single tools.</span>
             </form>
           ) : null}
@@ -625,6 +627,7 @@ function Builder({
                 onChange={(next) => updateSkill("common", index, next)}
                 onRemove={() => onChange({ ...role, common: role.common.filter((_, current) => current !== index) })}
                 allowPick
+                locked={readOnly}
               />
             ))}
           </article>
@@ -646,13 +649,15 @@ function Builder({
                       <b>{track.name} track</b>{" "}
                       <span className="jr-muted-fs">{track.skills.length} skills</span>
                     </span>
-                    <button
-                      type="button"
-                      className="jr-link-err"
-                      onClick={() => onChange({ ...role, tracks: role.tracks.filter((_, current) => current !== trackIndex), variants: role.variants.map((variant) => ({ ...variant, off: variant.off.filter((name) => name !== track.name) })) })}
-                    >
-                      Remove track
-                    </button>
+                    {readOnly ? null : (
+                      <button
+                        type="button"
+                        className="jr-link-err"
+                        onClick={() => onChange({ ...role, tracks: role.tracks.filter((_, current) => current !== trackIndex), variants: role.variants.map((variant) => ({ ...variant, off: variant.off.filter((name) => name !== track.name) })) })}
+                      >
+                        Remove track
+                      </button>
+                    )}
                   </header>
                   <div className="jr-skill-list">
                     {track.skills.length === 0 ? <p className="jr-empty">No skills in this track yet.</p> : track.skills.map((skill, index) => (
@@ -662,30 +667,33 @@ function Builder({
                         group={groups.get(skill.id)}
                         onChange={(next) => updateSkill(`track:${trackIndex}`, index, next)}
                         onRemove={() => onChange({ ...role, tracks: role.tracks.map((item, current) => current === trackIndex ? { ...item, skills: item.skills.filter((_, skillIndex) => skillIndex !== index) } : item) })}
+                        locked={readOnly}
                       />
                     ))}
                   </div>
-                  <footer className="jr-tcard-foot">
-                    <button type="button" className="jr-btn" onClick={() => onPick(`track:${trackIndex}`)}>+ Add skills from taxonomy</button>
-                  </footer>
+                  {readOnly ? null : (
+                    <footer className="jr-tcard-foot">
+                      <button type="button" className="jr-btn" onClick={() => onPick(`track:${trackIndex}`)}>+ Add skills from taxonomy</button>
+                    </footer>
+                  )}
                 </article>
               ))}
             </div>
           )}
-          <TrackAdder onAdd={(name) => onChange({ ...role, tracks: [...role.tracks, { name, skills: [] }] })} taken={role.tracks.map((track) => track.name)} />
+          {readOnly ? null : <TrackAdder onAdd={(name) => onChange({ ...role, tracks: [...role.tracks, { name, skills: [] }] })} taken={role.tracks.map((track) => track.name)} />}
         </>
       ) : null}
       {step === 3 ? (
-        <Benchmarks role={role} selected={selected} drops={report.drops} uneven={report.uneven} fair={report.fair} bad={report.bad} onCycle={(section, id) => {
+        <Benchmarks role={role} selected={selected} drops={report.drops} uneven={report.uneven} fair={report.fair} bad={report.bad} readOnly={readOnly} onCycle={(section, id) => {
           const cycle = (skill: Skill) => skill.id === id ? { ...skill, t: skill.t.map((value, index) => index === section.level ? (value + 1) % 6 : value) } : skill;
           if (section.kind === "common") onChange({ ...role, common: role.common.map(cycle) });
           else onChange({ ...role, tracks: role.tracks.map((track) => track.name === section.track ? { ...track, skills: track.skills.map(cycle) } : track) });
         }} />
       ) : null}
       {step === 4 ? (
-        <Competencies role={role} selected={selected} names={names} openVariants={openVariants} onChange={onChange} onToggleVariant={onToggleVariant} />
+        <Competencies role={role} selected={selected} names={names} openVariants={openVariants} readOnly={readOnly} onChange={onChange} onToggleVariant={onToggleVariant} />
       ) : null}
-      {step === 5 ? <Review role={role} selected={selected} report={report} pending={pending} onSubmit={onSubmit} /> : null}
+      {step === 5 ? <Review role={role} selected={selected} report={report} pending={pending} readOnly={readOnly} onSubmit={onSubmit} /> : null}
       </div>
       <div className="jr-foot">
         <button type="button" className="jr-btn" disabled={step === 0} onClick={() => onStep(step - 1)}>← Previous</button>
@@ -696,11 +704,12 @@ function Builder({
   );
 }
 
-function Review({ role, selected, report, pending, onSubmit }: {
+function Review({ role, selected, report, pending, readOnly, onSubmit }: {
   role: Role;
   selected: number[];
   report: ReturnType<typeof guard>;
   pending: boolean;
+  readOnly?: boolean;
   onSubmit: () => void;
 }) {
   const core = role.common.filter((skill) => skill.core).length;
@@ -715,7 +724,7 @@ function Review({ role, selected, report, pending, onSubmit }: {
   ];
   return (
     <>
-      <StepSecHead title="Review & submit" lede="Check the pre-flight summary, then send each variant to its competency lead." />
+      <StepSecHead title="Review & submit" lede={readOnly ? "A read-only summary of this role." : "Check the pre-flight summary, then send each variant to its competency lead."} />
       <div className="jr-review">
         <article className="jr-card jr-review-main">
           <span className="jr-label">Pre-flight summary</span>
@@ -743,22 +752,25 @@ function Review({ role, selected, report, pending, onSubmit }: {
               </div>
             );
           }) : <div className="jr-muted-note">No competency linked yet.</div>}
-          <div className="jr-submit-wrap">
-            <button type="button" className="jr-btn jr-btn-primary jr-submit" disabled={pending || report.blockers.length > 0} onClick={onSubmit}>Submit for approval</button>
-          </div>
+          {readOnly ? null : (
+            <div className="jr-submit-wrap">
+              <button type="button" className="jr-btn jr-btn-primary jr-submit" disabled={pending || report.blockers.length > 0} onClick={onSubmit}>Submit for approval</button>
+            </div>
+          )}
         </article>
       </div>
     </>
   );
 }
 
-function SkillRow({ skill, group, onChange, onRemove, allowPick = false }: { skill: Skill; group?: string; onChange: (skill: Skill) => void; onRemove: () => void; allowPick?: boolean }) {
+function SkillRow({ skill, group, onChange, onRemove, allowPick = false, locked = false }: { skill: Skill; group?: string; onChange: (skill: Skill) => void; onRemove: () => void; allowPick?: boolean; locked?: boolean }) {
   return (
     <div className="jr-srow">
       <div className="jr-srow-name">
         {skill.name} <small>{skill.id}{group ? ` · ${group}` : ""}</small>
       </div>
-      {allowPick ? (
+      {locked && allowPick ? <span className="jr-muted-fs">{skill.core ? "Core" : "Secondary"}{skill.pick ? " · Pick any 1" : ""}</span> : null}
+      {!locked && allowPick ? (
         <>
           <span className="jr-seg">
             <button type="button" className={skill.core ? "is-on" : ""} onClick={() => onChange({ ...skill, core: true, pick: skill.pick })}>Core</button>
@@ -774,7 +786,7 @@ function SkillRow({ skill, group, onChange, onRemove, allowPick = false }: { ski
           </button>
         </>
       ) : null}
-      <button type="button" className="jr-remove" aria-label={`Remove ${skill.name}`} onClick={onRemove}>✕</button>
+      {locked ? null : <button type="button" className="jr-remove" aria-label={`Remove ${skill.name}`} onClick={onRemove}>✕</button>}
     </div>
   );
 }
@@ -789,19 +801,20 @@ function TrackAdder({ onAdd, taken }: { onAdd: (name: string) => void; taken: st
   );
 }
 
-function Benchmarks({ role, selected, drops, uneven, fair, bad, onCycle }: {
+function Benchmarks({ role, selected, drops, uneven, fair, bad, readOnly, onCycle }: {
   role: Role;
   selected: number[];
   drops: string[];
   uneven: string[];
   fair: { index: number; common: number; per: { name: string; count: number; points: number }[]; ok: boolean }[];
   bad: Set<string>;
+  readOnly?: boolean;
   onCycle: (section: { kind: "common"; level: number } | { kind: "track"; track: string; level: number }, id: string) => void;
 }) {
   const cols = benchCols(selected);
   return (
     <>
-      <StepSecHead title="Benchmarks (L1–L5)" lede="Click a cell to step — → L1 → … → L5. Targets should hold or rise with seniority." />
+      <StepSecHead title="Benchmarks (L1–L5)" lede={readOnly ? "Targets for each level, as saved." : "Click a cell to step — → L1 → … → L5. Targets should hold or rise with seniority."} />
       <div className="jr-legend">
         {[1, 2, 3, 4, 5].map((level) => (
           <div key={level} style={{ background: SHADE[level], color: level >= 4 ? "#f6f1e4" : "#1e2a22" }}>
@@ -830,13 +843,13 @@ function Benchmarks({ role, selected, drops, uneven, fair, bad, onCycle }: {
             <GridHeader selected={selected} cols={cols} />
             <div className="jr-gsec">Common skills</div>
             {role.common.map((skill) => (
-              <GridRow key={skill.id} skill={skill} section="c" selected={selected} cols={cols} bad={bad} onCycle={(level) => onCycle({ kind: "common", level }, skill.id)} />
+              <GridRow key={skill.id} skill={skill} section="c" selected={selected} cols={cols} bad={bad} readOnly={readOnly} onCycle={(level) => onCycle({ kind: "common", level }, skill.id)} />
             ))}
             {role.tracks.map((track) => (
               <div key={track.name}>
                 <div className="jr-gsec">{track.name} track</div>
                 {track.skills.map((skill) => (
-                  <GridRow key={skill.id} skill={skill} section={`t:${track.name}`} selected={selected} cols={cols} bad={bad} onCycle={(level) => onCycle({ kind: "track", track: track.name, level }, skill.id)} />
+                  <GridRow key={skill.id} skill={skill} section={`t:${track.name}`} selected={selected} cols={cols} bad={bad} readOnly={readOnly} onCycle={(level) => onCycle({ kind: "track", track: track.name, level }, skill.id)} />
                 ))}
               </div>
             ))}
@@ -867,11 +880,12 @@ function Benchmarks({ role, selected, drops, uneven, fair, bad, onCycle }: {
   );
 }
 
-function Competencies({ role, selected, names, openVariants, onChange, onToggleVariant }: {
+function Competencies({ role, selected, names, openVariants, readOnly, onChange, onToggleVariant }: {
   role: Role;
   selected: number[];
   names: Map<string, string>;
   openVariants: Record<string, boolean>;
+  readOnly?: boolean;
   onChange: (role: Role) => void;
   onToggleVariant: (name: string) => void;
 }) {
@@ -892,7 +906,7 @@ function Competencies({ role, selected, names, openVariants, onChange, onToggleV
         {COMPETENCIES.map((name) => {
           const on = role.variants.some((variant) => variant.comp === name);
           return (
-            <button key={name} type="button" className={`jr-card jr-comp-chk${on ? " is-on" : ""}`} role="checkbox" aria-checked={on} onClick={() => toggleCompetency(name)}>
+            <button key={name} type="button" className={`jr-card jr-comp-chk${on ? " is-on" : ""}`} role="checkbox" aria-checked={on} disabled={readOnly} onClick={() => toggleCompetency(name)}>
               <span className="jr-box" aria-hidden="true">{on ? "✓" : ""}</span>
               {name}
             </button>
@@ -926,6 +940,7 @@ function Competencies({ role, selected, names, openVariants, onChange, onToggleV
                           className={`jr-tsw${on ? " is-on" : ""}`}
                           role="switch"
                           aria-checked={on}
+                          disabled={readOnly}
                           onClick={() =>
                             updateVariant(variant.comp, {
                               ...variant,
@@ -946,7 +961,7 @@ function Competencies({ role, selected, names, openVariants, onChange, onToggleV
                 </button>
               </div>
               {open ? (
-                <OverrideEditor role={role} variant={variant} selected={selected} names={names} onChange={(next) => updateVariant(variant.comp, next)} />
+                <OverrideEditor role={role} variant={variant} selected={selected} names={names} readOnly={readOnly} onChange={(next) => updateVariant(variant.comp, next)} />
               ) : null}
             </article>
           );
@@ -968,7 +983,7 @@ function GridHeader({ selected, cols }: { selected: number[]; cols: string }) {
   );
 }
 
-function GridRow({ skill, section, selected, cols, bad, onCycle }: { skill: Skill; section: string; selected: number[]; cols: string; bad: Set<string>; onCycle: (level: number) => void }) {
+function GridRow({ skill, section, selected, cols, bad, readOnly, onCycle }: { skill: Skill; section: string; selected: number[]; cols: string; bad: Set<string>; readOnly?: boolean; onCycle: (level: number) => void }) {
   return (
     <div className="jr-grid" style={{ gridTemplateColumns: cols }}>
       <div className="jr-grid-skill">
@@ -981,9 +996,10 @@ function GridRow({ skill, section, selected, cols, bad, onCycle }: { skill: Skil
           <button
             key={LEVELS[index].name}
             type="button"
-            className={`jr-cell jr-gcol${value ? "" : " is-zero"}${!isBad && value >= 4 ? " is-hi" : ""}${isBad ? " is-bad" : ""}`}
+            className={`jr-cell jr-gcol${value ? "" : " is-zero"}${!isBad && value >= 4 ? " is-hi" : ""}${isBad ? " is-bad" : ""}${readOnly ? " is-locked" : ""}`}
             style={isBad ? undefined : { background: SHADE[value], color: value >= 4 ? "#f6f1e4" : "#1e2a22" }}
-            title={`${LEVELS[index].name}: ${value ? `L${value} ${SCALE[value]}` : "not required"} · click to change`}
+            title={`${LEVELS[index].name}: ${value ? `L${value} ${SCALE[value]}` : "not required"}`}
+            disabled={readOnly}
             onClick={() => onCycle(index)}
           >
             {value ? `L${value}` : "—"}
@@ -994,7 +1010,7 @@ function GridRow({ skill, section, selected, cols, bad, onCycle }: { skill: Skil
   );
 }
 
-function OverrideEditor({ role, variant, selected, names, onChange }: { role: Role; variant: Variant; selected: number[]; names: Map<string, string>; onChange: (variant: Variant) => void }) {
+function OverrideEditor({ role, variant, selected, names, readOnly, onChange }: { role: Role; variant: Variant; selected: number[]; names: Map<string, string>; readOnly?: boolean; onChange: (variant: Variant) => void }) {
   const skills = allSkills(role);
   const [skillId, setSkillId] = useState(skills[0]?.skill.id ?? "");
   const [level, setLevel] = useState(selected[0] ?? 0);
@@ -1006,10 +1022,10 @@ function OverrideEditor({ role, variant, selected, names, onChange }: { role: Ro
           <span>
             {names.get(item.id) ?? item.id} · {LEVELS[item.li]?.name}: base L{baseTarget(role, item.id, item.li)} → <b>L{item.target}</b>
           </span>
-          <button type="button" className="jr-remove" aria-label="Remove override" onClick={() => onChange({ ...variant, ov: variant.ov.filter((_, current) => current !== index) })}>✕</button>
+          {readOnly ? null : <button type="button" className="jr-remove" aria-label="Remove override" onClick={() => onChange({ ...variant, ov: variant.ov.filter((_, current) => current !== index) })}>✕</button>}
         </div>
       )) : <div className="jr-muted-fs">No custom benchmarks yet.</div>}
-      {skills.length && selected.length ? (
+      {!readOnly && skills.length && selected.length ? (
         <div className="jr-ovform">
           <select className="jr-ov-skill" aria-label="Override skill" value={skillId} onChange={(event) => setSkillId(event.target.value)}>
             {skills.map((item) => <option key={item.skill.id} value={item.skill.id}>{item.skill.name}</option>)}

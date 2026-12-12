@@ -440,12 +440,12 @@ export function TaxonomyPage() {
         )}
       />
       {problem ? <p className="gate-alert" role="alert">{problem} <button type="button" className="team-retry" onClick={() => void load()}>Try again</button></p> : null}
-      <div className="stat-row cols-3">
-        <div><span className="kicker">Technology areas</span><strong>{areas.length}</strong></div>
-        <div><span className="kicker">Skill groups</span><strong>{groupCount}</strong></div>
-        <div><span className="kicker">Skills</span><strong>{skillCount.toLocaleString("en-IN")}</strong></div>
+      <div className="lang-counts">
+        <article><b>{areas.length}</b><span>Technology areas</span></article>
+        <article><b>{groupCount}</b><span>Skill groups</span></article>
+        <article><b>{skillCount.toLocaleString("en-IN")}</b><span>Skills</span></article>
       </div>
-      <div className="lang-bar">
+      <div className="lang-toolbar">
         <input
           className="lang-search"
           type="search"
@@ -455,8 +455,8 @@ export function TaxonomyPage() {
           onChange={(event) => { setQuery(event.target.value); setPage(0); }}
         />
         <div className="lang-views" role="group" aria-label="View">
-          <button type="button" className={view === "tree" ? "is-on" : undefined} onClick={() => setView("tree")}>Tree view</button>
-          <button type="button" className={view === "table" ? "is-on" : undefined} onClick={() => setView("table")}>Table view</button>
+          <button type="button" className={view === "tree" ? "is-on" : undefined} aria-pressed={view === "tree"} onClick={() => setView("tree")}>Tree</button>
+          <button type="button" className={view === "table" ? "is-on" : undefined} aria-pressed={view === "table"} onClick={() => setView("table")}>Table</button>
         </div>
       </div>
       <div className="lang-filters">
@@ -465,7 +465,7 @@ export function TaxonomyPage() {
         <FilterMenu label="Skill type" value={skillType} emptyLabel="All skill types" choices={TYPES.map((type) => ({ value: type, label: type, mark: typePill(type).replace("pill ", "") }))} onChange={(next) => { setSkillType(next); setPage(0); }} />
         {narrowed ? <button type="button" className="text-link" onClick={() => { setQuery(""); setAreaId(""); setGroupId(""); setSkillType(""); setPage(0); }}>Clear</button> : null}
       </div>
-      <p className="lang-match">{narrowed ? `${flat.length} ${flat.length === 1 ? "skill" : "skills"} in ${matchGroups} ${matchGroups === 1 ? "skill group" : "skill groups"}${needle ? ` matching “${query.trim()}”` : ""}` : ""}</p>
+      {narrowed ? <p className="lang-match">{`${flat.length} ${flat.length === 1 ? "skill" : "skills"} in ${matchGroups} ${matchGroups === 1 ? "skill group" : "skill groups"}${needle ? ` matching “${query.trim()}”` : ""}`}</p> : null}
       <div className="lang-cols">
         <div className="lang-panel">
           {view === "tree" ? (
