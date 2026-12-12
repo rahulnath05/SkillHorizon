@@ -19,6 +19,7 @@ public static class LearningEndpoints
         app.MapGet("/studio/rolling", Intake);
         app.MapGet("/studio/overview", Intake);
         app.MapPost("/commands/waves/admit", Admit);
+        app.MapPost("/commands/waves/open", OpenWave);
         app.MapPost("/commands/waves/rolling", Rolling);
         app.MapPost("/commands/sittings/authorize", Authorize);
         app.MapGet("/assessment", Summary);
@@ -29,6 +30,12 @@ public static class LearningEndpoints
         app.MapGet("/employee/skill-catalog", SkillCatalog);
         app.MapPost("/employee/declared-skills", SaveDeclaredSkill);
         app.MapDelete("/employee/declared-skills/{skillCode}", RemoveDeclaredSkill);
+        app.MapGet("/employee/skill-request", EmployeeSkillRequest);
+        app.MapPost("/employee/skill-request/{requestId:guid}/complete", CompleteSkillRequest);
+        app.MapGet("/employee/profile-assignment", EmployeeProfileAssignment);
+        app.MapPost("/employee/profile-assignment/{assignmentId:guid}/accept", AcceptProfileAssignment);
+        app.MapPost("/employee/profile-assignment/{assignmentId:guid}/reject", RejectProfileAssignment);
+        app.MapPost("/employee/profile-assignment/{assignmentId:guid}/change-request", EmployeeChangeRequest);
         app.MapGet("/employee/assistant-model", AssistantModel);
         app.MapGet("/employee/record", EmployeeRecordView);
         app.MapPost("/commands/paths/open", OpenPath);
@@ -102,6 +109,15 @@ public static class LearningEndpoints
             if (body is null)
                 throw new InvalidOperationException("A wave needs a benchmark version and a population.");
             var wave = await waves.AdmitAsync(options.Value.ZoneId, body.BenchmarkVersionId, body.SubjectIds ?? [], Subject(context), Correlation(context), cancellationToken).ConfigureAwait(false);
+            return Results.Ok(wave);
+        });
+
+    private static Task<IResult> OpenWave(HttpContext context, IGrantCheck grants, IWaveAdmission waves, Microsoft.Extensions.Options.IOptions<SkillHorizonOptions> options, OpenWaveRequest? body, CancellationToken cancellationToken) =>
+        LearningCommand(context, grants, cancellationToken, async () =>
+        {
+            if (body is null || body.BenchmarkVersionId == Guid.Empty)
+                throw new InvalidOperationException("A wave needs a published benchmark version.");
+            var wave = await waves.OpenWaveAsync(options.Value.ZoneId, body.BenchmarkVersionId, Subject(context), Correlation(context), cancellationToken).ConfigureAwait(false);
             return Results.Ok(wave);
         });
 
@@ -282,6 +298,139 @@ public static class LearningEndpoints
         }
     }
 
+    private static async Task<IResult> EmployeeSkillRequest(HttpContext context, IGrantCheck grants, IManagerProfileWorkflow profiles, CancellationToken cancellationToken)
+    {
+        var refused = await RefuseUnless(context, grants, Workspaces.Employee, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        var other = OtherPerson(context);
+        if (other is not null)
+            return other;
+        var request = await profiles.ReadOpenSkillRequestAsync(Subject(context), cancellationToken).ConfigureAwait(false);
+        return Results.Ok(new { request });
+    }
+
+    private static async Task<IResult> CompleteSkillRequest(
+        HttpContext context,
+        IGrantCheck grants,
+        IManagerProfileWorkflow profiles,
+        Guid requestId,
+        NoteRequest? body,
+        CancellationToken cancellationToken)
+    {
+        var refused = await RefuseUnless(context, grants, Workspaces.Employee, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        var other = OtherPerson(context);
+        if (other is not null)
+            return other;
+        try
+        {
+            await profiles.CompleteSkillRequestAsync(Subject(context), requestId, body?.Note, cancellationToken).ConfigureAwait(false);
+            return Results.NoContent();
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Results.Problem(title: "Request refused", detail: exception.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
+    }
+
+    private static async Task<IResult> EmployeeProfileAssignment(HttpContext context, IGrantCheck grants, IManagerProfileWorkflow profiles, CancellationToken cancellationToken)
+    {
+        var refused = await RefuseUnless(context, grants, Workspaces.Employee, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        var other = OtherPerson(context);
+        if (other is not null)
+            return other;
+        var assignment = await profiles.ReadEmployeeAssignmentAsync(Subject(context), cancellationToken).ConfigureAwait(false);
+        return Results.Ok(new { assignment });
+    }
+
+    private static async Task<IResult> AcceptProfileAssignment(
+        HttpContext context,
+        IGrantCheck grants,
+        IManagerProfileWorkflow profiles,
+        IWaveAdmission waves,
+        Microsoft.Extensions.Options.IOptions<SkillHorizonOptions> options,
+        Guid assignmentId,
+        NoteRequest? body,
+        CancellationToken cancellationToken)
+    {
+        var refused = await RefuseUnless(context, grants, Workspaces.Employee, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        var other = OtherPerson(context);
+        if (other is not null)
+            return other;
+        try
+        {
+            var subject = Subject(context);
+            await profiles.AcceptAssignmentAsync(subject, assignmentId, body?.Note, options.Value.ZoneId, subject, Correlation(context), cancellationToken).ConfigureAwait(false);
+            var admitted = await waves.AdmitOnProfileAcceptedAsync(options.Value.ZoneId, subject, subject, Correlation(context), cancellationToken).ConfigureAwait(false);
+            return Results.Ok(new { admitted });
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Results.Problem(title: "Assignment refused", detail: exception.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
+    }
+
+    private static async Task<IResult> RejectProfileAssignment(
+        HttpContext context,
+        IGrantCheck grants,
+        IManagerProfileWorkflow profiles,
+        Guid assignmentId,
+        NoteRequest? body,
+        CancellationToken cancellationToken)
+    {
+        var refused = await RefuseUnless(context, grants, Workspaces.Employee, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        var other = OtherPerson(context);
+        if (other is not null)
+            return other;
+        try
+        {
+            await profiles.RejectAssignmentAsync(Subject(context), assignmentId, body?.Note, cancellationToken).ConfigureAwait(false);
+            return Results.NoContent();
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Results.Problem(title: "Assignment refused", detail: exception.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
+    }
+
+    private static async Task<IResult> EmployeeChangeRequest(
+        HttpContext context,
+        IGrantCheck grants,
+        IManagerProfileWorkflow profiles,
+        Guid assignmentId,
+        ChangeRequestBody? body,
+        CancellationToken cancellationToken)
+    {
+        var refused = await RefuseUnless(context, grants, Workspaces.Employee, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        var other = OtherPerson(context);
+        if (other is not null)
+            return other;
+        try
+        {
+            await profiles.CreateChangeRequestAsync(
+                Subject(context),
+                assignmentId,
+                body?.RecommendedProfileId ?? Guid.Empty,
+                body?.Rationale ?? "",
+                cancellationToken).ConfigureAwait(false);
+            return Results.NoContent();
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Results.Problem(title: "Request refused", detail: exception.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
+    }
+
     private static async Task<IResult> RemoveDeclaredSkill(HttpContext context, IGrantCheck grants, IDeclaredSkills declared, string skillCode, CancellationToken cancellationToken)
     {
         var refused = await RefuseUnless(context, grants, Workspaces.Employee, cancellationToken).ConfigureAwait(false);
@@ -376,6 +525,12 @@ public static class LearningEndpoints
     private sealed record DeclarationRequest(string? SubjectId, string? SkillCode, int DeclaredRank, string? DeclaredName);
 
     private sealed record AdmitRequest(Guid BenchmarkVersionId, string[]? SubjectIds);
+
+    private sealed record OpenWaveRequest(Guid BenchmarkVersionId);
+
+    private sealed record NoteRequest(string? Note);
+
+    private sealed record ChangeRequestBody(Guid? RecommendedProfileId, string? Rationale);
 
     private sealed record RollingRequest(Guid WaveId, string? SubjectId);
 

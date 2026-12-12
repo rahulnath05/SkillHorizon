@@ -61,7 +61,7 @@ public sealed class PostgresTeamWorkspace : ITeamWorkspace
         var members = new List<TeamMember>();
         await using (var command = new NpgsqlCommand(
             """
-            SELECT employee_id, display_name, position, attention
+            SELECT employee_id, display_name, position, attention, assignment_status, declared_skill_count, designation_name
             FROM workforce.team_member
             WHERE manager_employee_id = $1
             ORDER BY display_name, employee_id
@@ -76,7 +76,10 @@ public sealed class PostgresTeamWorkspace : ITeamWorkspace
                     reader.GetString(0),
                     reader.GetString(1),
                     reader.GetString(2),
-                    reader.GetBoolean(3)));
+                    reader.GetBoolean(3),
+                    reader.GetString(4),
+                    reader.GetInt32(5),
+                    reader.GetString(6)));
             }
         }
 
@@ -404,7 +407,7 @@ public sealed class PostgresTeamWorkspace : ITeamWorkspace
     private static async Task Write(NpgsqlConnection connection, string managerEmployeeId, CancellationToken cancellationToken)
     {
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-        var members = new List<(string Id, string Name, string Position, bool Attention)>();
+        var members = new List<(string Id, string Name, string Position, bool Attention, string AssignmentStatus, int DeclaredSkillCount, string DesignationName)>();
         await using (var command = new NpgsqlCommand(
             """
             WITH reports AS (
@@ -442,8 +445,19 @@ public sealed class PostgresTeamWorkspace : ITeamWorkspace
                        WHEN gaps.subject_id IS NOT NULL THEN 'gap'
                        ELSE 'met'
                    END,
-                   gaps.subject_id IS NOT NULL
+                   gaps.subject_id IS NOT NULL,
+                   CASE
+                       WHEN pending.assignment_id IS NOT NULL THEN 'pending'
+                       WHEN person.job_profile_id IS NOT NULL THEN 'assigned'
+                       ELSE 'unassigned'
+                   END,
+                   (SELECT count(*) FROM workforce.person_declared_skill AS declared WHERE declared.employee_id = reports.employee_id),
+                   COALESCE(designation.display_name, '')
             FROM reports
+            JOIN workforce.person AS person ON person.employee_id = reports.employee_id
+            LEFT JOIN workforce.designation AS designation ON designation.designation_code = person.designation_code
+            LEFT JOIN workforce.profile_assignment AS pending
+                ON pending.employee_id = reports.employee_id AND pending.status = 'pending_employee'
             LEFT JOIN latest ON latest.subject_id = reports.employee_id
             LEFT JOIN gaps ON gaps.subject_id = reports.employee_id
             ORDER BY reports.display_name, reports.employee_id
@@ -454,7 +468,14 @@ public sealed class PostgresTeamWorkspace : ITeamWorkspace
             command.Parameters.AddWithValue(managerEmployeeId);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                members.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetBoolean(3)));
+                members.Add((
+                    reader.GetString(0),
+                    reader.GetString(1),
+                    reader.GetString(2),
+                    reader.GetBoolean(3),
+                    reader.GetString(4),
+                    reader.GetInt32(5),
+                    reader.GetString(6)));
         }
 
         await using (var upsert = new NpgsqlCommand(
@@ -488,8 +509,10 @@ public sealed class PostgresTeamWorkspace : ITeamWorkspace
         {
             await using var insert = new NpgsqlCommand(
                 """
-                INSERT INTO workforce.team_member (manager_employee_id, employee_id, display_name, position, attention)
-                VALUES ($1, $2, $3, $4, $5)
+                INSERT INTO workforce.team_member (
+                    manager_employee_id, employee_id, display_name, position, attention,
+                    assignment_status, declared_skill_count, designation_name)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
                 """,
                 connection,
                 transaction);
@@ -498,6 +521,9 @@ public sealed class PostgresTeamWorkspace : ITeamWorkspace
             insert.Parameters.AddWithValue(member.Name);
             insert.Parameters.AddWithValue(member.Position);
             insert.Parameters.AddWithValue(member.Attention);
+            insert.Parameters.AddWithValue(member.AssignmentStatus);
+            insert.Parameters.AddWithValue(member.DeclaredSkillCount);
+            insert.Parameters.AddWithValue(member.DesignationName);
             await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 

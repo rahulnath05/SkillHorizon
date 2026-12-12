@@ -613,3 +613,6 @@ WHERE manager.employment_status = 'active'
     JOIN workforce.person AS report ON report.employee_id = link.report_employee_id
     WHERE link.manager_employee_id = manager.employee_id AND report.employment_status = 'active')
 ON CONFLICT (subject_id, workspace) DO NOTHING;
+
+-- Job profiles are assigned by people managers, not at seed time.
+UPDATE workforce.person SET job_profile_id = NULL;

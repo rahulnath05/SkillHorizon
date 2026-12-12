@@ -31,6 +31,15 @@ public static class ShellEndpoints
         app.MapPost("/api/team/assessment-reviews", (Delegate)ReviewAssessment);
         app.MapPost("/api/team/corrections", (Delegate)FileCorrection);
         app.MapGet("/api/team/skills", (Delegate)TeamSkills);
+        app.MapGet("/api/team/{employeeId}/declared-skills", (Delegate)TeamDeclaredSkills);
+        app.MapPost("/api/team/{employeeId}/skill-requests", (Delegate)TeamSkillRequest);
+        app.MapPost("/api/team/skill-requests/{requestId:guid}/withdraw", (Delegate)WithdrawSkillRequest);
+        app.MapGet("/api/team/{employeeId}/job-profiles", (Delegate)TeamJobProfiles);
+        app.MapPost("/api/team/{employeeId}/job-profile", (Delegate)TeamAssignProfile);
+        app.MapPost("/api/team/change-requests/{requestId:guid}/decide", (Delegate)DecideChangeRequest);
+        app.MapGet("/api/team/profile-activations", (Delegate)TeamProfileActivations);
+        app.MapPost("/api/team/profile-activations/{activationId:guid}/dismiss", (Delegate)DismissProfileActivation);
+        app.MapGet("/api/team/profile-groups", (Delegate)TeamProfileGroups);
         app.MapGet("/api/team/commitments", (Delegate)TeamCommitments);
         app.MapPost("/api/team/commitments", (Delegate)CreateCommitment);
         app.MapGet("/api/standards", (Delegate)Standards);
@@ -42,6 +51,12 @@ public static class ShellEndpoints
         app.MapGet("/api/skill-catalog", (Delegate)SkillCatalog);
         app.MapPost("/api/declared-skills", (Delegate)SaveDeclaredSkill);
         app.MapDelete("/api/declared-skills/{skillCode}", (Delegate)RemoveDeclaredSkill);
+        app.MapGet("/api/skill-request", (Delegate)EmployeeSkillRequest);
+        app.MapPost("/api/skill-request/{requestId:guid}/complete", (Delegate)CompleteSkillRequest);
+        app.MapGet("/api/profile-assignment", (Delegate)EmployeeProfileAssignment);
+        app.MapPost("/api/profile-assignment/{assignmentId:guid}/accept", (Delegate)AcceptProfileAssignment);
+        app.MapPost("/api/profile-assignment/{assignmentId:guid}/reject", (Delegate)RejectProfileAssignment);
+        app.MapPost("/api/profile-assignment/{assignmentId:guid}/change-request", (Delegate)EmployeeChangeRequest);
         app.MapGet("/api/documents", (Delegate)Documents);
         app.MapGet("/api/assessment/result", (Delegate)LatestResult);
         app.MapGet("/api/documents/{evidenceId:guid}", (Delegate)DocumentFile);
@@ -84,6 +99,11 @@ public static class ShellEndpoints
         app.MapPost("/api/validations", (Delegate)ValidateStep);
         app.MapPost("/api/benchmarks/draft", (Delegate)SaveBenchmark);
         app.MapPost("/api/benchmarks/publish", (Delegate)PublishBenchmark);
+        app.MapGet("/api/catalogue/skill-language", (Delegate)SkillLanguageRead);
+        app.MapPost("/api/catalogue/skill-language/areas", (Delegate)SkillLanguageCreateArea);
+        app.MapPost("/api/catalogue/skill-language/groups", (Delegate)SkillLanguageCreateGroup);
+        app.MapPost("/api/catalogue/skill-language/skills", (Delegate)SkillLanguageCreateSkill);
+        app.MapPost("/api/catalogue/skill-language/import", (Delegate)SkillLanguageImport);
         app.MapGet("/api/catalogue/taxonomy", (Delegate)CatalogueTaxonomy);
         app.MapPost("/api/catalogue/taxonomy/draft", (Delegate)SaveTaxonomy);
         app.MapPost("/api/catalogue/taxonomy/publish", (Delegate)PublishTaxonomy);
@@ -105,7 +125,11 @@ public static class ShellEndpoints
         app.MapGet("/api/activation/centre", (Delegate)ActivationCentre);
         app.MapPost("/api/activation/budget", (Delegate)ActivationBudget);
         app.MapPost("/api/waves/admit", (Delegate)AdmitWave);
+        app.MapPost("/api/waves/open", (Delegate)OpenWave);
         app.MapPost("/api/waves/rolling", (Delegate)RollingIntake);
+        app.MapGet("/api/catalogue/profile-activations", (Delegate)CatalogueProfileActivations);
+        app.MapPost("/api/catalogue/profiles/{profileId:guid}/activate-for-assignment", (Delegate)ActivateProfileForAssignment);
+        app.MapGet("/api/practice/profile-assignments", (Delegate)PracticeProfileAssignments);
         app.MapPost("/api/packs", (Delegate)SubmitPack);
         app.MapGet("/api/packs", (Delegate)ListPacks);
         app.MapPost("/api/packs/{packId:guid}/reviews", (Delegate)MarkReviewed);
@@ -319,6 +343,41 @@ public static class ShellEndpoints
 
     private static Task<IResult> Standards(HttpContext http) =>
         Proxy(http, HttpMethod.Get, "standards", null);
+
+    private static Task<IResult> SkillLanguageRead(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, "catalogue/skill-language", null);
+
+    private static async Task<IResult> SkillLanguageCreateArea(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await Proxy(http, HttpMethod.Post, "catalogue/skill-language/areas", body).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> SkillLanguageCreateGroup(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await Proxy(http, HttpMethod.Post, "catalogue/skill-language/groups", body).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> SkillLanguageCreateSkill(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await Proxy(http, HttpMethod.Post, "catalogue/skill-language/skills", body).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> SkillLanguageImport(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await Proxy(http, HttpMethod.Post, "catalogue/skill-language/import", body).ConfigureAwait(false);
+    }
 
     private static Task<IResult> CatalogueTaxonomy(HttpContext http) =>
         Proxy(http, HttpMethod.Get, "catalogue/taxonomy", null);
@@ -931,6 +990,91 @@ public static class ShellEndpoints
 
     private static Task<IResult> TeamSkills(HttpContext http) => ManagerRead(http, "workforce/team/skills");
 
+    private static Task<IResult> TeamDeclaredSkills(HttpContext http, string employeeId) =>
+        ManagerRead(http, $"workforce/team/{Uri.EscapeDataString(employeeId)}/declared-skills");
+
+    private static Task<IResult> TeamSkillRequest(HttpContext http, string employeeId) =>
+        ManagerPostPath(http, $"workforce/team/{Uri.EscapeDataString(employeeId)}/skill-requests");
+
+    private static Task<IResult> WithdrawSkillRequest(HttpContext http, Guid requestId) =>
+        ManagerPostPath(http, $"workforce/team/skill-requests/{requestId}/withdraw");
+
+    private static Task<IResult> TeamJobProfiles(HttpContext http, string employeeId) =>
+        ManagerRead(http, $"workforce/team/{Uri.EscapeDataString(employeeId)}/job-profiles");
+
+    private static Task<IResult> TeamAssignProfile(HttpContext http, string employeeId) =>
+        ManagerPostPath(http, $"workforce/team/{Uri.EscapeDataString(employeeId)}/job-profile");
+
+    private static Task<IResult> DecideChangeRequest(HttpContext http, Guid requestId) =>
+        ManagerPostPath(http, $"workforce/team/change-requests/{requestId}/decide");
+
+    private static Task<IResult> TeamProfileActivations(HttpContext http) => ManagerRead(http, "workforce/team/profile-activations");
+
+    private static Task<IResult> DismissProfileActivation(HttpContext http, Guid activationId) =>
+        ManagerPostPath(http, $"workforce/team/profile-activations/{activationId}/dismiss");
+
+    private static Task<IResult> TeamProfileGroups(HttpContext http) => ManagerRead(http, "workforce/team/profile-groups");
+
+    private static Task<IResult> EmployeeSkillRequest(HttpContext http) =>
+        EmployeeProxy(http, HttpMethod.Get, "employee/skill-request", null);
+
+    private static async Task<IResult> CompleteSkillRequest(HttpContext http, Guid requestId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await EmployeeProxy(http, HttpMethod.Post, $"employee/skill-request/{requestId}/complete", body).ConfigureAwait(false);
+    }
+
+    private static Task<IResult> EmployeeProfileAssignment(HttpContext http) =>
+        EmployeeProxy(http, HttpMethod.Get, "employee/profile-assignment", null);
+
+    private static async Task<IResult> AcceptProfileAssignment(HttpContext http, Guid assignmentId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await EmployeeProxy(http, HttpMethod.Post, $"employee/profile-assignment/{assignmentId}/accept", body).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> RejectProfileAssignment(HttpContext http, Guid assignmentId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await EmployeeProxy(http, HttpMethod.Post, $"employee/profile-assignment/{assignmentId}/reject", body).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> EmployeeChangeRequest(HttpContext http, Guid assignmentId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await EmployeeProxy(http, HttpMethod.Post, $"employee/profile-assignment/{assignmentId}/change-request", body).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> OpenWave(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await Proxy(http, HttpMethod.Post, "commands/waves/open", body).ConfigureAwait(false);
+    }
+
+    private static Task<IResult> CatalogueProfileActivations(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, "catalogue/profile-activations", null);
+
+    private static async Task<IResult> ActivateProfileForAssignment(HttpContext http, Guid profileId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await Proxy(http, HttpMethod.Post, $"catalogue/profiles/{profileId}/activate-for-assignment", body).ConfigureAwait(false);
+    }
+
+    private static Task<IResult> PracticeProfileAssignments(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, $"practice/profile-assignments{http.Request.QueryString}", null);
+
     private static Task<IResult> TeamCommitments(HttpContext http) => ManagerRead(http, "workforce/team/commitments");
 
     private static async Task<IResult> TeamEvidence(HttpContext http)
@@ -961,7 +1105,9 @@ public static class ShellEndpoints
         return Results.Text(reply.Body, "application/json", statusCode: reply.Status);
     }
 
-    private static async Task<IResult> ManagerPost(HttpContext http, string path)
+    private static Task<IResult> ManagerPost(HttpContext http, string path) => ManagerPostPath(http, path);
+
+    private static async Task<IResult> ManagerPostPath(HttpContext http, string path)
     {
         if (!await IsValidForm(http).ConfigureAwait(false))
             return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });

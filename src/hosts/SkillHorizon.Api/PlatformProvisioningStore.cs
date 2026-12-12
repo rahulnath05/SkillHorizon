@@ -297,7 +297,6 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
 
         var isLead = await HoldsCompetencyLeadAsync(connection, transaction, id, cancellationToken).ConfigureAwait(false);
         string? resolvedDesignation = null;
-        Guid? jobProfileId = null;
         if (!string.IsNullOrWhiteSpace(designationCode))
         {
             var designation = designationCode.Trim().ToLowerInvariant();
@@ -311,20 +310,10 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
             var competencyCode = await PrimaryCompetencyCodeAsync(connection, transaction, id, cancellationToken).ConfigureAwait(false);
             if (competencyCode is null)
                 throw new InvalidOperationException("Assign a competency before setting a designation.");
-            jobProfileId = await ResolveJobProfileIdAsync(connection, transaction, competencyCode, designation, cancellationToken).ConfigureAwait(false);
-            if (jobProfileId is null)
-                throw new InvalidOperationException("No job profile is defined for that competency and designation.");
             resolvedDesignation = designation;
         }
         else if (isLead)
-        {
-            var competencyCode = await PrimaryCompetencyCodeAsync(connection, transaction, id, cancellationToken).ConfigureAwait(false);
-            if (competencyCode is not null)
-            {
-                resolvedDesignation = "partner";
-                jobProfileId = await ResolveJobProfileIdAsync(connection, transaction, competencyCode, resolvedDesignation, cancellationToken).ConfigureAwait(false);
-            }
-        }
+            resolvedDesignation = "partner";
 
         await using (var update = new NpgsqlCommand(
             """
@@ -332,8 +321,7 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
             SET
                 display_name = $2,
                 manager_employee_id = $3,
-                designation_code = COALESCE($4, designation_code),
-                job_profile_id = COALESCE($5, job_profile_id)
+                designation_code = COALESCE($4, designation_code)
             WHERE employee_id = $1 AND employment_status = 'active'
             """,
             connection,
@@ -343,7 +331,6 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
             update.Parameters.AddWithValue(name);
             update.Parameters.AddWithValue((object?)managerId ?? DBNull.Value);
             update.Parameters.AddWithValue((object?)resolvedDesignation ?? DBNull.Value);
-            update.Parameters.AddWithValue(jobProfileId.HasValue ? jobProfileId.Value : DBNull.Value);
             if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 0)
                 throw new InvalidOperationException("That person is not active or does not exist.");
         }
@@ -425,10 +412,6 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
         var competencyCode = await CompetencyCodeAsync(connection, transaction, competencyId, cancellationToken).ConfigureAwait(false);
         if (competencyCode is null)
             throw new InvalidOperationException("That competency does not exist.");
-        var jobProfileId = await ResolveJobProfileIdAsync(connection, transaction, competencyCode, designation, cancellationToken).ConfigureAwait(false);
-        if (jobProfileId is null)
-            throw new InvalidOperationException("No job profile is defined for that competency and designation.");
-
         if (await EmailExistsAsync(connection, transaction, normalizedEmail, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException("That email is already in use.");
 
@@ -448,7 +431,7 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
             INSERT INTO workforce.person (
                 employee_id, legal_entity_id, country_code, manager_employee_id, employment_status,
                 personal_learning_assigned, display_name, projected_at, email, designation_code, job_profile_id)
-            VALUES ($1, 'LE-LOCAL', 'ZZ', $2, 'active', true, $3, now(), $4, $5, $6)
+            VALUES ($1, 'LE-LOCAL', 'ZZ', $2, 'active', true, $3, now(), $4, $5, NULL)
             """,
             connection,
             transaction))
@@ -458,7 +441,6 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
             insert.Parameters.AddWithValue(name);
             insert.Parameters.AddWithValue(normalizedEmail);
             insert.Parameters.AddWithValue(designation);
-            insert.Parameters.AddWithValue(jobProfileId.Value);
             await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 

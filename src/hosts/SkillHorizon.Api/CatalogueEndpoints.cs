@@ -1,3 +1,4 @@
+using Npgsql;
 using SkillHorizon.Access;
 using SkillHorizon.Benchmark;
 using SkillHorizon.Hosting;
@@ -21,6 +22,8 @@ public static class CatalogueEndpoints
         app.MapGet("/catalogue/boards", Boards);
         app.MapPost("/catalogue/profiles", CreateProfile);
         app.MapPost("/catalogue/taxonomy/activate", ActivateSkill);
+        app.MapGet("/catalogue/profile-activations", ProfileActivations);
+        app.MapPost("/catalogue/profiles/{profileId:guid}/activate-for-assignment", ActivateProfileForAssignment);
         app.MapGet("/studio/skill-averages", SkillAverages);
         app.MapGet("/catalogue/market", Market);
         app.MapPost("/commands/market/draft", SaveMarket);
@@ -363,6 +366,101 @@ public static class CatalogueEndpoints
         Results.Problem(title: "Grant required", detail: detail, statusCode: StatusCodes.Status403Forbidden);
 
     private static string Subject(HttpContext context) => context.User.FindFirst("sub")?.Value ?? "";
+
+    private static async Task<IResult> ProfileActivations(
+        HttpContext context,
+        IGrantCheck grants,
+        NpgsqlDataSource dataSource,
+        Microsoft.Extensions.Options.IOptions<SkillHorizonOptions> options,
+        CancellationToken cancellationToken)
+    {
+        var refused = await Require(context, grants, Workspaces.LearningAndDevelopment, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT profile.profile_id, profile.display_name, version.benchmark_version_id,
+                   active.activation_id IS NOT NULL AS activated
+            FROM job_architecture.job_profile AS profile
+            JOIN benchmark.version AS version
+                ON version.job_profile_id = profile.profile_id AND version.status = 'published'
+            LEFT JOIN catalogue.profile_assignment_activation AS active
+                ON active.profile_id = profile.profile_id AND active.zone_id = $1
+            ORDER BY profile.display_name
+            """,
+            connection);
+        command.Parameters.AddWithValue(options.Value.ZoneId);
+        var rows = new List<object>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            rows.Add(new
+            {
+                profileId = reader.GetGuid(0),
+                profileName = reader.GetString(1),
+                benchmarkVersionId = reader.GetGuid(2),
+                activated = reader.GetBoolean(3)
+            });
+        }
+
+        return Results.Ok(new { profiles = rows });
+    }
+
+    private static async Task<IResult> ActivateProfileForAssignment(
+        HttpContext context,
+        IGrantCheck grants,
+        NpgsqlDataSource dataSource,
+        Microsoft.Extensions.Options.IOptions<SkillHorizonOptions> options,
+        Guid profileId,
+        CancellationToken cancellationToken)
+    {
+        var refused = await Require(context, grants, Workspaces.LearningAndDevelopment, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        Guid benchmarkVersionId;
+        await using (var version = new NpgsqlCommand(
+            """
+            SELECT benchmark_version_id
+            FROM benchmark.version
+            WHERE job_profile_id = $1 AND status = 'published'
+            LIMIT 1
+            """,
+            connection))
+        {
+            version.Parameters.AddWithValue(profileId);
+            var found = await version.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            if (found is not Guid id)
+                throw new InvalidOperationException("Publish a benchmark before activating this profile.");
+            benchmarkVersionId = id;
+        }
+
+        try
+        {
+            await using var insert = new NpgsqlCommand(
+                """
+                INSERT INTO catalogue.profile_assignment_activation (
+                    activation_id, profile_id, benchmark_version_id, zone_id, activated_at, activated_by)
+                VALUES ($1, $2, $3, $4, now(), $5)
+                ON CONFLICT (profile_id, zone_id) DO NOTHING
+                """,
+                connection);
+            insert.Parameters.AddWithValue(Guid.NewGuid());
+            insert.Parameters.AddWithValue(profileId);
+            insert.Parameters.AddWithValue(benchmarkVersionId);
+            insert.Parameters.AddWithValue(options.Value.ZoneId);
+            insert.Parameters.AddWithValue(Subject(context));
+            await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            return Results.NoContent();
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Results.Problem(title: "Activation refused", detail: exception.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
+    }
 
     private sealed record OpenBody(string? ProfileName, string? FrameworkCode, string? LevelCode);
 

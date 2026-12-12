@@ -7,7 +7,8 @@ import {
   publishMarket,
   saveMarketDraft,
 } from "./api";
-import { ActivationPage, ApprovalsPage, OverviewPage, RequestsPage, TaxonomyPage, WorkspacePage } from "./ld";
+import { ActivationPage, ApprovalsPage, OverviewPage, RequestsPage, WorkspacePage } from "./ld";
+import { TaxonomyPage } from "./skill-language";
 import { EnginePage, StudioPage } from "./studio";
 import { TablesPage } from "./tables";
 import { OperationsPage } from "./operations";

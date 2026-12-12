@@ -6,8 +6,14 @@ import {
   getSkillCatalog,
   getSkills,
   getTasks,
+  getEmployeeSkillRequest,
+  getProfileAssignment,
+  acceptProfileAssignment,
+  completeSkillRequest,
   removeDeclaredSkill,
   saveDeclaredSkill,
+  type ProfileAssignmentView,
+  type SkillRequestView,
   type AssignedJobProfile,
   type DeclaredSkill,
   type EmployeeHome as HomeFigures,
@@ -86,16 +92,20 @@ export function EmployeeHome() {
 function DashboardPage() {
   const [home, setHome] = useState<HomeFigures | null>(null);
   const [skillsPayload, setSkillsPayload] = useState<PersonSkillsPayload | null>(null);
+  const [skillRequest, setSkillRequest] = useState<SkillRequestView | null>(null);
+  const [assignment, setAssignment] = useState<ProfileAssignmentView | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useTitle("Dashboard");
 
   useEffect(() => {
     let live = true;
-    void Promise.all([getHome(), getSkills()])
-      .then(([nextHome, nextSkills]) => {
+    void Promise.all([getHome(), getSkills(), getEmployeeSkillRequest(), getProfileAssignment()])
+      .then(([nextHome, nextSkills, nextRequest, nextAssignment]) => {
         if (!live) return;
         setHome(nextHome);
         setSkillsPayload(nextSkills);
+        setSkillRequest(nextRequest);
+        setAssignment(nextAssignment);
         setProblem(null);
       })
       .catch((error: unknown) => {
@@ -116,6 +126,44 @@ function DashboardPage() {
         lede="Skills against the benchmark in force, open path steps, and whether a sitting is still open."
       />
       {problem ? <Problem text={problem} onRetry={() => window.location.reload()} /> : null}
+      {skillRequest ? (
+        <article className="act-card" role="status">
+          <h2>Update your skills</h2>
+          <p>{skillRequest.managerDisplayName} asked you to refresh your declared skills.</p>
+          <p className="card-note">{skillRequest.managerNote}</p>
+          <NavLink className="fill-btn" to="/workspace/skills">Update my skills</NavLink>
+          <button
+            type="button"
+            className="draft-save"
+            onClick={() => {
+              void completeSkillRequest(skillRequest.requestId, "Ready for review")
+                .then(() => setSkillRequest(null))
+                .catch((error: unknown) => setProblem(error instanceof Error ? error.message : "Confirmation failed."));
+            }}
+          >
+            Send to my manager
+          </button>
+        </article>
+      ) : null}
+      {assignment ? (
+        <article className="act-card" role="status">
+          <h2>Review your job profile</h2>
+          <p>{assignment.managerDisplayName} proposed <strong>{assignment.profileName}</strong> ({assignment.profileBand}).</p>
+          <p className="card-note">Respond by {formatAsOf(assignment.expiresAt)} or it is accepted automatically.</p>
+          <button
+            type="button"
+            className="fill-btn"
+            onClick={() => {
+              void acceptProfileAssignment(assignment.assignmentId, "Accepted")
+                .then(() => setAssignment(null))
+                .catch((error: unknown) => setProblem(error instanceof Error ? error.message : "Acceptance failed."));
+            }}
+          >
+            Accept profile
+          </button>
+          <NavLink className="draft-save" to="/workspace/skills">Review on My skills</NavLink>
+        </article>
+      ) : null}
       <div className="stat-row">
         <NavLink to="/workspace/skills">
           <span className="kicker">At target</span>

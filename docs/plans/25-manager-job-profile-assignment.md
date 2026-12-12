@@ -2,7 +2,7 @@
 
 Parent: [Master plan](README.md)
 
-Status: `not-started`
+Status: `in-progress`
 
 Depends on [24 Employee declared skills](24-employee-job-profile-baseline.md) being `done`, [10 Manager workspace](10-manager-workspace.md) for the team screens, and [08 Employee home](08-employee-home.md) for the home page.
 

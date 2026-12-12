@@ -688,6 +688,9 @@ export type TeamMember = {
   displayName: string;
   position: string;
   attention: boolean;
+  assignmentStatus: string;
+  declaredSkillCount: number;
+  designationName: string;
 };
 
 export type TeamSnapshot = {
@@ -747,10 +750,40 @@ export function getTeamSnapshot(): Promise<TeamSnapshot | null> {
   return readJson<{ snapshot?: TeamSnapshot | null }>("/api/team/snapshot").then((body) => body.snapshot ?? null);
 }
 
-export function getTeamReviews(): Promise<{ profiles: ProfileReview[]; assessments: AssessmentReviewItem[] }> {
-  return readJson<{ profiles?: ProfileReview[]; assessments?: AssessmentReviewItem[] }>("/api/team/reviews").then((body) => ({
+export type CompletedSkillRequestReview = {
+  requestId: string;
+  employeeId: string;
+  displayName: string;
+  employeeNote: string;
+  completedAt: string;
+  declaredSkillCount: number;
+};
+
+export type ChangeRequestReview = {
+  requestId: string;
+  employeeId: string;
+  displayName: string;
+  recommendedProfileName: string;
+  rationale: string;
+  filedAt: string;
+};
+
+export function getTeamReviews(): Promise<{
+  profiles: ProfileReview[];
+  assessments: AssessmentReviewItem[];
+  skillRequests: CompletedSkillRequestReview[];
+  changeRequests: ChangeRequestReview[];
+}> {
+  return readJson<{
+    profiles?: ProfileReview[];
+    assessments?: AssessmentReviewItem[];
+    skillRequests?: CompletedSkillRequestReview[];
+    changeRequests?: ChangeRequestReview[];
+  }>("/api/team/reviews").then((body) => ({
     profiles: body.profiles ?? [],
     assessments: body.assessments ?? [],
+    skillRequests: body.skillRequests ?? [],
+    changeRequests: body.changeRequests ?? [],
   }));
 }
 
@@ -760,6 +793,71 @@ export function getTeamEvidence(): Promise<PendingEvidence[]> {
 
 export function getTeamSkills(): Promise<TeamSkillPerson[]> {
   return readJson<{ people?: TeamSkillPerson[] }>("/api/team/skills").then((body) => body.people ?? []);
+}
+
+export type JobProfileOption = {
+  profileId: string;
+  code: string;
+  displayName: string;
+  band: string;
+  typicalForDesignation: boolean;
+  targets: { skillCode: string; skillName: string; targetRank: number; targetName: string }[];
+};
+
+export type SkillRequestView = {
+  requestId: string;
+  managerDisplayName: string;
+  managerNote: string;
+  requestedAt: string;
+};
+
+export type ProfileAssignmentView = {
+  assignmentId: string;
+  jobProfileId: string;
+  profileName: string;
+  profileBand: string;
+  expiresAt: string;
+  managerDisplayName: string;
+};
+
+export function getReportDeclaredSkills(employeeId: string): Promise<DeclaredSkill[]> {
+  return readJson<{ skills?: DeclaredSkill[] }>(`/api/team/${encodeURIComponent(employeeId)}/declared-skills`).then((body) => body.skills ?? []);
+}
+
+export function requestReportSkills(employeeId: string, note: string): Promise<void> {
+  return postOk(`/api/team/${encodeURIComponent(employeeId)}/skill-requests`, { note });
+}
+
+export function listReportJobProfiles(employeeId: string): Promise<JobProfileOption[]> {
+  return readJson<{ profiles?: JobProfileOption[] }>(`/api/team/${encodeURIComponent(employeeId)}/job-profiles`).then((body) => body.profiles ?? []);
+}
+
+export function proposeJobProfile(employeeId: string, jobProfileId: string): Promise<void> {
+  return postOk(`/api/team/${encodeURIComponent(employeeId)}/job-profile`, { jobProfileId });
+}
+
+export function decideChangeRequest(requestId: string, decision: string, note: string, jobProfileId?: string): Promise<void> {
+  return postOk(`/api/team/change-requests/${requestId}/decide`, { decision, note, jobProfileId });
+}
+
+export function getEmployeeSkillRequest(): Promise<SkillRequestView | null> {
+  return readJson<{ request?: SkillRequestView | null }>("/api/skill-request").then((body) => body.request ?? null);
+}
+
+export function completeSkillRequest(requestId: string, note: string): Promise<void> {
+  return postOk(`/api/skill-request/${requestId}/complete`, { note });
+}
+
+export function getProfileAssignment(): Promise<ProfileAssignmentView | null> {
+  return readJson<{ assignment?: ProfileAssignmentView | null }>("/api/profile-assignment").then((body) => body.assignment ?? null);
+}
+
+export function acceptProfileAssignment(assignmentId: string, note: string): Promise<void> {
+  return postOk(`/api/profile-assignment/${assignmentId}/accept`, { note });
+}
+
+export function rejectProfileAssignment(assignmentId: string, note: string): Promise<void> {
+  return postOk(`/api/profile-assignment/${assignmentId}/reject`, { note });
 }
 
 export function getCommitments(): Promise<CoachingCommitment[]> {
@@ -1142,6 +1240,77 @@ async function readOk<T>(path: string): Promise<T> {
 
 export function getCatalogueTaxonomy(): Promise<CatalogueTaxonomy> {
   return readOk("/api/catalogue/taxonomy");
+}
+
+export type SkillLanguageCompetency = { name: string; primary: boolean };
+
+export type SkillLanguageSkill = {
+  skillId: string;
+  code: string;
+  name: string;
+  type: string;
+  definition: string;
+  v4Code: string | null;
+  aliases: string[];
+  competencies: SkillLanguageCompetency[];
+};
+
+export type SkillLanguageGroup = {
+  groupId: string;
+  name: string;
+  description: string;
+  skills: SkillLanguageSkill[];
+};
+
+export type SkillLanguageArea = {
+  areaId: string;
+  code: string;
+  name: string;
+  description: string;
+  groups: SkillLanguageGroup[];
+};
+
+export type SkillLanguageLevel = { rank: number; code: string; name: string; meaning: string };
+
+export type SkillLanguageCatalogue = {
+  areas: SkillLanguageArea[];
+  proficiencies: SkillLanguageLevel[];
+};
+
+export function getSkillLanguage(): Promise<SkillLanguageCatalogue> {
+  return readOk("/api/catalogue/skill-language");
+}
+
+export async function createSkillLanguageArea(body: { name: string; description: string }): Promise<SkillLanguageArea> {
+  const response = await postJson("/api/catalogue/skill-language/areas", body);
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as SkillLanguageArea;
+}
+
+export async function createSkillLanguageGroup(body: { areaId: string; name: string; description: string }): Promise<SkillLanguageGroup> {
+  const response = await postJson("/api/catalogue/skill-language/groups", body);
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as SkillLanguageGroup;
+}
+
+export async function createSkillLanguageSkill(body: {
+  areaId: string;
+  groupId?: string | null;
+  newGroupName?: string;
+  name: string;
+  type: string;
+  definition: string;
+  aliases: string[];
+}): Promise<SkillLanguageSkill> {
+  const response = await postJson("/api/catalogue/skill-language/skills", body);
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as SkillLanguageSkill;
+}
+
+export async function importSkillLanguage(body: { format: "json" | "csv"; text: string }): Promise<{ areas: number; groups: number; skills: number; skipped: number }> {
+  const response = await postJson("/api/catalogue/skill-language/import", body);
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { areas: number; groups: number; skills: number; skipped: number };
 }
 
 export function saveTaxonomyDraft(body: {

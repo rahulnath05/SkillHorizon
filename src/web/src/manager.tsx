@@ -10,8 +10,12 @@ import {
   getTeamReviews,
   getTeamSkills,
   getTeamSnapshot,
+  listReportJobProfiles,
+  proposeJobProfile,
+  requestReportSkills,
   reviewAssessment,
   validateStep,
+  type JobProfileOption,
   type AssessmentReviewItem,
   type CoachingCommitment,
   type PendingEvidence,
@@ -173,7 +177,10 @@ function TeamPage() {
   const [note, setNote] = useState("");
   const [subjectId, setSubjectId] = useState("");
   const [pending, setPending] = useState(false);
-  const [filter, setFilter] = useState<"all" | "attention" | "met">("all");
+  const [filter, setFilter] = useState<"all" | "attention" | "met" | "unassigned">("all");
+  const [skillNote, setSkillNote] = useState("");
+  const [profiles, setProfiles] = useState<JobProfileOption[]>([]);
+  const [selectedProfile, setSelectedProfile] = useState("");
   useTitle("My Team");
   const load = useLoader(async () => {
     const next = await getTeamSnapshot();
@@ -184,14 +191,26 @@ function TeamPage() {
   const members = (snapshot?.members ?? []).filter((member) => {
     if (filter === "attention") return member.attention;
     if (filter === "met") return member.position === "met";
+    if (filter === "unassigned") return member.assignmentStatus === "unassigned" || member.assignmentStatus === "pending";
     return true;
   });
+  const loadProfiles = (employeeId: string) => {
+    void listReportJobProfiles(employeeId)
+      .then((rows) => {
+        setProfiles(rows);
+        setSelectedProfile(rows[0]?.profileId ?? "");
+      })
+      .catch(() => {
+        setProfiles([]);
+        setSelectedProfile("");
+      });
+  };
   return (
     <section data-screen="team">
       <PageHead
         eyebrow="People manager"
         title="My Team"
-        lede="Your team is the direct reports in the snapshot. A person outside the relationship is not listed."
+        lede="Assign job profiles using declared skills. Post-seal profile confirmation stays under Reviews."
       />
       {problem ? <Problem text={problem} onRetry={load} /> : null}
       {!snapshot && !problem ? <p className="empty-note">The team snapshot has not been written.</p> : null}
@@ -199,6 +218,7 @@ function TeamPage() {
         <button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>All</button>
         <button type="button" aria-pressed={filter === "attention"} onClick={() => setFilter("attention")}>Below benchmark</button>
         <button type="button" aria-pressed={filter === "met"} onClick={() => setFilter("met")}>At benchmark</button>
+        <button type="button" aria-pressed={filter === "unassigned"} onClick={() => setFilter("unassigned")}>Needs profile</button>
       </div>
       {snapshot && snapshot.members.length === 0 ? <p className="empty-note">No one reports to you.</p> : null}
       {snapshot && snapshot.members.length > 0 && members.length === 0 ? <p className="empty-note">No direct report matches this filter.</p> : null}
@@ -206,19 +226,74 @@ function TeamPage() {
         <div className="team-scroll">
           <table className="team-table">
             <thead>
-              <tr><th>Person</th><th>Position</th><th>Attention</th></tr>
+              <tr><th>Person</th><th>Designation</th><th>Skills declared</th><th>Profile</th><th>Benchmark</th></tr>
             </thead>
             <tbody>
               {members.map((member) => (
-                <tr key={member.employeeId} data-report={member.employeeId}>
+                <tr
+                  key={member.employeeId}
+                  data-report={member.employeeId}
+                  onClick={() => {
+                    setSubjectId(member.employeeId);
+                    loadProfiles(member.employeeId);
+                  }}
+                >
                   <td>{member.displayName}</td>
+                  <td>{member.designationName || "—"}</td>
+                  <td>{member.declaredSkillCount}</td>
+                  <td><span className="chip quiet">{assignmentLabel(member.assignmentStatus)}</span></td>
                   <td><span className={member.position === "met" ? "chip mint" : member.position === "gap" ? "chip amber" : "chip quiet"}>{positionLabel(member.position)}</span></td>
-                  <td>{member.attention ? "Below the benchmark" : "None"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      ) : null}
+      {subjectId ? (
+        <article className="act-card">
+          <h2>Job profile for {snapshot?.members.find((member) => member.employeeId === subjectId)?.displayName ?? subjectId}</h2>
+          <form
+            className="task-close"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setPending(true);
+              void requestReportSkills(subjectId, skillNote)
+                .then(() => {
+                  setSkillNote("");
+                  setProblem(null);
+                })
+                .catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The skill request was not sent."))
+                .finally(() => setPending(false));
+            }}
+          >
+            <label>Ask them to update declared skills<textarea value={skillNote} onChange={(event) => setSkillNote(event.target.value)} required maxLength={500} /></label>
+            <button type="submit" className="draft-save" disabled={pending || skillNote.trim().length === 0}>Send skill request</button>
+          </form>
+          <form
+            className="task-close"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!selectedProfile) return;
+              setPending(true);
+              void proposeJobProfile(subjectId, selectedProfile)
+                .then(() => setProblem(null))
+                .catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The profile was not proposed."))
+                .finally(() => setPending(false));
+            }}
+          >
+            <label>Proposed job profile
+              <select value={selectedProfile} onChange={(event) => setSelectedProfile(event.target.value)}>
+                {profiles.length === 0 ? <option value="">No assignable profiles</option> : profiles.map((profile) => (
+                  <option key={profile.profileId} value={profile.profileId}>
+                    {profile.displayName}{profile.typicalForDesignation ? " · typical for designation" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" className="fill-btn" disabled={pending || !selectedProfile}>Propose job profile</button>
+            <p className="card-note">The employee has two weeks to accept. Assessment opens after acceptance when a wave exists.</p>
+          </form>
+        </article>
       ) : null}
       {snapshot && snapshot.members.length > 0 ? (
         <form
@@ -463,6 +538,12 @@ function SkillsPage() {
       <PublishedStandards />
     </section>
   );
+}
+
+function assignmentLabel(status: string) {
+  if (status === "pending") return "Pending employee";
+  if (status === "assigned") return "Assigned";
+  return "Unassigned";
 }
 
 function positionLabel(position: string) {

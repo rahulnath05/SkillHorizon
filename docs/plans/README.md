@@ -53,4 +53,4 @@ At the start of a build session, read `Current` and open that child. Do the firs
 | 22 Measurement ladder | [22-measurement-ladder.md](22-measurement-ladder.md) | not-started |
 | 23 Follow-up pilot | [23-follow-up-pilot.md](23-follow-up-pilot.md) | in-progress |
 | 24 Employee declared skills | [24-employee-job-profile-baseline.md](24-employee-job-profile-baseline.md) | in-progress |
-| 25 Manager job profile assignment and skill request | [25-manager-job-profile-assignment.md](25-manager-job-profile-assignment.md) | not-started |
+| 25 Manager job profile assignment and skill request | [25-manager-job-profile-assignment.md](25-manager-job-profile-assignment.md) | in-progress |

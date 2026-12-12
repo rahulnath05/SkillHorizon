@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, useSearchParams } from "react-router-dom";
 import {
-  activateTaxonomySkill,
   admitWave,
   createCatalogueProfile,
   getActivationCentre,
@@ -724,138 +723,6 @@ function TaxonomyDialog({
   );
 }
 
-export function TaxonomyPage() {
-  const [board, setBoard] = useState<CatalogueBoard | null>(null);
-  const [search, setSearch] = useState("");
-  const [competencyFilter, setCompetencyFilter] = useState("all");
-  const [selected, setSelected] = useState("");
-  const [problem, setProblem] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const [draftOpen, setDraftOpen] = useState(false);
-  useTitle("Create once. Reuse across profiles.");
-  const load = useCallback(async () => {
-    setBoard(await getCatalogueBoards());
-    setProblem(null);
-  }, []);
-  useEffect(() => {
-    void load().catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The taxonomy could not be loaded."));
-  }, [load]);
-  const skills = board?.taxonomy?.skills ?? [];
-  const competencyCodesWithSkills = new Set(skills.map((skill) => skill.competencyCode).filter((item) => item.length > 0));
-  const competencyFilters = (board?.competencies ?? []).filter((item) => competencyCodesWithSkills.has(item.code));
-  const filtered = skills.filter((skill) => {
-    const query = search.trim().toLowerCase();
-    const competencyMatch = competencyFilter === "all" || skill.competencyCode === competencyFilter;
-    const text = `${skill.name} ${skill.competencyName} ${skill.category} ${skill.definition}`.toLowerCase();
-    return competencyMatch && (!query || text.includes(query));
-  });
-  const current = filtered.find((skill) => skill.skillId === selected) ?? filtered[0];
-  const usages = (board?.profiles ?? []).flatMap((profile) => profile.skills.filter((skill) => current && skill.code === current.code).map((skill) => ({ profile, skill })));
-  return (
-    <section data-screen="taxonomy">
-      <PageHead
-        eyebrow="Shared skill language"
-        title="Create once. Reuse across profiles."
-        lede="The taxonomy keeps skill names, definitions, and proficiency meaning consistent. Job profiles reference these shared skills and set only the target level."
-        action={<button type="button" className="fill-btn" onClick={() => setDraftOpen(true)}>+ New taxonomy skill</button>}
-      />
-      {problem ? <Problem text={problem} onRetry={() => void load()} /> : null}
-      <div className="stat-row cols-3">
-        <div><span className="kicker">Taxonomy skills</span><strong>{skills.length}</strong></div>
-        <div><span className="kicker">Competencies</span><strong>{competencyFilters.length}</strong></div>
-        <div><span className="kicker">Draft definitions</span><strong>{skills.filter((skill) => skill.status === "draft").length}</strong></div>
-      </div>
-      <div className="composer">
-        <aside>
-          <label>
-            <span className="sr-only">Search skill taxonomy</span>
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search skills, categories, definitions…" />
-          </label>
-          <div className="filter-row" role="group" aria-label="Competency filter">
-            <button type="button" className={competencyFilter === "all" ? "is-on" : undefined} onClick={() => setCompetencyFilter("all")}>All</button>
-            {competencyFilters.map((item) => (
-              <button key={item.code} type="button" className={competencyFilter === item.code ? "is-on" : undefined} onClick={() => setCompetencyFilter(item.code)}>{item.name}</button>
-            ))}
-          </div>
-          <p className="card-note">{filtered.length} skills</p>
-          <div className="skill-list">
-            {filtered.length === 0 ? <p className="empty-note">No taxonomy skills match this filter.</p> : null}
-            {filtered.map((skill) => {
-              const count = (board?.profiles ?? []).filter((profile) => profile.skills.some((item) => item.code === skill.code)).length;
-              return (
-                <button key={skill.skillId} type="button" className={current?.skillId === skill.skillId ? "tax-skill is-on" : "tax-skill"} onClick={() => setSelected(skill.skillId)}>
-                  <span className="tax-skill-top">
-                    <strong>{skill.code.toLowerCase() === skill.name.toLowerCase() ? skill.name : <><span className="code-chip">{skill.code}</span>{skill.name}</>}</strong>
-                    <em className={skill.status === "active" ? "pill mint" : "pill amber"}>{skill.status}</em>
-                  </span>
-                  <span className="tax-skill-meta">
-                    <span>{skill.competencyName || skill.category || "Uncategorised"}</span>
-                    <span>{count} profile{count === 1 ? "" : "s"}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </aside>
-        <div className="taxonomy-detail">
-          {current ? (
-            <>
-              <div className="skill-detail-head">
-                <div>
-                  <div className="pill-row">
-                    <span className="pill mint">{current.category || current.competencyName}</span>
-                    <span className="pill grey">Shared proficiency model</span>
-                  </div>
-                  <h2>{current.name}</h2>
-                  <p>{current.definition || "No definition is stored."}</p>
-                </div>
-                <div className="pill-row">
-                  <span className={current.status === "active" ? "pill mint" : "pill amber"}>{current.status}</span>
-                  {current.status === "draft" ? (
-                    <button type="button" className="outline-btn" disabled={pending} onClick={() => {
-                      setPending(true);
-                      void activateTaxonomySkill(current.code).then(load).catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The skill was not marked active.")).finally(() => setPending(false));
-                    }}>Mark active</button>
-                  ) : null}
-                </div>
-              </div>
-              <p className="section-kicker">Proficiency definitions</p>
-              <h3>One meaning wherever the skill is used</h3>
-              <div className="level-list">
-                {(board?.taxonomy?.proficiencies ?? []).map((level) => (
-                  <div className="level-meaning" key={level.rank}><strong>L{level.rank}</strong><span>{level.name}</span><p>{level.meaning || "No shared meaning is stored."}</p></div>
-                ))}
-              </div>
-              <p className="section-kicker">Used in {usages.length} profile{usages.length === 1 ? "" : "s"}</p>
-              <div className="use-row">
-                {usages.length === 0 ? <span className="card-note">Not mapped to a profile yet.</span> : usages.map(({ profile, skill }) => (
-                  <NavLink key={profile.profileId} className="use-chip" to="/workspace/workspace"><strong>{profile.name}</strong><span>{skill.rank ? `L${skill.rank}` : "Level not set"}</span></NavLink>
-                ))}
-              </div>
-            </>
-          ) : <p className="empty-note">No skill selected. Choose a taxonomy skill to inspect its shared definition.</p>}
-          {board?.taxonomy ? null : <p className="empty-note">No taxonomy version is in this zone.</p>}
-          {draftOpen && board?.taxonomy ? (
-            <TaxonomyDialog
-              board={board}
-              pending={pending}
-              onClose={() => setDraftOpen(false)}
-              onSave={(body) => {
-                setPending(true);
-                void saveTaxonomyDraft(body)
-                  .then(load)
-                  .then(() => setDraftOpen(false))
-                  .catch((error: unknown) => setProblem(error instanceof Error ? error.message : "That draft was not saved."))
-                  .finally(() => setPending(false));
-              }}
-            />
-          ) : null}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 export function RequestsPage() {
   const [board, setBoard] = useState<CatalogueBoard | null>(null);
   const [standards, setStandards] = useState<Standards | null>(null);
@@ -1082,7 +949,7 @@ export function ActivationPage() {
       {notice ? <p role="status">{notice}</p> : null}
       <ol className="step-track">
         <li data-state={published ? "done" : "current"}><span>01</span><strong>Publish baseline</strong><small>{published ? "Complete" : "Your next step"}</small></li>
-        <li data-state={mapped ? "done" : published ? "current" : "wait"}><span>02</span><strong>Map population</strong><small>{mapped ? "Complete" : published ? "Your next step" : "Waiting"}</small></li>
+        <li data-state={mapped ? "done" : published ? "current" : "wait"}><span>02</span><strong>Activate profiles</strong><small>{mapped ? "Complete" : published ? "Your next step" : "Waiting"}</small></li>
         <li data-state={launched ? "done" : mapped ? "current" : "wait"}><span>03</span><strong>Launch assessment</strong><small>{launched ? "Complete" : mapped ? "Your next step" : "Waiting"}</small></li>
         <li data-state={snapshot ? "done" : launched ? "current" : "wait"}><span>04</span><strong>Readiness snapshot</strong><small>{snapshot ? "Complete" : launched ? "Your next step" : "Waiting"}</small></li>
       </ol>
@@ -1105,8 +972,8 @@ export function ActivationPage() {
         <header>
           <div>
             <div className="act-kicker"><span className={mapped ? "pill mint" : "pill amber"}>{admitted} / {population || admitted} mapped</span><span>Step 02</span></div>
-            <h2>Map people to approved profiles</h2>
-            <p>Confirm who should be assessed against each approved job profile.</p>
+            <h2>Activate profiles for manager assignment</h2>
+            <p>Published profiles become assignable by people managers. Population mapping is not done here.</p>
           </div>
         </header>
         {waves.length === 0 ? <p className="empty-note">No wave is open in this zone.</p> : (

@@ -31,6 +31,7 @@
     <ProjectReference Include="..\..\src\hosts\SkillHorizon.Learning\SkillHorizon.Learning.csproj" Aliases="LearningHost" />
     <ProjectReference Include="..\..\src\hosts\SkillHorizon.Worker\SkillHorizon.Worker.csproj" Aliases="WorkerHost" />
     <ProjectReference Include="..\..\src\hosts\SkillHorizon.Web\SkillHorizon.Web.csproj" Aliases="WebHost" />
+    <ProjectReference Include="..\..\src\building-blocks\SkillHorizon.Database\SkillHorizon.Database.csproj" />
     <ProjectReference Include="..\..\src\building-blocks\SkillHorizon.Hosting\SkillHorizon.Hosting.csproj" />
     <ProjectReference Include="..\..\src\building-blocks\SkillHorizon.Messaging\SkillHorizon.Messaging.csproj" />
     <ProjectReference Include="..\..\src\modules\SkillHorizon.Workforce\SkillHorizon.Workforce.csproj" />
