@@ -25,6 +25,7 @@ builder.Services.AddHostedService<OutboxPublishWorker>();
 builder.Services.AddHostedService<PracticeProjectionWorker>();
 builder.Services.AddHostedService<TeamProjectionWorker>();
 builder.Services.AddHostedService<ProfileAssignmentExpiryWorker>();
+builder.Services.AddHostedService<VariantActivationWorker>();
 builder.Services.AddHealthChecks()
     .AddNpgSql(options.DomainConnectionString, name: "domain-postgres")
     .AddRedis(options.Redis, name: "redis");

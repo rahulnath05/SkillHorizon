@@ -1,16 +1,32 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 import { PageHead } from "./frame";
 import {
-  activateJobVariant,
+  acceptReviewComment,
+  getBenchmarkCycle,
+  getBenchmarkCycles,
   getJobRole,
   getJobRoles,
+  getJobRolesSummary,
   getSkillLanguage,
+  getVariantComments,
+  getVariantStatusHistory,
+  getVariantVersionProfile,
+  resolveReviewComment,
   saveJobRole,
+  startBenchmarkCycle,
   submitJobRole,
+  type BenchmarkCycleDetail,
+  type BenchmarkCycleListItem,
   type JobRoleDetail,
   type JobRoleListItem,
   type JobRoleWrite,
+  type ReviewComment,
+  type RoleListSummary,
   type SkillLanguageCatalogue,
+  type StatusHistoryEntry,
+  type VariantVersionLine,
+  type VariantVersionProfile,
 } from "./api";
 import { useTitle } from "./ui";
 
@@ -24,7 +40,7 @@ const LEVELS = [
 const SCALE = ["—", "Awareness", "Working", "Practitioner", "Advanced", "Authority"];
 const SHADE = ["transparent", "#ECE4CF", "#D9CFB2", "#A9B8A0", "#2E5442", "#1F3B2D"];
 const STEPS = ["Basics & levels", "Common skills", "Tracks", "Benchmarks", "Competencies", "Review & submit"];
-const STAGES = ["All", "Draft", "In review", "Approved", "Active"];
+const STAGES = ["All", "Draft", "In review", "Changes requested", "Approved", "Active", "Scheduled"];
 const COMPETENCIES = ["Data & Analytics", "Microsoft", "Application Technology", "Emerging Technology"];
 const COMPETENCY_LEADS: Record<string, string> = {
   "Data & Analytics": "Meera K.",
@@ -45,6 +61,7 @@ type Variant = {
   excluded: string[];
   extras: { id: string; name: string; track: string | null; core: boolean; t: number[] }[];
   notes: string;
+  versions?: VariantVersionLine[];
 };
 type Role = {
   id?: string;
@@ -65,7 +82,88 @@ function blankRole(): Role {
 }
 
 function statusLabel(status: string): string {
-  return status === "Submitted" ? "In review" : status;
+  const map: Record<string, string> = {
+    Submitted: "In review",
+    in_review: "In review",
+    changes_requested: "Changes requested",
+    approved: "Approved",
+    active: "Active",
+    draft: "Draft",
+    scheduled: "Scheduled",
+    retired: "Retired",
+  };
+  return map[status] ?? status;
+}
+
+function isSubmittable(status: string): boolean {
+  const label = statusLabel(status);
+  return label === "Draft" || label === "Changes requested";
+}
+
+function formatShortDate(value: string | null): string {
+  if (!value) return "—";
+  const date = new Date(value.includes("T") ? value : `${value}T00:00:00`);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
+function formatVersionNote(profile: VariantVersionProfile): string {
+  const parts = [
+    `Viewing ${profile.roleName} · ${profile.competency}`,
+    `${statusLabel(profile.status)} v${profile.versionNumber}`,
+    profile.round > 0 ? `Round ${profile.round}` : null,
+    profile.cycleName ? `${profile.cycleName} cycle` : null,
+    profile.effectiveFrom ? `Effective ${formatShortDate(profile.effectiveFrom)}` : null,
+    profile.scheduledFor ? `Scheduled ${formatShortDate(profile.scheduledFor)}` : null,
+  ].filter(Boolean);
+  return parts.join(" · ");
+}
+
+function cycleStatusLabel(status: string): string {
+  const map: Record<string, string> = { planned: "Planned", open: "Open", closed: "Closed" };
+  return map[status] ?? status;
+}
+
+function summarizeStatusCounts(counts: Record<string, number>): string {
+  const order = ["draft", "in_review", "changes_requested", "approved", "active", "retired"];
+  return order
+    .filter((key) => (counts[key] ?? 0) > 0)
+    .map((key) => `${counts[key]} ${statusLabel(key).toLowerCase()}`)
+    .join(" · ");
+}
+
+function versionLineForComments(variant: Variant): string | null {
+  const lines = variant.versions ?? [];
+  const hit =
+    lines.find((line) => line.status === "changes_requested") ??
+    lines.find((line) => statusLabel(line.status) === "Changes requested") ??
+    lines.find((line) => line.status === "draft");
+  return hit?.variantVersionId ?? null;
+}
+
+function resolveRole(base: Role, variant: Variant): Role {
+  const patch = (skill: Skill): Skill => {
+    const override = variant.ov.filter((item) => item.id === skill.id);
+    if (!override.length) return { ...skill, t: [...skill.t] };
+    const t = [...skill.t];
+    override.forEach((item) => {
+      if (item.li >= 0) t[item.li] = item.target;
+    });
+    return { ...skill, t };
+  };
+  return {
+    ...base,
+    common: base.common.filter((skill) => !variant.excluded.includes(skill.id)).map(patch),
+    tracks: base.tracks.map((track) => ({
+      ...track,
+      skills: track.skills.filter((skill) => !variant.excluded.includes(skill.id)).map(patch),
+    })),
+    variants: [],
+  };
+}
+
+function variantForLens(role: Role, lens: string): Variant | null {
+  if (lens === "Base") return null;
+  return role.variants.find((item) => item.comp === lens) ?? null;
 }
 
 function targetsOf(values: Record<string, number> | undefined): number[] {
@@ -218,10 +316,14 @@ function benchCols(selected: number[]): string {
 
 export function JobRolesPage() {
   useTitle("Job roles");
+  const [searchParams] = useSearchParams();
   const [items, setItems] = useState<JobRoleListItem[]>([]);
   const [taxonomy, setTaxonomy] = useState<SkillLanguageCatalogue | null>(null);
-  const [stage, setStage] = useState("All");
-  const [competency, setCompetency] = useState("All");
+  const [stage, setStage] = useState(() => searchParams.get("stage")?.trim() || "All");
+  const [competency, setCompetency] = useState(() => {
+    const fromUrl = searchParams.get("competency")?.trim() ?? "";
+    return fromUrl && COMPETENCIES.includes(fromUrl) ? fromUrl : "All";
+  });
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<Role | null>(null);
   const [mode, setMode] = useState<"new" | "edit" | "clone" | "view">("new");
@@ -230,9 +332,19 @@ export function JobRolesPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [fairnessMode, setFairnessMode] = useState("warn");
-  const [activate, setActivate] = useState<{ id: string; name: string; competency: string; date: string } | null>(null);
+  const [summary, setSummary] = useState<RoleListSummary | null>(null);
   const [picker, setPicker] = useState<{ target: string; query: string; selected: string[]; open: string[] } | null>(null);
   const [openVariants, setOpenVariants] = useState<Record<string, boolean>>({});
+  const [crOpen, setCrOpen] = useState<Record<string, boolean>>({});
+  const [view, setView] = useState<"list" | "compare" | "cycles" | "cycle">("list");
+  const [cycleId, setCycleId] = useState<string | null>(null);
+  const [versionNote, setVersionNote] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [compareLens, setCompareLens] = useState("Base");
+  const [compareSharedOnly, setCompareSharedOnly] = useState(false);
+  const [compareRoles, setCompareRoles] = useState<Role[]>([]);
+  const [cycleOpen, setCycleOpen] = useState(false);
+  const [historyFor, setHistoryFor] = useState<{ variantId: string; label: string } | null>(null);
 
   const load = useCallback(async () => {
     const [list, catalogue] = await Promise.all([getJobRoles(), getSkillLanguage()]);
@@ -240,9 +352,25 @@ export function JobRolesPage() {
     setTaxonomy(catalogue);
   }, []);
 
+  const loadSummary = useCallback(async (filter: string) => {
+    setSummary(await getJobRolesSummary(filter));
+  }, []);
+
   useEffect(() => {
     void load().catch((error: unknown) => setProblem(error instanceof Error ? error.message : "Job roles could not be loaded."));
   }, [load]);
+
+  useEffect(() => {
+    const nextStage = searchParams.get("stage")?.trim();
+    if (nextStage && STAGES.includes(nextStage)) setStage(nextStage);
+    const nextCompetency = searchParams.get("competency")?.trim() ?? "";
+    if (nextCompetency && COMPETENCIES.includes(nextCompetency)) setCompetency(nextCompetency);
+    if (searchParams.get("startCycle") === "1") setCycleOpen(true);
+  }, [searchParams]);
+
+  useEffect(() => {
+    void loadSummary(competency).catch(() => setSummary(null));
+  }, [competency, loadSummary, items.length]);
 
   const names = useMemo(() => {
     const map = new Map<string, string>();
@@ -270,13 +398,60 @@ export function JobRolesPage() {
     return !query.trim() || haystack.includes(query.trim().toLowerCase());
   });
   const variantCount = items.reduce((total, item) => total + item.variants.length, 0);
-  const activeCount = items.reduce((total, item) => total + item.variants.filter((variant) => variant.status === "Active").length, 0);
-  const reviewCount = items.reduce((total, item) => total + item.variants.filter((variant) => variant.status === "Submitted").length, 0);
+  const statusCounts = summary?.statusCounts ?? {};
+  const activeCount = statusCounts.Active ?? items.reduce((total, item) => total + item.variants.filter((variant) => statusLabel(variant.status) === "Active").length, 0);
+  const reviewCount = statusCounts["In review"] ?? items.reduce((total, item) => total + item.variants.filter((variant) => statusLabel(variant.status) === "In review").length, 0);
+  const benchmarked = summary ? `${summary.fullyBenchmarked} / ${summary.totalRoles}` : "—";
+
+  useEffect(() => {
+    if (view !== "compare" || picked.size < 2) {
+      setCompareRoles([]);
+      return;
+    }
+    const ids = [...picked].slice(0, 4);
+    let live = true;
+    void Promise.all(ids.map((id) => getJobRole(id).then(fromDetail)))
+      .then((roles) => {
+        if (live) setCompareRoles(roles);
+      })
+      .catch((error: unknown) => {
+        if (live) setProblem(error instanceof Error ? error.message : "Compare could not be loaded.");
+      });
+    return () => {
+      live = false;
+    };
+  }, [view, picked]);
+
+  async function openVariantVersion(variantVersionId: string) {
+    setProblem(null);
+    setNotice(null);
+    const profile = await getVariantVersionProfile(variantVersionId);
+    const next = fromDetail(profile.detail);
+    next.variants = next.variants.map((variant) =>
+      variant.comp === profile.competency
+        ? { ...variant, status: profile.status, version: profile.versionNumber, versions: variant.versions }
+        : variant,
+    );
+    setVersionNote(formatVersionNote(profile));
+    setMode("view");
+    setStep(3);
+    setOpenVariants({ [profile.competency]: true });
+    setRole(next);
+    setView("list");
+  }
 
   async function openRole(id: string, nextMode: "edit" | "clone" | "view") {
     setProblem(null);
+    setVersionNote(null);
     const detail = await getJobRole(id);
     const next = fromDetail(detail);
+    const listRow = items.find((row) => row.id === id);
+    if (listRow) {
+      next.variants = next.variants.map((variant) => {
+        const meta = listRow.variants.find((item) => item.competency === variant.comp);
+        return meta ? { ...variant, versions: meta.versions, status: meta.status, version: meta.version } : variant;
+      });
+    }
     setFairnessMode(detail.fairnessMode);
     if (nextMode === "clone") {
       next.id = undefined;
@@ -307,6 +482,50 @@ export function JobRolesPage() {
     }
   }
 
+  function togglePicked(id: string) {
+    setPicked((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function bulkSubmit() {
+    setPending(true);
+    setProblem(null);
+    try {
+      for (const roleId of picked) {
+        const item = items.find((row) => row.id === roleId);
+        if (!item) continue;
+        const variantIds = item.variants.filter((variant) => isSubmittable(variant.status)).map((variant) => variant.id);
+        if (variantIds.length) await submitJobRole(roleId, variantIds, "");
+      }
+      setNotice("Submitted for review");
+      setPicked(new Set());
+      await load();
+    } catch (error: unknown) {
+      setProblem(error instanceof Error ? error.message : "Bulk submit failed.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function refreshRole() {
+    if (!role?.id) return;
+    const detail = await getJobRole(role.id);
+    const next = fromDetail(detail);
+    const listRow = items.find((row) => row.id === role.id);
+    if (listRow) {
+      next.variants = next.variants.map((variant) => {
+        const meta = listRow.variants.find((item) => item.competency === variant.comp);
+        return meta ? { ...variant, versions: meta.versions, status: meta.status, version: meta.version } : variant;
+      });
+    }
+    setRole(next);
+    await load();
+  }
+
   async function submit(current: Role) {
     if (!current.id) {
       setProblem("Save the draft before submitting it.");
@@ -317,7 +536,7 @@ export function JobRolesPage() {
     try {
       await saveJobRole(current.id, toWrite(current));
       const detail = await getJobRole(current.id);
-      await submitJobRole(detail.id, detail.variants.filter((variant) => variant.status === "Draft").map((variant) => variant.id), "");
+      await submitJobRole(detail.id, detail.variants.filter((variant) => isSubmittable(variant.status)).map((variant) => variant.id), "");
       setNotice("Submitted for approval");
       setRole(null);
       await load();
@@ -346,26 +565,57 @@ export function JobRolesPage() {
           notice={notice}
           onChange={setRole}
           onStep={setStep}
-          onBack={() => { setRole(null); setProblem(null); }}
+          versionNote={versionNote}
+          onBack={() => { setRole(null); setProblem(null); setVersionNote(null); }}
           onSave={() => void save(role)}
           onSubmit={() => void submit(role)}
           onCloneFrom={(id) => void openRole(id, "clone").catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The role could not be cloned."))}
           onToggleVariant={(name) => setOpenVariants((current) => ({ ...current, [name]: !current[name] }))}
           onPick={(target) => setPicker({ target, query: "", selected: [], open: [] })}
+          crOpen={crOpen}
+          onToggleCr={(name) => setCrOpen((current) => ({ ...current, [name]: !current[name] }))}
+          onRefreshRole={() => void refreshRole()}
         />
         </div>
+      ) : view === "cycles" ? (
+        <CyclesView
+          onBack={() => setView("list")}
+          onOpen={(id) => { setCycleId(id); setView("cycle"); }}
+        />
+      ) : view === "cycle" && cycleId ? (
+        <CycleDetailView
+          cycleId={cycleId}
+          onBack={() => setView("cycles")}
+          onOpenVersion={(id) => void openVariantVersion(id).catch((error: unknown) => setProblem(error instanceof Error ? error.message : "That version could not be opened."))}
+        />
+      ) : view === "compare" ? (
+        <CompareView
+          roles={compareRoles}
+          lens={compareLens}
+          sharedOnly={compareSharedOnly}
+          onBack={() => setView("list")}
+          onLens={setCompareLens}
+          onSharedOnly={setCompareSharedOnly}
+        />
       ) : (
         <>
           <PageHead
             eyebrow="L&D workspace"
             title="Job roles"
-            lede="Prepare a role family, then send each competency variant to its lead."
-            action={<button type="button" className="fill-btn" onClick={() => { setMode("new"); setStep(0); setRole(blankRole()); }}>New job role</button>}
+            lede="Benchmark each competency variant independently, submit for lead review, then activate approved versions from the activation centre."
+            action={(
+              <div className="jr-head-actions">
+                <button type="button" className="outline-btn" onClick={() => { setView("cycles"); setCycleId(null); }}>Benchmark cycles</button>
+                <button type="button" className="outline-btn" onClick={() => setCycleOpen(true)}>Start benchmark cycle</button>
+                <button type="button" className="fill-btn" onClick={() => { setMode("new"); setStep(0); setRole(blankRole()); }}>New job role</button>
+              </div>
+            )}
           />
           <div className="jr-counts">
             <article><b>{items.length}</b><span>role families</span></article>
             <article><b>{variantCount}</b><span>competency variants</span></article>
-            <article><b>{activeCount} / {reviewCount}</b><span>active / in review</span></article>
+            <article><b>{benchmarked}</b><span>fully benchmarked{summary?.competency ? ` (${summary.competency})` : ""}</span></article>
+            <article><b>{activeCount}</b><span>active · {reviewCount} in review</span></article>
           </div>
           <div className="lang-bar">
             <input className="lang-search" type="search" aria-label="Search job roles" placeholder="Search roles, codes, tracks or competencies" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -386,10 +636,35 @@ export function JobRolesPage() {
           </div>
           {problem ? <p className="gate-alert" role="alert">{problem}</p> : null}
           {notice ? <p className="empty-note">{notice}</p> : null}
+          {picked.size > 0 ? (
+            <div className="jr-bulk">
+              <b>{picked.size} selected</b>
+              <span className="jr-bulk-spacer" />
+              <button type="button" className="jr-btn" disabled={picked.size < 2 || picked.size > 4} onClick={() => setView("compare")}>Compare (2–4)</button>
+              <button type="button" className="jr-btn jr-btn-primary" disabled={pending} onClick={() => void bulkSubmit()}>Submit for review</button>
+              <button type="button" className="jr-link jr-bulk-clear" onClick={() => setPicked(new Set())}>Clear</button>
+            </div>
+          ) : null}
           <div className="jr-table">
-            <div className="jr-row jr-head"><span>Role family</span><span>Levels</span><span>Tracks</span><span>Competency variants</span><span /></div>
+            <div className="jr-row jr-head jr-row-sel">
+              <span className="jr-sel-col">
+                <input
+                  type="checkbox"
+                  aria-label="Select all on this page"
+                  checked={shown.length > 0 && shown.every((item) => picked.has(item.id))}
+                  onChange={(event) => {
+                    if (!event.target.checked) setPicked(new Set());
+                    else setPicked(new Set(shown.map((item) => item.id)));
+                  }}
+                />
+              </span>
+              <span>Role family</span><span>Levels</span><span>Tracks</span><span>Competency variants</span><span />
+            </div>
             {shown.map((item) => (
-              <div className="jr-row" key={item.id}>
+              <div className={`jr-row jr-row-sel${picked.has(item.id) ? " is-selected" : ""}`} key={item.id}>
+                <span className="jr-sel-col">
+                  <input type="checkbox" aria-label={`Select ${item.name}`} checked={picked.has(item.id)} onChange={() => togglePicked(item.id)} />
+                </span>
                 <div>
                   <strong>{item.name}</strong> <Status status={item.status} version={item.version} />
                   <p>{item.code} · {item.skillCount} skills{item.pickLabel ? ` · pick 1: ${item.pickLabel}` : ""}</p>
@@ -407,7 +682,22 @@ export function JobRolesPage() {
                           {limited ? <span className="jr-vn-only"> · {variant.enabledTracks.join(", ") || "none"} only</span> : null}
                         </span>
                         <Status status={variant.status} version={variant.version} />
-                        {variant.status === "Approved" ? <button type="button" className="fill-btn" onClick={() => setActivate({ id: variant.id, name: item.name, competency: variant.competency, date: new Date().toISOString().slice(0, 10) })}>Activate</button> : null}
+                        {variant.versions?.length ? (
+                          <span className="jr-version-lines">
+                            {variant.versions.map((line) => (
+                              <button
+                                key={line.variantVersionId}
+                                type="button"
+                                className="jr-version-chip"
+                                title="View this version"
+                                onClick={() => void openVariantVersion(line.variantVersionId).catch((error: unknown) => setProblem(error instanceof Error ? error.message : "That version could not be opened."))}
+                              >
+                                {statusLabel(line.status)} v{line.version}
+                              </button>
+                            ))}
+                          </span>
+                        ) : null}
+                        <button type="button" className="jr-link" onClick={() => setHistoryFor({ variantId: variant.id, label: `${item.name} · ${variant.competency}` })}>History</button>
                       </div>
                     );
                   }) : <p>No competency linked yet</p>}
@@ -421,28 +711,36 @@ export function JobRolesPage() {
             ))}
             {shown.length === 0 ? <p className="empty-note">No job roles match.</p> : null}
           </div>
+          {cycleOpen ? (
+            <CycleModal
+              pending={pending}
+              onClose={() => setCycleOpen(false)}
+              onDone={async (name, startDate, competencies) => {
+                setPending(true);
+                try {
+                  const result = await startBenchmarkCycle(name, startDate, competencies);
+                  setCycleOpen(false);
+                  setNotice(`Cycle started · ${result.draftsCreated} draft${result.draftsCreated === 1 ? "" : "s"} created${result.skipped ? ` · ${result.skipped} skipped` : ""}`);
+                  await load();
+                  setCycleId(result.cycleId);
+                  setView("cycle");
+                } catch (error: unknown) {
+                  setProblem(error instanceof Error ? error.message : "The cycle could not be started.");
+                } finally {
+                  setPending(false);
+                }
+              }}
+            />
+          ) : null}
+          {historyFor ? (
+            <HistoryModal
+              label={historyFor.label}
+              variantId={historyFor.variantId}
+              onClose={() => setHistoryFor(null)}
+            />
+          ) : null}
         </>
       )}
-      {activate ? (
-        <div className="ld-backdrop">
-          <div className="ld-sheet" role="dialog" aria-modal="true" aria-labelledby="activate-title">
-            <header><div><p>Job roles</p><h2 id="activate-title">Activate variant</h2></div><button type="button" className="close-x" aria-label="Close" onClick={() => setActivate(null)}>×</button></header>
-            <form onSubmit={(event) => {
-              event.preventDefault();
-              setPending(true);
-              void activateJobVariant(activate.id, activate.date)
-                .then(() => load())
-                .then(() => { setActivate(null); setNotice("Variant activated"); })
-                .catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The variant could not be activated."))
-                .finally(() => setPending(false));
-            }}>
-              <p>{activate.name} · {activate.competency}</p>
-              <label>Effective from<input type="date" value={activate.date} onChange={(event) => setActivate({ ...activate, date: event.target.value })} required /></label>
-              <div className="dialog-actions"><button type="button" className="outline-btn" onClick={() => setActivate(null)}>Cancel</button><button type="submit" className="fill-btn" disabled={pending}>Activate</button></div>
-            </form>
-          </div>
-        </div>
-      ) : null}
       {picker && role ? (
         <Picker
           taxonomy={taxonomy}
@@ -468,7 +766,7 @@ export function JobRolesPage() {
 
 function Status({ status, version }: { status: string; version: number }) {
   const label = statusLabel(status);
-  const tone = label === "Active" || label === "Approved" ? "mint" : label === "In review" ? "amber" : "grey";
+  const tone = label === "Active" || label === "Approved" ? "mint" : label === "In review" || label === "Changes requested" || label === "Scheduled" ? "amber" : "grey";
   return <span className={`pill ${tone}`}>v{version} · {label}</span>;
 }
 
@@ -496,7 +794,7 @@ function StepSecHead({ title, lede, action }: { title: string; lede: string; act
 }
 
 function Builder({
-  role, mode, step, names, groups, catalog, pending, blockFairness, openVariants, problem, notice, onChange, onStep, onBack, onSave, onSubmit, onCloneFrom, onToggleVariant, onPick,
+  role, mode, step, names, groups, catalog, pending, blockFairness, openVariants, crOpen, problem, notice, versionNote, onChange, onStep, onBack, onSave, onSubmit, onCloneFrom, onToggleVariant, onPick, onToggleCr, onRefreshRole,
 }: {
   role: Role;
   mode: "new" | "edit" | "clone" | "view";
@@ -507,8 +805,10 @@ function Builder({
   pending: boolean;
   blockFairness: boolean;
   openVariants: Record<string, boolean>;
+  crOpen: Record<string, boolean>;
   problem: string | null;
   notice: string | null;
+  versionNote: string | null;
   onChange: (role: Role) => void;
   onStep: (step: number) => void;
   onBack: () => void;
@@ -517,10 +817,15 @@ function Builder({
   onCloneFrom: (id: string) => void;
   onToggleVariant: (name: string) => void;
   onPick: (target: string) => void;
+  onToggleCr: (name: string) => void;
+  onRefreshRole: () => void;
 }) {
   const report = guard(role, blockFairness);
   const selected = selectedLevels(role);
   const readOnly = mode === "view";
+  const snapshotVariant = readOnly && versionNote ? role.variants.find((variant) => openVariants[variant.comp]) ?? null : null;
+  const benchRole = snapshotVariant ? resolveRole(role, snapshotVariant) : role;
+  const benchReport = guard(benchRole, blockFairness);
   const updateSkill = (section: string, index: number, next: Skill) => {
     if (section === "common") onChange({ ...role, common: role.common.map((skill, skillIndex) => skillIndex === index ? next : skill) });
     else {
@@ -541,6 +846,7 @@ function Builder({
         </div>
         {readOnly ? null : <button type="button" className="jr-btn" disabled={pending} onClick={onSave}>Save draft</button>}
       </div>
+      {versionNote ? <p className="jr-version-banner">{versionNote} · read-only snapshot</p> : null}
       <div className="jr-stepper">
         {STEPS.map((label, index) => {
           const flag = index === 3 && report.drops.length > 0;
@@ -684,14 +990,26 @@ function Builder({
         </>
       ) : null}
       {step === 3 ? (
-        <Benchmarks role={role} selected={selected} drops={report.drops} uneven={report.uneven} fair={report.fair} bad={report.bad} readOnly={readOnly} onCycle={(section, id) => {
+        <Benchmarks role={benchRole} selected={selected} drops={benchReport.drops} uneven={benchReport.uneven} fair={benchReport.fair} bad={benchReport.bad} readOnly={readOnly} onCycle={(section, id) => {
           const cycle = (skill: Skill) => skill.id === id ? { ...skill, t: skill.t.map((value, index) => index === section.level ? (value + 1) % 6 : value) } : skill;
           if (section.kind === "common") onChange({ ...role, common: role.common.map(cycle) });
           else onChange({ ...role, tracks: role.tracks.map((track) => track.name === section.track ? { ...track, skills: track.skills.map(cycle) } : track) });
         }} />
       ) : null}
       {step === 4 ? (
-        <Competencies role={role} selected={selected} names={names} openVariants={openVariants} readOnly={readOnly} onChange={onChange} onToggleVariant={onToggleVariant} />
+        <Competencies
+          role={role}
+          selected={selected}
+          names={names}
+          openVariants={openVariants}
+          crOpen={crOpen}
+          readOnly={readOnly}
+          pending={pending}
+          onChange={onChange}
+          onToggleVariant={onToggleVariant}
+          onToggleCr={onToggleCr}
+          onRefreshRole={onRefreshRole}
+        />
       ) : null}
       {step === 5 ? <Review role={role} selected={selected} report={report} pending={pending} readOnly={readOnly} onSubmit={onSubmit} /> : null}
       </div>
@@ -880,14 +1198,18 @@ function Benchmarks({ role, selected, drops, uneven, fair, bad, readOnly, onCycl
   );
 }
 
-function Competencies({ role, selected, names, openVariants, readOnly, onChange, onToggleVariant }: {
+function Competencies({ role, selected, names, openVariants, crOpen, readOnly, pending, onChange, onToggleVariant, onToggleCr, onRefreshRole }: {
   role: Role;
   selected: number[];
   names: Map<string, string>;
   openVariants: Record<string, boolean>;
+  crOpen: Record<string, boolean>;
   readOnly?: boolean;
+  pending: boolean;
   onChange: (role: Role) => void;
   onToggleVariant: (name: string) => void;
+  onToggleCr: (name: string) => void;
+  onRefreshRole: () => void;
 }) {
   const toggleCompetency = (name: string) => {
     const on = role.variants.some((variant) => variant.comp === name);
@@ -918,8 +1240,19 @@ function Competencies({ role, selected, names, openVariants, readOnly, onChange,
           const custom = variant.ov.length;
           const open = Boolean(openVariants[variant.comp]);
           const inherit = custom ? `Inherits base benchmarks except ${custom} custom` : "Inherits all base benchmarks";
+          const changesRequested = statusLabel(variant.status) === "Changes requested";
           return (
             <article key={variant.comp} className="jr-card jr-vcard">
+              {changesRequested && !readOnly ? (
+                <ChangesRequestedPanel
+                  role={role}
+                  variant={variant}
+                  open={crOpen[variant.comp] !== false}
+                  pending={pending}
+                  onToggle={() => onToggleCr(variant.comp)}
+                  onRefresh={onRefreshRole}
+                />
+              ) : null}
               <div className="jr-vtop">
                 <div>
                   <b style={{ fontSize: 13 }}>{variant.comp}</b>
@@ -1129,5 +1462,410 @@ function PickRow({ id, name, aliases, group, taken, selected, onToggle }: { id: 
       <span className="jr-pick-name">{name} <small>{id}{aliases ? ` · ${aliases}` : ""}{group ? ` · ${group}` : ""}</small></span>
       {taken ? <small className="jr-pick-in">in role</small> : null}
     </button>
+  );
+}
+
+function CyclesView({ onBack, onOpen }: { onBack: () => void; onOpen: (cycleId: string) => void }) {
+  const [items, setItems] = useState<BenchmarkCycleListItem[]>([]);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  useEffect(() => {
+    void getBenchmarkCycles()
+      .then((body) => setItems(body.items))
+      .catch((error: unknown) => setProblem(error instanceof Error ? error.message : "Benchmark cycles could not be loaded."));
+  }, []);
+
+  return (
+    <>
+      <PageHead
+        eyebrow="L&D workspace"
+        title="Benchmark cycles"
+        lede="Each cycle clones active competency variants into new drafts so L&D can re-benchmark without disturbing live profiles until activation."
+        action={<button type="button" className="outline-btn" onClick={onBack}>Back to job roles</button>}
+      />
+      {problem ? <p className="gate-alert" role="alert">{problem}</p> : null}
+      <div className="jr-cycle-table">
+        <div className="jr-cycle-row jr-cycle-head">
+          <span>Cycle</span>
+          <span>Effective from</span>
+          <span>Status</span>
+          <span>Variants</span>
+          <span>Progress</span>
+          <span />
+        </div>
+        {items.map((item) => (
+          <div className="jr-cycle-row" key={item.id}>
+            <div>
+              <strong>{item.name}</strong>
+              <p className="jr-muted-fs">Opened {formatShortDate(item.createdAt)}</p>
+            </div>
+            <div>{formatShortDate(item.startDate)}{item.endDate ? ` → ${formatShortDate(item.endDate)}` : ""}</div>
+            <div><span className="pill grey">{cycleStatusLabel(item.status)}</span></div>
+            <div><b>{item.variantCount}</b></div>
+            <div className="jr-muted-fs">{item.variantCount ? summarizeStatusCounts(item.statusCounts) : "No variants linked"}</div>
+            <div className="jr-actions">
+              <button type="button" className="outline-btn" onClick={() => onOpen(item.id)}>View cycle</button>
+            </div>
+          </div>
+        ))}
+        {items.length === 0 && !problem ? <p className="empty-note">No benchmark cycles yet. Start one from the job roles list when you are ready to re-benchmark active variants.</p> : null}
+      </div>
+    </>
+  );
+}
+
+function CycleDetailView({
+  cycleId,
+  onBack,
+  onOpenVersion,
+}: {
+  cycleId: string;
+  onBack: () => void;
+  onOpenVersion: (variantVersionId: string) => void;
+}) {
+  const [detail, setDetail] = useState<BenchmarkCycleDetail | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  useEffect(() => {
+    void getBenchmarkCycle(cycleId)
+      .then(setDetail)
+      .catch((error: unknown) => setProblem(error instanceof Error ? error.message : "That cycle could not be loaded."));
+  }, [cycleId]);
+
+  return (
+    <>
+      <PageHead
+        eyebrow="Benchmark cycles"
+        title={detail?.name ?? "Cycle"}
+        lede={detail ? `Effective from ${formatShortDate(detail.startDate)} · ${cycleStatusLabel(detail.status)} · started by ${detail.createdBy}` : "Loading cycle…"}
+        action={<button type="button" className="outline-btn" onClick={onBack}>All cycles</button>}
+      />
+      {problem ? <p className="gate-alert" role="alert">{problem}</p> : null}
+      {detail ? (
+        <div className="jr-cycle-table jr-cycle-detail">
+          <div className="jr-cycle-row jr-cycle-head jr-cycle-detail-head">
+            <span>Role family</span>
+            <span>Competency</span>
+            <span>Version</span>
+            <span>Status</span>
+            <span>Round</span>
+            <span>Dates</span>
+            <span />
+          </div>
+          {detail.variants.map((row) => (
+            <div className="jr-cycle-row jr-cycle-detail-row" key={row.variantVersionId}>
+              <div>
+                <strong>{row.roleName}</strong>
+                <p className="jr-muted-fs">{row.roleCode}</p>
+              </div>
+              <div>{row.competency}</div>
+              <div>v{row.version}</div>
+              <div><Status status={row.status} version={row.version} /></div>
+              <div>{row.round > 0 ? row.round : "—"}</div>
+              <div className="jr-muted-fs">
+                {row.effectiveFrom ? `Live ${formatShortDate(row.effectiveFrom)}` : row.scheduledFor ? `Sched. ${formatShortDate(row.scheduledFor)}` : "—"}
+              </div>
+              <div className="jr-actions">
+                <button type="button" className="outline-btn" onClick={() => onOpenVersion(row.variantVersionId)}>View profile</button>
+              </div>
+            </div>
+          ))}
+          {detail.variants.length === 0 ? <p className="empty-note">This cycle has no variant versions.</p> : null}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function CycleModal({
+  pending,
+  onClose,
+  onDone,
+}: {
+  pending: boolean;
+  onClose: () => void;
+  onDone: (name: string, startDate: string, competencies: string[]) => Promise<void>;
+}) {
+  const [name, setName] = useState(`FY${new Date().getFullYear() + 1}`);
+  const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [comps, setComps] = useState<string[]>([...COMPETENCIES]);
+  function toggle(comp: string) {
+    setComps((current) => (current.includes(comp) ? current.filter((item) => item !== comp) : [...current, comp]));
+  }
+  return (
+    <div className="ld-backdrop">
+      <div className="ld-sheet" role="dialog" aria-modal="true" aria-labelledby="cycle-title">
+        <header>
+          <h2 id="cycle-title">Start benchmark cycle</h2>
+          <button type="button" className="close-x" aria-label="Close" onClick={onClose}>×</button>
+        </header>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!name.trim() || comps.length === 0) return;
+            void onDone(name.trim(), startDate, comps);
+          }}
+        >
+          <div className="jr-cycle-fields">
+            <label>Cycle<input value={name} onChange={(event) => setName(event.target.value)} required /></label>
+            <label>Effective from<input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} required /></label>
+          </div>
+          <span className="jr-label">Competencies</span>
+          <div className="jr-comp-bar">
+            {COMPETENCIES.map((comp) => (
+              <button key={comp} type="button" className={`jr-card jr-comp-chk${comps.includes(comp) ? " is-on" : ""}`} onClick={() => toggle(comp)}>
+                <span className="jr-box" aria-hidden="true">{comps.includes(comp) ? "✓" : ""}</span>
+                {comp}
+              </button>
+            ))}
+          </div>
+          <p className="jr-muted-note">Active variants in the selected competencies are cloned into new draft versions. Live versions stay active until you activate replacements.</p>
+          <div className="dialog-actions">
+            <button type="button" className="outline-btn" onClick={onClose}>Cancel</button>
+            <button type="submit" className="fill-btn" disabled={pending || !name.trim() || comps.length === 0}>Create drafts</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function HistoryModal({ label, variantId, onClose }: { label: string; variantId: string; onClose: () => void }) {
+  const [items, setItems] = useState<StatusHistoryEntry[]>([]);
+  const [problem, setProblem] = useState<string | null>(null);
+  useEffect(() => {
+    void getVariantStatusHistory(variantId)
+      .then((body) => setItems(body.items ?? []))
+      .catch((error: unknown) => setProblem(error instanceof Error ? error.message : "History could not be loaded."));
+  }, [variantId]);
+  return (
+    <div className="ld-backdrop">
+      <div className="ld-sheet" role="dialog" aria-modal="true" aria-labelledby="history-title">
+        <header><h2 id="history-title">Status history</h2><button type="button" className="close-x" aria-label="Close" onClick={onClose}>×</button></header>
+        <p>{label}</p>
+        {problem ? <p className="gate-alert" role="alert">{problem}</p> : null}
+        <ul className="jr-history">
+          {items.length === 0 && !problem ? <li className="jr-muted-note">No history is stored yet.</li> : null}
+          {items.map((item) => (
+            <li key={item.id}>
+              <strong>{item.newStatus}</strong>
+              {item.oldStatus ? <span> from {item.oldStatus}</span> : null}
+              <p>{item.note || "—"} · {item.changedBy}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function ChangesRequestedPanel({
+  role,
+  variant,
+  open,
+  pending,
+  onToggle,
+  onRefresh,
+}: {
+  role: Role;
+  variant: Variant;
+  open: boolean;
+  pending: boolean;
+  onToggle: () => void;
+  onRefresh: () => void;
+}) {
+  const versionId = versionLineForComments(variant);
+  const [comments, setComments] = useState<ReviewComment[]>([]);
+  const [problem, setProblem] = useState<string | null>(null);
+  const slice = resolveRole(role, variant);
+  const report = guard(slice, false);
+  const openCount = comments.filter((comment) => comment.status === "open").length;
+  useEffect(() => {
+    if (!versionId) return;
+    void getVariantComments(versionId)
+      .then((body) => setComments(body.items ?? []))
+      .catch((error: unknown) => setProblem(error instanceof Error ? error.message : "Comments could not be loaded."));
+  }, [versionId]);
+  async function act(work: () => Promise<void>) {
+    setProblem(null);
+    try {
+      await work();
+      onRefresh();
+      if (versionId) {
+        const body = await getVariantComments(versionId);
+        setComments(body.items ?? []);
+      }
+    } catch (error: unknown) {
+      setProblem(error instanceof Error ? error.message : "That comment could not be updated.");
+    }
+  }
+  const canResubmit = openCount === 0 && report.blockers.length === 0 && role.id && variant.id;
+  return (
+    <div className="jr-cr">
+      <header>
+        <div>
+          <b>Changes requested · {variant.comp} v{variant.version}</b>
+          <p className="jr-muted-fs">{openCount} open comment{openCount === 1 ? "" : "s"} · lead: {leadOf(variant.comp)}</p>
+        </div>
+        <div className="jr-cr-actions">
+          {canResubmit ? (
+            <button
+              type="button"
+              className="jr-btn jr-btn-primary"
+              disabled={pending}
+              onClick={() =>
+                void act(async () => {
+                  await saveJobRole(role.id!, toWrite(role));
+                  await submitJobRole(role.id!, [variant.id!], "Addressed review comments");
+                })
+              }
+            >
+              Resubmit for review
+            </button>
+          ) : null}
+          <button type="button" className="jr-link" onClick={onToggle}>{open ? "Hide" : "Show"}</button>
+        </div>
+      </header>
+      {problem ? <p className="gate-alert" role="alert">{problem}</p> : null}
+      {open ? (
+        <div className="jr-cr-body">
+          <div className={`jr-banner jr-banner-inline${report.blockers.length ? " is-bad" : " is-ok"}`}>
+            <b>{report.blockers.length ? `Fix ${report.blockers.length} blocker${report.blockers.length === 1 ? "" : "s"} before resubmit` : "Progression and guardrails pass for this variant"}</b>
+          </div>
+          {comments.length === 0 && !problem ? <p className="jr-muted-note">No open comments.</p> : null}
+          {comments.map((comment) => {
+            const skillLabel = comment.skillName ?? comment.skillCode ?? "General";
+            const levelIndex = comment.level ? LEVELS.findIndex((level) => level.name === comment.level) : -1;
+            const isOpen = comment.status === "open";
+            return (
+              <div key={comment.id} className={`jr-cr-row${isOpen ? "" : " is-done"}`}>
+                <div>
+                  <b>{skillLabel}</b>
+                  <p className="jr-muted-fs">{comment.type}{comment.level ? ` · ${comment.level}` : ""} · {comment.authorId}</p>
+                </div>
+                <div>
+                  {comment.type === "suggest" && comment.suggestedTarget != null && comment.currentTarget != null ? (
+                    <p>L{comment.currentTarget} → L{comment.suggestedTarget}</p>
+                  ) : null}
+                  <p>{comment.text}</p>
+                  {isOpen ? (
+                    <div className="jr-cr-comment-actions">
+                      {comment.type === "suggest" ? (
+                        <button type="button" className="jr-btn jr-btn-primary" disabled={pending} onClick={() => void act(() => acceptReviewComment(comment.id))}>Accept suggestion</button>
+                      ) : null}
+                      <button type="button" className="jr-btn" disabled={pending} onClick={() => void act(() => resolveReviewComment(comment.id))}>Mark resolved</button>
+                    </div>
+                  ) : (
+                    <span className="pill mint">Resolved</span>
+                  )}
+                </div>
+                {levelIndex >= 0 && comment.skillCode ? (
+                  <span className="jr-muted-fs">
+                    Current target L{baseTarget(slice, comment.skillCode, levelIndex)}
+                  </span>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function CompareView({
+  roles,
+  lens,
+  sharedOnly,
+  onBack,
+  onLens,
+  onSharedOnly,
+}: {
+  roles: Role[];
+  lens: string;
+  sharedOnly: boolean;
+  onBack: () => void;
+  onLens: (lens: string) => void;
+  onSharedOnly: (on: boolean) => void;
+}) {
+  const resolved = roles.map((role) => {
+    const variant = variantForLens(role, lens);
+    const note = lens === "Base" ? "Base role" : variant ? `${lens} v${variant.version} · ${statusLabel(variant.status)}` : `Not linked to ${lens}`;
+    return { role, view: variant ? resolveRole(role, variant) : lens === "Base" ? role : null, note };
+  });
+  const shared = new Set<string>();
+  const counts: Record<string, number> = {};
+  resolved.forEach((entry) => {
+    if (!entry.view) return;
+    allSkills(entry.view).forEach((item) => {
+      counts[item.skill.id] = (counts[item.skill.id] ?? 0) + 1;
+    });
+  });
+  Object.entries(counts).forEach(([id, count]) => {
+    if (count > 1) shared.add(id);
+  });
+  return (
+    <div className="jr-compare">
+      <PageHead
+        eyebrow="Job roles"
+        title="Compare roles"
+        lede={`Read-only · ${roles.length} role families side by side`}
+        action={<button type="button" className="outline-btn" onClick={onBack}>← Back to job roles</button>}
+      />
+      <div className="jr-filterbar">
+        <div className="jr-filter-group" role="group" aria-label="Lens">
+          <span>Show</span>
+          <div className="jr-comp-filters">
+            {["Base", ...COMPETENCIES].map((item) => (
+              <button key={item} type="button" className={lens === item ? "is-on" : ""} onClick={() => onLens(item)}>{item === "Base" ? "Base role" : item}</button>
+            ))}
+          </div>
+        </div>
+        <button type="button" className={`jr-comp-chk jr-card${sharedOnly ? " is-on" : ""}`} onClick={() => onSharedOnly(!sharedOnly)}>
+          {sharedOnly ? "✓ " : ""}Shared skills only
+        </button>
+      </div>
+      <div className="jr-cmp-wrap">
+        {resolved.map(({ role, view, note }) => {
+          const selected = view ? selectedLevels(view) : [];
+          const cols = benchCols(selected);
+          const bad = view ? guard(view, false).bad : new Set<string>();
+          const skills = view
+            ? allSkills(view).filter((item) => !sharedOnly || shared.has(item.skill.id))
+            : [];
+          return (
+            <article key={role.code || role.name} className="jr-card jr-cmp-col">
+              <header>
+                <b>{role.name}</b>
+                <p className="jr-muted-fs">{role.code} · {note}</p>
+              </header>
+              {!view ? <p className="empty-note">{note}</p> : selected.length === 0 ? <p className="empty-note">No levels selected.</p> : (
+                <div className="jr-bench-scroll">
+                  <GridHeader selected={selected} cols={cols} />
+                  {role.common.length ? <div className="jr-gsec">Common skills</div> : null}
+                  {role.common
+                    .filter((skill) => !sharedOnly || shared.has(skill.id))
+                    .map((skill, index) => (
+                      <GridRow key={`c-${skill.id}-${index}`} skill={skill} section="c" selected={selected} cols={cols} bad={bad} readOnly onCycle={() => {}} />
+                    ))}
+                  {view.tracks.map((track) => (
+                    <div key={track.name}>
+                      <div className="jr-gsec">{track.name} track</div>
+                      {track.skills
+                        .filter((skill) => !sharedOnly || shared.has(skill.id))
+                        .map((skill, index) => (
+                          <GridRow key={`${track.name}-${skill.id}-${index}`} skill={skill} section={`t:${track.name}`} selected={selected} cols={cols} bad={bad} readOnly onCycle={() => {}} />
+                        ))}
+                    </div>
+                  ))}
+                  {skills.length === 0 ? <p className="empty-note">No skills match this filter.</p> : null}
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </div>
+      <p className="jr-muted-fs jr-shared-key"><span className="jr-shared-dot" aria-hidden="true" /> Skill appears in more than one compared role</p>
+    </div>
   );
 }

@@ -157,6 +157,7 @@ services:
       - ./deploy/local/seed-designation-profiles.sql:/seed-designation-profiles.sql:ro
       - ./deploy/local/seed-competency-job-roles.sql:/seed-competency-job-roles.sql:ro
       - ./deploy/local/seed-workforce-demo.sql:/seed-workforce-demo.sql:ro
+      - ./deploy/local/seed-activation-centre-demo.sql:/seed-activation-centre-demo.sql:ro
     entrypoint:
       - sh
       - -c
@@ -165,6 +166,7 @@ services:
         psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-designation-profiles.sql
         psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-competency-job-roles.sql
         psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-workforce-demo.sql
+        psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-activation-centre-demo.sql
     restart: "no"
 
 volumes:

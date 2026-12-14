@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   declareLevel,
-  getActivationCentre,
+  getAssessmentActivationCentre,
   getDeclared,
   getIntake,
   getPilot,
@@ -259,7 +259,7 @@ function PilotPage() {
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
-    void getActivationCentre()
+    void getAssessmentActivationCentre()
       .then((centre) => {
         setWaves(centre.waves);
         setWaveId((current) => current || centre.waves[0]?.waveId || "");

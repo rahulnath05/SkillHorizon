@@ -482,6 +482,8 @@ CREATE TABLE role_approval_event (
     actor_id        bigint NOT NULL REFERENCES person(id),
     comment         text,
     payload         jsonb,
+    acknowledged_by bigint REFERENCES person(id),       -- L&D acknowledged the lead's approve-with-comments note
+    acknowledged_at timestamptz,
     created_at      timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT ck_approval_action CHECK (action IN
         ('create','edit','new_version','submit','approve','reject','activate','retire')),
@@ -538,6 +540,137 @@ Some rules cross tables, so plain CHECKs cannot express them. Enforce these in t
 - The assignment's `role_level_id`, `track_id` and `secondary_track_id` must belong to the variant's family, and `track_id` must be enabled in `variant_track`.
 - Progression and fairness (section 4) are checked on submit, approve and activate.
 - Status transitions follow 3.5, and each transition inserts a `role_approval_event` row in the same transaction.
+
+### 6.1a Activation and notification tables (Activation centre)
+Approval and activation are separate steps. The lead approves the content; L&D decides when it goes live and who is told. The Activation centre needs two more tables. They sit beside `role_variant`. They do not store assignment progress: manager-side assignment is a later piece.
+
+```sql
+CREATE TABLE variant_activation (
+    id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    batch_id        text        NOT NULL,                 -- one id per "Activate" click, shared by a bulk selection and its single notification
+    variant_id      bigint      NOT NULL REFERENCES role_variant(id),
+    go_live_at      date        NOT NULL,                 -- today for "activate now", a future date when scheduled
+    status          text        NOT NULL DEFAULT 'scheduled', -- scheduled | live | cancelled
+    notify_scope    text        NOT NULL DEFAULT 'competency_managers', -- competency_managers | none
+    note            text,                                  -- optional L&D note, included in the notification
+    activated_by    bigint      NOT NULL REFERENCES person(id),
+    created_at      timestamptz NOT NULL DEFAULT now(),
+    cancelled_at    timestamptz,
+    CONSTRAINT ck_activation_status CHECK (status IN ('scheduled','live','cancelled')),
+    CONSTRAINT ck_activation_scope  CHECK (notify_scope IN ('competency_managers','none'))
+);
+-- at most one open (scheduled or live) activation per variant
+CREATE UNIQUE INDEX uq_activation_open ON variant_activation(variant_id) WHERE status IN ('scheduled','live');
+
+CREATE TABLE notification (
+    id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    activation_id   bigint      NOT NULL REFERENCES variant_activation(id),
+    recipient_id    bigint      NOT NULL REFERENCES person(id),  -- a people manager of employees tagged to the competency
+    kind            text        NOT NULL DEFAULT 'benchmark_live',
+    subject         text        NOT NULL,
+    body            text        NOT NULL,                        -- includes the L&D note when present
+    status          text        NOT NULL DEFAULT 'queued',       -- queued | sent | failed
+    send_at         timestamptz NOT NULL,                        -- the go-live date for scheduled activations
+    sent_at         timestamptz,
+    CONSTRAINT ck_notification_status CHECK (status IN ('queued','sent','failed'))
+);
+CREATE INDEX ix_notification_queue ON notification(status, send_at);
+```
+
+Rules:
+
+- **Audience.** Each employee is tagged to exactly one competency. The audience is the distinct people managers of the employees tagged to the variant's competency. A bulk activation across several competencies creates one notification per manager per batch, listing every version that applies to their team.
+- **Go-live.** Activating with today's date sets the variant Active at once and retires the version it replaces. A future date writes a `scheduled` row; a nightly job makes it `live`, retires the replaced version and releases the queued notifications. Cancelling sets `cancelled`, and the variant returns to the "ready" list. Rescheduling updates `go_live_at` and `send_at`.
+- **Pre-activation checks** (`GET /api/variants/:id/activation-checks`). Blocking: every enabled level has targets and progression passes; every skill is still active in the taxonomy (not retired or merged); at least one track is enabled when the role uses tracks; every designation maps to a level. Warning: the lead's approve-with-comments notes are not yet acknowledged (`role_approval_event.acknowledged_by/at`); skills with no assessment or training linked. Blocking checks are re-run inside `POST /api/activations` and the call fails with `409` if any fail.
+- **Retire** (`POST /api/variants/:id/retire`). Sets the variant Retired with `effective_to`. No new assignments are made against it, and people who currently hold it are flagged to their managers for reassignment.
+- **Impact preview** for a revision (employees on the older version, average readiness before and after) is computed from the readiness query in section 8 against the new targets. It is an estimate and is not stored.
+
+### 6.1b People manager view (My team)
+The manager page needs a few more fields and tables. Learning plans (trainings, assessments, yearly goals) are parked and not modelled here.
+
+```sql
+-- every employee is pre-tagged to exactly one competency
+ALTER TABLE person
+    ADD COLUMN competency_id bigint REFERENCES competency(id),
+    ADD COLUMN designation   text;
+
+-- team membership history: who managed a person, and when. There is no HR joining date,
+-- so "added to your team on" = from_date of the person's current (open) membership.
+CREATE TABLE person_team_membership (
+    id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    person_id   bigint NOT NULL REFERENCES person(id) ON DELETE CASCADE,
+    manager_id  bigint NOT NULL REFERENCES person(id),
+    from_date   date NOT NULL,
+    to_date     date,
+    CONSTRAINT ck_team_membership_dates CHECK (to_date IS NULL OR to_date >= from_date)
+);
+CREATE UNIQUE INDEX uq_team_membership_open ON person_team_membership(person_id) WHERE to_date IS NULL;
+CREATE INDEX ix_team_membership_manager ON person_team_membership(manager_id, to_date);
+
+-- skill profile status (an assignment needs status = 'done')
+CREATE TABLE skill_profile (
+    person_id        bigint PRIMARY KEY REFERENCES person(id) ON DELETE CASCADE,
+    status           text NOT NULL DEFAULT 'not_started',
+    completed_at     timestamptz,
+    last_reminder_at timestamptz,
+    CONSTRAINT ck_skill_profile_status CHECK (status IN ('not_started','in_progress','done'))
+);
+
+-- current profile per skill: self rating + manager confirmation or adjustment
+CREATE TABLE employee_skill (
+    person_id       bigint NOT NULL REFERENCES person(id) ON DELETE CASCADE,
+    skill_id        varchar(16) NOT NULL REFERENCES skill(id) ON DELETE RESTRICT,
+    self_level      smallint NOT NULL,
+    manager_level   smallint,
+    status          text NOT NULL DEFAULT 'pending',
+    adjusted_reason text,
+    reviewed_by     bigint REFERENCES person(id),
+    reviewed_at     timestamptz,
+    PRIMARY KEY (person_id, skill_id),
+    CONSTRAINT ck_employee_skill_levels CHECK (self_level BETWEEN 0 AND 5 AND (manager_level IS NULL OR manager_level BETWEEN 0 AND 5)),
+    CONSTRAINT ck_employee_skill_status CHECK (status IN ('pending','confirmed','adjusted')),
+    CONSTRAINT ck_employee_skill_review CHECK (status = 'pending' OR (manager_level IS NOT NULL AND reviewed_by IS NOT NULL)),
+    CONSTRAINT ck_employee_skill_reason CHECK (status <> 'adjusted' OR coalesce(btrim(adjusted_reason), '') <> '')
+);
+
+-- assignments: provisional pre-selection, change reason, why it ended, last version the manager reviewed
+ALTER TABLE employee_role_assignment
+    ADD COLUMN is_provisional  boolean NOT NULL DEFAULT false,
+    ADD COLUMN change_reason   text,
+    ADD COLUMN end_reason      text,
+    ADD COLUMN seen_variant_id bigint REFERENCES role_variant(id),
+    ADD CONSTRAINT ck_assignment_end_reason CHECK (end_reason IS NULL OR end_reason IN ('changed','moved_out','role_retired'));
+CREATE UNIQUE INDEX uq_assignment_open_primary ON employee_role_assignment(person_id)
+    WHERE assignment_type = 'primary' AND effective_to IS NULL;
+
+-- "Flag missing role": a note from a manager to the competency lead
+CREATE TABLE missing_role_flag (
+    id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    person_id       bigint NOT NULL REFERENCES person(id) ON DELETE CASCADE,
+    competency_id   bigint NOT NULL REFERENCES competency(id),
+    raised_by       bigint NOT NULL REFERENCES person(id),
+    text            text NOT NULL,
+    status          text NOT NULL DEFAULT 'open',
+    created_at      timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT ck_missing_role_text CHECK (btrim(text) <> ''),
+    CONSTRAINT ck_missing_role_status CHECK (status IN ('open','acknowledged','closed'))
+);
+```
+
+Rules:
+
+- **Roles a manager can use.** Only ACTIVE variants of the person's competency (`person.competency_id`).
+- **Profile first.** A non-provisional assignment needs `skill_profile.status = 'done'`; enforce it in the service layer. Before that, the manager can only pre-select (`is_provisional = true`). The pre-selection becomes official when the profile is done.
+- **Current level.** For readiness, the current level is `employee_skill.manager_level` when the manager has confirmed or adjusted it, otherwise `self_level`. Each confirm or adjust also writes a `person_skill_level` row (source `manager`), so history is kept. An adjustment needs a reason, which the employee can see.
+- **Level suggestion.** The level is suggested from the designation through the designation bands in the Levels table (sample: Associate Consultant → Junior, Consultant → Mid, Senior Consultant → Senior, Lead Consultant → Lead, Principal Consultant → Principal). When the role does not use that level, the nearest level is offered.
+- **New versions.** Activation moves open assignments to the new variant (4.3). The page shows "Changed: vN live" while `seen_variant_id` is older than the live variant, and "Got it" updates it.
+- **Team membership.** `person_team_membership` records each period a person was under a manager (`from_date`, `to_date`; `to_date` NULL = current, at most one open row per person). When a person moves to another manager, the open row is closed and a new one opened. `added_to_team_on` for the manager pages is the `from_date` of the open row; it is derived, not stored (it could be exposed as a view column).
+- **Yet-to-be-mapped tags** are derived, not stored, and there are no "New joiner" or "Moved in" tags (no HR joining data is available, and where a person came from is not shown):
+  - **Role retired**: the last assignment ended with `end_reason = 'role_retired'`.
+  - **Profile pending**: `skill_profile.status <> 'done'`.
+  - **Overdue**: unmapped and more than 30 days since `added_to_team_on` (the `from_date` of the open membership).
+  - Every unmapped person shows "Added to your team on <added_to_team_on>".
+- **Remove assignment** sets `effective_to` and `end_reason = 'moved_out'`. A **missing-role flag** is a note to the competency lead, who can turn it into a profile request.
 
 ### 6.2 Loading the seed catalog
 `job_roles_catalog.json` maps one-to-one onto these tables:

@@ -1,30 +1,55 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, useSearchParams } from "react-router-dom";
 import {
-  admitWave,
   createCatalogueProfile,
-  getActivationCentre,
   getCatalogueBoards,
+  getCatalogueHome,
   getStandards,
   openProfileRequest,
   saveBenchmarkDraft,
   saveTaxonomyDraft,
-  sendDraft,
   useShell,
   type BoardProfile,
   type BoardSkill,
   type BoardTaxonomy,
   type CatalogueBoard,
+  type LdHomeOverview,
   type Standards,
 } from "./api";
 import { PageHead } from "./frame";
 import { formatAsOf, useTitle } from "./ui";
 
-function greeting(name: string) {
+function greeting(displayName: string) {
   const hour = new Date().getHours();
   const hello = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  return `${hello}, ${name}.`;
+  const trimmed = displayName.trim();
+  const name = trimmed.includes("@") ? trimmed.split("@")[0]! : trimmed.split(/\s+/)[0] ?? trimmed;
+  return name ? `${hello}, ${name}` : hello;
 }
+
+function formatTodayLine(): string {
+  return new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+}
+
+function formatShortDeadline(value: string | null): string {
+  if (!value) return "—";
+  const day = new Date(value.slice(0, 10));
+  if (Number.isNaN(day.getTime())) return value;
+  return day.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function pct(part: number, total: number): number {
+  return total === 0 ? 0 : Math.round((100 * part) / total);
+}
+
+const HOME_TILES = [
+  { key: "newRequests" as const, label: "New profile requests", page: "Profile requests", to: "/workspace/requests?status=new" },
+  { key: "waitingLead" as const, label: "Waiting on lead reply", page: "Profile requests", to: "/workspace/requests?status=waiting" },
+  { key: "changesRequested" as const, label: "Changes requested", page: "Job roles", to: "/workspace/roles?stage=Changes%20requested" },
+  { key: "readyToActivate" as const, label: "Approved – ready to activate", page: "Activation centre", to: "/workspace/activation" },
+  { key: "scheduledThisWeek" as const, label: "Scheduled this week", page: "Activation centre", to: "/workspace/activation" },
+  { key: "reviewsOver7" as const, label: "Reviews open > 7 days", page: "Job roles", to: "/workspace/roles?stage=In%20review" },
+];
 
 function readyProfile(profile: BoardProfile) {
   return profile.skills.length > 0 && profile.skills.every((skill) => skill.levelSet && skill.rank !== null);
@@ -37,183 +62,155 @@ function missingLevels(profile: BoardProfile) {
 
 export function OverviewPage() {
   const { shell } = useShell();
-  const [board, setBoard] = useState<CatalogueBoard | null>(null);
+  const [home, setHome] = useState<LdHomeOverview | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const name = shell?.displayName?.trim() || "";
-  useTitle(name ? greeting(name) : "Overview");
+  const displayName = shell?.displayName?.trim() ?? "";
+  const title = displayName ? greeting(displayName) : "Overview";
+  useTitle(title);
   const load = useCallback(async () => {
-    setBoard(await getCatalogueBoards());
+    setHome(await getCatalogueHome());
     setProblem(null);
   }, []);
   useEffect(() => {
     void load().catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The overview could not be loaded."));
   }, [load]);
 
-  const profiles = board?.profiles ?? [];
-  const readyProfiles = profiles.filter(readyProfile).length;
-  const needing = profiles.length - readyProfiles;
-  const newRequests = (board?.requests ?? []).filter((request) => request.requestStatus === "new" || request.requestStatus === "needs-context").length;
-  const changes = (board?.competencies ?? []).filter((competency) => competency.approvalStatus === "changes-requested").length;
-  const readyPacks = (board?.competencies ?? []).filter((competency) => {
-    if (competency.approvalStatus !== "draft" || competency.profiles.length === 0) return false;
-    return competency.profiles.every(readyProfile) && competency.profiles.some((profile) => profile.status === "draft" && !profile.sent);
-  }).length;
-  const skills = board?.taxonomy?.skills ?? [];
-  const used = new Set(profiles.flatMap((profile) => profile.skills.map((skill) => skill.code)));
-  const draftSkills = skills.filter((skill) => skill.status === "draft");
-  const unused = skills.filter((skill) => !used.has(skill.code));
-  const draftInUse = draftSkills.filter((skill) => used.has(skill.code));
-  const variance = skills.filter((skill) => {
-    const ranks = new Set(profiles.flatMap((profile) => profile.skills.filter((item) => item.code === skill.code && item.levelSet && item.rank !== null).map((item) => item.rank)));
-    return ranks.size > 1;
-  });
-  const overlap = board?.overlaps[0];
+  const attentionTotal = home
+    ? HOME_TILES.reduce((sum, tile) => sum + (home.attention[tile.key] ?? 0), 0)
+    : 0;
 
   return (
     <section data-screen="overview">
-      <PageHead
-        eyebrow="L&D competency benchmarking"
-        title={name ? greeting(name) : "Overview"}
-        lede="See what is ready, what needs attention, and what can be sent to each com-lead—without stepping through a process."
-      />
+      <header className="ld-home-head">
+        <h1 className="ld-home-greeting">{title}</h1>
+        <p className="ld-home-sub">
+          {formatTodayLine()}
+          {home ? ` · ${attentionTotal === 0 ? "Nothing needs you today" : `${attentionTotal} item${attentionTotal === 1 ? "" : "s"} need you today`}` : ""}
+        </p>
+      </header>
       {problem ? <Problem text={problem} onRetry={() => void load()} /> : null}
-      {board ? (
+      {home ? (
         <>
-          <div className="stat-row">
-            <NavLink to="/workspace/approvals">
-              <span className="kicker">Competencies ready to send</span>
-              <strong>{readyPacks}</strong>
-              <span className="hint">complete packs awaiting submission</span>
-            </NavLink>
-            <NavLink to="/workspace/workspace">
-              <span className="kicker">Profiles needing benchmarks</span>
-              <strong>{needing}</strong>
-              <span className="hint">{readyProfiles} of {profiles.length} profiles complete</span>
-            </NavLink>
-            <NavLink to="/workspace/requests">
-              <span className="kicker">New profile requests</span>
-              <strong>{newRequests}</strong>
-              <span className="hint">need triage or additional context</span>
-            </NavLink>
-            <NavLink to="/workspace/approvals" className="ink">
-              <span className="kicker">Changes requested</span>
-              <strong>{changes}</strong>
-              <span className="hint">pack returned by a com-lead</span>
-            </NavLink>
-          </div>
-          <div className="ld-split">
-            <article className="surface-card">
-              <header>
-                <div>
-                  <h2>Competency readiness</h2>
-                  <p className="card-note">Default and requested profiles included</p>
-                </div>
-                <NavLink to="/workspace/approvals">View approval queue</NavLink>
-              </header>
-              {board.competencies.length === 0 ? <p className="empty-note">No competency is stored.</p> : null}
-              {board.competencies.map((competency) => {
-                const total = competency.profiles.length;
-                const ready = competency.profiles.filter(readyProfile).length;
-                const percent = total === 0 ? 0 : Math.round((ready / total) * 100);
-                return (
-                  <div className="readiness-row" key={competency.code}>
-                    <div className="readiness-row-title">
-                      <strong>{competency.name}</strong>
-                    </div>
-                    <div className="readiness-row-meter">
-                      <div className="meter-label"><span>{ready} of {total} profiles ready</span><b>{percent}%</b></div>
-                      <div className="meter"><i style={{ width: `${percent}%` }} data-full={percent === 100 ? "true" : "false"} /></div>
-                    </div>
-                    {competency.approvalStatus === "approved" ? (
-                      <NavLink className="fill-btn" to="/workspace/activation">Activate</NavLink>
-                    ) : (
-                      <NavLink className="outline-btn" to={`/workspace/workspace?competency=${encodeURIComponent(competency.code)}`}>Open</NavLink>
-                    )}
-                  </div>
-                );
-              })}
-            </article>
-            <aside>
-              <div className="aside-head">
-                <div>
-                  <h2>New profile requests</h2>
-                  <p className="card-note">Across all competencies</p>
-                </div>
-                <NavLink to="/workspace/requests">View all</NavLink>
-              </div>
-              <div className="request-stack">
-                {board.requests.slice(0, 3).map((request) => (
-                  <NavLink key={request.requestId} to="/workspace/requests" className="request-mini">
-                    <span className="mini-top">
-                      <span className={request.requestStatus === "new" ? "pill amber" : "pill grey"}>{(request.requestStatus ?? "new").replace("-", " ")}</span>
-                      <time>{formatAsOf(request.recordedAt)}</time>
+          <p className="label overview-section-label">Needs your attention</p>
+          <div className="overview-attn">
+            {HOME_TILES.map((tile) => {
+              const count = home.attention[tile.key];
+              const ready = home.attention.readyToActivateReady ?? home.attention.readyToActivate;
+              const blocked = home.attention.readyToActivateBlocked ?? 0;
+              const scheduledItems = home.attention.scheduledThisWeekItems ?? [];
+              const quiet =
+                tile.key === "readyToActivate"
+                  ? ready === 0 && blocked === 0
+                  : tile.key === "scheduledThisWeek"
+                    ? count === 0
+                    : !count;
+              return (
+                <NavLink key={tile.key} to={tile.to} className={`overview-attn-tile${quiet ? " is-quiet" : ""}`}>
+                  {tile.key === "readyToActivate" ? (
+                    <strong>{ready} ready{blocked ? `, ${blocked} blocked` : ""}</strong>
+                  ) : (
+                    <strong>{count}</strong>
+                  )}
+                  <span>{tile.label}</span>
+                  {tile.key === "scheduledThisWeek" && scheduledItems.length > 0 ? (
+                    <span className="overview-attn-detail">
+                      {scheduledItems.slice(0, 3).map((item) => (
+                        <span key={`${item.roleName}-${item.goLiveDate}`}>{item.roleName} · {formatShortDeadline(item.goLiveDate)}</span>
+                      ))}
                     </span>
-                    <strong>{request.title || request.displayName}</strong>
-                    <span>{request.competencyName}</span>
-                  </NavLink>
-                ))}
-                {board.requests.length === 0 ? <p className="empty-note">No profile request is waiting.</p> : null}
-              </div>
-            </aside>
+                  ) : null}
+                  <span className="overview-attn-go">{tile.page} →</span>
+                </NavLink>
+              );
+            })}
           </div>
-          <div className="ld-split wide">
-            <section>
-              <div className="aside-head">
-                <div>
-                  <h2>What needs your attention</h2>
-                  <p className="card-note">Prioritized by submission impact and age</p>
-                </div>
-                <button type="button" className="text-link" disabled title="HALO is not available in this workspace yet">Ask HALO to prioritize</button>
-              </div>
-              <div className="panel">
-                {board.attention.length === 0 ? <p className="empty-note">Nothing is waiting on these rows.</p> : null}
-                {board.attention.map((item) => (
-                  <NavLink key={`${item.tone}-${item.title}`} className="attention-row" to={`/workspace/${item.screen}`}>
-                    <span className={item.tone === "approved" ? "pill mint" : "pill amber"}>{attentionLabel(item.tone, item.detail)}</span>
-                    <span className="task-main"><strong>{item.title}</strong><small>{item.detail}</small></span>
-                    <span className="go">{item.action} →</span>
-                  </NavLink>
-                ))}
-              </div>
-            </section>
-            <aside>
-              <div className="aside-head">
-                <div>
-                  <h2>Taxonomy health</h2>
-                  <p className="card-note">Secondary governance monitoring</p>
-                </div>
-                <NavLink to="/workspace/taxonomy">Open taxonomy</NavLink>
-              </div>
-              <div className="panel health-panel">
-                <div className="health-grid">
-                  <div><strong>{draftSkills.length}</strong><span>draft skills</span></div>
-                  <div><strong>{unused.length}</strong><span>unused skills</span></div>
-                  <div><strong>{draftInUse.length}</strong><span>draft skills in use</span></div>
-                  <div><strong>{variance.length}</strong><span>level variances</span></div>
-                </div>
-                {overlap ? (
-                  <div className="overlap">
-                    <span className="pill amber">Possible overlap</span>
-                    <strong>{overlap.title}</strong>
-                    <p>{overlap.detail}</p>
+
+          <p className="label overview-section-label">Competencies</p>
+          <div className="overview-comp-grid">
+            {home.competencies.map((row) => {
+              const benchmarked = pct(row.activeRoles, row.rolesLinked);
+              return (
+                <NavLink
+                  key={row.name}
+                  to={`/workspace/roles?competency=${encodeURIComponent(row.name)}`}
+                  className="surface-card overview-comp-card"
+                >
+                  <strong>{row.name}</strong>
+                  {row.lead ? <span className="card-note">Lead: {row.lead}</span> : null}
+                  <div className="overview-comp-meter">
+                    <div className="meter-label">
+                      <span>Benchmarked</span>
+                      <b>{benchmarked}%</b>
+                    </div>
+                    <div className="meter">
+                      <i style={{ width: `${benchmarked}%` }} data-full={benchmarked === 100 ? "true" : "false"} />
+                    </div>
                   </div>
-                ) : <p className="empty-note">No overlap note is stored.</p>}
-              </div>
-            </aside>
+                  <div className="overview-comp-stats">
+                    <span><b>{row.activeRoles}</b> of {row.rolesLinked} roles active</span>
+                    <span><b>{row.inReview}</b> in review</span>
+                    <span><b>{row.drafts}</b> draft{row.drafts === 1 ? "" : "s"}</span>
+                    <span><b>{row.openRequests}</b> open request{row.openRequests === 1 ? "" : "s"}</span>
+                  </div>
+                </NavLink>
+              );
+            })}
           </div>
+
+          <div className="overview-lower">
+            <article className="surface-card overview-cycle-card">
+              {home.cycle ? (
+                <>
+                  <div className="overview-cycle-top">
+                    <strong>{home.cycle.name} benchmark cycle</strong>
+                    <span className="card-note">
+                      Deadline {formatShortDeadline(home.cycle.deadline)}
+                      {home.cycle.deadline ? ` · ${home.cycle.daysLeft} days left` : ""}
+                    </span>
+                  </div>
+                  <p className="card-note">
+                    {home.cycle.done} of {home.cycle.total} variants done · {pct(home.cycle.done, home.cycle.total)}%
+                  </p>
+                  {home.cycle.competencies.map((row) => {
+                    const total = row.confirmed + row.revised + row.pending;
+                    return (
+                      <div className="overview-cycle-row" key={row.name}>
+                        <div className="overview-cycle-row-head">
+                          <span>{row.name}</span>
+                          <span className="card-note">{row.confirmed + row.revised} of {total}</span>
+                        </div>
+                        <div className="meter-seg" aria-hidden="true">
+                          <i style={{ width: `${pct(row.confirmed, total)}%` }} className="seg-confirmed" />
+                          <i style={{ width: `${pct(row.revised, total)}%` }} className="seg-revised" />
+                        </div>
+                        <p className="overview-cycle-caption">
+                          {row.confirmed} confirmed unchanged · {row.revised} revised · {row.pending} pending
+                        </p>
+                      </div>
+                    );
+                  })}
+                  <div className="overview-cycle-legend">
+                    <span><i className="seg-confirmed" aria-hidden="true" /> Confirmed unchanged</span>
+                    <span><i className="seg-revised" aria-hidden="true" /> Revised</span>
+                    <span><i className="seg-pending" aria-hidden="true" /> Pending</span>
+                  </div>
+                </>
+              ) : (
+                <div className="overview-cycle-empty">
+                  <p className="empty-note">No cycle running</p>
+                  <NavLink className="outline-btn" to="/workspace/roles?startCycle=1">Start cycle</NavLink>
+                </div>
+              )}
+            </article>
+          </div>
+
+          <p className="callout overview-readiness-ph">
+            Workforce readiness will appear once role assignments are live
+          </p>
         </>
       ) : null}
     </section>
   );
-}
-
-function attentionLabel(tone: string, detail: string) {
-  if (tone === "approved") return "Approved";
-  if (tone === "returned") return "Returned";
-  if (tone === "request") return "New request";
-  const count = detail.match(/^(\d+)/)?.[1];
-  if (tone === "missing") return count ? `${count} level${count === "1" ? "" : "s"} missing` : "Levels missing";
-  return tone;
 }
 
 export function WorkspacePage() {
@@ -452,7 +449,6 @@ export function WorkspacePage() {
               <span>{dirty.length} profile{dirty.length === 1 ? "" : "s"} with unsaved changes</span>
             </div>
             <button type="button" className="fill-btn" disabled={pending || dirty.length === 0} onClick={() => void saveAll()}>Save all changes</button>
-            <NavLink className="outline-btn" to="/workspace/approvals">Review approval readiness</NavLink>
           </div>
         </div>
       </div>
@@ -745,14 +741,20 @@ export function RequestsPage() {
     void load().catch((error: unknown) => setProblem(error instanceof Error ? error.message : "Requests could not be loaded."));
   }, [load]);
   const framework = standards?.frameworks.find((item) => item.code === frameworkCode) ?? standards?.frameworks[0];
-  const requests = board?.requests ?? [];
+  const [requestParams] = useSearchParams();
+  const statusFilter = requestParams.get("status");
+  const requests = (board?.requests ?? []).filter((request) => {
+    if (statusFilter === "new") return request.requestStatus === "new";
+    if (statusFilter === "waiting") return request.requestStatus === "waiting" || request.requestStatus === "needs-context";
+    return true;
+  });
   return (
     <section data-screen="requests">
       <PageHead
         eyebrow="Requests from competencies"
         title="New profile requests in one place."
         lede="Review the context, then open or create the benchmark directly in the shared workspace."
-        action={<NavLink className="fill-btn" to="/workspace/workspace?new=1">+ Create without a request</NavLink>}
+        action={<NavLink className="fill-btn" to="/workspace/roles">+ New job role</NavLink>}
       />
       {problem ? <Problem text={problem} onRetry={() => void load()} /> : null}
       {requests.length === 0 ? <p className="empty-note">No profile request is waiting.</p> : null}
@@ -785,7 +787,7 @@ export function RequestsPage() {
             </div>
             <div className="request-action">
               {profile ? <p>{done} of {total} skill levels set</p> : null}
-              {profile ? <NavLink className="fill-btn" to="/workspace/workspace">{action}</NavLink> : (
+              {profile ? <NavLink className="fill-btn" to="/workspace/roles">{action}</NavLink> : (
                 <button type="button" className={needsContext ? "outline-btn" : "fill-btn"} onClick={() => { setOpeningId(request.requestId); setProfileName(request.title || request.note); }}>{action}</button>
               )}
             </div>
@@ -828,224 +830,7 @@ export function RequestsPage() {
   );
 }
 
-export function ApprovalsPage() {
-  const [board, setBoard] = useState<CatalogueBoard | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  useTitle("Send only complete competency packs.");
-  const load = useCallback(async () => {
-    setBoard(await getCatalogueBoards());
-    setProblem(null);
-  }, []);
-  useEffect(() => {
-    void load().catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The approval queue could not be loaded."));
-  }, [load]);
-  return (
-    <section data-screen="approvals">
-      <PageHead
-        eyebrow="Com-lead handoff"
-        title="Send only complete competency packs."
-        lede="A pack becomes available as soon as every included profile has a benchmark level for each skill."
-      />
-      {problem ? <Problem text={problem} onRetry={() => void load()} /> : null}
-      <div className="pack-table">
-        <div className="pack-head"><span>Competency</span><span>Benchmark readiness</span><span>Status</span><span>Action</span></div>
-        {(board?.competencies ?? []).map((competency) => {
-          const total = competency.profiles.length;
-          const ready = competency.profiles.filter(readyProfile).length;
-          const percent = total === 0 ? 0 : Math.round((ready / total) * 100);
-          const remaining = competency.profiles.filter((profile) => !readyProfile(profile)).length;
-          const unsent = competency.profiles.filter((profile) => profile.status === "draft" && !profile.sent && profile.benchmarkVersionId);
-          const sent = competency.profiles.find((profile) => profile.sent);
-          const approved = competency.approvalStatus === "approved";
-          const changes = competency.approvalStatus === "changes-requested";
-          const withLead = competency.approvalStatus === "review" || (Boolean(sent) && unsent.length === 0 && remaining === 0);
-          const readyToSend = !approved && !changes && !withLead && remaining === 0 && unsent.length > 0;
-          const label = approved ? "Approved" : changes ? "Changes requested" : withLead ? "With com-lead" : readyToSend ? "Ready to send" : `${remaining} incomplete`;
-          return (
-            <div className="pack-row" key={competency.code}>
-              <div><strong>{competency.name}</strong><span className="sub">{competency.comLead || "No lead stored"} · com-lead</span></div>
-              <div>
-                <div className="meter-label"><span>{ready} / {total} profiles</span><b>{percent}%</b></div>
-                <div className="meter"><i style={{ width: `${percent}%` }} data-full={percent === 100 ? "true" : "false"} /></div>
-              </div>
-              <div><span className={approved || withLead || readyToSend ? "pill mint" : "pill amber"}>{label}</span>{sent?.sentAt ? <span className="sub">{formatAsOf(sent.sentAt)}</span> : null}</div>
-              <div>
-                {approved ? <NavLink className="fill-btn" to="/workspace/activation">Activate baseline</NavLink> : null}
-                {changes ? <NavLink className="fill-btn" to="/workspace/workspace">Resolve changes</NavLink> : null}
-                {!approved && !changes && !withLead && !readyToSend ? <NavLink className="outline-btn" to="/workspace/workspace">Finish profiles</NavLink> : null}
-                {withLead && !approved ? <NavLink className="outline-btn" to="/workspace/workspace">View review</NavLink> : null}
-                {readyToSend ? (
-                  <button type="button" className="fill-btn" disabled={pending} onClick={() => {
-                    setPending(true);
-                    void Promise.all(unsent.map((profile) => sendDraft(profile.benchmarkVersionId as string)))
-                      .then(load)
-                      .catch((error: unknown) => setProblem(error instanceof Error ? error.message : "That draft was not sent."))
-                      .finally(() => setPending(false));
-                  }}>Send to com-lead</button>
-                ) : null}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {(board?.competencies.length ?? 0) === 0 ? <p className="empty-note">No competency pack is stored.</p> : null}
-      <aside className="handoff">
-        <div>
-          <p className="kicker">Simple handoff rule</p>
-          <h2>Complete profiles move together. Incomplete profiles stay with L&D.</h2>
-          <p>Com-leads receive the profile purpose, benchmark skills, target levels, and change rationale—not the authoring workflow.</p>
-        </div>
-        <span className="rule-pill">L&D prepares · com-lead approves</span>
-      </aside>
-    </section>
-  );
-}
-
-export function ActivationPage() {
-  useTitle("Activate the approved benchmark.");
-  const [board, setBoard] = useState<CatalogueBoard | null>(null);
-  const [centre, setCentre] = useState<Awaited<ReturnType<typeof getActivationCentre>> | null>(null);
-  const [versions, setVersions] = useState<{ id: string; name: string }[]>([]);
-  const [versionId, setVersionId] = useState("");
-  const [subjects, setSubjects] = useState("");
-  const [problem, setProblem] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const load = useCallback(async () => {
-    const [nextBoard, nextCentre, standards] = await Promise.all([getCatalogueBoards(), getActivationCentre(), getStandards()]);
-    setBoard(nextBoard);
-    setCentre(nextCentre);
-    const published = standards.history.filter((item) => item.status === "published");
-    setVersions(published.map((item) => ({ id: item.benchmarkVersionId, name: item.profileName })));
-    setVersionId((current) => current || published[0]?.benchmarkVersionId || "");
-  }, []);
-  useEffect(() => {
-    void load().catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The activation centre could not be loaded."));
-  }, [load]);
-  const waves = centre?.waves ?? [];
-  const admitted = waves.reduce((total, wave) => total + wave.admittedCount, 0);
-  const population = waves.reduce((total, wave) => total + wave.population, 0);
-  const published = (board?.baselines.length ?? 0) > 0;
-  const mapped = waves.length > 0 && waves.every((wave) => wave.admittedCount >= wave.population);
-  const launched = waves.length > 0;
-  const snapshot = board?.snapshots[0];
-  const approved = board?.competencies.find((competency) => competency.approvalStatus === "approved");
-  const chipName = approved?.name || board?.baselines[0]?.profileName || "No baseline stored";
-  function run(work: () => Promise<unknown>, done: string) {
-    setPending(true);
-    setNotice(null);
-    void work().then(load).then(() => { setProblem(null); setNotice(done); }).catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The activation centre refused that.")).finally(() => setPending(false));
-  }
-  return (
-    <section data-screen="activation-centre">
-      <PageHead
-        eyebrow="Post-approval activation"
-        title="Activate the approved benchmark."
-        lede="Publish the approved baseline, map the population, launch evidence-based assessment, and monitor readiness from the stored snapshot."
-        action={<div className="approved-chip"><span>{published ? "Published baseline" : "Approved competency"}</span><strong>{chipName}</strong></div>}
-      />
-      {problem ? <p className="gate-alert" role="alert">{problem}</p> : null}
-      {notice ? <p role="status">{notice}</p> : null}
-      <ol className="step-track">
-        <li data-state={published ? "done" : "current"}><span>01</span><strong>Publish baseline</strong><small>{published ? "Complete" : "Your next step"}</small></li>
-        <li data-state={mapped ? "done" : published ? "current" : "wait"}><span>02</span><strong>Activate profiles</strong><small>{mapped ? "Complete" : published ? "Your next step" : "Waiting"}</small></li>
-        <li data-state={launched ? "done" : mapped ? "current" : "wait"}><span>03</span><strong>Launch assessment</strong><small>{launched ? "Complete" : mapped ? "Your next step" : "Waiting"}</small></li>
-        <li data-state={snapshot ? "done" : launched ? "current" : "wait"}><span>04</span><strong>Readiness snapshot</strong><small>{snapshot ? "Complete" : launched ? "Your next step" : "Waiting"}</small></li>
-      </ol>
-      <article className="act-card act-split">
-        <div>
-          <div className="act-kicker"><span className={published ? "pill mint" : "pill amber"}>{published ? "Published" : "Approved · not live"}</span><span>Step 01</span></div>
-          <h2>Publish the approved baseline</h2>
-          <p>{board?.baselines.length ?? 0} published profile versions are effective for assessment.</p>
-          <div className="act-meta">
-            {(board?.baselines ?? []).slice(0, 3).map((baseline) => (
-              <span key={`${baseline.profileName}-${baseline.versionNumber}`}><strong>{baseline.profileName}</strong> version {baseline.versionNumber}{baseline.publishedAt ? ` · ${formatAsOf(baseline.publishedAt)}` : ""}</span>
-            ))}
-          </div>
-        </div>
-        <div className="act-side">
-          {published ? <><strong>Baseline is immutable</strong><span>A newer draft is published from the benchmark workspace.</span></> : <span>No published benchmark is stored.</span>}
-        </div>
-      </article>
-      <article className="act-card">
-        <header>
-          <div>
-            <div className="act-kicker"><span className={mapped ? "pill mint" : "pill amber"}>{admitted} / {population || admitted} mapped</span><span>Step 02</span></div>
-            <h2>Activate profiles for manager assignment</h2>
-            <p>Published profiles become assignable by people managers. Population mapping is not done here.</p>
-          </div>
-        </header>
-        {waves.length === 0 ? <p className="empty-note">No wave is open in this zone.</p> : (
-          <div className="people-list">
-            {waves.flatMap((wave) => wave.subjectIds.map((subjectId) => (
-              <div className="people-row" key={`${wave.waveId}-${subjectId}`}>
-                <strong>{subjectId}</strong>
-                <span><small>Mapped profile</small>{wave.profileName}</span>
-              </div>
-            )))}
-          </div>
-        )}
-        {mapped ? <p className="empty-note">All {population} people are mapped.</p> : null}
-      </article>
-      <article className="act-card act-split">
-        <div>
-          <div className="act-kicker"><span className={launched ? "pill mint" : "pill grey"}>{launched ? "Assessment active" : "Configured"}</span><span>Step 03</span></div>
-          <h2>Launch evidence-based assessment</h2>
-          <p>Employees provide self-assessment and evidence. People managers validate ratings before calibration.</p>
-          <div className="source-tiles">
-            <label><input type="checkbox" checked={board?.cycle?.selfAssessment ?? false} disabled readOnly /><span><strong>Self-assessment</strong><small>Employee rating</small></span></label>
-            <label><input type="checkbox" checked={board?.cycle?.managerValidation ?? false} disabled readOnly /><span><strong>Manager validation</strong><small>Rating confirmation</small></span></label>
-            <label><input type="checkbox" checked={board?.cycle?.workEvidence ?? false} disabled readOnly /><span><strong>Work evidence</strong><small>Observable proof</small></span></label>
-          </div>
-          <div className="act-meta">
-            <span><strong>Cycle:</strong> {board?.cycle?.cycleName ?? "No cycle name is stored."}</span>
-            {board?.cycle?.dueOn ? <span><strong>Due:</strong> {board.cycle.dueOn}</span> : null}
-          </div>
-        </div>
-        <aside className="act-dark">
-          {snapshot ? (
-            <>
-              <span>Assessment progress</span>
-              <strong>{snapshot.measuredCount}<small> / {snapshot.memberCount}</small></strong>
-              <p>{snapshot.gapCount} below the bar. {snapshot.cohortCount} cohorts.</p>
-            </>
-          ) : <><span>Ready to launch</span><p>Name the people and the published benchmark. The wave opens for those people.</p></>}
-          <form onSubmit={(event) => {
-            event.preventDefault();
-            const subjectIds = subjects.split(/\s+/).map((item) => item.trim()).filter((item) => item.length > 0);
-            if (!versionId || subjectIds.length === 0) {
-              setProblem("Choose a published benchmark and name the people to launch.");
-              return;
-            }
-            run(() => admitWave(versionId, subjectIds), "The wave is open.");
-          }}>
-            <label>Published benchmark<select value={versionId} onChange={(event) => setVersionId(event.target.value)}>{versions.map((version) => <option key={version.id} value={version.id}>{version.name}</option>)}</select></label>
-            <label>People<textarea value={subjects} onChange={(event) => setSubjects(event.target.value)} placeholder="One identifier per line" /></label>
-            <button type="submit" className="fill-btn" disabled={pending || !versionId}>Launch assessment cycle</button>
-          </form>
-        </aside>
-      </article>
-      <section className="act-step">
-        <div className="aside-head">
-          <div>
-            <p className="section-kicker">Step 04</p>
-            <h2>Readiness snapshot</h2>
-          </div>
-          <span className={snapshot ? "pill mint" : "pill grey"}>{snapshot ? "Latest calibrated evidence" : "Available after launch"}</span>
-        </div>
-        {snapshot ? (
-          <div className="stat-row">
-            <div><span className="kicker">Measured</span><strong>{snapshot.measuredCount}</strong><span className="hint">of {snapshot.memberCount} members</span></div>
-            <div><span className="kicker">Not yet measured</span><strong>{Math.max(snapshot.memberCount - snapshot.measuredCount, 0)}</strong></div>
-            <div><span className="kicker">Material gaps</span><strong>{snapshot.gapCount}</strong></div>
-            <div><span className="kicker">Cohorts</span><strong>{snapshot.cohortCount}</strong></div>
-          </div>
-        ) : <p className="empty-note">Launch the assessment to calculate readiness.</p>}
-      </section>
-    </section>
-  );
-}
+export { ActivationPage } from "./activation-centre";
 
 function Problem({ text, onRetry }: { text: string; onRetry: () => void }) {
   return (

@@ -36,6 +36,20 @@ async function putJson(path: string, body: unknown): Promise<Response> {
   return sendJson("PUT", path, body);
 }
 
+async function patchJson(path: string, body: unknown): Promise<Response> {
+  return sendJson("PATCH", path, body);
+}
+
+async function deleteJson(path: string): Promise<Response> {
+  return fetch(path, {
+    method: "DELETE",
+    headers: {
+      Accept: "application/json",
+      ...(requestToken ? { RequestVerificationToken: requestToken } : {}),
+    },
+  });
+}
+
 async function sendJson(method: string, path: string, body: unknown): Promise<Response> {
   return fetch(path, {
     method,
@@ -1124,13 +1138,13 @@ export type ActivationWave = {
   subjectIds: string[];
 };
 
-export type ActivationCentre = {
+export type AssessmentActivationCentre = {
   sittingBudget: number | null;
   waves: ActivationWave[];
 };
 
-export async function getActivationCentre(): Promise<ActivationCentre> {
-  const body = await readOk<ActivationCentre>("/api/activation/centre");
+export async function getAssessmentActivationCentre(): Promise<AssessmentActivationCentre> {
+  const body = await readOk<AssessmentActivationCentre>("/api/activation/centre");
   return { sittingBudget: body.sittingBudget ?? null, waves: body.waves ?? [] };
 }
 
@@ -1289,6 +1303,15 @@ export function getSkillLanguage(): Promise<SkillLanguageCatalogue> {
   return readOk("/api/catalogue/skill-language");
 }
 
+export type VariantVersionLine = {
+  variantVersionId: string;
+  version: number;
+  status: string;
+  round: number;
+  scheduledFor: string | null;
+  effectiveFrom: string | null;
+};
+
 export type JobRoleListItem = {
   id: string;
   code: string;
@@ -1300,7 +1323,36 @@ export type JobRoleListItem = {
   tracks: string[];
   skillCount: number;
   pickLabel: string | null;
-  variants: { id: string; competency: string; status: string; version: number; enabledTracks: string[] }[];
+  variants: { id: string; competency: string; status: string; version: number; enabledTracks: string[]; versions?: VariantVersionLine[] }[];
+};
+
+export type RoleListSummary = {
+  competency: string | null;
+  fullyBenchmarked: number;
+  totalRoles: number;
+  statusCounts: Record<string, number>;
+};
+
+export type ActivationQueueRow = {
+  variantVersionId: string;
+  variantId: string;
+  roleName: string;
+  roleCode: string;
+  competency: string;
+  version: number;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  replacesLabel: string | null;
+  scheduledFor: string | null;
+};
+
+export type ActivationQueue = {
+  ready: ActivationQueueRow[];
+  scheduled: ActivationQueueRow[];
+  recent: ActivationQueueRow[];
+  readyCount: number;
+  scheduledCount: number;
+  recentCount: number;
 };
 
 export type JobRoleDetail = {
@@ -1369,6 +1421,330 @@ export async function saveJobRole(id: string | undefined, body: JobRoleWrite): P
 
 export async function submitJobRole(id: string, variantIds: string[], comment: string): Promise<void> {
   const response = await postJson(`/api/catalogue/roles/${id}/submit`, { variantIds, comment });
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export function getJobRolesSummary(competency?: string): Promise<RoleListSummary> {
+  const query = competency && competency !== "All" ? `?competency=${encodeURIComponent(competency)}` : "";
+  return readOk(`/api/catalogue/roles/summary${query}`);
+}
+
+export async function submitVariantVersions(variantVersionIds: string[], comment: string): Promise<void> {
+  const response = await postJson("/api/catalogue/variant-versions/submit", { variantVersionIds, comment });
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export function getActivationQueue(): Promise<ActivationQueue> {
+  return readOk("/api/catalogue/activation-queue");
+}
+
+export type ActivationCheckItem = {
+  key: string;
+  severity: string;
+  status: string;
+  label: string;
+  detail: string;
+  action: string | null;
+  short: string | null;
+};
+
+export type ActivationDiff = {
+  againstVersion: number;
+  levels: string[];
+  added: { skillId: string; targets: Record<string, number> }[];
+  removed: { skillId: string; targets: Record<string, number> }[];
+  targetChanges: { skillId: string; level: string; from: number; to: number }[];
+};
+
+export type ActivationCheckBundle = {
+  checks: ActivationCheckItem[];
+  diff: ActivationDiff | null;
+  impact: { employeesOnVariant: number; readinessNow: number | null; readinessAfter: number | null } | null;
+};
+
+export type ActivationPendingRow = {
+  variantVersionId: string;
+  variantId: string;
+  roleName: string;
+  roleCode: string;
+  competency: string;
+  version: number;
+  isRevision: boolean;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  approvedWithComments: boolean;
+  approvalNotes: string | null;
+  notesAcknowledged: boolean;
+  replaces: { version: number; effectiveFrom: string | null } | null;
+  managersToNotify: number;
+  employeesOnOlderVersion: number | null;
+  readinessNow: number | null;
+  readinessAfter: number | null;
+  blocked: boolean;
+  blockReason: string | null;
+  checks: ActivationCheckItem[];
+};
+
+export type ActivationScheduledRow = {
+  activationId: string;
+  variantVersionId: string;
+  variantId: string;
+  roleName: string;
+  roleCode: string;
+  competency: string;
+  version: number;
+  goLiveAt: string;
+  notifyScope: string;
+};
+
+export type ActivationRecentRow = {
+  variantVersionId: string;
+  activationId: string | null;
+  roleName: string;
+  roleCode: string;
+  competency: string;
+  version: number;
+  goLiveAt: string;
+  activatedBy: string | null;
+  managersNotified: number;
+  status: string;
+};
+
+export type ActivationCentre = {
+  summary: { readyCount: number; blockedCount: number; scheduledCount: number; recentCount: number };
+  pending: ActivationPendingRow[];
+  scheduled: ActivationScheduledRow[];
+  recent: ActivationRecentRow[];
+};
+
+export function getActivationCentre(): Promise<ActivationCentre> {
+  return readOk("/api/catalogue/activation-centre");
+}
+
+export type ActivationAudienceRow = { competency: string; managers: number; employees: number };
+
+export function getActivationAudience(): Promise<ActivationAudienceRow[]> {
+  return readOk("/api/catalogue/activation-audience");
+}
+
+export function getActivationChecks(variantVersionId: string): Promise<ActivationCheckBundle> {
+  return readOk(`/api/catalogue/variant-versions/${variantVersionId}/activation-checks`);
+}
+
+export async function acknowledgeApprovalNotes(variantVersionId: string): Promise<void> {
+  const response = await postJson(`/api/catalogue/variant-versions/${variantVersionId}/approval-notes/acknowledge`, {});
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export type ActivationCommitResult = {
+  activated: number;
+  scheduled: number;
+  skipped: { variantVersionId: string; reason: string }[];
+  batchId: string | null;
+};
+
+export async function commitActivations(body: {
+  variantVersionIds: string[];
+  mode: "now" | "scheduled";
+  goLiveAt?: string;
+  notifyScope: "competency_managers" | "none";
+  note?: string;
+}): Promise<ActivationCommitResult> {
+  const response = await postJson("/api/catalogue/activations", body);
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as ActivationCommitResult;
+}
+
+export async function rescheduleActivation(activationId: string, goLiveAt: string): Promise<void> {
+  const response = await patchJson(`/api/catalogue/activations/${activationId}`, { goLiveAt });
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function cancelActivation(activationId: string): Promise<void> {
+  const response = await deleteJson(`/api/catalogue/activations/${activationId}`);
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function retireVariantVersion(variantVersionId: string): Promise<void> {
+  const response = await postJson(`/api/catalogue/variant-versions/${variantVersionId}/retire`, {});
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export type LdHomeOverview = {
+  attention: {
+    newRequests: number;
+    waitingLead: number;
+    changesRequested: number;
+    readyToActivate: number;
+    readyToActivateReady?: number;
+    readyToActivateBlocked?: number;
+    scheduledThisWeek: number;
+    scheduledThisWeekItems?: { roleName: string; competency: string; goLiveDate: string }[];
+    reviewsOver7: number;
+  };
+  competencies: {
+    name: string;
+    lead: string | null;
+    rolesLinked: number;
+    activeRoles: number;
+    inReview: number;
+    drafts: number;
+    openRequests: number;
+  }[];
+  cycle: null | {
+    cycleId: string;
+    name: string;
+    deadline: string | null;
+    daysLeft: number;
+    done: number;
+    total: number;
+    competencies: { name: string; confirmed: number; revised: number; pending: number }[];
+  };
+  activity: { at: string; kind: string; text: string }[];
+};
+
+export function getCatalogueHome(): Promise<LdHomeOverview> {
+  return readOk("/api/catalogue/home");
+}
+
+export async function activateVariantVersions(variantVersionIds: string[], effectiveFrom: string): Promise<void> {
+  const response = await postJson("/api/catalogue/variant-versions/activate", { variantVersionIds, effectiveFrom });
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function activateVariantVersion(variantVersionId: string, effectiveFrom: string): Promise<void> {
+  const response = await postJson(`/api/catalogue/variant-versions/${variantVersionId}/activate`, { effectiveFrom });
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function cancelVariantSchedule(variantVersionId: string): Promise<void> {
+  const response = await postJson(`/api/catalogue/variant-versions/${variantVersionId}/cancel-schedule`, {});
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function reviseJobVariant(variantId: string): Promise<void> {
+  const response = await postJson(`/api/catalogue/variants/${variantId}/revise`, {});
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export type BenchmarkCycleResult = {
+  cycleId: string;
+  name: string;
+  draftsCreated: number;
+  skipped: number;
+};
+
+export type StatusHistoryEntry = {
+  id: string;
+  changedAt: string;
+  oldStatus: string | null;
+  newStatus: string;
+  changedBy: string;
+  note: string;
+};
+
+export type ReviewComment = {
+  id: string;
+  type: string;
+  skillCode: string | null;
+  skillName: string | null;
+  level: string | null;
+  currentTarget: number | null;
+  suggestedTarget: number | null;
+  text: string;
+  status: string;
+  authorId: string;
+  createdAt: string;
+};
+
+export async function startBenchmarkCycle(name: string, startDate: string, competencies: string[]): Promise<BenchmarkCycleResult> {
+  const response = await postJson("/api/catalogue/benchmark-cycles", { name, startDate, competencies });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as BenchmarkCycleResult;
+}
+
+export type BenchmarkCycleListItem = {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string | null;
+  status: string;
+  createdAt: string;
+  variantCount: number;
+  statusCounts: Record<string, number>;
+};
+
+export type BenchmarkCycleVariantRow = {
+  variantVersionId: string;
+  roleFamilyId: string;
+  roleName: string;
+  roleCode: string;
+  variantId: string;
+  competency: string;
+  version: number;
+  status: string;
+  round: number;
+  scheduledFor: string | null;
+  effectiveFrom: string | null;
+};
+
+export type BenchmarkCycleDetail = {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string | null;
+  status: string;
+  createdAt: string;
+  createdBy: string;
+  variants: BenchmarkCycleVariantRow[];
+};
+
+export type VariantVersionProfile = {
+  variantVersionId: string;
+  roleFamilyId: string;
+  roleName: string;
+  roleCode: string;
+  variantId: string;
+  competency: string;
+  versionNumber: number;
+  status: string;
+  round: number;
+  scheduledFor: string | null;
+  effectiveFrom: string | null;
+  cycleId: string | null;
+  cycleName: string | null;
+  cycleStartDate: string | null;
+  cycleStatus: string | null;
+  detail: JobRoleDetail;
+};
+
+export function getBenchmarkCycles(): Promise<{ items: BenchmarkCycleListItem[] }> {
+  return readOk("/api/catalogue/benchmark-cycles");
+}
+
+export function getBenchmarkCycle(id: string): Promise<BenchmarkCycleDetail> {
+  return readOk(`/api/catalogue/benchmark-cycles/${id}`);
+}
+
+export function getVariantVersionProfile(variantVersionId: string): Promise<VariantVersionProfile> {
+  return readOk(`/api/catalogue/variant-versions/${variantVersionId}`);
+}
+
+export function getVariantStatusHistory(variantId: string): Promise<{ items: StatusHistoryEntry[] }> {
+  return readOk(`/api/catalogue/variants/${variantId}/status-history`);
+}
+
+export function getVariantComments(variantVersionId: string): Promise<{ items: ReviewComment[] }> {
+  return readOk(`/api/catalogue/variant-versions/${variantVersionId}/comments`);
+}
+
+export async function acceptReviewComment(commentId: string): Promise<void> {
+  const response = await postJson(`/api/catalogue/review-comments/${commentId}/accept`, {});
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function resolveReviewComment(commentId: string): Promise<void> {
+  const response = await postJson(`/api/catalogue/review-comments/${commentId}/resolve`, {});
   if (!response.ok) throw new Error(await readError(response));
 }
 

@@ -89,7 +89,7 @@ public sealed class JobRolesProofTests
         var rejected = await Post(lead, "/api/catalogue/variants/" + variant.GetProperty("id").GetString() + "/approve", new { decision = "reject", comment = "Please raise the mid target." }, leadShell.GetProperty("requestToken").GetString()!);
         Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
         var after = JsonSerializer.Deserialize<JsonElement>(await rejected.Content.ReadAsStringAsync());
-        Assert.Equal("Draft", after.GetProperty("status").GetString());
+        Assert.Equal("Changes requested", after.GetProperty("status").GetString());
     }
 
     [Fact]

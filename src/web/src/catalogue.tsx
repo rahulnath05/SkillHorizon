@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { NavLink, useParams } from "react-router-dom";
+import { Navigate, NavLink, useLocation, useParams } from "react-router-dom";
 import { PageHead, PersonaFrame, type RailItem } from "./frame";
 import {
   getCatalogueBoards,
@@ -7,7 +7,7 @@ import {
   publishMarket,
   saveMarketDraft,
 } from "./api";
-import { ActivationPage, ApprovalsPage, OverviewPage, RequestsPage, WorkspacePage } from "./ld";
+import { ActivationPage, OverviewPage, RequestsPage } from "./ld";
 import { TaxonomyPage } from "./skill-language";
 import { JobRolesPage } from "./job-roles";
 import { EnginePage, StudioPage } from "./studio";
@@ -17,11 +17,9 @@ import { formatAsOf, useTitle } from "./ui";
 
 const primaryNav: RailItem[] = [
   { id: "overview", label: "Overview", icon: "◫" },
-  { id: "workspace", label: "Benchmark workspace", icon: "≡" },
   { id: "roles", label: "Job Roles", icon: "▣" },
   { id: "taxonomy", label: "Skill taxonomy", icon: "◇" },
   { id: "requests", label: "Profile requests", icon: "+" },
-  { id: "approvals", label: "Approval queue", icon: "✓" },
   { id: "activation", label: "Activation centre", icon: "→" },
   { id: "studio", label: "Assessment & programme", icon: "▦" },
 ];
@@ -42,13 +40,20 @@ const studioNav = [
 
 const studioIds = new Set(studioNav.map((item) => item.id).concat("assessment"));
 
+function workspaceScreen(pathname: string): string | undefined {
+  const tail = pathname.replace(/^\/workspace\/?/, "").split("/").filter(Boolean)[0];
+  return tail && tail !== "tasks" ? tail : undefined;
+}
+
 export function CatalogueHome() {
-  const { screen } = useParams();
-  const known = primaryNav.some((item) => item.id === screen) || studioIds.has(screen ?? "") || screen === "market";
-  const raw = known ? screen! : "overview";
+  const { pathname } = useLocation();
+  const { screen: paramScreen } = useParams();
+  const screen = paramScreen ?? workspaceScreen(pathname);
+  const known = primaryNav.some((item) => item.id === screen) || studioIds.has(screen ?? "") || screen === "market" || screen === "workspace";
+  const raw = screen === "workspace" ? "roles" : known ? screen! : "overview";
   const studioCurrent = raw === "assessment" ? "studio" : studioIds.has(raw) ? raw : null;
   const inStudio = studioCurrent !== null;
-  const [counts, setCounts] = useState<{ requests?: number; approvals?: number; activation?: number }>({});
+  const [counts, setCounts] = useState<{ requests?: number; activation?: number }>({});
 
   useEffect(() => {
     let live = true;
@@ -67,7 +72,7 @@ export function CatalogueHome() {
 
   const items = primaryNav.map((item) => ({
     ...item,
-    count: item.id === "requests" ? counts.requests : item.id === "approvals" ? counts.approvals : item.id === "activation" ? counts.activation : undefined,
+    count: item.id === "requests" ? counts.requests : item.id === "activation" ? counts.activation : undefined,
   }));
   const page = inStudio ? "Assessment & programme" : raw === "market" ? "Market demand" : primaryNav.find((item) => item.id === raw)?.label ?? "Overview";
 
@@ -76,11 +81,11 @@ export function CatalogueHome() {
       label="Learning & Development"
       crumb="L&D Workspace"
       navLabel="Your workspace"
-      railAction={<NavLink className="rail-new" to="/workspace/workspace">New profile</NavLink>}
+      railAction={<NavLink className="rail-new" to="/workspace/roles">New job role</NavLink>}
       page={page}
       items={items}
       currentId={inStudio ? "studio" : raw}
-      highlightId={inStudio ? "studio" : raw === "market" ? "workspace" : raw}
+      highlightId={inStudio ? "studio" : raw}
       studio={{
         parentId: "studio",
         open: inStudio,
@@ -90,9 +95,9 @@ export function CatalogueHome() {
     >
       {raw === "roles" ? <JobRolesPage /> : null}
       {raw === "taxonomy" ? <TaxonomyPage /> : null}
-      {raw === "workspace" ? <WorkspacePage /> : null}
+      {screen === "workspace" ? <Navigate to="/workspace/roles" replace /> : null}
       {raw === "requests" ? <RequestsPage /> : null}
-      {raw === "approvals" ? <ApprovalsPage /> : null}
+      {raw === "approvals" ? <Navigate to="/workspace/overview" replace /> : null}
       {raw === "market" ? <MarketPage /> : null}
       {raw === "activation" ? <ActivationPage /> : null}
       {inStudio ? <StudioScreen id={studioCurrent!} /> : null}
@@ -177,7 +182,7 @@ function MarketPage() {
         eyebrow="Authoring zone"
         title="Market demand"
         lede="Write the note and counts for the data practice. Publishing is what the competency lead can read. An empty draft stays empty until you save one."
-        action={<NavLink to="/workspace/workspace">Back to benchmarks</NavLink>}
+        action={<NavLink to="/workspace/roles">Back to job roles</NavLink>}
       />
       {problem ? <p className="gate-alert" role="alert">{problem}</p> : null}
       <form className="task-close" onSubmit={save}>

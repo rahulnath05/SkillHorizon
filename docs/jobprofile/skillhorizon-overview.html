@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillHorizon · Overview (design export, sample data)</title>
+<style>
+:root{--green:#1F3B2D;--green2:#2E5442;--cream:#F6F1E4;--card:#FFFDF8;--ink:#1E2A22;--muted:#66705F;--line:#E2D9C3;--chip:#ECE4CF;--warn:#8A4B12;--warnbg:#F7EBD9;--err:#9B2C2C;--errbg:#F6E3DF;--ok:#2E6B45;--okbg:#E3EEDF}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:#fff;font-size:14px;line-height:1.4}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 20px 40px}
+.frame{display:flex;flex-wrap:wrap;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--cream);color:var(--ink);min-height:640px}
+.side{flex:1 1 150px;max-width:190px;background:var(--green);color:var(--cream);padding:14px 10px}
+.side .brand{font-weight:600;font-size:14px;margin-bottom:14px}
+.side .nav{display:block;width:100%;text-align:left;font:inherit;font-size:12px;padding:6px 8px;border:0;border-radius:6px;background:var(--green2);color:var(--cream);cursor:pointer}
+.main{flex:999 1 520px;padding:18px;min-width:0}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.h1{font-size:18px;font-weight:600}
+.sub{font-size:12px;color:var(--muted)}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btn{font:inherit;font-size:12px;line-height:16px;padding:6px 11px;border-radius:8px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);white-space:nowrap;display:inline-block}
+.btn.p{border-color:var(--green);background:var(--green);color:var(--cream)}
+.btn.sm{padding:2px 9px;font-size:11px}
+.btn[disabled]{opacity:.45;cursor:default}
+.link{font:inherit;font-size:12px;color:var(--green2);background:none;border:0;padding:0;cursor:pointer}
+.link.err{color:var(--err);font-size:11px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.counts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.count{flex:1 1 140px;padding:10px}
+.count b{display:block;font-size:18px;font-weight:600}
+.count span{font-size:11px;color:var(--muted)}
+.label{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;display:block}
+.in{width:100%;font:inherit;font-size:12px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+textarea.in{resize:vertical}
+.req{color:var(--err)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.bar .in{flex:1 1 240px;width:auto}
+.frow{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-bottom:6px}
+.frow .fl{font-size:11px;color:var(--muted);width:78px}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--chip);color:var(--ink);font:inherit;font-size:11.5px;margin:0 5px 5px 0;white-space:nowrap;cursor:pointer;border:0}
+.chip.on{background:var(--green);color:var(--cream)}
+.chip.static{cursor:default}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border-radius:999px;font-weight:600;white-space:nowrap;background:var(--chip);color:var(--muted)}
+.pill .pv{font-weight:400;color:var(--ink)}
+.pill.s-in-review{background:var(--warnbg);color:var(--warn)}
+.pill.s-approved{background:#E4ECE3;color:var(--green2)}
+.pill.s-active{background:var(--okbg);color:var(--ok)}
+.tbl{overflow-x:auto;padding:0}
+.tin{min-width:820px}
+.tr{display:flex;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:12px;align-items:flex-start}
+.tr.th{padding:8px 14px;align-items:center}
+.tr:last-child{border-bottom:0}
+.c-role{flex:2.2 1 0;min-width:0}.c-lv{flex:1.1 1 0}.c-tr{flex:1 1 0}.c-var{flex:2.4 1 0;display:flex;flex-direction:column;gap:5px}.c-act{flex:0 0 112px;display:flex;gap:6px;justify-content:flex-end}
+.rname{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rname b{font-size:13px}
+.vrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.vrow .vn{min-width:150px}
+.muted{color:var(--muted)}
+.fs{font-size:11px}
+.empty{font-size:12px;color:var(--muted);padding:14px}
+.stepper{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0;padding:4px;background:var(--chip);border-radius:10px}
+.step{flex:1 1 120px;display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:8px;cursor:pointer;background:none;border:0;font:inherit;text-align:left;color:var(--muted)}
+.step.on{background:var(--card);box-shadow:0 0 0 1px var(--line);color:var(--ink);font-weight:600}
+.step .n{width:20px;height:20px;border-radius:999px;flex:none;font-size:11px;text-align:center;line-height:20px;font-weight:600;background:var(--card);color:var(--muted);border:1px solid var(--line)}
+.step.done .n{background:var(--green2);color:var(--cream);border:0}
+.step.on .n{background:var(--green);color:var(--cream);border:0}
+.step.flag .n{background:var(--err);color:var(--cream);border:0}
+.step span.t{font-size:12px}
+.sec-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:10px}
+.sec-h .t{font-size:15px;font-weight:600}
+.split{display:flex;flex-wrap:wrap;gap:12px}
+.chk{display:flex;align-items:center;gap:8px;padding:7px 4px;border-top:1px solid var(--line);cursor:pointer;font-size:12px;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;font-family:inherit;color:inherit;text-align:left}
+.chk:first-of-type{border-top:0}
+.box{width:15px;height:15px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--cream);font-size:10px;text-align:center;line-height:15px;flex:none}
+.box.on{background:var(--green);border-color:var(--green)}
+.srow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid var(--line);font-size:12px}
+.srow:last-child{border-bottom:0}
+.srow .nm{flex:1 1 200px;min-width:0}
+.srow small{font-size:10px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{font:inherit;font-size:11px;padding:3px 9px;cursor:pointer;background:var(--card);color:var(--ink);border:0}
+.seg button.on{background:var(--green);color:var(--cream)}
+.pick{font:inherit;font-size:11px;padding:3px 9px;border-radius:999px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--muted)}
+.pick.on{border-color:var(--green2);background:var(--chip);color:var(--green2)}
+.x{background:none;border:0;cursor:pointer;color:var(--muted);padding:0 4px;font:inherit}
+.tcards{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}
+.tcard{padding:0;flex:1 1 300px;min-width:0}
+.tcard .th{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.legend{display:flex;border-radius:8px;overflow:hidden;margin-bottom:10px;border:1px solid var(--line)}
+.legend div{flex:1 1 0;font-size:11px;padding:5px 8px}
+.banners{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.banner{flex:1 1 260px;font-size:12px;padding:8px 10px;border-radius:8px}
+.banner.ok{background:var(--okbg);color:var(--ok)}
+.banner.bad{background:var(--errbg);color:var(--err)}
+.banner .m{color:var(--muted)}
+.grid{display:grid;gap:6px;padding:4px 12px;align-items:center;font-size:12px}
+.grid.gh{padding:8px 12px;border-bottom:1px solid var(--line);font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.gsec{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--green2);font-weight:600;padding:10px 12px 2px}
+.gcol{text-align:center}
+.cell{text-align:center;cursor:pointer;font-size:12px;padding:5px 0;border-radius:6px;border:1px solid transparent;user-select:none;font-weight:600;background:none;font-family:inherit;color:var(--ink)}
+.cell.zero{border-color:var(--line);font-weight:400}
+.cell.hi{color:var(--cream)}
+.cell.bad{background:var(--errbg)!important;border-color:var(--err);color:var(--ink)}
+.fair{border-top:1px solid var(--line);margin-top:6px;padding:6px 0}
+.fair .f{text-align:center;border-radius:6px;padding:2px 0;font-size:11.5px}
+.fair .f.bad{background:var(--errbg);color:var(--err)}
+.vcards{display:flex;flex-wrap:wrap;gap:12px}
+.vcard{flex:1 1 320px;min-width:0}
+.vtop{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.tsw{font:inherit;font-size:11.5px;padding:3px 10px;border-radius:8px;cursor:pointer;margin:0 6px 4px 0;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.tsw.on{background:var(--green);border-color:var(--green);color:var(--cream)}
+.ovrow{display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 0}
+.ovrow span{flex:1 1 0}
+.ovform{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ovform .in{width:auto}
+.sumrow{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:12px}
+.sumrow .k{width:110px;color:var(--muted);flex:none}
+.sumrow .bad{color:var(--err)}.sumrow .good{color:var(--ok)}
+.box2{margin-top:8px;font-size:12px;padding:8px 10px;border-radius:8px}
+.box2.bad{background:var(--errbg);color:var(--err)}
+.box2.warn{background:var(--warnbg);color:var(--warn)}
+.lead{padding:7px 0;border-top:1px solid var(--line);font-size:12px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.overlay{position:fixed;inset:0;background:rgba(30,42,34,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;z-index:50;overflow-y:auto}
+.overlay[hidden]{display:none}
+.modal{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px;width:100%;max-width:440px}
+.modal.wide{max-width:640px}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.mh .t{font-size:15px;font-weight:600}
+.mf{display:flex;justify-content:flex-end;gap:6px;margin-top:14px}
+.pk{max-height:380px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:4px}
+.pk .area{display:flex;gap:6px;padding:6px 8px;font-size:12.5px;font-weight:600;cursor:pointer;width:100%;background:none;border:0;font-family:inherit;color:inherit;text-align:left}
+.pk .grp{font-size:11.5px;font-weight:600;color:var(--green2);padding:3px 8px}
+.pk .items{border-left:2px solid var(--line);margin-left:8px}
+.pk .it{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;cursor:pointer;font-size:12px;width:100%;background:none;border:0;font-family:inherit;color:inherit;text-align:left}
+.pk .it.on{background:var(--chip)}
+.pk .it.added{opacity:.5;cursor:default}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--green);color:var(--cream);font-size:12px;padding:8px 14px;border-radius:999px;z-index:60}
+.toast[hidden]{display:none}
+/* ---- v2 additions (review, approval, activation, versioning) ---- */
+.pill.s-changes-requested{background:var(--errbg);color:var(--err)}
+.pill.s-retired{background:#EEE9DC;color:#8C8A7C;font-weight:400}
+.pill.s-scheduled{background:#E4ECE3;color:var(--green2)}
+.lv{display:inline-block;min-width:30px;text-align:center;font-size:11px;font-weight:600;padding:3px 0;border-radius:6px;color:var(--ink)}
+.lv.hi{color:var(--cream)}
+.lv.z{border:1px solid var(--line);font-weight:400;color:var(--muted)}
+.lv.ovr{box-shadow:inset 0 -2px 0 var(--warn)}
+.lv.chg{outline:2px solid var(--warn);outline-offset:-2px}
+.lv.cm{position:relative}
+.lv.cm:after{content:"";position:absolute;top:-3px;right:-3px;width:7px;height:7px;border-radius:99px;background:var(--err)}
+.lv.pk{cursor:pointer}
+.strip{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:12px 0}
+.strip .big{flex:1 1 220px;min-width:0}
+.strip .big b{font-size:18px;font-weight:600}
+.prog{height:6px;background:var(--chip);border-radius:99px;overflow:hidden;margin-top:6px}
+.prog i{display:block;height:100%;background:var(--green2)}
+.stc{display:flex;flex-wrap:wrap;gap:6px;flex:2 1 380px}
+.stc .pill b{color:var(--ink);font-weight:600;margin-left:2px}
+.sc{display:flex;flex-direction:column;gap:4px}
+.sc .ln{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:11.5px}
+.sc .cn{min-width:74px;color:var(--ink)}
+.sc .cn.dim{color:var(--muted)}
+.c-sel{flex:0 0 18px;padding-top:1px}
+.cbx{background:none;border:0;padding:0;cursor:pointer}
+.bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 12px;background:var(--green);color:var(--cream);border-radius:10px;margin-bottom:8px;font-size:12px}
+.bulk .sp{flex:1 1 auto}
+.bulk .btn{border-color:var(--card)}
+.cmpwrap{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px}
+.cmpcol{flex:1 1 0;min-width:270px;padding:0}
+.cmpcol .hd{padding:10px 12px;border-bottom:1px solid var(--line)}
+.rg{display:grid;gap:4px;padding:3px 12px;align-items:center;font-size:12px}
+.rg.gh{padding:8px 12px;border-bottom:1px solid var(--line);font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.rg .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rg .nm small{font-size:10px;color:var(--muted)}
+.rg .c{text-align:center}
+.shared{display:inline-block;width:6px;height:6px;border-radius:99px;background:var(--green2);margin-right:5px;vertical-align:middle}
+.tag{display:inline-block;font-size:10px;padding:1px 7px;border-radius:999px;background:var(--chip);color:var(--muted);font-weight:600;white-space:nowrap}
+.tag.sug{background:var(--warnbg);color:var(--warn)}
+.tag.pin{background:#E4ECE3;color:var(--green2)}
+.tag.ok{background:var(--okbg);color:var(--ok)}
+.tag.cyc{background:#E9E4F3;color:#4B3F72}
+.cmt{padding:9px 12px;border-top:1px solid var(--line);font-size:12px}
+.cmt:first-child{border-top:0}
+.cmt .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin-bottom:3px}
+.cmt.done{opacity:.62}
+.cmt .acts{display:flex;gap:6px;margin-top:6px}
+.crrow{display:grid;grid-template-columns:minmax(170px,1.6fr) minmax(200px,auto) minmax(220px,2fr);gap:10px;padding:8px 12px;border-top:1px solid var(--line);align-items:start;font-size:12px}
+.crrow .lvs{display:flex;gap:4px;flex-wrap:wrap}
+.crrow .lvs span.l{display:flex;flex-direction:column;align-items:center;font-size:9.5px;color:var(--muted);gap:2px}
+.lockt{font-size:11px;color:var(--muted)}
+.ev{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:12px}
+.ev:first-child{border-top:0}
+.ev .d{width:84px;color:var(--muted);flex:none}
+.vh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:5px 0;font-size:12px}
+.vh .dt{color:var(--muted);font-size:11px}
+.persona{display:flex;align-items:center;gap:6px}
+.persona .in{width:auto;min-width:250px}
+.dec{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.btn.warn{border-color:var(--err);color:var(--err)}
+.diff{font-size:12px;padding:3px 0}
+.in.sm{padding:4px 8px;font-size:11.5px;width:auto}
+.lists{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.lists .card{flex:1 1 320px;min-width:0}
+.li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:12px}
+.li:first-of-type{border-top:0}
+.li .m{flex:1 1 180px;min-width:0}
+.c-q1{flex:2 1 0;min-width:0}.c-q2{flex:1.3 1 0}.c-q3{flex:.7 1 0}.c-q4{flex:1.3 1 0}.c-q5{flex:1 1 0}.c-q6{flex:0 0 70px;display:flex;justify-content:flex-end}
+.c-a1{flex:2 1 0;min-width:0}.c-a2{flex:1.4 1 0}.c-a3{flex:1.4 1 0}.c-a4{flex:1.6 1 0}.c-a5{flex:0 0 150px}.c-a6{flex:0 0 78px;display:flex;justify-content:flex-end}
+.tr.sel{background:#F3EEE0}
+.tr.click{cursor:pointer}
+.tr.click:hover{background:#F8F4EA}
+.cbx .box,.chk .box{display:inline-block}
+.c-var.sc{flex:3 1 0}
+/* ---- profile requests + overview ---- */
+.pill.s-new{background:#E9E4F3;color:#4B3F72}
+.pill.s-needs-info{background:var(--warnbg);color:var(--warn)}
+.pill.s-in-progress{background:#DDE8E0;color:var(--green2)}
+.pill.s-fulfilled{background:var(--okbg);color:var(--ok)}
+.pill.s-declined{background:var(--errbg);color:var(--err)}
+button.count,a.count{font:inherit;text-align:left;color:inherit;text-decoration:none;display:block;cursor:pointer}
+button.count:hover,a.count:hover{border-color:var(--green2)}
+.count.on{border-color:var(--green2);box-shadow:0 0 0 1px var(--green2)}
+.count .go{display:block;font-size:10.5px;color:var(--green2);margin-top:4px}
+.count.zero b{color:var(--muted);font-weight:500}
+.rq{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-bottom:8px;cursor:pointer}
+.rq:hover{border-color:var(--green2)}
+.rq .rqm{flex:1 1 380px;min-width:0}
+.rq .rqs{flex:0 0 auto;display:flex;gap:6px}
+.rq .reason{font-size:12px;margin-top:4px;color:var(--ink)}
+.rq .line{font-size:11.5px;margin-top:3px}
+.rq .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.tag.dup{background:var(--warnbg);color:var(--warn)}
+.tag.lnk{background:#E4ECE3;color:var(--green2)}
+a.btn{text-decoration:none}
+.drawer-ov{position:fixed;inset:0;background:rgba(30,42,34,.45);z-index:45;display:flex;justify-content:flex-end}
+.drawer-ov[hidden]{display:none}
+.drawer{background:var(--cream);width:100%;max-width:600px;height:100%;overflow-y:auto;padding:16px;border-left:1px solid var(--line)}
+.drawer .blk{margin-bottom:10px}
+.kv{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:12px}
+.kv div{min-width:130px}
+.kv .k{display:block;font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.sk{display:inline-flex;align-items:center;gap:6px;cursor:default}
+.sk .lv{padding:1px 0;min-width:24px;font-size:10px}
+.bubble{padding:8px 10px;border-radius:10px;font-size:12px;margin-bottom:6px;background:var(--chip)}
+.bubble.ld{background:var(--card);border:1px solid var(--line)}
+.bubble .meta{font-size:10.5px;color:var(--muted);margin-bottom:2px}
+pre.jd{white-space:pre-wrap;font:inherit;font-size:12px;margin:6px 0 0;color:var(--ink)}
+details summary{cursor:pointer;font-size:12px;color:var(--green2)}
+.pv2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;padding:3px 0}
+.hello{font-size:20px;font-weight:600}
+.bar3{display:flex;height:6px;border-radius:99px;overflow:hidden;background:var(--chip);margin:5px 0 3px}
+.bar3 i{display:block;height:100%}
+.cc{flex:1 1 200px;min-width:0}
+.cc .nums{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;margin-top:8px;color:var(--muted)}
+.cc .nums b{color:var(--ink)}
+.ph{font-size:11px;color:var(--muted);padding:8px 12px;margin-top:12px;border-style:dashed;background:transparent}
+.cyr{padding:7px 0;border-top:1px solid var(--line);font-size:12px}
+.cyr:first-of-type{border-top:0}
+.act{display:flex;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:12px;align-items:baseline}
+.act:first-of-type{border-top:0}
+.act .t{flex:0 0 74px;color:var(--muted);font-size:11px}
+.act .dot{flex:0 0 8px;width:8px;height:8px;border-radius:99px;background:var(--green2);align-self:center}
+.act .dot.request_raised{background:#4B3F72}.act .dot.changes_requested{background:var(--err)}.act .dot.activated{background:var(--ok)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="frame">
+  <div class="side"><div class="brand">SkillHorizon</div><button class="nav" type="button" data-act="home">Overview</button></div>
+  <div class="main" id="content"></div>
+</div>
+</div>
+
+<script>
+"use strict";
+/* ==========================================================================
+   OVERVIEW (L&D home) · sample data
+   --------------------------------------------------------------------------
+   loadOverview() returns:
+     attention   : { newRequests, waitingLead, changesRequested, readyToActivate, scheduledThisWeek, reviewsOver7 }
+     competencies: [{ name, rolesLinked, activeRoles, inReview, drafts, openRequests }]   (% benchmarked = activeRoles / rolesLinked)
+     cycle       : { name, startedAt, deadline, competencies:[{ name, confirmed, revised, pending }] }
+     activity    : [{ at (ISO datetime), kind request_raised|approved|activated|changes_requested, text }]
+   TO WIRE UP A DATABASE: replace the body of loadOverview(). Page links are in PAGES.
+   ========================================================================== */
+const SAMPLE_OVERVIEW = {
+ "attention": {
+  "newRequests": 2,
+  "waitingLead": 1,
+  "changesRequested": 1,
+  "readyToActivate": 2,
+  "scheduledThisWeek": 1,
+  "reviewsOver7": 2
+ },
+ "competencies": [
+  {
+   "name": "Data & Analytics",
+   "rolesLinked": 6,
+   "activeRoles": 4,
+   "inReview": 3,
+   "drafts": 0,
+   "openRequests": 1
+  },
+  {
+   "name": "Microsoft",
+   "rolesLinked": 8,
+   "activeRoles": 4,
+   "inReview": 2,
+   "drafts": 2,
+   "openRequests": 1
+  },
+  {
+   "name": "Application Technology",
+   "rolesLinked": 4,
+   "activeRoles": 2,
+   "inReview": 1,
+   "drafts": 1,
+   "openRequests": 1
+  },
+  {
+   "name": "Emerging Technology",
+   "rolesLinked": 4,
+   "activeRoles": 2,
+   "inReview": 1,
+   "drafts": 0,
+   "openRequests": 2
+  }
+ ],
+ "cycle": {
+  "name": "FY2027",
+  "startedAt": "2026-12-12",
+  "deadline": "2027-01-31",
+  "competencies": [
+   {
+    "name": "Data & Analytics",
+    "confirmed": 3,
+    "revised": 2,
+    "pending": 4
+   },
+   {
+    "name": "Microsoft",
+    "confirmed": 1,
+    "revised": 1,
+    "pending": 3
+   },
+   {
+    "name": "Application Technology",
+    "confirmed": 2,
+    "revised": 0,
+    "pending": 4
+   },
+   {
+    "name": "Emerging Technology",
+    "confirmed": 0,
+    "revised": 1,
+    "pending": 2
+   }
+  ]
+ },
+ "activity": [
+  {
+   "at": "2026-12-14T16:40",
+   "kind": "request_raised",
+   "text": "Meera K. raised a request: Streaming Data Engineer"
+  },
+  {
+   "at": "2026-12-13T11:05",
+   "kind": "request_raised",
+   "text": "Vikram P. raised a request: Computer Vision Engineer"
+  },
+  {
+   "at": "2026-12-12T09:00",
+   "kind": "approved",
+   "text": "Rohit S. approved Cloud Engineer · Microsoft v2"
+  },
+  {
+   "at": "2026-12-11T09:00",
+   "kind": "changes_requested",
+   "text": "Meera K. requested changes on Data Engineer · D&A v2"
+  },
+  {
+   "at": "2026-12-10T09:00",
+   "kind": "approved",
+   "text": "Rohit S. approved Data Engineer · Microsoft v1"
+  },
+  {
+   "at": "2026-12-09T14:05",
+   "kind": "request_raised",
+   "text": "Ananya R. raised a request: Platform Engineer"
+  },
+  {
+   "at": "2026-12-04T09:00",
+   "kind": "approved",
+   "text": "Vikram P. approved Generative AI / LLM Engineer · Emerging v1"
+  },
+  {
+   "at": "2026-12-02T09:15",
+   "kind": "request_raised",
+   "text": "Rohit S. raised a request: Copilot Studio Developer"
+  }
+ ]
+};
+
+/* ---------------- shared constants + helpers (same in all three SkillHorizon v2 exports) ---------------- */
+const COMPETENCIES = [
+  { name: "Data & Analytics", short: "D&A", lead: "Meera K." },
+  { name: "Microsoft", short: "Microsoft", lead: "Rohit S." },
+  { name: "Application Technology", short: "AppTech", lead: "Ananya R." },
+  { name: "Emerging Technology", short: "Emerging", lead: "Vikram P." }
+];
+const LEVELS = [
+  { name: "Junior", band: "Associate / Engineer · G1–G2" },
+  { name: "Mid", band: "Senior Engineer · G3" },
+  { name: "Senior", band: "Lead Engineer / Specialist · G4" },
+  { name: "Lead", band: "Principal / Architect · G5" },
+  { name: "Principal", band: "Distinguished / Fellow · G6", optional: true }
+];
+const SCALE = ["—", "Awareness", "Working", "Practitioner", "Advanced", "Authority"];
+const SHADE = ["transparent", "#ECE4CF", "#D9CFB2", "#A9B8A0", "#2E5442", "#1F3B2D"];
+/* variant lifecycle: draft -> in_review -> (changes_requested -> in_review round n+1) -> approved -> active -> retired */
+const STATUSES = ["draft", "in_review", "changes_requested", "approved", "active", "retired"];
+const STATUS_LABEL = { draft: "Draft", in_review: "In review", changes_requested: "Changes requested", approved: "Approved", active: "Active", retired: "Retired", scheduled: "Scheduled", new: "New", needs_info: "Needs info", in_progress: "In progress", fulfilled: "Fulfilled", declined: "Declined" };
+const L_AND_D = "Kavya N.";               // signed-in L&D user (sample)
+const TODAY = "2026-12-14";                // sample "today"; use new Date().toISOString().slice(0, 10) in the app
+
+const $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+function copy(x) { return JSON.parse(JSON.stringify(x)); }
+function sum(a) { return a.reduce(function (t, v) { return t + v; }, 0); }
+let tmap = {};
+function sname(id) { return tmap[id] ? tmap[id].skill : id; }
+let toastTimer = 0;
+function toast(msg, bad) {
+  const t = $("toast"); t.textContent = (bad ? "! " : "✓ ") + msg; t.style.background = bad ? "var(--err)" : ""; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 3600);
+}
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function fmt(d) { if (!d) return "—"; const p = d.split("-"); return parseInt(p[2], 10) + " " + MON[parseInt(p[1], 10) - 1] + " " + p[0]; }
+function compShort(c) { const x = COMPETENCIES.find(function (y) { return y.name === c; }); return x ? x.short : c; }
+function leadOf(c) { const x = COMPETENCIES.find(function (y) { return y.name === c; }); return x ? x.lead : ""; }
+function compIdx(c) { return COMPETENCIES.findIndex(function (y) { return y.name === c; }); }
+function pillHtml(status, ver, extra) {
+  return '<span class="pill s-' + status.replace(/_/g, "-") + '">' + (ver ? '<span class="pv">v' + esc(ver) + "</span>" : "") + "● " + esc(STATUS_LABEL[status] || status) + (extra ? " " + esc(extra) : "") + "</span>";
+}
+function boxHtml(on) { return '<span class="box' + (on ? " on" : "") + '">' + (on ? "✓" : "") + "</span>"; }
+function lvChip(v, cls, title, attrs) {
+  return '<span class="lv' + (v ? (v >= 4 ? " hi" : "") : " z") + (cls ? " " + cls : "") + '" style="' + (v ? "background:" + SHADE[v] : "") + '"' + (title ? ' title="' + esc(title) + '"' : "") + (attrs || "") + ">" + (v ? "L" + v : "—") + "</span>";
+}
+function selLevels(r) { const o = []; LEVELS.forEach(function (_, i) { if (r.levels[i]) o.push(i); }); return o; }
+function allSkillRefs(r) {
+  const o = r.common.map(function (s) { return { sec: "c", s: s }; });
+  r.tracks.forEach(function (t) { t.skills.forEach(function (s) { o.push({ sec: "t:" + t.name, s: s }); }); });
+  return o;
+}
+function findSkill(r, id) { const x = allSkillRefs(r).find(function (y) { return y.s.id === id; }); return x ? x.s : null; }
+
+/* Resolved variant = base role − excluded skills − switched-off tracks + extra skills, with overrides applied.
+   Each resolved skill carries ovl:{levelIndex:true} for overridden cells and extra:true for variant-only skills. */
+function resolve(r, v) {
+  const R = copy(r), ex = v.ex || [];
+  R.common = R.common.filter(function (s) { return ex.indexOf(s.id) < 0; });
+  R.tracks = R.tracks.filter(function (t) { return v.off.indexOf(t.name) < 0; });
+  R.tracks.forEach(function (t) { t.skills = t.skills.filter(function (s) { return ex.indexOf(s.id) < 0; }); });
+  (v.add || []).forEach(function (a) {
+    const s = { id: a.id, core: a.core, pick: false, t: a.t.slice(), extra: true };
+    const t = a.track ? R.tracks.find(function (x) { return x.name === a.track; }) : null;
+    if (a.track && !t) return;
+    (t ? t.skills : R.common).push(s);
+  });
+  v.ov.forEach(function (o) { const s = findSkill(R, o.id); if (s) { s.t[o.li] = o.target; s.ovl = s.ovl || {}; s.ovl[o.li] = true; } });
+  return R;
+}
+/* guardrails: progression (targets never drop at a higher level) and track fairness (same skill count + points per level) */
+function guard(r) {
+  const sel = selLevels(r), bad = {}, drops = [];
+  function check(sec, s) {
+    for (let k = 1; k < sel.length; k++) {
+      const a = s.t[sel[k - 1]], b = s.t[sel[k]];
+      if (b < a) { bad[sec + "|" + s.id + "|" + sel[k]] = 1; drops.push(sname(s.id) + ": " + LEVELS[sel[k]].name + " " + (b ? "L" + b : "—") + " is below " + LEVELS[sel[k - 1]].name + " L" + a); }
+    }
+  }
+  r.common.forEach(function (s) { check("c", s); });
+  r.tracks.forEach(function (t) { t.skills.forEach(function (s) { check("t:" + t.name, s); }); });
+  const fair = sel.map(function (li) {
+    const per = r.tracks.map(function (t) { return { name: t.name, n: t.skills.filter(function (s) { return s.t[li] > 0; }).length, pts: sum(t.skills.map(function (s) { return s.t[li]; })) }; });
+    const picks = r.common.filter(function (s) { return s.pick; }).map(function (s) { return s.t[li]; });
+    const common = sum(r.common.filter(function (s) { return !s.pick; }).map(function (s) { return s.t[li]; })) + (picks.length ? Math.max.apply(null, picks) : 0);
+    const ns = {}, ps = {}; per.forEach(function (p) { ns[p.n] = 1; ps[p.pts] = 1; });
+    return { li: li, common: common, per: per, ok: per.length < 2 || (Object.keys(ns).length === 1 && Object.keys(ps).length === 1) };
+  });
+  return { bad: bad, drops: drops, fair: fair, uneven: fair.filter(function (f) { return !f.ok; }).map(function (f) { return LEVELS[f.li].name; }) };
+}
+/* read-only levels × skills grid (L1–L5 chips). opts: { marks:{ "id|li": "chg"|... }, comments:{ "id|li": n }, pickable:bool, only:[ids] } */
+function roGrid(R, opts) {
+  opts = opts || {};
+  const sel = selLevels(R), cols = "minmax(150px,2.2fr) repeat(" + Math.max(1, sel.length) + ",minmax(40px,.6fr))";
+  function rows(list) {
+    return list.filter(function (s) { return !opts.only || opts.only.indexOf(s.id) >= 0; }).map(function (s) {
+      return '<div class="rg" style="grid-template-columns:' + cols + '"><div class="nm" title="' + esc(sname(s.id) + " · " + s.id) + '">' + (opts.shared && opts.shared[s.id] ? '<span class="shared" title="Also in another compared role"></span>' : "") + esc(sname(s.id)) + ' <small>' + (s.core ? "" : "secondary · ") + (s.pick ? "pick 1 · " : "") + (s.extra ? "variant extra · " : "") + esc(s.id) + "</small></div>" +
+        sel.map(function (li) {
+          const k = s.id + "|" + li, cls = [];
+          if (s.ovl && s.ovl[li]) cls.push("ovr");
+          if (opts.marks && opts.marks[k]) cls.push("chg");
+          if (opts.comments && opts.comments[k]) cls.push("cm");
+          if (opts.pickable) cls.push("pk");
+          return '<div class="c">' + lvChip(s.t[li], cls.join(" "), LEVELS[li].name + ": " + (s.t[li] ? "L" + s.t[li] + " " + SCALE[s.t[li]] : "not required") + (s.ovl && s.ovl[li] ? " · competency override" : ""), opts.pickable ? ' data-act="pinCell" data-id="' + esc(s.id) + '" data-li="' + li + '" role="button" tabindex="0"' : "") + "</div>";
+        }).join("") + "</div>";
+    }).join("");
+  }
+  let h = '<div class="rg gh" style="grid-template-columns:' + cols + '"><div>Skill</div>' + sel.map(function (li) { return '<div class="c">' + LEVELS[li].name + "</div>"; }).join("") + "</div>";
+  const c = rows(R.common); if (c) h += '<div class="gsec">Common skills' + (R.pickLabel && R.common.some(function (s) { return s.pick; }) ? " · pick 1: " + esc(R.pickLabel) : "") + "</div>" + c;
+  R.tracks.forEach(function (t) { const x = rows(t.skills); if (x) h += '<div class="gsec">' + esc(t.name) + " track</div>" + x; });
+  return h + '<div style="height:6px"></div>';
+}
+function legendHtml() { return '<div class="legend">' + [1, 2, 3, 4, 5].map(function (v) { return '<div style="background:' + SHADE[v] + ";color:" + (v >= 4 ? "var(--cream)" : "var(--ink)") + '"><b>L' + v + "</b> " + SCALE[v] + "</div>"; }).join("") + "</div>"; }
+function keepFocus(fn) {
+  const a = document.activeElement, id = a && a.id, ss = a && a.selectionStart, se = a && a.selectionEnd;
+  fn();
+  if (id) { const n = $(id); if (n) { n.focus(); try { if (ss != null) n.setSelectionRange(ss, se); } catch (e) { /* not a text field */ } } }
+}
+function suggestionText(c) { return sname(c.skill) + " at " + LEVELS[c.li].name + ": " + (c.from ? "L" + c.from : "—") + " → L" + c.to; }
+
+
+const NOW = TODAY + "T20:22";
+const USER_FIRST = "Kavya";
+const PAGES = { requests: "skillhorizon-profile-requests.html", roles: "skillhorizon-job-roles-v2.html", activation: "skillhorizon-activation-centre.html" };
+const TILES = [
+  { key: "newRequests", label: "New profile requests", page: "Profile requests", href: PAGES.requests + "#status=new" },
+  { key: "waitingLead", label: "Waiting on lead reply", page: "Profile requests", href: PAGES.requests + "#status=needs_info" },
+  { key: "changesRequested", label: "Changes requested", page: "Job roles", href: PAGES.roles },
+  { key: "readyToActivate", label: "Approved – ready to activate", page: "Activation centre", href: PAGES.activation },
+  { key: "scheduledThisWeek", label: "Scheduled this week", page: "Activation centre", href: PAGES.activation },
+  { key: "reviewsOver7", label: "Reviews open > 7 days", page: "Job roles", href: PAGES.roles }
+];
+
+/* ----------------------------- data access ----------------------------- */
+function loadOverview() {
+  return Promise.resolve(SAMPLE_OVERVIEW);
+  // return fetch('/api/overview').then(function (r) { return r.json(); });
+}
+
+/* ------------------------------- helpers ------------------------------- */
+function days(a, b) { return Math.floor((new Date(b.slice(0, 10)) - new Date(a.slice(0, 10))) / 86400000); }
+function relTime(at) {
+  const m = Math.round((new Date(NOW) - new Date(at)) / 60000);
+  if (m < 60) return Math.max(m, 1) + " min ago";
+  if (m < 1440) return Math.round(m / 60) + " h ago";
+  const d = days(at, NOW); return d === 1 ? "yesterday" : d + " days ago";
+}
+function greeting() { const h = parseInt(NOW.slice(11, 13), 10); return (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + ", " + USER_FIRST; }
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function pct(a, b) { return b ? Math.round(100 * a / b) : 0; }
+
+/* ------------------------------- render -------------------------------- */
+function pageHtml(o) {
+  const at = o.attention, total = Object.keys(at).reduce(function (t, k) { return t + at[k]; }, 0);
+  let h = '<div class="top"><div><div class="hello">' + esc(greeting()) + '</div><div class="sub">' + WD[new Date(TODAY).getDay()] + " " + fmt(TODAY) + " · " + (total ? total + " item" + (total === 1 ? "" : "s") + " need you today" : "Nothing needs you today") + " · sample data</div></div></div>";
+  h += '<div style="margin-top:14px"><span class="label">Needs your attention</span></div><div class="counts" style="margin-top:0">' + TILES.map(function (t) {
+    const n = at[t.key] || 0;
+    return '<a class="card count' + (n ? "" : " zero") + '" href="' + esc(t.href) + '" data-tile="' + t.key + '"><b>' + n + "</b><span>" + esc(t.label) + '</span><span class="go">' + esc(t.page) + " →</span></a>";
+  }).join("") + "</div>";
+  h += '<div style="margin-top:6px"><span class="label">Competencies</span></div><div class="counts" style="margin-top:0">' + o.competencies.map(function (c) {
+    const p = pct(c.activeRoles, c.rolesLinked);
+    return '<div class="card cc" data-comp="' + esc(c.name) + '"><b style="font-size:13px">' + esc(c.name) + '</b><div class="sub">Lead: ' + esc(leadOf(c.name)) + '</div><div style="margin-top:8px;display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:11.5px;color:var(--muted)">Benchmarked</span><b class="pct">' + p + '%</b></div><div class="prog"><i style="width:' + p + '%"></i></div>' +
+      '<div class="nums"><span><b>' + c.activeRoles + "</b> of " + c.rolesLinked + " roles active</span><span><b>" + c.inReview + "</b> in review</span><span><b>" + c.drafts + "</b> draft" + (c.drafts === 1 ? "" : "s") + "</span><span><b>" + c.openRequests + "</b> open request" + (c.openRequests === 1 ? "" : "s") + "</span></div></div>";
+  }).join("") + "</div>";
+  const cy = o.cycle, left = days(TODAY, cy.deadline), done = sum(cy.competencies.map(function (c) { return c.confirmed + c.revised; })), all = sum(cy.competencies.map(function (c) { return c.confirmed + c.revised + c.pending; }));
+  h += '<div class="split" style="margin-top:6px;align-items:flex-start"><div class="card" style="flex:1.3 1 380px;min-width:0"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:baseline"><b style="font-size:13px">' + esc(cy.name) + ' benchmark cycle</b><span class="sub" id="cyLeft">Deadline ' + fmt(cy.deadline) + " · <b>" + left + " days left</b></span></div><div class=\"sub\">" + done + " of " + all + " variants done · " + pct(done, all) + "%</div>";
+  h += '<div style="margin-top:8px">' + cy.competencies.map(function (c) {
+    const t = c.confirmed + c.revised + c.pending;
+    return '<div class="cyr" data-cy="' + esc(c.name) + '"><div style="display:flex;justify-content:space-between;gap:8px"><span>' + esc(c.name) + '</span><span class="muted fs">' + (c.confirmed + c.revised) + " of " + t + '</span></div><div class="bar3"><i style="width:' + pct(c.confirmed, t) + '%;background:var(--green)"></i><i style="width:' + pct(c.revised, t) + '%;background:#A9B8A0"></i></div><div class="fs muted">' + c.confirmed + " confirmed unchanged · " + c.revised + " revised · " + c.pending + " pending</div></div>";
+  }).join("") + '</div><div class="fs muted" style="margin-top:8px;display:flex;gap:12px;flex-wrap:wrap"><span><span class="shared" style="background:var(--green)"></span>Confirmed unchanged</span><span><span class="shared" style="background:#A9B8A0"></span>Revised</span><span><span class="shared" style="background:var(--chip);border:1px solid var(--line)"></span>Pending</span></div></div>';
+  h += '<div class="card" style="flex:1 1 300px;min-width:0"><b style="font-size:13px">Recent activity</b><div style="margin-top:6px">' + o.activity.map(function (a) { return '<div class="act"><span class="dot ' + esc(a.kind) + '"></span><span style="flex:1 1 0;min-width:0">' + esc(a.text) + '</span><span class="t">' + esc(relTime(a.at)) + "</span></div>"; }).join("") + "</div></div></div>";
+  h += '<div class="card ph">Workforce readiness — available once role assignments are live</div>';
+  return h;
+}
+function render(o) { $("content").innerHTML = pageHtml(o); }
+document.addEventListener("click", function (ev) { const t = ev.target.closest ? ev.target.closest("[data-act=home]") : null; if (t) window.scrollTo(0, 0); });
+loadOverview().then(render).catch(function (err) { $("content").innerHTML = '<div class="card empty">Could not load the overview: ' + esc(err.message) + "</div>"; });
+</script>
+</body>
+</html>

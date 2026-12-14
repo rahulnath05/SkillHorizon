@@ -3,7 +3,7 @@ using Npgsql;
 
 namespace SkillHorizon.JobRoles;
 
-public sealed class PostgresJobRoles : IJobRoles
+public sealed partial class PostgresJobRoles : IJobRoles
 {
     private readonly NpgsqlDataSource _dataSource;
 
@@ -14,6 +14,7 @@ public sealed class PostgresJobRoles : IJobRoles
 
     public async Task<RoleList> ListAsync(string? status, string? competency, string? query, CancellationToken cancellationToken)
     {
+        await EnsureLifecycleBackfillAsync(cancellationToken).ConfigureAwait(false);
         await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         var families = await LoadLatestAsync(connection, null, cancellationToken).ConfigureAwait(false);
         var wanted = DisplayStatus(status);
@@ -86,139 +87,124 @@ public sealed class PostgresJobRoles : IJobRoles
     {
         if (variantIds.Count == 0)
             throw Bad("Choose at least one competency variant to submit.");
+        await EnsureLifecycleBackfillAsync(cancellationToken).ConfigureAwait(false);
         await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-        var detail = await LoadDetailAsync(connection, transaction, id, cancellationToken).ConfigureAwait(false);
-        var draft = DetailToDraft(detail);
-        if (draft.Levels.Count == 0 || !draft.Skills.Any(skill => skill.Track is null) || draft.Variants.Count == 0 || string.IsNullOrWhiteSpace(draft.Name))
-            throw new JobRoleException(422, "validation", "Give the role a name, a level, a common skill, and a competency before submitting.");
-        var validation = await InspectAsync(connection, transaction, draft, cancellationToken).ConfigureAwait(false);
-        JobRoleRules.RequireClear(validation, "Submit");
-        var results = new List<VariantStatusResult>();
+        var versionIds = new List<Guid>();
         foreach (var variantId in variantIds.Distinct())
         {
-            var variant = detail.Variants.FirstOrDefault(item => item.Id == variantId) ?? throw Missing("That competency variant is not on this role.");
-            if (variant.Status != "Draft")
-                throw Conflict($"{variant.Competency} is already {DisplayStatus(variant.Status) ?? variant.Status}.");
-            await ExecuteAsync(
-                connection,
-                transaction,
-                "UPDATE job_roles.role_variant SET status = 'Submitted', submitted_at = now() WHERE variant_id = $1",
+            var versionId = await ScalarAsync(connection, null,
+                "SELECT COALESCE(working_version_id, (SELECT variant_version_id FROM job_roles.variant_version WHERE variant_id = $1 ORDER BY version_number DESC LIMIT 1)) FROM job_roles.role_variant WHERE variant_id = $1",
                 cancellationToken,
-                variantId).ConfigureAwait(false);
-            await EventAsync(connection, transaction, id, variantId, "submit", "Draft", "Submitted", actor, comment, cancellationToken).ConfigureAwait(false);
-            results.Add(new VariantStatusResult(variantId, "Submitted"));
+                variantId) as Guid?;
+            if (versionId is null)
+                throw Missing("That competency variant is not on this role.");
+            versionIds.Add(versionId.Value);
         }
 
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-        return new SubmitResult(results);
+        return await SubmitVersionsAsync(versionIds, comment, actor, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<VariantStatusResult> DecideAsync(Guid variantId, string decision, string? comment, string actor, CancellationToken cancellationToken)
     {
-        var approve = string.Equals(decision, "approve", StringComparison.OrdinalIgnoreCase);
-        var reject = string.Equals(decision, "reject", StringComparison.OrdinalIgnoreCase);
-        if (!approve && !reject)
-            throw Bad("Decision must be approve or reject.");
-        if (reject && string.IsNullOrWhiteSpace(comment))
-            throw Bad("A rejection needs a comment.");
+        var normalized = decision.Trim().ToLowerInvariant();
+        var approve = normalized is "approve" or "approved";
+        var approveWithComments = normalized is "approve_with_comments";
+        var changes = normalized is "reject" or "changes_requested" or "changes-requested";
+        if (!approve && !approveWithComments && !changes)
+            throw Bad("Decision must be approve, approve_with_comments, or changes_requested.");
+        if (changes && string.IsNullOrWhiteSpace(comment))
+            throw Bad("Requesting changes needs a comment.");
+        await EnsureLifecycleBackfillAsync(cancellationToken).ConfigureAwait(false);
         await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         var head = await VariantHeadAsync(connection, transaction, variantId, cancellationToken).ConfigureAwait(false);
-        if (head.Status != "Submitted")
-            throw Conflict("Only a variant that is in review can be approved or rejected.");
+        if (await ScalarAsync(connection, transaction, "SELECT working_version_id FROM job_roles.role_variant WHERE variant_id = $1", cancellationToken, variantId) is not Guid workingVersionId)
+            throw Conflict("No working version is in review for this competency.");
+        var version = await VersionHeadAsync(connection, transaction, workingVersionId, cancellationToken).ConfigureAwait(false);
+        if (version.Status != "in_review")
+            throw Conflict("Only a variant that is in review can be decided.");
         if (!await LeadOwnsAsync(connection, transaction, actor, head.Competency, cancellationToken).ConfigureAwait(false))
             throw Denied("This competency variant belongs to another competency lead.");
-        if (approve)
+        var detail = await LoadDetailAsync(connection, transaction, head.FamilyId, cancellationToken).ConfigureAwait(false);
+        var variant = detail.Variants.Single(v => v.Id == variantId);
+        JobRoleRules.RequireClear(await ValidateVariantAsync(connection, transaction, detail, variant, cancellationToken).ConfigureAwait(false), "Approve");
+        var requestStatus = changes ? "changes_requested" : approveWithComments ? "approved_with_comments" : "approved";
+        var newVersionStatus = changes ? "changes_requested" : "approved";
+        await ExecuteAsync(
+            connection,
+            transaction,
+            """
+            UPDATE job_roles.review_request
+            SET status = $2, decision_note = $3, decided_by = $4, decided_at = now()
+            WHERE variant_version_id = $1 AND status = 'open'
+            """,
+            cancellationToken,
+            workingVersionId,
+            requestStatus,
+            comment ?? "",
+            actor).ConfigureAwait(false);
+        if (changes && !string.IsNullOrWhiteSpace(comment))
         {
-            var detail = await LoadDetailAsync(connection, transaction, head.FamilyId, cancellationToken).ConfigureAwait(false);
-            JobRoleRules.RequireClear(await InspectAsync(connection, transaction, DetailToDraft(detail), cancellationToken).ConfigureAwait(false), "Approve");
             await ExecuteAsync(
                 connection,
                 transaction,
                 """
-                UPDATE job_roles.role_variant
-                SET status = 'Approved', approved_by = $2, approved_at = now(), version = version + 1
-                WHERE variant_id = $1
+                INSERT INTO job_roles.review_comment (review_comment_id, review_request_id, author_id, comment_type, comment_text, status)
+                SELECT $1, review_request_id, $2, 'general', $3, 'open'
+                FROM job_roles.review_request
+                WHERE variant_version_id = $4 AND round_number = (SELECT MAX(round_number) FROM job_roles.review_request WHERE variant_version_id = $4)
+                LIMIT 1
                 """,
                 cancellationToken,
-                variantId,
+                Guid.NewGuid(),
+                actor,
+                comment!,
+                workingVersionId).ConfigureAwait(false);
+        }
+
+        await TransitionVersionAsync(connection, transaction, workingVersionId, "in_review", newVersionStatus, actor, comment ?? requestStatus, cancellationToken).ConfigureAwait(false);
+        if (newVersionStatus == "approved")
+        {
+            await ExecuteAsync(
+                connection,
+                transaction,
+                """
+                UPDATE job_roles.variant_version
+                SET approved_by = $2, approved_at = now()
+                WHERE variant_version_id = $1
+                """,
+                cancellationToken,
+                workingVersionId,
                 actor).ConfigureAwait(false);
-            await EventAsync(connection, transaction, head.FamilyId, variantId, "approve", "Submitted", "Approved", actor, comment, cancellationToken).ConfigureAwait(false);
+            await ExecuteAsync(connection, transaction, "UPDATE job_roles.role_variant SET status = 'Approved', approved_by = $2, approved_at = now() WHERE variant_id = $1", cancellationToken, variantId, actor).ConfigureAwait(false);
         }
         else
         {
-            await ExecuteAsync(
-                connection,
-                transaction,
-                """
-                UPDATE job_roles.role_variant
-                SET status = 'Draft', approved_by = NULL, approved_at = NULL, submitted_at = NULL
-                WHERE variant_id = $1
-                """,
-                cancellationToken,
-                variantId).ConfigureAwait(false);
-            await EventAsync(connection, transaction, head.FamilyId, variantId, "reject", "Submitted", "Draft", actor, comment, cancellationToken).ConfigureAwait(false);
+            await ExecuteAsync(connection, transaction, "UPDATE job_roles.role_variant SET status = 'Draft' WHERE variant_id = $1", cancellationToken, variantId).ConfigureAwait(false);
         }
 
+        await EventAsync(connection, transaction, head.FamilyId, variantId, changes ? "reject" : "approve", "Submitted", newVersionStatus, actor, comment, cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-        return new VariantStatusResult(variantId, approve ? "Approved" : "Draft");
+        return new VariantStatusResult(variantId, changes ? "Changes requested" : "Approved");
     }
 
     public async Task<ActivateResult> ActivateAsync(Guid variantId, DateOnly effectiveFrom, string actor, CancellationToken cancellationToken)
     {
+        await EnsureLifecycleBackfillAsync(cancellationToken).ConfigureAwait(false);
         await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-        var head = await VariantHeadAsync(connection, transaction, variantId, cancellationToken).ConfigureAwait(false);
-        if (head.Status != "Approved")
+        if (await ScalarAsync(connection, null,
+            """
+            SELECT variant_version_id FROM job_roles.variant_version
+            WHERE variant_id = $1 AND status = 'approved'
+            ORDER BY version_number DESC
+            LIMIT 1
+            """,
+            cancellationToken,
+            variantId) is not Guid approvedVersionId)
             throw Conflict("Only an approved variant can be activated.");
-        var detail = await LoadDetailAsync(connection, transaction, head.FamilyId, cancellationToken).ConfigureAwait(false);
-        JobRoleRules.RequireClear(await InspectAsync(connection, transaction, DetailToDraft(detail), cancellationToken).ConfigureAwait(false), "Activate");
-        var previous = await PreviousActiveAsync(connection, transaction, head.Code, head.CompetencyId, variantId, cancellationToken).ConfigureAwait(false);
-        var migrated = 0;
-        foreach (var old in previous)
-        {
-            await ExecuteAsync(
-                connection,
-                transaction,
-                """
-                UPDATE job_roles.role_variant
-                SET status = 'Retired', effective_to = $2
-                WHERE variant_id = $1
-                """,
-                cancellationToken,
-                old,
-                effectiveFrom).ConfigureAwait(false);
-            await EventAsync(connection, transaction, head.FamilyId, old, "retire", "Active", "Retired", actor, null, cancellationToken).ConfigureAwait(false);
-            migrated += await MigrateAssignmentsAsync(connection, transaction, old, variantId, head.FamilyId, effectiveFrom, actor, cancellationToken).ConfigureAwait(false);
-            await RetireFamilyIfIdleAsync(connection, transaction, old, cancellationToken).ConfigureAwait(false);
-        }
-
-        await ExecuteAsync(
-            connection,
-            transaction,
-            """
-            UPDATE job_roles.role_variant
-            SET status = 'Active', activated_at = now(), effective_from = $2, effective_to = NULL
-            WHERE variant_id = $1
-            """,
-            cancellationToken,
-            variantId,
-            effectiveFrom).ConfigureAwait(false);
-        await ExecuteAsync(
-            connection,
-            transaction,
-            """
-            UPDATE job_roles.role_family
-            SET status = 'Active', effective_from = COALESCE(effective_from, $2), updated_at = now()
-            WHERE role_family_id = $1
-            """,
-            cancellationToken,
-            head.FamilyId,
-            effectiveFrom).ConfigureAwait(false);
-        await EventAsync(connection, transaction, head.FamilyId, variantId, "activate", "Approved", "Active", actor, null, cancellationToken).ConfigureAwait(false);
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-        return new ActivateResult(variantId, "Active", effectiveFrom, migrated);
+        await ActivateVersionAsync(approvedVersionId, effectiveFrom, actor, cancellationToken).ConfigureAwait(false);
+        var status = effectiveFrom > DateOnly.FromDateTime(DateTime.UtcNow) ? "Scheduled" : "Active";
+        return new ActivateResult(variantId, status, effectiveFrom, 0);
     }
 
     public async Task<AssignmentResult> AssignAsync(AssignmentWrite write, string actor, bool learningAndDevelopment, CancellationToken cancellationToken)
@@ -246,7 +232,16 @@ public sealed class PostgresJobRoles : IJobRoles
         }
 
         var variant = await VariantHeadAsync(connection, transaction, write.VariantId, cancellationToken).ConfigureAwait(false);
-        if (variant.Status != "Active")
+        var activeStatus = await ScalarAsync(connection, transaction,
+            """
+            SELECT vv.status FROM job_roles.role_variant v
+            LEFT JOIN job_roles.variant_version vv ON vv.variant_version_id = v.active_version_id
+            WHERE v.variant_id = $1
+            """,
+            cancellationToken,
+            write.VariantId) as string;
+        if (!string.Equals(activeStatus, "active", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(variant.Status, "Active", StringComparison.OrdinalIgnoreCase))
             throw Conflict("Only an active competency variant can be assigned.");
         var levelId = await LevelIdAsync(connection, transaction, variant.FamilyId, write.Level, cancellationToken).ConfigureAwait(false);
         var tracks = await TrackMapAsync(connection, transaction, variant.FamilyId, cancellationToken).ConfigureAwait(false);
@@ -576,9 +571,10 @@ public sealed class PostgresJobRoles : IJobRoles
         var locked = new List<(Guid Id, string Competency, string Status)>();
         await using (var command = new NpgsqlCommand(
             """
-            SELECT v.variant_id, c.display_name, v.status
+            SELECT v.variant_id, c.display_name, COALESCE(wv.status, v.status)
             FROM job_roles.role_variant v
             JOIN skill_language.competency c ON c.competency_id = v.competency_id
+            LEFT JOIN job_roles.variant_version wv ON wv.variant_version_id = v.working_version_id
             WHERE v.role_family_id = $1
             FOR UPDATE
             """,
@@ -591,8 +587,8 @@ public sealed class PostgresJobRoles : IJobRoles
                 locked.Add((reader.GetGuid(0), reader.GetString(1), reader.GetString(2)));
         }
 
-        if (locked.Any(variant => variant.Status != "Draft"))
-            throw Conflict("A competency variant is already in review. Reject it before editing the draft.");
+        if (locked.Any(variant => variant.Status is "Submitted" or "in_review" or "Approved" or "Active" or "approved" or "active" or "scheduled"))
+            throw Conflict("A competency variant is already in review. Finish the review before editing the draft.");
         await ExecuteAsync(connection, transaction, "UPDATE job_roles.role_family SET name = $2, summary = $3, updated_at = now() WHERE role_family_id = $1", cancellationToken, id, draft.Name, draft.Summary).ConfigureAwait(false);
         await ExecuteAsync(connection, transaction, "DELETE FROM job_roles.variant_override WHERE variant_id IN (SELECT variant_id FROM job_roles.role_variant WHERE role_family_id = $1)", cancellationToken, id).ConfigureAwait(false);
         await ExecuteAsync(connection, transaction, "DELETE FROM job_roles.variant_extra_skill WHERE variant_id IN (SELECT variant_id FROM job_roles.role_variant WHERE role_family_id = $1)", cancellationToken, id).ConfigureAwait(false);
@@ -750,6 +746,8 @@ public sealed class PostgresJobRoles : IJobRoles
                 }
             }
         }
+
+        await SyncWorkingVersionsAsync(connection, transaction, familyId, "", cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Dictionary<string, Guid>> SkillIdsAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, DraftFamily draft, CancellationToken cancellationToken)
@@ -843,41 +841,53 @@ public sealed class PostgresJobRoles : IJobRoles
             transaction))
         {
             command.Parameters.AddWithValue(ids);
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             var bucket = new Dictionary<Guid, (Guid Family, string Competency, string Status, int Version, List<string> Tracks)>();
-            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
             {
-                var variantId = reader.GetGuid(1);
-                if (!bucket.TryGetValue(variantId, out var row))
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 {
-                    row = (reader.GetGuid(0), reader.GetString(2), reader.GetString(3), reader.GetInt32(4), []);
-                    bucket[variantId] = row;
-                }
+                    var variantId = reader.GetGuid(1);
+                    if (!bucket.TryGetValue(variantId, out var row))
+                    {
+                        row = (reader.GetGuid(0), reader.GetString(2), reader.GetString(3), reader.GetInt32(4), []);
+                        bucket[variantId] = row;
+                    }
 
-                if (!reader.IsDBNull(5) && reader.GetBoolean(6))
-                    row.Tracks.Add(reader.GetString(5));
+                    if (!reader.IsDBNull(5) && reader.GetBoolean(6))
+                        row.Tracks.Add(reader.GetString(5));
+                }
             }
 
             foreach (var row in bucket)
             {
                 if (!variants.TryGetValue(row.Value.Family, out var list))
                     variants[row.Value.Family] = list = [];
-                list.Add(new VariantSummary(row.Key, row.Value.Competency, row.Value.Status, row.Value.Version, row.Value.Tracks));
+                var lines = await LoadVersionLinesAsync(connection, transaction, row.Key, cancellationToken).ConfigureAwait(false);
+                var primary = lines.FirstOrDefault() ?? new VariantVersionSummary(Guid.Empty, row.Value.Version, MapLegacyStatus(row.Value.Status), 0, null, null);
+                var display = DisplayLineStatus(primary);
+                list.Add(new VariantSummary(row.Key, row.Value.Competency, display, primary.Version, row.Value.Tracks, lines));
             }
         }
 
-        return heads.Select(head => new RoleListItem(
-            head.Id,
-            head.Code,
-            head.Name,
-            head.Summary,
-            head.Version,
-            head.Status,
-            levels.GetValueOrDefault(head.Id) ?? [],
-            tracks.GetValueOrDefault(head.Id) ?? [],
-            counts.GetValueOrDefault(head.Id),
-            picks.GetValueOrDefault(head.Id),
-            variants.GetValueOrDefault(head.Id) ?? [])).ToList();
+        var items = new List<RoleListItem>();
+        foreach (var head in heads)
+        {
+            var familyVariants = variants.GetValueOrDefault(head.Id) ?? [];
+            items.Add(new RoleListItem(
+                head.Id,
+                head.Code,
+                head.Name,
+                head.Summary,
+                head.Version,
+                head.Status,
+                levels.GetValueOrDefault(head.Id) ?? [],
+                tracks.GetValueOrDefault(head.Id) ?? [],
+                counts.GetValueOrDefault(head.Id),
+                picks.GetValueOrDefault(head.Id),
+                familyVariants));
+        }
+
+        return items;
     }
 
     private async Task<RoleDetail> LoadDetailAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction, Guid id, CancellationToken cancellationToken)
@@ -1535,8 +1545,20 @@ public sealed class PostgresJobRoles : IJobRoles
     {
         if (string.IsNullOrWhiteSpace(status) || status == "All")
             return status;
-        if (string.Equals(status, "In review", StringComparison.OrdinalIgnoreCase) || string.Equals(status, "Submitted", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(status, "in_review", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(status, "In review", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(status, "Submitted", StringComparison.OrdinalIgnoreCase))
             return "In review";
+        if (string.Equals(status, "changes_requested", StringComparison.OrdinalIgnoreCase))
+            return "Changes requested";
+        if (string.Equals(status, "approved", StringComparison.OrdinalIgnoreCase))
+            return "Approved";
+        if (string.Equals(status, "active", StringComparison.OrdinalIgnoreCase))
+            return "Active";
+        if (string.Equals(status, "retired", StringComparison.OrdinalIgnoreCase))
+            return "Retired";
+        if (string.Equals(status, "draft", StringComparison.OrdinalIgnoreCase) || string.Equals(status, "Draft", StringComparison.OrdinalIgnoreCase))
+            return "Draft";
         return status.Trim();
     }
 

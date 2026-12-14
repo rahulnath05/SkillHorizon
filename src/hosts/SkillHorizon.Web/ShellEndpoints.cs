@@ -108,6 +108,30 @@ public static class ShellEndpoints
         app.MapPost("/api/catalogue/variants/{id:guid}/activate", (Delegate)JobRolesActivate);
         app.MapPost("/api/catalogue/role-assignments", (Delegate)JobRolesAssign);
         app.MapGet("/api/catalogue/people/{employeeId}/readiness", (Delegate)JobRolesReadiness);
+        app.MapGet("/api/catalogue/roles/summary", (Delegate)JobRolesSummary);
+        app.MapPost("/api/catalogue/variant-versions/submit", (Delegate)JobRolesSubmitVersions);
+        app.MapGet("/api/catalogue/home", (Delegate)JobRolesHome);
+        app.MapGet("/api/catalogue/activation-queue", (Delegate)JobRolesActivationQueue);
+        app.MapGet("/api/catalogue/activation-centre", (Delegate)JobRolesActivationCentre);
+        app.MapGet("/api/catalogue/activation-audience", (Delegate)JobRolesActivationAudience);
+        app.MapGet("/api/catalogue/variant-versions/{id:guid}/activation-checks", (Delegate)JobRolesActivationChecks);
+        app.MapPost("/api/catalogue/variant-versions/{id:guid}/approval-notes/acknowledge", (Delegate)JobRolesAcknowledgeApprovalNotes);
+        app.MapPost("/api/catalogue/activations", (Delegate)JobRolesCommitActivations);
+        app.MapPatch("/api/catalogue/activations/{id:guid}", (Delegate)JobRolesRescheduleActivation);
+        app.MapDelete("/api/catalogue/activations/{id:guid}", (Delegate)JobRolesCancelActivation);
+        app.MapPost("/api/catalogue/variant-versions/{id:guid}/retire", (Delegate)JobRolesRetireVersion);
+        app.MapPost("/api/catalogue/variant-versions/activate", (Delegate)JobRolesActivateVersions);
+        app.MapPost("/api/catalogue/variant-versions/{id:guid}/activate", (Delegate)JobRolesActivateVersion);
+        app.MapPost("/api/catalogue/variant-versions/{id:guid}/cancel-schedule", (Delegate)JobRolesCancelSchedule);
+        app.MapPost("/api/catalogue/variants/{id:guid}/revise", (Delegate)JobRolesRevise);
+        app.MapPost("/api/catalogue/benchmark-cycles", (Delegate)JobRolesStartCycle);
+        app.MapGet("/api/catalogue/benchmark-cycles", (Delegate)JobRolesListCycles);
+        app.MapGet("/api/catalogue/benchmark-cycles/{id:guid}", (Delegate)JobRolesGetCycle);
+        app.MapGet("/api/catalogue/variant-versions/{id:guid}", (Delegate)JobRolesGetVariantVersion);
+        app.MapGet("/api/catalogue/variants/{id:guid}/status-history", (Delegate)JobRolesStatusHistory);
+        app.MapGet("/api/catalogue/variant-versions/{id:guid}/comments", (Delegate)JobRolesOpenComments);
+        app.MapPost("/api/catalogue/review-comments/{id:guid}/accept", (Delegate)JobRolesAcceptComment);
+        app.MapPost("/api/catalogue/review-comments/{id:guid}/resolve", (Delegate)JobRolesResolveComment);
         app.MapGet("/api/catalogue/skill-language", (Delegate)SkillLanguageRead);
         app.MapPost("/api/catalogue/skill-language/areas", (Delegate)SkillLanguageCreateArea);
         app.MapPost("/api/catalogue/skill-language/groups", (Delegate)SkillLanguageCreateGroup);
@@ -403,6 +427,130 @@ public static class ShellEndpoints
 
     private static Task<IResult> JobRolesReadiness(HttpContext http, string employeeId) =>
         Proxy(http, HttpMethod.Get, "catalogue/people/" + Uri.EscapeDataString(employeeId) + "/readiness" + http.Request.QueryString, null);
+
+    private static Task<IResult> JobRolesSummary(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, "catalogue/roles/summary" + http.Request.QueryString, null);
+
+    private static async Task<IResult> JobRolesSubmitVersions(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Post, "catalogue/variant-versions/submit", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static Task<IResult> JobRolesHome(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, "catalogue/home", null);
+
+    private static Task<IResult> JobRolesActivationQueue(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, "catalogue/activation-queue", null);
+
+    private static Task<IResult> JobRolesActivationCentre(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, "catalogue/activation-centre", null);
+
+    private static Task<IResult> JobRolesActivationAudience(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, "catalogue/activation-audience", null);
+
+    private static Task<IResult> JobRolesActivationChecks(HttpContext http, Guid id) =>
+        Proxy(http, HttpMethod.Get, "catalogue/variant-versions/" + id + "/activation-checks", null);
+
+    private static async Task<IResult> JobRolesAcknowledgeApprovalNotes(HttpContext http, Guid id)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Post, "catalogue/variant-versions/" + id + "/approval-notes/acknowledge", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> JobRolesCommitActivations(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Post, "catalogue/activations", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> JobRolesRescheduleActivation(HttpContext http, Guid id)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Patch, "catalogue/activations/" + id, await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> JobRolesCancelActivation(HttpContext http, Guid id)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Delete, "catalogue/activations/" + id, await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> JobRolesRetireVersion(HttpContext http, Guid id)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Post, "catalogue/variant-versions/" + id + "/retire", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> JobRolesActivateVersions(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Post, "catalogue/variant-versions/activate", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> JobRolesActivateVersion(HttpContext http, Guid id)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Post, "catalogue/variant-versions/" + id + "/activate", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> JobRolesCancelSchedule(HttpContext http, Guid id)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Post, "catalogue/variant-versions/" + id + "/cancel-schedule", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> JobRolesRevise(HttpContext http, Guid id)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Post, "catalogue/variants/" + id + "/revise", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> JobRolesStartCycle(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Post, "catalogue/benchmark-cycles", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static Task<IResult> JobRolesListCycles(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, "catalogue/benchmark-cycles", null);
+
+    private static Task<IResult> JobRolesGetCycle(HttpContext http, Guid id) =>
+        Proxy(http, HttpMethod.Get, "catalogue/benchmark-cycles/" + id, null);
+
+    private static Task<IResult> JobRolesGetVariantVersion(HttpContext http, Guid id) =>
+        Proxy(http, HttpMethod.Get, "catalogue/variant-versions/" + id, null);
+
+    private static Task<IResult> JobRolesStatusHistory(HttpContext http, Guid id) =>
+        Proxy(http, HttpMethod.Get, "catalogue/variants/" + id + "/status-history", null);
+
+    private static Task<IResult> JobRolesOpenComments(HttpContext http, Guid id) =>
+        Proxy(http, HttpMethod.Get, "catalogue/variant-versions/" + id + "/comments", null);
+
+    private static async Task<IResult> JobRolesAcceptComment(HttpContext http, Guid id)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Post, "catalogue/review-comments/" + id + "/accept", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> JobRolesResolveComment(HttpContext http, Guid id)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Post, "catalogue/review-comments/" + id + "/resolve", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
 
     private static Task<IResult> SkillLanguageRead(HttpContext http) =>
         Proxy(http, HttpMethod.Get, "catalogue/skill-language", null);
