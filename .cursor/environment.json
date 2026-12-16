@@ -6,7 +6,7 @@
   "start": "sudo service docker start",
   "terminals": [
     {
-      "name": "skillhorizon-v2",
+      "name": "skillhorizon-v3",
       "command": "docker compose up --build",
       "description": "Postgres, Redis, API, worker, learning, and web shell"
     }

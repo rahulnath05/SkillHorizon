@@ -77,7 +77,7 @@ services:
       SkillHorizon__DataProtectionKeysPath: /keys
       SkillHorizon__DevIdentities: person-multi|LE-LOCAL|person-multi;person-single|LE-LOCAL|person-single;person-ld|LE-LOCAL|person-ld;person-admin|LE-LOCAL|person-admin;load-{1..${LOAD_PEOPLE:-1400}}|LE-LOCAL|Load person
     volumes:
-      - skillhorizon-v2-keys:/keys
+      - skillhorizon-v3-keys:/keys
 
   lb:
     image: nginx:1.27-alpine
@@ -97,4 +97,4 @@ services:
       retries: 20
 
 volumes:
-  skillhorizon-v2-keys:
+  skillhorizon-v3-keys:
