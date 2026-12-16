@@ -31,6 +31,7 @@ public sealed class LearningProofTests
     public async Task A_sitting_seals_a_gap_without_copying_item_text_into_the_domain()
     {
         await ClearDrafts();
+        await FrameworkWaveTestHelper.PrepareAsync(_infrastructure);
         using var api = _infrastructure.Api.CreateClient();
         var budget = await Send(api, HttpMethod.Post, "/commands/activation/budget", "person-ld", "learning_and_development", new { sittingBudget = 1 });
         Assert.Equal(HttpStatusCode.NoContent, budget.StatusCode);
@@ -229,29 +230,8 @@ public sealed class LearningProofTests
 
     private string Code(string name) => name + "-" + _suffix;
 
-    /// <summary>Three graded items, because a skill needs three answers to be measured.</summary>
-    private async Task InsertItem(string skillCode)
-    {
-        await using var connection = new NpgsqlConnection(_infrastructure.AssessmentConnection);
-        await connection.OpenAsync();
-        for (var difficulty = 1; difficulty <= 3; difficulty++)
-        {
-            var itemId = Guid.NewGuid();
-            await using (var item = new NpgsqlCommand("INSERT INTO assessment.item (item_id, skill_code, prompt, difficulty, kind) VALUES ($1, $2, $3, $4, 'graded')", connection))
-            {
-                item.Parameters.AddWithValue(itemId);
-                item.Parameters.AddWithValue(skillCode);
-                item.Parameters.AddWithValue(Prompt);
-                item.Parameters.AddWithValue(difficulty);
-                await item.ExecuteNonQueryAsync();
-            }
-
-            await using var choice = new NpgsqlCommand("INSERT INTO assessment.choice (item_id, rank, label) VALUES ($1, 1, $2), ($1, 2, 'Later')", connection);
-            choice.Parameters.AddWithValue(itemId);
-            choice.Parameters.AddWithValue(Choice);
-            await choice.ExecuteNonQueryAsync();
-        }
-    }
+    private Task InsertItem(string skillCode) =>
+        FrameworkWaveTestHelper.InsertGradedItems(_infrastructure, skillCode, Prompt, Choice);
 
     private async Task<HttpResponseMessage> Send(HttpClient client, HttpMethod method, string path, string subjectId, string workspace, object? body, string? correlationId = null)
     {

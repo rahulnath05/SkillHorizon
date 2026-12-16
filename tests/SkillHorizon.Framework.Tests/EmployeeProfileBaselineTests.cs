@@ -24,6 +24,7 @@ public sealed class EmployeeProfileBaselineTests
     public async Task Assigned_profile_anchor_skills_are_visible_before_a_seal()
     {
         await ClearDrafts();
+        await FrameworkWaveTestHelper.PrepareAsync(_infrastructure);
         var jobs = _infrastructure.Api.Services.GetRequiredService<IJobArchitecture>();
         var taxonomy = _infrastructure.Api.Services.GetRequiredService<ITaxonomyAuthoring>();
         var benchmarks = _infrastructure.Api.Services.GetRequiredService<IBenchmarkAuthoring>();
