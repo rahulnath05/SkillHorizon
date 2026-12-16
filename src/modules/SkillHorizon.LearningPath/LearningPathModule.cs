@@ -12,7 +12,9 @@ public static class LearningPathModule
         services.AddSingleton<ISkillPrerequisites, PostgresSkillPrerequisites>();
         services.AddSingleton<ILearningPathGenerator, PostgresLearningPathGenerator>();
         services.AddSingleton<PostgresLessonMaterialLoader>();
+        services.AddSingleton<LessonCheckTestOverrides>();
         services.AddSingleton<ILearningPathAiCompletion, FileBackedLearningPathAiCompletion>();
+        services.AddSingleton<ILessonChecker, DeterministicLessonChecker>();
         services.AddSingleton<ILessonGenerator, PostgresLessonGenerator>();
         return services;
     }

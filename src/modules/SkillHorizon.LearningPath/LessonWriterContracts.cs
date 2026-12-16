@@ -4,16 +4,55 @@ namespace SkillHorizon.LearningPath;
 
 public interface ILearningPathAiCompletion
 {
-    Task<JsonDocument> RunLessonWriterAsync(LessonWriterMaterial material, CancellationToken cancellationToken);
+    Task<JsonDocument> RunLessonWriterAsync(
+        LessonWriterMaterial material,
+        LessonRewriteContext? rewrite,
+        CancellationToken cancellationToken);
+}
+
+public sealed record LessonRewriteContext(int Attempt, IReadOnlyList<string> FixInstructions);
+
+public interface ILessonChecker
+{
+    Task<LessonCheckOutcome> CheckAsync(
+        JsonElement lesson,
+        LessonWriterMaterial material,
+        int attempt,
+        CancellationToken cancellationToken);
+}
+
+public sealed record LessonCheckOutcome(
+    string Result,
+    string NextAction,
+    double AverageScore,
+    IReadOnlyList<string> FixInstructions,
+    JsonDocument Raw) : IDisposable
+{
+    public void Dispose() => Raw.Dispose();
 }
 
 public interface ILessonGenerator
 {
-    Task<LessonDraftRecord> GenerateDraftAsync(
+    Task<LessonGenerationResult> GenerateDraftAsync(
         string skillCode,
         short level,
         IReadOnlyList<string>? emphasisSubTopicIds,
         CancellationToken cancellationToken);
+}
+
+public sealed record LessonGenerationResult(
+    Guid LessonId,
+    string SkillCode,
+    short Level,
+    string DescriptorId,
+    string Status,
+    string CheckResult,
+    int GenerationAttempts,
+    bool UsedFallback,
+    JsonDocument Content,
+    string AiSkillVersionId) : IDisposable
+{
+    public void Dispose() => Content.Dispose();
 }
 
 public sealed record LessonWriterMaterial(
@@ -40,12 +79,3 @@ public sealed record DescriptorSnapshot(
     IReadOnlyList<string> CommonMistakes);
 
 public sealed record SubTopicSnapshot(string Id, string Name, string Description, short SortOrder);
-
-public sealed record LessonDraftRecord(
-    Guid LessonId,
-    string SkillCode,
-    short Level,
-    string DescriptorId,
-    string IntroText,
-    JsonDocument Content,
-    string AiSkillVersionId);

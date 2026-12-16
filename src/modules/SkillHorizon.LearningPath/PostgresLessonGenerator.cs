@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace SkillHorizon.LearningPath;
@@ -6,9 +8,12 @@ namespace SkillHorizon.LearningPath;
 public sealed class PostgresLessonGenerator(
     NpgsqlDataSource dataSource,
     PostgresLessonMaterialLoader materialLoader,
-    ILearningPathAiCompletion aiCompletion) : ILessonGenerator
+    ILearningPathAiCompletion aiCompletion,
+    ILessonChecker lessonChecker,
+    IOptions<LearningPathOptions> options,
+    ILogger<PostgresLessonGenerator> logger) : ILessonGenerator
 {
-    public async Task<LessonDraftRecord> GenerateDraftAsync(
+    public async Task<LessonGenerationResult> GenerateDraftAsync(
         string skillCode,
         short level,
         IReadOnlyList<string>? emphasisSubTopicIds,
@@ -16,40 +21,136 @@ public sealed class PostgresLessonGenerator(
     {
         var material = await materialLoader.LoadAsync(skillCode, level, emphasisSubTopicIds, cancellationToken)
             .ConfigureAwait(false);
-        using var lessonJson = await aiCompletion.RunLessonWriterAsync(material, cancellationToken).ConfigureAwait(false);
-        var expectedSubTopicIds = material.SubTopics.Select(t => t.Id).ToList();
-        LessonWriterOutputValidator.EnsureComplete(lessonJson.RootElement, expectedSubTopicIds);
+        var maxAttempts = options.Value.MaxLessonGenerationAttempts;
+        IReadOnlyList<string> fixInstructions = [];
+        var attemptsUsed = 0;
+        string writerVersion = StructuredLessonDraftWriter.AiSkillVersion;
 
-        var introText = LessonWriterOutputValidator.IntroPlainText(lessonJson.RootElement);
-        var aiVersion = lessonJson.RootElement.TryGetProperty("ai_skill_version", out var versionProp)
-            ? versionProp.GetString() ?? StructuredLessonDraftWriter.AiSkillVersion
-            : StructuredLessonDraftWriter.AiSkillVersion;
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            attemptsUsed = attempt;
+            LessonRewriteContext? rewrite = attempt > 1
+                ? new LessonRewriteContext(attempt, fixInstructions)
+                : null;
+            using var lessonJson = await aiCompletion.RunLessonWriterAsync(material, rewrite, cancellationToken)
+                .ConfigureAwait(false);
+            writerVersion = lessonJson.RootElement.TryGetProperty("ai_skill_version", out var versionProp)
+                ? versionProp.GetString() ?? StructuredLessonDraftWriter.AiSkillVersion
+                : StructuredLessonDraftWriter.AiSkillVersion;
 
+            var expectedSubTopicIds = material.SubTopics.Select(t => t.Id).ToList();
+            LessonWriterOutputValidator.EnsureComplete(lessonJson.RootElement, expectedSubTopicIds);
+
+            using var check = await lessonChecker
+                .CheckAsync(lessonJson.RootElement, material, attempt, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (string.Equals(check.Result, "pass", StringComparison.Ordinal)
+                || string.Equals(check.NextAction, "accept", StringComparison.Ordinal))
+            {
+                var accepted = JsonDocument.Parse(lessonJson.RootElement.GetRawText());
+                var lessonId = await SaveLessonAsync(
+                    skillCode,
+                    level,
+                    material,
+                    accepted,
+                    status: "draft",
+                    checkResult: "passed",
+                    attemptsUsed,
+                    writerVersion,
+                    DeterministicLessonChecker.CheckerAiSkillVersion,
+                    cancellationToken).ConfigureAwait(false);
+                return new LessonGenerationResult(
+                    lessonId,
+                    skillCode,
+                    level,
+                    material.TargetDescriptor.Id,
+                    "draft",
+                    "passed",
+                    attemptsUsed,
+                    false,
+                    accepted,
+                    writerVersion);
+            }
+
+            if (string.Equals(check.NextAction, "rewrite", StringComparison.Ordinal) && attempt < maxAttempts)
+            {
+                fixInstructions = check.FixInstructions;
+                logger.LogWarning(
+                    "Lesson check failed for {Skill} L{Level} attempt {Attempt}; scheduling rewrite",
+                    skillCode,
+                    level,
+                    attempt);
+                continue;
+            }
+
+            logger.LogWarning(
+                "Lesson check failed for {Skill} L{Level} attempt {Attempt}; using fallback",
+                skillCode,
+                level,
+                attempt);
+            break;
+        }
+
+        using var fallback = StructuredLessonDraftWriter.Write(material);
+        var fallbackId = await SaveLessonAsync(
+            skillCode,
+            level,
+            material,
+            fallback,
+            status: "fallback",
+            checkResult: "failed",
+            attemptsUsed,
+            StructuredLessonDraftWriter.AiSkillVersion,
+            DeterministicLessonChecker.CheckerAiSkillVersion,
+            cancellationToken).ConfigureAwait(false);
+        logger.LogInformation("Lesson fallback stored for {Skill} L{Level} after {Attempts} attempts", skillCode, level, attemptsUsed);
+        var fallbackStored = JsonDocument.Parse(fallback.RootElement.GetRawText());
+        return new LessonGenerationResult(
+            fallbackId,
+            skillCode,
+            level,
+            material.TargetDescriptor.Id,
+            "fallback",
+            "failed",
+            attemptsUsed,
+            true,
+            fallbackStored,
+            StructuredLessonDraftWriter.AiSkillVersion);
+    }
+
+    private async Task<Guid> SaveLessonAsync(
+        string skillCode,
+        short level,
+        LessonWriterMaterial material,
+        JsonDocument lessonJson,
+        string status,
+        string checkResult,
+        int attempts,
+        string writerVersion,
+        string checkerVersion,
+        CancellationToken cancellationToken)
+    {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var insert = new NpgsqlCommand(
             """
             INSERT INTO skill_bank.lesson (
                 skill_id, level, descriptor_id, intro_text, content, status, check_result,
-                generation_attempts, ai_skill_version_id)
-            VALUES ($1, $2, $3, $4, $5::jsonb, 'draft', 'pending', 1, $6)
+                generation_attempts, ai_skill_version_id, checker_ai_skill_version_id)
+            VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, $10)
             RETURNING id
             """,
             connection);
         insert.Parameters.AddWithValue(skillCode);
         insert.Parameters.AddWithValue(level);
         insert.Parameters.AddWithValue(material.TargetDescriptor.Id);
-        insert.Parameters.AddWithValue(introText);
+        insert.Parameters.AddWithValue(LessonWriterOutputValidator.IntroPlainText(lessonJson.RootElement));
         insert.Parameters.AddWithValue(lessonJson.RootElement.GetRawText());
-        insert.Parameters.AddWithValue(aiVersion);
-        var lessonId = (Guid)(await insert.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
-
-        return new LessonDraftRecord(
-            lessonId,
-            skillCode,
-            level,
-            material.TargetDescriptor.Id,
-            introText,
-            JsonDocument.Parse(lessonJson.RootElement.GetRawText()),
-            aiVersion);
+        insert.Parameters.AddWithValue(status);
+        insert.Parameters.AddWithValue(checkResult);
+        insert.Parameters.AddWithValue((short)attempts);
+        insert.Parameters.AddWithValue(writerVersion);
+        insert.Parameters.AddWithValue(checkerVersion);
+        return (Guid)(await insert.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
     }
 }

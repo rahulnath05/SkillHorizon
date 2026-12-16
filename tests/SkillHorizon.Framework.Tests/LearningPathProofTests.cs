@@ -63,21 +63,56 @@ public sealed class LearningPathProofTests
     public async Task Lesson_generation_includes_intro_and_every_sub_topic_section()
     {
         await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
         SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        await EnsureLessonCheckerAiSkillAsync();
         var generator = _infrastructure.Api.Services.GetRequiredService<ILessonGenerator>();
         var loader = _infrastructure.Api.Services.GetRequiredService<PostgresLessonMaterialLoader>();
 
         const string skill = "PRG-015";
         const short level = 3;
         var material = await loader.LoadAsync(skill, level, null, CancellationToken.None);
-        var draft = await generator.GenerateDraftAsync(skill, level, null, CancellationToken.None);
+        using var generated = await generator.GenerateDraftAsync(skill, level, null, CancellationToken.None);
 
-        Assert.NotEqual(Guid.Empty, draft.LessonId);
-        var root = draft.Content.RootElement;
+        Assert.NotEqual(Guid.Empty, generated.LessonId);
+        Assert.Equal("draft", generated.Status);
+        Assert.False(generated.UsedFallback);
+        var root = generated.Content.RootElement;
         Assert.True(root.TryGetProperty("intro", out _));
         var sections = root.GetProperty("sub_topics");
         Assert.Equal(material.SubTopics.Count, sections.GetArrayLength());
         LessonWriterOutputValidator.EnsureComplete(root, material.SubTopics.Select(t => t.Id).ToList());
+    }
+
+    [Fact]
+    public async Task Forced_lesson_check_failures_end_in_fallback_and_log()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        await EnsureLessonCheckerAiSkillAsync();
+        var overrides = _infrastructure.Api.Services.GetRequiredService<LessonCheckTestOverrides>();
+        var generator = _infrastructure.Api.Services.GetRequiredService<ILessonGenerator>();
+        overrides.ForcedFailuresRemaining = 3;
+        try
+        {
+            using var generated = await generator.GenerateDraftAsync("PRG-015", 3, null, CancellationToken.None);
+            Assert.True(generated.UsedFallback);
+            Assert.Equal("fallback", generated.Status);
+            Assert.Equal("failed", generated.CheckResult);
+            Assert.Equal(3, generated.GenerationAttempts);
+        }
+        finally
+        {
+            overrides.ForcedFailuresRemaining = 0;
+        }
+
+        Assert.Contains(
+            _infrastructure.Logs.Messages,
+            message => message.Contains("Lesson check forced fail", StringComparison.Ordinal));
+        Assert.Contains(
+            _infrastructure.Logs.Messages,
+            message => message.Contains("Lesson fallback stored", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -305,6 +340,28 @@ public sealed class LearningPathProofTests
             insert.Parameters.AddWithValue(versionId is Guid activeVersion ? activeVersion : DBNull.Value);
             await insert.ExecuteNonQueryAsync();
         }
+    }
+
+    private async Task EnsureLessonCheckerAiSkillAsync()
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            """
+            INSERT INTO skill_bank.ai_skill_version (id, ai_skill_code, version, name, purpose, skill_md_path, released_on, is_current)
+            VALUES (
+                'lesson-checker@1.0.0',
+                'lesson-checker',
+                '1.0.0',
+                'Lesson checker',
+                'Checks learning-path lesson JSON before employees see it.',
+                'ai_skills/learning-path/learning-path-lesson-checker.md',
+                DATE '2026-12-16',
+                true)
+            ON CONFLICT (id) DO NOTHING
+            """,
+            connection);
+        await command.ExecuteNonQueryAsync();
     }
 
     private static async Task InsertLessonAsync(

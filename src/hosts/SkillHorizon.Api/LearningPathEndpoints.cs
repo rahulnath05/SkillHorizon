@@ -36,18 +36,22 @@ public static class LearningPathEndpoints
 
         try
         {
-            var draft = await generator.GenerateDraftAsync(
+            var generated = await generator.GenerateDraftAsync(
                 body.SkillCode.Trim(),
                 body.Level,
                 body.EmphasisSubTopicIds,
                 cancellationToken).ConfigureAwait(false);
             return Results.Ok(new
             {
-                draft.LessonId,
-                draft.SkillCode,
-                draft.Level,
-                draft.DescriptorId,
-                draft.AiSkillVersionId,
+                generated.LessonId,
+                generated.SkillCode,
+                generated.Level,
+                generated.DescriptorId,
+                generated.Status,
+                generated.CheckResult,
+                generated.GenerationAttempts,
+                generated.UsedFallback,
+                generated.AiSkillVersionId,
             });
         }
         catch (InvalidOperationException ex)
