@@ -83,18 +83,24 @@ public sealed class PostgresAssessmentSitting(
         }
 
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        await using var open = new NpgsqlCommand(
-            """
-            SELECT id FROM skill_bank.assessment_session
-            WHERE employee_id = $1 AND skill_id = $2 AND status = 'in_progress'
-            LIMIT 1
-            """,
-            connection);
-        open.Parameters.AddWithValue(employeeId);
-        open.Parameters.AddWithValue(normalizedSkill);
-        var openId = await open.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
-        if (openId is long existing)
-            throw new SkillAssessmentException(409, "session_open", "A sitting is already open (session " + existing + ").");
+        var open = await LoadOpenSessionAsync(connection, employeeId, normalizedSkill, cancellationToken).ConfigureAwait(false);
+        if (open is not null)
+        {
+            if (AssessmentOpenSessionPolicy.IsWithinResumeWindow(open.StartedAt, now))
+            {
+                return new StartedSession(
+                    open.Id,
+                    employeeId,
+                    normalizedSkill,
+                    open.StartLevel,
+                    open.Kind,
+                    open.StartedAt,
+                    open.Status,
+                    Resumed: true);
+            }
+
+            await AbandonSessionAsync(connection, open.Id, cancellationToken).ConfigureAwait(false);
+        }
 
         var assignment = await roleSkillTargets.ListForEmployeeAsync(employeeId, asOf, assignmentType, cancellationToken)
             .ConfigureAwait(false);
@@ -129,5 +135,51 @@ public sealed class PostgresAssessmentSitting(
             kind,
             startedAt,
             "in_progress");
+    }
+
+    private sealed record OpenSessionRow(long Id, short StartLevel, string Kind, DateTimeOffset StartedAt, string Status);
+
+    private static async Task<OpenSessionRow?> LoadOpenSessionAsync(
+        NpgsqlConnection connection,
+        string employeeId,
+        string skillId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT id, start_level, kind, started_at, status
+            FROM skill_bank.assessment_session
+            WHERE employee_id = $1 AND skill_id = $2 AND status = 'in_progress'
+            ORDER BY started_at DESC
+            LIMIT 1
+            """,
+            connection);
+        command.Parameters.AddWithValue(employeeId);
+        command.Parameters.AddWithValue(skillId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            return null;
+        return new OpenSessionRow(
+            reader.GetInt64(0),
+            reader.GetInt16(1),
+            reader.GetString(2),
+            reader.GetFieldValue<DateTimeOffset>(3),
+            reader.GetString(4));
+    }
+
+    private static async Task AbandonSessionAsync(
+        NpgsqlConnection connection,
+        long sessionId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            UPDATE skill_bank.assessment_session
+            SET status = 'abandoned', ended_at = now()
+            WHERE id = $1 AND status = 'in_progress'
+            """,
+            connection);
+        command.Parameters.AddWithValue(sessionId);
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 }

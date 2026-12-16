@@ -75,4 +75,5 @@ public sealed record StartedSession(
     int StartLevel,
     string Kind,
     DateTimeOffset StartedAt,
-    string Status);
+    string Status,
+    bool Resumed = false);

@@ -227,9 +227,9 @@ public sealed class SkillAssessmentProofTests
         Assert.Equal("in_progress", started.Status);
         Assert.InRange(started.StartLevel, 1, 5);
 
-        var duplicate = await Assert.ThrowsAsync<SkillAssessmentException>(() =>
-            sittings.StartInitialAsync(employeeId, skillInBank, today, "primary", CancellationToken.None));
-        Assert.Equal("session_open", duplicate.Code);
+        var resumed = await sittings.StartInitialAsync(employeeId, skillInBank, today, "primary", CancellationToken.None);
+        Assert.Equal(started.SessionId, resumed.SessionId);
+        Assert.True(resumed.Resumed);
 
         var roleSkills = await _infrastructure.Api.Services.GetRequiredService<IRoleSkillTargets>()
             .ListForEmployeeAsync(employeeId, today, "primary", CancellationToken.None);
@@ -405,6 +405,88 @@ public sealed class SkillAssessmentProofTests
         Assert.True(await reader.ReadAsync());
         Assert.Equal(priorVerified, reader.GetInt16(0));
         Assert.False(reader.IsDBNull(1));
+    }
+
+    [Fact]
+    public async Task Start_session_resumes_within_24_hours_and_abandons_after()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        var sittings = _infrastructure.Api.Services.GetRequiredService<IAssessmentSitting>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        const string skillCode = "PRG-015";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+        await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+        await AbandonOpenSessionsAsync(employeeId);
+
+        var first = await sittings.StartInitialAsync(employeeId, skillCode, today, "primary", CancellationToken.None);
+        var within = await sittings.StartInitialAsync(employeeId, skillCode, today, "primary", CancellationToken.None);
+        Assert.Equal(first.SessionId, within.SessionId);
+        Assert.True(within.Resumed);
+
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using (var age = new NpgsqlCommand(
+            """
+            UPDATE skill_bank.assessment_session
+            SET started_at = now() - interval '25 hours'
+            WHERE id = $1
+            """,
+            connection))
+        {
+            age.Parameters.AddWithValue(first.SessionId);
+            await age.ExecuteNonQueryAsync();
+        }
+
+        var afterStale = await sittings.StartInitialAsync(employeeId, skillCode, today, "primary", CancellationToken.None);
+        Assert.NotEqual(first.SessionId, afterStale.SessionId);
+        Assert.False(afterStale.Resumed);
+
+        await using (var oldStatus = new NpgsqlCommand(
+            "SELECT status FROM skill_bank.assessment_session WHERE id = $1",
+            connection))
+        {
+            oldStatus.Parameters.AddWithValue(first.SessionId);
+            Assert.Equal("abandoned", (string)(await oldStatus.ExecuteScalarAsync())!);
+        }
+    }
+
+    [Fact]
+    public async Task Level_test_draw_marks_limited_pool_when_reusing_prior_exposure()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        var sittings = _infrastructure.Api.Services.GetRequiredService<IAssessmentSitting>();
+        var draw = _infrastructure.Api.Services.GetRequiredService<ILevelTestDraw>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        const string skillCode = "PRG-015";
+        const int level = 1;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+        await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+        await AbandonOpenSessionsAsync(employeeId);
+        await SeedPriorExposuresForSkillLevelAsync(employeeId, skillCode, level);
+
+        var session = await sittings.StartInitialAsync(employeeId, skillCode, today, "primary", CancellationToken.None);
+        var drawn = await draw.DrawAsync(session.SessionId, employeeId, level, CancellationToken.None);
+        Assert.True(drawn.LimitedPool);
+        Assert.NotEmpty(drawn.Questions);
+    }
+
+    [Fact(Skip = "Part 1 defers session time limits; time_limit_seconds is not enforced yet.")]
+    public void Sitting_timeout_not_enforced_in_part_one()
+    {
     }
 
     [Fact]
@@ -620,6 +702,41 @@ public sealed class SkillAssessmentProofTests
             Assert.False(reader.IsDBNull(3));
             Assert.Equal(session.SessionId, reader.GetInt64(4));
         }
+    }
+
+    private async Task SeedPriorExposuresForSkillLevelAsync(string employeeId, string skillCode, int level)
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using var attempt = new NpgsqlCommand(
+            """
+            INSERT INTO skill_bank.assessment_attempt (
+                employee_id, skill_id, blueprint_id, level_tested, outcome)
+            VALUES (
+                $1, $2,
+                (SELECT id FROM skill_bank.test_blueprint WHERE skill_id = $2 AND level = $3 AND is_active LIMIT 1),
+                $3, 'abandoned')
+            RETURNING id
+            """,
+            connection);
+        attempt.Parameters.AddWithValue(employeeId);
+        attempt.Parameters.AddWithValue(skillCode);
+        attempt.Parameters.AddWithValue((short)level);
+        var attemptId = (long)(await attempt.ExecuteScalarAsync())!;
+
+        await using var questions = new NpgsqlCommand(
+            """
+            INSERT INTO skill_bank.question_exposure (attempt_id, employee_id, question_id, is_scored)
+            SELECT $1, $2, q.id, true
+            FROM skill_bank.question q
+            WHERE q.skill_id = $3 AND q.level = $4 AND q.status = 'active' AND q.is_scored
+            """,
+            connection);
+        questions.Parameters.AddWithValue(attemptId);
+        questions.Parameters.AddWithValue(employeeId);
+        questions.Parameters.AddWithValue(skillCode);
+        questions.Parameters.AddWithValue((short)level);
+        await questions.ExecuteNonQueryAsync();
     }
 
     private async Task<List<LevelTestAnswer>> BuildCorrectAnswersAsync(long attemptId)
