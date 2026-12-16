@@ -8,10 +8,14 @@ public sealed class FileBackedLearningPathAiCompletion(IOptions<LearningPathOpti
     private const string WriterFileName = "learning-path-lesson-writer.md";
     private const string ExampleFileName = "learning-path-lesson-example-sql-L3.json";
 
-    public Task<JsonDocument> RunLessonWriterAsync(LessonWriterMaterial material, CancellationToken cancellationToken)
+    public Task<JsonDocument> RunLessonWriterAsync(
+        LessonWriterMaterial material,
+        LessonRewriteContext? rewrite,
+        CancellationToken cancellationToken)
     {
         _ = cancellationToken;
-        var packRoot = ResolvePackDirectory();
+        _ = rewrite;
+        var packRoot = SkillPackPathResolver.Resolve(options.Value.SkillPackDirectory);
         var writerPath = Path.Combine(packRoot, WriterFileName);
         if (!File.Exists(writerPath))
         {
@@ -72,31 +76,4 @@ public sealed class FileBackedLearningPathAiCompletion(IOptions<LearningPathOpti
     private static object? CloneToObject(JsonElement element) =>
         JsonSerializer.Deserialize<object>(element.GetRawText());
 
-    private string ResolvePackDirectory()
-    {
-        var configured = options.Value.SkillPackDirectory;
-        if (Path.IsPathRooted(configured) && Directory.Exists(configured))
-            return configured;
-
-        foreach (var root in RepoRootCandidates())
-        {
-            var candidate = Path.Combine(root, configured);
-            if (Directory.Exists(candidate))
-                return candidate;
-        }
-
-        return Path.Combine(Directory.GetCurrentDirectory(), configured);
-    }
-
-    private static IEnumerable<string> RepoRootCandidates()
-    {
-        var current = AppContext.BaseDirectory;
-        for (var depth = 0; depth < 10 && !string.IsNullOrEmpty(current); depth++)
-        {
-            yield return current;
-            current = Directory.GetParent(current)?.FullName ?? "";
-        }
-
-        yield return Directory.GetCurrentDirectory();
-    }
 }
