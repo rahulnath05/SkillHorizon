@@ -13,6 +13,7 @@ public static class SkillAssessmentModule
         services.AddSingleton<IL5JustificationGrader, Part1L5JustificationGrader>();
         services.AddSingleton<ILevelTestScoring, PostgresLevelTestScoring>();
         services.AddSingleton<IAssessmentSessionResultWriter, PostgresAssessmentSessionResultWriter>();
+        services.AddSingleton<IEmployeeSkillGaps, PostgresEmployeeSkillGaps>();
         return services;
     }
 }
