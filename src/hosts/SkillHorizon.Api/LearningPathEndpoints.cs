@@ -15,7 +15,69 @@ public static class LearningPathEndpoints
         app.MapPost("/learning-path/steps/{stepId:guid}/done", MarkStepDoneByEmployee);
         app.MapPost("/learning-path/steps/{stepId:guid}/retake", RequestStepRetake);
         app.MapPost("/learning-path/results/sync", SyncAssessmentResults);
+        app.MapGet("/learning-path/lessons/{lessonId:guid}/practice", ListLessonPractice);
+        app.MapGet("/learning-path/{pathId:guid}/weekly-plan", GetWeeklyPlan);
         return app;
+    }
+
+    private static async Task<IResult> ListLessonPractice(
+        Guid lessonId,
+        HttpContext context,
+        IGrantCheck grants,
+        ILearningPathPracticeReader practice,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        if (EmployeeId(context).Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        var items = await practice.ListForLessonAsync(lessonId, cancellationToken).ConfigureAwait(false);
+        return Results.Ok(new { lessonId, items });
+    }
+
+    private static async Task<IResult> GetWeeklyPlan(
+        Guid pathId,
+        HttpContext context,
+        IGrantCheck grants,
+        IWeeklyPlanReader weeklyPlans,
+        DateOnly? weekStart,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        var week = weekStart ?? StartOfWeekUtc(DateOnly.FromDateTime(DateTime.UtcNow));
+        var plan = await weeklyPlans.GetForWeekAsync(employeeId, pathId, week, cancellationToken).ConfigureAwait(false);
+        return Results.Ok(new { learningPathId = pathId, weekStart = week, plan });
+    }
+
+    private static DateOnly StartOfWeekUtc(DateOnly today)
+    {
+        var day = today.DayOfWeek switch
+        {
+            DayOfWeek.Sunday => 0,
+            DayOfWeek.Monday => 1,
+            DayOfWeek.Tuesday => 2,
+            DayOfWeek.Wednesday => 3,
+            DayOfWeek.Thursday => 4,
+            DayOfWeek.Friday => 5,
+            _ => 6,
+        };
+        return today.AddDays(-day);
     }
 
     private static async Task<IResult> SyncAssessmentResults(
