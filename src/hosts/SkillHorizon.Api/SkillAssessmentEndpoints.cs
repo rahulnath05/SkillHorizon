@@ -1,3 +1,4 @@
+using Npgsql;
 using SkillHorizon.Access;
 using SkillHorizon.Hosting;
 using SkillHorizon.SkillAssessment;
@@ -11,6 +12,7 @@ public static class SkillAssessmentEndpoints
         app.MapGet("/assessment/role-skill-targets", RoleSkillTargets);
         app.MapPost("/assessment/skill-progress/sync", SyncSkillProgress);
         app.MapPost("/assessment/sessions", StartSession);
+        app.MapPost("/assessment/sessions/{sessionId:long}/level-tests", DrawLevelTest);
         return app;
     }
 
@@ -86,6 +88,64 @@ public static class SkillAssessmentEndpoints
     }
 
     private sealed record StartSessionBody(string? SkillCode, string? AssignmentType);
+
+    private static async Task<IResult> DrawLevelTest(
+        HttpContext context,
+        IGrantCheck grants,
+        ILevelTestDraw draw,
+        long sessionId,
+        DrawLevelTestBody? body,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        try
+        {
+            var level = body?.Level;
+            if (level is null or < 1 or > 5)
+                level = await ResolveDefaultLevelAsync(context, sessionId, employeeId, cancellationToken).ConfigureAwait(false);
+            var result = await draw.DrawAsync(sessionId, employeeId, level.Value, cancellationToken).ConfigureAwait(false);
+            return Results.Ok(result);
+        }
+        catch (SkillAssessmentException error) when (error.Status is 404 or 409 or 422)
+        {
+            return Results.Json(new { code = error.Code, message = error.Message }, statusCode: error.Status);
+        }
+    }
+
+    private static async Task<int> ResolveDefaultLevelAsync(
+        HttpContext context,
+        long sessionId,
+        string employeeId,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await context.RequestServices
+            .GetRequiredService<Npgsql.NpgsqlDataSource>()
+            .OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT start_level FROM skill_bank.assessment_session
+            WHERE id = $1 AND employee_id = $2 AND status = 'in_progress'
+            """,
+            connection);
+        command.Parameters.AddWithValue(sessionId);
+        command.Parameters.AddWithValue(employeeId);
+        var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        if (value is short start)
+            return start;
+        throw new SkillAssessmentException(404, "session_not_found", "That sitting was not found.");
+    }
+
+    private sealed record DrawLevelTestBody(int? Level);
 
     private static async Task<IResult> SyncSkillProgress(
         HttpContext context,
