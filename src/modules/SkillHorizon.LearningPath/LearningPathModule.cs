@@ -8,6 +8,7 @@ public static class LearningPathModule
     {
         services.AddSingleton<ILearningPathGapReader, PostgresLearningPathGapReader>();
         services.AddSingleton<ISkillPrerequisites, PostgresSkillPrerequisites>();
+        services.AddSingleton<ILearningPathGenerator, PostgresLearningPathGenerator>();
         return services;
     }
 }

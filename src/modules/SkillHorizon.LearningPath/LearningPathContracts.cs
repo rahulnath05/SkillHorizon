@@ -41,3 +41,22 @@ public interface ISkillPrerequisites
 }
 
 public sealed record SkillPrerequisite(string SkillCode, string PrerequisiteSkillCode, string Note);
+
+public interface ILearningPathGenerator
+{
+    Task<LearningPathGenerationResult> GenerateRolePathAsync(string employeeId, CancellationToken cancellationToken);
+}
+
+public sealed record LearningPathGenerationResult(
+    Guid LearningPathId,
+    string Kind,
+    IReadOnlyList<GeneratedLearningPathStep> Steps);
+
+public sealed record GeneratedLearningPathStep(
+    Guid Id,
+    string SkillCode,
+    int FromLevel,
+    int ToLevel,
+    int StepOrder,
+    string Status,
+    IReadOnlyList<string> FocusSubTopicIds);
