@@ -46,6 +46,85 @@ public sealed class LearningPathProofTests
         };
         foreach (var column in eventColumns)
             Assert.True(await ColumnExistsAsync(connection, "learning_path_event", column));
+
+        var practiceItemColumns = new[] { "id", "lesson_id", "sort_order", "prompt" };
+        foreach (var column in practiceItemColumns)
+            Assert.True(await ColumnExistsAsync(connection, "practice_item", column));
+
+        var practiceOptionColumns = new[] { "id", "practice_item_id", "label", "option_text", "is_correct" };
+        foreach (var column in practiceOptionColumns)
+            Assert.True(await ColumnExistsAsync(connection, "practice_item_option", column));
+
+        var weeklyPlanColumns = new[]
+        {
+            "id", "learning_path_id", "employee_id", "hours_per_week", "week_start",
+            "planned_step_ids", "expected_finish_date", "updated_at",
+        };
+        foreach (var column in weeklyPlanColumns)
+            Assert.True(await ColumnExistsAsync(connection, "weekly_plan", column));
+    }
+
+    [Fact]
+    public async Task Skipping_optional_practice_and_weekly_plan_never_blocks_step_or_retake()
+    {
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        await EnsureLessonCheckerAiSkillAsync();
+        await ClearLessonsAsync("PRG-015", 3);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        var stepActions = _infrastructure.Api.Services.GetRequiredService<ILearningPathStepActions>();
+        var practiceReader = _infrastructure.Api.Services.GetRequiredService<ILearningPathPracticeReader>();
+        var weeklyPlanReader = _infrastructure.Api.Services.GetRequiredService<IWeeklyPlanReader>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        const string skill = "PRG-015";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+        await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+        await AbandonOpenSessionsAsync(employeeId);
+
+        var (stepId, _) = await SeedStepWithLiveLessonAsync(employeeId);
+        Guid pathId;
+        Guid lessonId;
+        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        {
+            await connection.OpenAsync();
+            await using var pathLookup = new NpgsqlCommand(
+                "SELECT learning_path_id, lesson_id FROM skill_bank.learning_path_step WHERE id = $1",
+                connection);
+            pathLookup.Parameters.AddWithValue(stepId);
+            await using (var reader = await pathLookup.ExecuteReaderAsync())
+            {
+                Assert.True(await reader.ReadAsync());
+                pathId = reader.GetGuid(0);
+                lessonId = reader.GetGuid(1);
+            }
+
+            await using var clear = new NpgsqlCommand(
+                """
+                UPDATE skill_bank.employee_skill_progress
+                SET cooldown_until = NULL, verified_level = 2, gap = target_level - 2, status = 'gap'
+                WHERE employee_id = $1 AND skill_id = $2
+                """,
+                connection);
+            clear.Parameters.AddWithValue(employeeId);
+            clear.Parameters.AddWithValue(skill);
+            await clear.ExecuteNonQueryAsync();
+        }
+
+        Assert.Empty(await practiceReader.ListForLessonAsync(lessonId, CancellationToken.None));
+        Assert.Null(await weeklyPlanReader.GetForWeekAsync(employeeId, pathId, today, CancellationToken.None));
+
+        var done = await stepActions.MarkDoneByEmployeeAsync(employeeId, stepId, CancellationToken.None);
+        Assert.Equal("done_by_employee", done.Status);
+
+        var retake = await stepActions.RequestRetakeAsync(employeeId, stepId, CancellationToken.None);
+        Assert.Equal("accepted", retake.Outcome);
+        Assert.Equal("retake_requested", retake.Status);
     }
 
     [Fact]

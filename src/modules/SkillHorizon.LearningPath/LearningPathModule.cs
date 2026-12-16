@@ -22,6 +22,8 @@ public static class LearningPathModule
         services.AddSingleton<ILearningPathStepActions, PostgresLearningPathStepActions>();
         services.AddSingleton<IAssessmentResultNoticeApplier, PostgresAssessmentResultNoticeApplier>();
         services.AddSingleton<ILearningPathEventLog, PostgresLearningPathEventLog>();
+        services.AddSingleton<ILearningPathPracticeReader, PostgresLearningPathPracticeReader>();
+        services.AddSingleton<IWeeklyPlanReader, PostgresWeeklyPlanReader>();
         return services;
     }
 }
