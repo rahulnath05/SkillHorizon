@@ -11,8 +11,49 @@ public static class LearningPathEndpoints
         app.MapGet("/learning-path/prerequisites", Prerequisites);
         app.MapPost("/learning-path/generate", GenerateRolePath);
         app.MapPost("/learning-path/lessons/generate", GenerateLesson);
+        app.MapPost("/learning-path/steps/{stepId:guid}/progress", RecordLessonProgress);
         return app;
     }
+
+    private static async Task<IResult> RecordLessonProgress(
+        Guid stepId,
+        HttpContext context,
+        IGrantCheck grants,
+        ILessonProgress progress,
+        RecordLessonProgressRequest body,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        if (string.IsNullOrWhiteSpace(body.SubTopicId))
+            return Results.BadRequest(new { code = "invalid_request", message = "subTopicId is required." });
+
+        try
+        {
+            var snapshot = await progress.RecordSectionAsync(
+                employeeId,
+                stepId,
+                body.SubTopicId.Trim(),
+                body.ExerciseCompleted,
+                cancellationToken).ConfigureAwait(false);
+            return Results.Ok(snapshot);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Json(new { code = "progress_failed", message = ex.Message }, statusCode: StatusCodes.Status422UnprocessableEntity);
+        }
+    }
+
+    private sealed record RecordLessonProgressRequest(string SubTopicId, bool ExerciseCompleted);
 
     private static async Task<IResult> GenerateLesson(
         HttpContext context,
