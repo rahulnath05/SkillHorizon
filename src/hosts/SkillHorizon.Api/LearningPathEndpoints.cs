@@ -8,7 +8,28 @@ public static class LearningPathEndpoints
     public static WebApplication MapLearningPath(this WebApplication app)
     {
         app.MapGet("/learning-path/gap-snapshot", GapSnapshot);
+        app.MapGet("/learning-path/prerequisites", Prerequisites);
         return app;
+    }
+
+    private static async Task<IResult> Prerequisites(
+        HttpContext context,
+        IGrantCheck grants,
+        ISkillPrerequisites prerequisites,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        if (EmployeeId(context).Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        var rows = await prerequisites.ListAllAsync(cancellationToken).ConfigureAwait(false);
+        return Results.Ok(new { prerequisites = rows });
     }
 
     private static async Task<IResult> GapSnapshot(

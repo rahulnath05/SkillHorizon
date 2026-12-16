@@ -34,3 +34,10 @@ public sealed record LearningPathAssessmentPrompt(
     int TargetLevel,
     bool IsCore,
     string Message);
+
+public interface ISkillPrerequisites
+{
+    Task<IReadOnlyList<SkillPrerequisite>> ListAllAsync(CancellationToken cancellationToken);
+}
+
+public sealed record SkillPrerequisite(string SkillCode, string PrerequisiteSkillCode, string Note);
