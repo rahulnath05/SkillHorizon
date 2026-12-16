@@ -1,0 +1,63 @@
+{
+ "note": "Scope changed on 2026-12-16 by Rahul: 50 skills for now (5 Phase-1 samples + 8 Databases + 37 chosen from Data, App and AI areas by number of role families using them, Core preferred).",
+ "phase1_samples": [
+  "PRG-015",
+  "ANL-017",
+  "SEP-031",
+  "SEC-009",
+  "AIM-106"
+ ],
+ "databases": [
+  "DBS-001",
+  "DBS-060",
+  "DBS-061",
+  "DBS-041",
+  "DBS-043",
+  "DBS-073",
+  "DBS-085",
+  "DBS-030"
+ ],
+ "data": [
+  "DNG-043",
+  "ANL-015",
+  "ANL-072",
+  "DMG-001",
+  "DMG-029",
+  "DMG-045",
+  "DMG-011",
+  "ANL-016",
+  "ANL-018",
+  "ANL-033",
+  "DNG-026",
+  "DNG-016",
+  "DMG-030"
+ ],
+ "app": [
+  "PRG-014",
+  "APP-020",
+  "APP-032",
+  "APP-079",
+  "PRG-012",
+  "PRG-013",
+  "PRG-037",
+  "PRG-001",
+  "PRG-031",
+  "APP-048",
+  "APP-069",
+  "APP-074"
+ ],
+ "ai": [
+  "AIM-095",
+  "AIM-053",
+  "AIM-002",
+  "AIM-064",
+  "AIM-140",
+  "AIM-096",
+  "AIM-098",
+  "AIM-014",
+  "AIM-011",
+  "AIM-046",
+  "AIM-107",
+  "AIM-160"
+ ]
+}

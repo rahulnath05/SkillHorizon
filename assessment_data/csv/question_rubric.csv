@@ -1,0 +1,751 @@
+id,question_id,criterion_no,criterion,max_points,full_credit,partial_credit,no_credit,example_strong,example_weak
+AIM-002-L5-Q01-R1,AIM-002-L5-Q01,1,Rules,2,Pre-agreed criteria,Partial,None,"Agree decision rules up front, publish trustworthy results and get executive sponsors to model the behaviour.",Stop testing.
+AIM-002-L5-Q01-R2,AIM-002-L5-Q01,2,Trust,2,Platform quality,Partial,None,,
+AIM-002-L5-Q01-R3,AIM-002-L5-Q01,3,Sponsorship,1,Exec buy-in,Brief,None,,
+AIM-002-L5-Q02-R1,AIM-002-L5-Q02,1,Needs,2,"Volume, methods",Partial,None,"Compare test volume and method needs against vendor features and total cost, including data integration.",Build.
+AIM-002-L5-Q02-R2,AIM-002-L5-Q02,2,Cost,2,Total cost,Partial,None,,
+AIM-002-L5-Q02-R3,AIM-002-L5-Q02,3,Integration,1,Data stack,Brief,None,,
+AIM-002-L5-Q03-R1,AIM-002-L5-Q03,1,Review,2,"Ethics, legal",Partial,None,"Require ethics and legal review covering fairness and customer impact, with a clear policy.",Launch quietly.
+AIM-002-L5-Q03-R2,AIM-002-L5-Q03,2,Fairness,2,Customer impact,Partial,None,,
+AIM-002-L5-Q03-R3,AIM-002-L5-Q03,3,Transparency,1,Policy,Brief,None,,
+AIM-002-L5-Q04-R1,AIM-002-L5-Q04,1,Holdout,2,Long-term,Partial,None,Use long-term holdouts to measure cumulative impact and validate short-term metrics as proxies.,Shorter tests.
+AIM-002-L5-Q04-R2,AIM-002-L5-Q04,2,Metrics,2,Validated proxies,Partial,None,,
+AIM-002-L5-Q04-R3,AIM-002-L5-Q04,3,Review,1,Cumulative impact,Brief,None,,
+AIM-002-L5-Q05-R1,AIM-002-L5-Q05,1,Tooling,2,Self-serve,Partial,None,"Provide self-serve tooling and templates, lighten review for low-risk tests, and train teams.",More sign-offs.
+AIM-002-L5-Q05-R2,AIM-002-L5-Q05,2,Process,2,Lightweight review,Partial,None,,
+AIM-002-L5-Q05-R3,AIM-002-L5-Q05,3,Training,1,Skills,Brief,None,,
+AIM-011-L5-Q01-R1,AIM-011-L5-Q01,1,Value,2,Business case,Partial,None,Prioritise projects by value and data feasibility with stage gates to stop weak ones early.,Fund all.
+AIM-011-L5-Q01-R2,AIM-011-L5-Q01,2,Feasibility,2,"Data, labels",Partial,None,,
+AIM-011-L5-Q01-R3,AIM-011-L5-Q01,3,Gates,1,Stage gates,Brief,None,,
+AIM-011-L5-Q02-R1,AIM-011-L5-Q02,1,Process,2,"Guidelines, QA",Partial,None,"Invest in labelling guidelines, tooling and QA with agreement metrics.",Bigger models.
+AIM-011-L5-Q02-R2,AIM-011-L5-Q02,2,Tools,2,Labelling platform,Partial,None,,
+AIM-011-L5-Q02-R3,AIM-011-L5-Q02,3,Measurement,1,Agreement,Brief,None,,
+AIM-011-L5-Q03-R1,AIM-011-L5-Q03,1,Enablement,2,Self-serve,Partial,None,"Enable AutoML for routine tasks with validation guardrails, review for higher risk, and training.",Data scientists only.
+AIM-011-L5-Q03-R2,AIM-011-L5-Q03,2,Guardrails,2,"Review, validation",Partial,None,,
+AIM-011-L5-Q03-R3,AIM-011-L5-Q03,3,Training,1,Skills,Brief,None,,
+AIM-011-L5-Q04-R1,AIM-011-L5-Q04,1,Testing,2,Group metrics,Partial,None,"Build fairness testing into the lifecycle, including proxy analysis, with review before launch.",Drop attributes.
+AIM-011-L5-Q04-R2,AIM-011-L5-Q04,2,Process,2,Lifecycle review,Partial,None,,
+AIM-011-L5-Q04-R3,AIM-011-L5-Q04,3,Proxies,1,Proxy analysis,Brief,None,,
+AIM-011-L5-Q05-R1,AIM-011-L5-Q05,1,Fit,2,Simplest solution,Partial,None,"Ship the rule, measure it, and consider ML only if it would clearly beat the baseline.",Model anyway.
+AIM-011-L5-Q05-R2,AIM-011-L5-Q05,2,Evidence,2,Baseline comparison,Partial,None,,
+AIM-011-L5-Q05-R3,AIM-011-L5-Q05,3,Future,1,Revisit,Brief,None,,
+AIM-014-L5-Q01-R1,AIM-014-L5-Q01,1,Independence,2,Separate function,Partial,None,"Set up independent validation for high-risk models with authority to challenge, proportionate to risk.",Self-validation.
+AIM-014-L5-Q01-R2,AIM-014-L5-Q01,2,Scope,2,Risk-based,Partial,None,,
+AIM-014-L5-Q01-R3,AIM-014-L5-Q01,3,Challenge,1,Effective challenge,Brief,None,,
+AIM-014-L5-Q02-R1,AIM-014-L5-Q02,1,Tiering,2,Risk-based,Partial,None,"Tier validation by risk, automate standard tests and set SLAs per tier.",Skip when urgent.
+AIM-014-L5-Q02-R2,AIM-014-L5-Q02,2,Automation,2,Standard tests,Partial,None,,
+AIM-014-L5-Q02-R3,AIM-014-L5-Q02,3,Speed,1,SLAs,Brief,None,,
+AIM-014-L5-Q03-R1,AIM-014-L5-Q03,1,Schedule,2,Periodic review,Partial,None,Schedule revalidation by tier and trigger early reviews from monitoring alerts.,Nothing.
+AIM-014-L5-Q03-R2,AIM-014-L5-Q03,2,Triggers,2,Monitoring-based,Partial,None,,
+AIM-014-L5-Q03-R3,AIM-014-L5-Q03,3,Ownership,1,Owners,Brief,None,,
+AIM-014-L5-Q04-R1,AIM-014-L5-Q04,1,Method,2,"Splits, baseline",Partial,None,"Require leakage-safe splits, a baseline, slice results and a model card with limitations.",Training accuracy.
+AIM-014-L5-Q04-R2,AIM-014-L5-Q04,2,Fairness,2,Slices,Partial,None,,
+AIM-014-L5-Q04-R3,AIM-014-L5-Q04,3,Docs,1,Model card,Brief,None,,
+AIM-014-L5-Q05-R1,AIM-014-L5-Q05,1,Reports,2,Documented findings,Partial,None,"Show independent validation reports, findings and tracked remediation.",Slide.
+AIM-014-L5-Q05-R2,AIM-014-L5-Q05,2,Remediation,2,Tracked fixes,Partial,None,,
+AIM-014-L5-Q05-R3,AIM-014-L5-Q05,3,Independence,1,Separate reviewers,Brief,None,,
+AIM-046-L5-Q01-R1,AIM-046-L5-Q01,1,Stack,2,Supported set,Partial,None,Support a small set of libraries with guidance on when to use each and an exception process.,Anything goes.
+AIM-046-L5-Q01-R2,AIM-046-L5-Q01,2,Guidance,2,When to use each,Partial,None,,
+AIM-046-L5-Q01-R3,AIM-046-L5-Q01,3,Exceptions,1,Process,Brief,None,,
+AIM-046-L5-Q02-R1,AIM-046-L5-Q02,1,Reuse,2,Shared components,Partial,None,"Provide shared, tested transformers and project templates that teams can extend.",Each team alone.
+AIM-046-L5-Q02-R2,AIM-046-L5-Q02,2,Quality,2,Tests,Partial,None,,
+AIM-046-L5-Q02-R3,AIM-046-L5-Q02,3,Flex,1,Extensible,Brief,None,,
+AIM-046-L5-Q03-R1,AIM-046-L5-Q03,1,Pinning,2,Locked deps,Partial,None,"Pin dependencies, test upgrades against saved models, and upgrade on a regular cadence.",Latest always.
+AIM-046-L5-Q03-R2,AIM-046-L5-Q03,2,Testing,2,Upgrade tests,Partial,None,,
+AIM-046-L5-Q03-R3,AIM-046-L5-Q03,3,Cadence,1,Regular upgrades,Brief,None,,
+AIM-046-L5-Q04-R1,AIM-046-L5-Q04,1,Fit,2,Role-based,Partial,None,"Offer role-based paths: low-code for routine analyst work, sklearn training for those building production models.",Force sklearn.
+AIM-046-L5-Q04-R2,AIM-046-L5-Q04,2,Training,2,Paths,Partial,None,,
+AIM-046-L5-Q04-R3,AIM-046-L5-Q04,3,Governance,1,Review,Brief,None,,
+AIM-046-L5-Q05-R1,AIM-046-L5-Q05,1,Baseline,2,Simple first,Partial,None,Start with sklearn baselines and tree ensembles; adopt more complex models only with evidence.,Approve DL.
+AIM-046-L5-Q05-R2,AIM-046-L5-Q05,2,Evidence,2,Compare,Partial,None,,
+AIM-046-L5-Q05-R3,AIM-046-L5-Q05,3,Cost,1,Maintenance,Brief,None,,
+AIM-053-L5-Q01-R1,AIM-053-L5-Q01,1,Standard,2,Shared tracker and registry,Partial,None,"Move teams to one shared tracking and registry platform in phases, giving a single model inventory.",Keep separate.
+AIM-053-L5-Q01-R2,AIM-053-L5-Q01,2,Migration,2,Phased,Partial,None,,
+AIM-053-L5-Q01-R3,AIM-053-L5-Q01,3,Value,1,"Visibility, reuse",Brief,None,,
+AIM-053-L5-Q02-R1,AIM-053-L5-Q02,1,Cost,2,Total cost,Partial,None,"Compare total cost including operations, integration with the data platform, and security needs.",Self-host.
+AIM-053-L5-Q02-R2,AIM-053-L5-Q02,2,Integration,2,Existing platform,Partial,None,,
+AIM-053-L5-Q02-R3,AIM-053-L5-Q02,3,Control,1,Security needs,Brief,None,,
+AIM-053-L5-Q03-R1,AIM-053-L5-Q03,1,Inventory,2,Registry,Partial,None,"Use the registry as the inventory, linking each version to training runs, evaluations and approvals.",Spreadsheet.
+AIM-053-L5-Q03-R2,AIM-053-L5-Q03,2,Evidence,2,"Runs, evals linked",Partial,None,,
+AIM-053-L5-Q03-R3,AIM-053-L5-Q03,3,Process,1,Approvals,Brief,None,,
+AIM-053-L5-Q04-R1,AIM-053-L5-Q04,1,Minimum set,2,Required fields,Partial,None,"A minimum: params, data version, environment and signature, automated via templates and enforced at promotion.",Anything.
+AIM-053-L5-Q04-R2,AIM-053-L5-Q04,2,Automation,2,"Templates, autolog",Partial,None,,
+AIM-053-L5-Q04-R3,AIM-053-L5-Q04,3,Checks,1,Gate enforcement,Brief,None,,
+AIM-053-L5-Q05-R1,AIM-053-L5-Q05,1,Split,2,Clear roles,Partial,None,The platform team runs MLflow and pipelines; product teams own their models and their performance.,Platform owns all.
+AIM-053-L5-Q05-R2,AIM-053-L5-Q05,2,Support,2,Platform SLAs,Partial,None,,
+AIM-053-L5-Q05-R3,AIM-053-L5-Q05,3,Accountability,1,Model owners,Brief,None,,
+AIM-064-L5-Q01-R1,AIM-064-L5-Q01,1,Tiering,2,Risk-based tiers,Partial,None,"Build a model inventory, tier by risk, and set per-tier monitoring minimums.",Strictest for all.
+AIM-064-L5-Q01-R2,AIM-064-L5-Q01,2,Standards,2,Per-tier minimums,Partial,None,,
+AIM-064-L5-Q01-R3,AIM-064-L5-Q01,3,Inventory,1,Model register,Brief,None,,
+AIM-064-L5-Q02-R1,AIM-064-L5-Q02,1,Needs,2,Coverage,Partial,None,"Assess coverage needs against tools, including integration and total cost of ownership.",Build.
+AIM-064-L5-Q02-R2,AIM-064-L5-Q02,2,Cost,2,Total cost,Partial,None,,
+AIM-064-L5-Q02-R3,AIM-064-L5-Q02,3,Integration,1,Stack fit,Brief,None,,
+AIM-064-L5-Q03-R1,AIM-064-L5-Q03,1,Monitoring,2,Fairness metrics,Partial,None,"Add fairness metrics to monitoring, run blameless reviews, and make owners accountable.",Fire someone.
+AIM-064-L5-Q03-R2,AIM-064-L5-Q03,2,Review,2,Blameless incidents,Partial,None,,
+AIM-064-L5-Q03-R3,AIM-064-L5-Q03,3,Accountability,1,Owners,Brief,None,,
+AIM-064-L5-Q04-R1,AIM-064-L5-Q04,1,Coverage,2,Key dimensions,Partial,None,"Require operational, data-quality, drift and performance monitoring plus a named owner, deeper for higher tiers.",Uptime only.
+AIM-064-L5-Q04-R2,AIM-064-L5-Q04,2,Proportion,2,Tier depth,Partial,None,,
+AIM-064-L5-Q04-R3,AIM-064-L5-Q04,3,Owner,1,Named owner,Brief,None,,
+AIM-064-L5-Q05-R1,AIM-064-L5-Q05,1,Proportion,2,Risk-based,Partial,None,"Use lighter, sampled monitoring for low-risk models with periodic review.",Full everywhere.
+AIM-064-L5-Q05-R2,AIM-064-L5-Q05,2,Sampling,2,Sampled logging,Partial,None,,
+AIM-064-L5-Q05-R3,AIM-064-L5-Q05,3,Review,1,Periodic,Brief,None,,
+AIM-095-L5-Q01-R1,AIM-095-L5-Q01,1,Prioritisation,2,Value and feasibility,Partial,None,"Rank pilots by value and feasibility, fund a few with a shared platform and evals, and stop the rest.",More pilots.
+AIM-095-L5-Q01-R2,AIM-095-L5-Q01,2,Path to production,2,"Platform, evals, risk",Partial,None,,
+AIM-095-L5-Q01-R3,AIM-095-L5-Q01,3,Measures,1,Outcomes,Brief,None,,
+AIM-095-L5-Q02-R1,AIM-095-L5-Q02,1,Flexibility,2,Switch models,Partial,None,An internal gateway with an approved model set lets teams switch as quality and price change.,One vendor.
+AIM-095-L5-Q02-R2,AIM-095-L5-Q02,2,Simplicity,2,Limited approved set,Partial,None,,
+AIM-095-L5-Q02-R3,AIM-095-L5-Q02,3,Evaluation,1,Evals to compare,Brief,None,,
+AIM-095-L5-Q03-R1,AIM-095-L5-Q03,1,Enablement,2,Approved tools,Partial,None,"Provide approved enterprise tools, publish clear data rules by classification, and train staff.",Ban AI.
+AIM-095-L5-Q03-R2,AIM-095-L5-Q03,2,Rules,2,Data classification,Partial,None,,
+AIM-095-L5-Q03-R3,AIM-095-L5-Q03,3,Training,1,Awareness,Brief,None,,
+AIM-095-L5-Q04-R1,AIM-095-L5-Q04,1,Outcomes,2,"Time saved, quality, revenue",Partial,None,"Measure outcomes per use case, such as handling time or error rates against baselines, net of costs.",Prompt count.
+AIM-095-L5-Q04-R2,AIM-095-L5-Q04,2,Baselines,2,Before/after,Partial,None,,
+AIM-095-L5-Q04-R3,AIM-095-L5-Q04,3,Cost,1,Net of spend,Brief,None,,
+AIM-095-L5-Q05-R1,AIM-095-L5-Q05,1,Cost-benefit,2,"Compute, data, talent",Partial,None,Adapt existing models with RAG and fine-tuning; training from scratch needs rare scale and data advantages.,Yes.
+AIM-095-L5-Q05-R2,AIM-095-L5-Q05,2,Alternatives,2,"RAG, fine-tune",Partial,None,,
+AIM-095-L5-Q05-R3,AIM-095-L5-Q05,3,Exceptions,1,When justified,Brief,None,,
+AIM-096-L5-Q01-R1,AIM-096-L5-Q01,1,Library,2,Shared assets,Partial,None,"Create a shared library of tested, versioned prompts with owners and contribution rules.",Each team alone.
+AIM-096-L5-Q01-R2,AIM-096-L5-Q01,2,Quality,2,"Tested, versioned",Partial,None,,
+AIM-096-L5-Q01-R3,AIM-096-L5-Q01,3,Ownership,1,Owners,Brief,None,,
+AIM-096-L5-Q02-R1,AIM-096-L5-Q02,1,Evals,2,Portable evals,Partial,None,Keep model-agnostic evals and an abstraction layer so prompts can be re-tuned and tested on alternatives.,One vendor.
+AIM-096-L5-Q02-R2,AIM-096-L5-Q02,2,Abstraction,2,Model layer,Partial,None,,
+AIM-096-L5-Q02-R3,AIM-096-L5-Q02,3,Testing,1,Cross-model,Brief,None,,
+AIM-096-L5-Q03-R1,AIM-096-L5-Q03,1,Training,2,Role-based,Partial,None,Run role-based training on real tasks with internal champions and templates.,Block use.
+AIM-096-L5-Q03-R2,AIM-096-L5-Q03,2,Practice,2,Real tasks,Partial,None,,
+AIM-096-L5-Q03-R3,AIM-096-L5-Q03,3,Support,1,Champions,Brief,None,,
+AIM-096-L5-Q04-R1,AIM-096-L5-Q04,1,Outcome,2,"Time, quality",Partial,None,"Measure task time, quality and cost against a pre-LLM baseline.",Count prompts.
+AIM-096-L5-Q04-R2,AIM-096-L5-Q04,2,Baseline,2,Comparison,Partial,None,,
+AIM-096-L5-Q04-R3,AIM-096-L5-Q04,3,Cost,1,Spend,Brief,None,,
+AIM-096-L5-Q05-R1,AIM-096-L5-Q05,1,Review,2,Owner approval,Partial,None,"Require owner review and passing evals, keeping the process lightweight.",Anyone pushes.
+AIM-096-L5-Q05-R2,AIM-096-L5-Q05,2,Gate,2,Eval pass,Partial,None,,
+AIM-096-L5-Q05-R3,AIM-096-L5-Q05,3,Speed,1,Lightweight,Brief,None,,
+AIM-098-L5-Q01-R1,AIM-098-L5-Q01,1,Own evals,2,Task-specific,Partial,None,"Shortlist from leaderboards but decide using your own task evals plus cost, latency and safety.",Leaderboard leader.
+AIM-098-L5-Q01-R2,AIM-098-L5-Q01,2,Total cost,2,Cost and latency,Partial,None,,
+AIM-098-L5-Q01-R3,AIM-098-L5-Q01,3,Risk,1,"Safety, terms",Brief,None,,
+AIM-098-L5-Q02-R1,AIM-098-L5-Q02,1,Platform,2,Shared tooling,Partial,None,"Provide a shared platform with calibrated judges and datasets, extensible per team.",Separate scripts.
+AIM-098-L5-Q02-R2,AIM-098-L5-Q02,2,Reuse,2,"Judges, datasets",Partial,None,,
+AIM-098-L5-Q02-R3,AIM-098-L5-Q02,3,Flexibility,1,Team extensions,Brief,None,,
+AIM-098-L5-Q03-R1,AIM-098-L5-Q03,1,Quality,2,Held-out,Partial,None,"Require held-out task evals, safety tests and checks on key slices before launch.",Demo.
+AIM-098-L5-Q03-R2,AIM-098-L5-Q03,2,Safety,2,Safety tests,Partial,None,,
+AIM-098-L5-Q03-R3,AIM-098-L5-Q03,3,Slices,1,Key segments,Brief,None,,
+AIM-098-L5-Q04-R1,AIM-098-L5-Q04,1,Evidence,2,Versioned results,Partial,None,Provide versioned eval results linked to releases plus ongoing production monitoring.,Vendor's word.
+AIM-098-L5-Q04-R2,AIM-098-L5-Q04,2,Continuity,2,Ongoing monitoring,Partial,None,,
+AIM-098-L5-Q04-R3,AIM-098-L5-Q04,3,Traceability,1,Linked releases,Brief,None,,
+AIM-098-L5-Q05-R1,AIM-098-L5-Q05,1,Tiering,2,Right-sized judges,Partial,None,"Use deterministic and small-model checks first, reserving large judges for hard cases, each calibrated.",Stop judging.
+AIM-098-L5-Q05-R2,AIM-098-L5-Q05,2,Calibration,2,Validated small judges,Partial,None,,
+AIM-098-L5-Q05-R3,AIM-098-L5-Q05,3,Coverage,1,Keep cases,Brief,None,,
+AIM-106-L5-Q01-R1,AIM-106-L5-Q01,1,Shared versus owned split,2,"Says clearly what is shared (connectors, permissions, eval, observability) and what teams own",Partial split,None,"Permission sync and evaluation are hard to get right, and having twelve versions means twelve chances of a leak. The platform should own connectors with ACL sync, retrieval and the evaluation harness. Teams keep their prompts, data choices and UX. Existing assistants move to the platform when they next go through a release gate.",Build a platform.
+AIM-106-L5-Q01-R2,AIM-106-L5-Q01,2,Risk reduction,2,Explains how shared permission handling and evaluation cut security and quality risk,Mentions risk vaguely,None,,
+AIM-106-L5-Q01-R3,AIM-106-L5-Q01,3,Adoption path,1,Migration or onboarding of existing teams,Brief,None,,
+AIM-106-L5-Q02-R1,AIM-106-L5-Q02,1,Proportionality,2,Links controls to regulated-advice risk,Generic controls,None,"Because answers feed regulated advice, the assistant drafts and the adviser decides, and every answer cites approved sources only. Retrieval respects entitlements, logs keep the question, sources and final reply, and launch depends on passing accuracy and adversarial test thresholds agreed with compliance.",Add a disclaimer.
+AIM-106-L5-Q02-R2,AIM-106-L5-Q02,2,Human oversight,2,"Adviser review before client exposure, with accountability",Mentions humans vaguely,None,,
+AIM-106-L5-Q02-R3,AIM-106-L5-Q02,3,Evidence and audit,1,Evaluation gates and audit logs,One of them,None,,
+AIM-106-L5-Q03-R1,AIM-106-L5-Q03,1,Automation,2,Automated eval gates with thresholds,Mentions testing generally,None,"Most changes, such as prompt tweaks and chunking updates, can be gated automatically on faithfulness, retrieval recall and red-team suites. Only changes that touch new data classes or tools go to a full review. Staged rollouts with live faithfulness sampling catch what offline tests miss.",Test before release.
+AIM-106-L5-Q03-R2,AIM-106-L5-Q03,2,Risk tiering,2,Heavier review for higher-risk changes,No tiering,None,,
+AIM-106-L5-Q03-R3,AIM-106-L5-Q03,3,Production feedback,1,Online monitoring or staged rollout,Brief,None,,
+AIM-106-L5-Q04-R1,AIM-106-L5-Q04,1,Evidence-led,2,Ties adoption to measured failure types,Vague,None,"Our evaluation shows most failures are single-hop retrieval misses, which reranking fixes cheaply. For the legal assistant, though, multi-hop questions fail 30% of the time, so I'd pilot agentic retrieval there and compare quality, latency and cost per answer before any wider rollout.",GraphRAG is better.
+AIM-106-L5-Q04-R2,AIM-106-L5-Q04,2,Cost of complexity,2,"Names latency, cost, maintenance or debuggability",One factor,None,,
+AIM-106-L5-Q04-R3,AIM-106-L5-Q04,3,Experiment design,1,Pilot with A/B or offline comparison,Brief,None,,
+AIM-106-L5-Q05-R1,AIM-106-L5-Q05,1,Root cause,2,Recognises content quality as the cause,Partial,None,"The pipeline is faithfully retrieving bad content, so the fix is upstream. Every policy needs an owner, a review date and one authoritative copy. Duplicates get retired, and the index only takes in documents marked current. We'd track the share of wrong answers caused by content each month.",Improve the documents.
+AIM-106-L5-Q05-R2,AIM-106-L5-Q05,2,Ownership and lifecycle,2,"Owners, expiry and an authoritative version",One of them,None,,
+AIM-106-L5-Q05-R3,AIM-106-L5-Q05,3,Integration with RAG,1,Index sync or metadata use for freshness,Brief,None,,
+AIM-107-L5-Q01-R1,AIM-107-L5-Q01,1,Platform,2,Shared service,Partial,None,Offer a shared embedding service with evaluated standard models and an exception path.,Each team alone.
+AIM-107-L5-Q01-R2,AIM-107-L5-Q01,2,Evaluation,2,Pick by evals,Partial,None,,
+AIM-107-L5-Q01-R3,AIM-107-L5-Q01,3,Flex,1,Exceptions,Brief,None,,
+AIM-107-L5-Q02-R1,AIM-107-L5-Q02,1,Inheritance,2,Same controls,Partial,None,Apply source-level access controls to vectors and filter retrieval by user permissions.,Numbers only.
+AIM-107-L5-Q02-R2,AIM-107-L5-Q02,2,Risk,2,Inversion risk,Partial,None,,
+AIM-107-L5-Q02-R3,AIM-107-L5-Q02,3,Retrieval,1,Access filters,Brief,None,,
+AIM-107-L5-Q03-R1,AIM-107-L5-Q03,1,Reuse,2,"Dedupe, cache",Partial,None,"Deduplicate and cache embeddings, right-size models and dimensions, and track cost per team.",Stop embedding.
+AIM-107-L5-Q03-R2,AIM-107-L5-Q03,2,Right-size,2,"Model, dims",Partial,None,,
+AIM-107-L5-Q03-R3,AIM-107-L5-Q03,3,Tracking,1,Cost visibility,Brief,None,,
+AIM-107-L5-Q04-R1,AIM-107-L5-Q04,1,Quality,2,Internal evals,Partial,None,"Approve models based on internal task evals, cost and licence terms, reviewed periodically.",Leaderboard.
+AIM-107-L5-Q04-R2,AIM-107-L5-Q04,2,Cost,2,Total cost,Partial,None,,
+AIM-107-L5-Q04-R3,AIM-107-L5-Q04,3,Licence,1,Terms,Brief,None,,
+AIM-107-L5-Q05-R1,AIM-107-L5-Q05,1,Plan,2,Timeline,Partial,None,"Plan a migration: evaluate replacements, budget re-embedding and cut over with shadow testing.",Wait.
+AIM-107-L5-Q05-R2,AIM-107-L5-Q05,2,Testing,2,Evaluate replacement,Partial,None,,
+AIM-107-L5-Q05-R3,AIM-107-L5-Q05,3,Budget,1,Re-embed cost,Brief,None,,
+AIM-140-L5-Q01-R1,AIM-140-L5-Q01,1,Platform,2,Shared service,Partial,None,"Offer a shared guardrail service with minimum standards, extensible for domain-specific rules.",Keep separate.
+AIM-140-L5-Q01-R2,AIM-140-L5-Q01,2,Standards,2,Minimum checks,Partial,None,,
+AIM-140-L5-Q01-R3,AIM-140-L5-Q01,3,Extensibility,1,Domain rules,Brief,None,,
+AIM-140-L5-Q02-R1,AIM-140-L5-Q02,1,Measure,2,FP and FN rates,Partial,None,"Measure false refusals and misses, tune per risk level and improve refusal messages.",Max strictness.
+AIM-140-L5-Q02-R2,AIM-140-L5-Q02,2,Tune,2,Risk-based,Partial,None,,
+AIM-140-L5-Q02-R3,AIM-140-L5-Q02,3,UX,1,Helpful refusals,Brief,None,,
+AIM-140-L5-Q03-R1,AIM-140-L5-Q03,1,Contain,2,Stop harm fast,Partial,None,"Contain quickly, find the control gap, fix and re-test, and communicate openly.",Deny.
+AIM-140-L5-Q03-R2,AIM-140-L5-Q03,2,Root cause,2,Fix controls,Partial,None,,
+AIM-140-L5-Q03-R3,AIM-140-L5-Q03,3,Communicate,1,Transparency,Brief,None,,
+AIM-140-L5-Q04-R1,AIM-140-L5-Q04,1,Mapping,2,Policy to control,Partial,None,Map each policy to testable controls with evidence and accountable owners.,Publish only.
+AIM-140-L5-Q04-R2,AIM-140-L5-Q04,2,Testing,2,Evidence,Partial,None,,
+AIM-140-L5-Q04-R3,AIM-140-L5-Q04,3,Ownership,1,Accountable owners,Brief,None,,
+AIM-140-L5-Q05-R1,AIM-140-L5-Q05,1,Layering,2,Vendor + own,Partial,None,"Treat vendor safety as one layer, add domain controls and verify vendor behaviour.",Rely on vendor.
+AIM-140-L5-Q05-R2,AIM-140-L5-Q05,2,Domain,2,Own policies,Partial,None,,
+AIM-140-L5-Q05-R3,AIM-140-L5-Q05,3,Verification,1,Test vendor,Brief,None,,
+AIM-160-L5-Q01-R1,AIM-160-L5-Q01,1,Tiering,2,Autonomy by impact,Partial,None,Allow autonomy for low-impact actions; require scoped access and confirmation for high-impact ones; review regularly.,Full autonomy.
+AIM-160-L5-Q01-R2,AIM-160-L5-Q01,2,Controls,2,"Confirmation, scoping",Partial,None,,
+AIM-160-L5-Q01-R3,AIM-160-L5-Q01,3,Review,1,Periodic,Brief,None,,
+AIM-160-L5-Q02-R1,AIM-160-L5-Q02,1,Honesty,2,Unsolved,Partial,None,"Explain it's unsolved and that the strategy is limiting what an injected model can do, plus detection.",Solved.
+AIM-160-L5-Q02-R2,AIM-160-L5-Q02,2,Design,2,Limit impact,Partial,None,,
+AIM-160-L5-Q02-R3,AIM-160-L5-Q02,3,Monitoring,1,Detect,Brief,None,,
+AIM-160-L5-Q03-R1,AIM-160-L5-Q03,1,Permissions,2,Scope,Partial,None,"Review the permissions it needs, isolation of untrusted content, red-team evidence and admin controls.",Trust the badge.
+AIM-160-L5-Q03-R2,AIM-160-L5-Q03,2,Evidence,2,Testing,Partial,None,,
+AIM-160-L5-Q03-R3,AIM-160-L5-Q03,3,Controls,1,Admin settings,Brief,None,,
+AIM-160-L5-Q04-R1,AIM-160-L5-Q04,1,Containment,2,"Revoke, stop",Partial,None,"Contain by revoking access, meet notification duties, find the design gap and fix it.",Patch prompt.
+AIM-160-L5-Q04-R2,AIM-160-L5-Q04,2,Obligations,2,Notification,Partial,None,,
+AIM-160-L5-Q04-R3,AIM-160-L5-Q04,3,Fix,1,Design change,Brief,None,,
+AIM-160-L5-Q05-R1,AIM-160-L5-Q05,1,Privilege,2,Least privilege,Partial,None,"Require least privilege, explicit untrusted-content handling, confirmation of sensitive actions and red-team testing.",Banner.
+AIM-160-L5-Q05-R2,AIM-160-L5-Q05,2,Handling,2,Untrusted content,Partial,None,,
+AIM-160-L5-Q05-R3,AIM-160-L5-Q05,3,Testing,1,Red-team,Brief,None,,
+ANL-015-L5-Q01-R1,ANL-015-L5-Q01,1,Usage analysis,2,Find duplicates and unused reports,Partial,None,"Use activity data to retire unused reports, certify shared models, and steer new reports to them.",Delete them.
+ANL-015-L5-Q01-R2,ANL-015-L5-Q01,2,Certification,2,Endorse trusted models,Partial,None,,
+ANL-015-L5-Q01-R3,ANL-015-L5-Q01,3,Ongoing,1,Rules to prevent regrowth,Brief,None,,
+ANL-015-L5-Q02-R1,ANL-015-L5-Q02,1,Balance,2,Freedom on governed data,Partial,None,"Certified models give one version of the truth, and users build their own reports on them within workspace rules.",IT does it.
+ANL-015-L5-Q02-R2,ANL-015-L5-Q02,2,Guardrails,2,"Certification, workspaces, DLP",Partial,None,,
+ANL-015-L5-Q02-R3,ANL-015-L5-Q02,3,Enablement,1,Training and support,Brief,None,,
+ANL-015-L5-Q03-R1,ANL-015-L5-Q03,1,Diagnosis,2,Understand needs,Partial,None,"Ask why users export, fix gaps like missing fields, and build champions and training.",Block Excel.
+ANL-015-L5-Q03-R2,ANL-015-L5-Q03,2,Enablement,2,"Training, champions",Partial,None,,
+ANL-015-L5-Q03-R3,ANL-015-L5-Q03,3,Design,1,Reports fit workflows,Brief,None,,
+ANL-015-L5-Q04-R1,ANL-015-L5-Q04,1,Data,2,Capacity metrics used,Partial,None,"Use capacity metrics to find heavy models, fix them, then size capacity to real demand.",Buy more.
+ANL-015-L5-Q04-R2,ANL-015-L5-Q04,2,Optimisation,2,Fix heavy models first,Partial,None,,
+ANL-015-L5-Q04-R3,ANL-015-L5-Q04,3,Decision,1,Right-size with review,Brief,None,,
+ANL-015-L5-Q05-R1,ANL-015-L5-Q05,1,Consistency,2,Templates and themes,Partial,None,"Provide a template, theme and short guide, so consistent design is the default.",Manual.
+ANL-015-L5-Q05-R2,ANL-015-L5-Q05,2,Usability,2,Layout and accessibility rules,Partial,None,,
+ANL-015-L5-Q05-R3,ANL-015-L5-Q05,3,Adoption,1,Easy to apply,Brief,None,,
+ANL-016-L5-Q01-R1,ANL-016-L5-Q01,1,Definition,2,Agree metric definitions,Partial,None,"Agree the definition with Finance, build one certified model, and migrate reports in phases.",Delete them.
+ANL-016-L5-Q01-R2,ANL-016-L5-Q01,2,Certification,2,One trusted model,Partial,None,,
+ANL-016-L5-Q01-R3,ANL-016-L5-Q01,3,Migration,1,Move reports over,Brief,None,,
+ANL-016-L5-Q02-R1,ANL-016-L5-Q02,1,Ownership,2,Clear domain owners,Partial,None,Domain owners keep models accurate; the platform team sets standards and tooling.,IT owns.
+ANL-016-L5-Q02-R2,ANL-016-L5-Q02,2,Standards,2,Central guardrails,Partial,None,,
+ANL-016-L5-Q02-R3,ANL-016-L5-Q02,3,Continuity,1,Handover rules,Brief,None,,
+ANL-016-L5-Q03-R1,ANL-016-L5-Q03,1,Evaluation,2,Per model criteria,Partial,None,"Pilot Direct Lake on large Fabric-based models, check fallback behaviour, and migrate where it removes refresh pain.",Rebuild all.
+ANL-016-L5-Q03-R2,ANL-016-L5-Q03,2,Benefits,2,"Freshness, no copies",Partial,None,,
+ANL-016-L5-Q03-R3,ANL-016-L5-Q03,3,Risks,1,"Fallback, limits",Brief,None,,
+ANL-016-L5-Q04-R1,ANL-016-L5-Q04,1,Rules,2,"Star, naming, directions",Partial,None,"A short standard (star schema, naming, single-direction filters) checked automatically with Best Practice Analyzer rules.",Manual.
+ANL-016-L5-Q04-R2,ANL-016-L5-Q04,2,Automation,2,Rule checks,Partial,None,,
+ANL-016-L5-Q04-R3,ANL-016-L5-Q04,3,Adoption,1,Templates,Brief,None,,
+ANL-016-L5-Q05-R1,ANL-016-L5-Q05,1,Consistency,2,One definition everywhere,Partial,None,Expose certified models to Excel and other tools through supported connections so metrics stay consistent and secure.,Separate copies.
+ANL-016-L5-Q05-R2,ANL-016-L5-Q05,2,Access,2,"Analyze in Excel, XMLA",Partial,None,,
+ANL-016-L5-Q05-R3,ANL-016-L5-Q05,3,Security,1,RLS applies,Brief,None,,
+ANL-017-L5-Q01-R1,ANL-017-L5-Q01,1,Single source of truth,2,Explains how shared certified models remove conflicting definitions,Mentions consistency without a mechanism,No reasoning,"Conflicting revenue comes from duplicated logic, so core measures must live in a few certified shared models owned by named people. Reports connect live, and teams that need extra data use composite models instead of copying. We'd migrate the most-used reports first and retire duplicates as usage moves.",Use one dataset for everything.
+ANL-017-L5-Q01-R2,ANL-017-L5-Q01,2,Flexibility trade-off,2,Explains composite models or extension so teams are not blocked,Mentions flexibility vaguely,Ignores team needs,,
+ANL-017-L5-Q01-R3,ANL-017-L5-Q01,3,Migration and governance,1,"Mentions phased migration, endorsement or retiring duplicates",Brief mention,None,,
+ANL-017-L5-Q02-R1,ANL-017-L5-Q02,1,Matches workload to storage,2,Links summary queries to aggregations and detail to DirectQuery,Partly links them,No link,"Most executive queries hit month and region grain, which a few million aggregated rows can answer from memory in under a second. Transaction drill is rare, so DirectQuery to the source is acceptable there and avoids importing 5 billion rows. I'd confirm aggregation hit rates in DAX Studio before go-live.",Import mode is fastest.
+ANL-017-L5-Q02-R2,ANL-017-L5-Q02,2,Cost and refresh trade-offs,2,"Discusses memory, refresh windows or source load",One factor only,None,,
+ANL-017-L5-Q02-R3,ANL-017-L5-Q02,3,Validation,1,Mentions checking aggregation hits or testing performance,Vague,None,,
+ANL-017-L5-Q03-R1,ANL-017-L5-Q03,1,Disambiguation,2,Separate named metrics with owners and definitions,Recognises the difference without a fix,None,"Both definitions answer different questions, so I'd publish 'Active Customer (Purchase 90d)' and 'Active Customer (Contract)' as separate certified measures with owners and catalogue entries. The executive committee picks which one is the headline KPI, and we announce the change with a reconciliation note.",Use the Finance one.
+ANL-017-L5-Q03-R2,ANL-017-L5-Q03,2,Decision process,2,Names who decides the executive KPI and how,Mentions agreement vaguely,None,,
+ANL-017-L5-Q03-R3,ANL-017-L5-Q03,3,Communication,1,Mentions documenting the change or communicating it,Brief,None,,
+ANL-017-L5-Q04-R1,ANL-017-L5-Q04,1,Scalability,2,Explains why a data-driven security table scales,Mentions automation only,None,"Security has to follow HR data, not manual role edits. A nightly job flattens the hierarchy into a user-to-cost-centre table, and one dynamic role filters the cost-centre dimension with USERPRINCIPALNAME. Automated tests with sample users and a quarterly access review give assurance.",Create roles for each manager.
+ANL-017-L5-Q04-R2,ANL-017-L5-Q04,2,Change handling,2,Links refresh to HR hierarchy changes,Vague,None,,
+ANL-017-L5-Q04-R3,ANL-017-L5-Q04,3,Assurance,1,"Testing, auditing or access reviews",Brief,None,,
+ANL-017-L5-Q05-R1,ANL-017-L5-Q05,1,Scale,2,Explains why automation and tiers scale to 500 authors,Partly,None,"Not every measure carries the same risk, so I'd focus strict review on certified models and let automated BPA checks catch common problems everywhere else. A community of practice spreads patterns and gets new authors up to speed faster than a gatekeeper would.",Train people more.
+ANL-017-L5-Q05-R2,ANL-017-L5-Q05,2,Quality focus,2,Applies stricter control where impact is highest (shared/certified),Uniform control,None,,
+ANL-017-L5-Q05-R3,ANL-017-L5-Q05,3,Culture,1,"Community, coaching or feedback loops",Brief,None,,
+ANL-018-L5-Q01-R1,ANL-018-L5-Q01,1,Identification,2,Find critical logic,Partial,None,"Find critical personal logic, promote it to managed dataflows or the warehouse, and keep self-service for exploration.",Ban it.
+ANL-018-L5-Q01-R2,ANL-018-L5-Q01,2,Promotion path,2,Move to managed,Partial,None,,
+ANL-018-L5-Q01-R3,ANL-018-L5-Q01,3,Enablement,1,Keep self-service,Brief,None,,
+ANL-018-L5-Q02-R1,ANL-018-L5-Q02,1,Ownership,2,Named owners,Partial,None,"Assign owners, endorse trusted dataflows, and retire unused ones based on usage data.",Delete them.
+ANL-018-L5-Q02-R2,ANL-018-L5-Q02,2,Endorsement,2,Trusted ones flagged,Partial,None,,
+ANL-018-L5-Q02-R3,ANL-018-L5-Q02,3,Lifecycle,1,Retire unused,Brief,None,,
+ANL-018-L5-Q03-R1,ANL-018-L5-Q03,1,Criteria,2,"Volume, complexity, SLA",Partial,None,"Simple, analyst-owned prep fits dataflows; high-volume or critical pipelines go to engineering, with a graduation route.",Always Power Query.
+ANL-018-L5-Q03-R2,ANL-018-L5-Q03,2,Ownership,2,Who maintains,Partial,None,,
+ANL-018-L5-Q03-R3,ANL-018-L5-Q03,3,Path,1,Graduation route,Brief,None,,
+ANL-018-L5-Q04-R1,ANL-018-L5-Q04,1,Rules,2,"Parameters, naming, folding",Partial,None,"A short standard (parameters, step names, filter early, prefer upstream) with templates.",Manual.
+ANL-018-L5-Q04-R2,ANL-018-L5-Q04,2,Placement,2,Upstream preference,Partial,None,,
+ANL-018-L5-Q04-R3,ANL-018-L5-Q04,3,Adoption,1,Templates,Brief,None,,
+ANL-018-L5-Q05-R1,ANL-018-L5-Q05,1,Tiers,2,By level,Partial,None,"Tiered training by level, champions and a forum, with measures like fewer refresh failures.",One course.
+ANL-018-L5-Q05-R2,ANL-018-L5-Q05,2,Community,2,"Champions, forums",Partial,None,,
+ANL-018-L5-Q05-R3,ANL-018-L5-Q05,3,Measure,1,Track outcomes,Brief,None,,
+ANL-033-L5-Q01-R1,ANL-033-L5-Q01,1,System,2,"Palettes, templates",Partial,None,"A design system built into templates, with training and light review of key reports.",Bar charts only.
+ANL-033-L5-Q01-R2,ANL-033-L5-Q01,2,Enablement,2,"Training, examples",Partial,None,,
+ANL-033-L5-Q01-R3,ANL-033-L5-Q01,3,Governance,1,Light review,Brief,None,,
+ANL-033-L5-Q02-R1,ANL-033-L5-Q02,1,Inclusion,2,All users served,Partial,None,"Adopt a standard (contrast, no colour-only, alt text) baked into templates so it's easy to meet.",Not needed.
+ANL-033-L5-Q02-R2,ANL-033-L5-Q02,2,Practicality,2,Templates make it easy,Partial,None,,
+ANL-033-L5-Q02-R3,ANL-033-L5-Q02,3,Compliance,1,Legal context,Brief,None,,
+ANL-033-L5-Q03-R1,ANL-033-L5-Q03,1,Training,2,By level,Partial,None,"Tiered training, regular critique sessions and a gallery of good examples.",Email a deck.
+ANL-033-L5-Q03-R2,ANL-033-L5-Q03,2,Practice,2,Critique sessions,Partial,None,,
+ANL-033-L5-Q03-R3,ANL-033-L5-Q03,3,Resources,1,Example gallery,Brief,None,,
+ANL-033-L5-Q04-R1,ANL-033-L5-Q04,1,Comprehension,2,Users get the message,Partial,None,"Quick comprehension checks with users plus usage data, then iterate.",Count charts.
+ANL-033-L5-Q04-R2,ANL-033-L5-Q04,2,Usage,2,"Views, actions",Partial,None,,
+ANL-033-L5-Q04-R3,ANL-033-L5-Q04,3,Iteration,1,Improve from results,Brief,None,,
+ANL-033-L5-Q05-R1,ANL-033-L5-Q05,1,Neutrality,2,Principles above tools,Partial,None,A tool-neutral standard implemented as themes and templates in each tool.,Use defaults.
+ANL-033-L5-Q05-R2,ANL-033-L5-Q05,2,Implementation,2,Themes per tool,Partial,None,,
+ANL-033-L5-Q05-R3,ANL-033-L5-Q05,3,Maintenance,1,Owner,Brief,None,,
+ANL-072-L5-Q01-R1,ANL-072-L5-Q01,1,Proximity,2,Analysts in decisions early,Partial,None,"Put analysts in planning forums, frame work around upcoming decisions, and publicise decisions that data improved.",More reports.
+ANL-072-L5-Q01-R2,ANL-072-L5-Q01,2,Relevance,2,Framed around decisions,Partial,None,,
+ANL-072-L5-Q01-R3,ANL-072-L5-Q01,3,Proof,1,Show wins,Brief,None,,
+ANL-072-L5-Q02-R1,ANL-072-L5-Q02,1,Capability,2,Grow skills broadly,Partial,None,Build business skills in all analysts and place translators where domains are complex.,Hire translators.
+ANL-072-L5-Q02-R2,ANL-072-L5-Q02,2,Targeting,2,Translators where complex,Partial,None,,
+ANL-072-L5-Q02-R3,ANL-072-L5-Q02,3,Cost,1,Trade-off noted,Brief,None,,
+ANL-072-L5-Q03-R1,ANL-072-L5-Q03,1,Approach,2,Private pre-brief,Partial,None,"Pre-brief the CEO privately with the evidence and options, so the decision isn't a public confrontation.",Hide it.
+ANL-072-L5-Q03-R2,ANL-072-L5-Q03,2,Evidence,2,"Clear, honest",Partial,None,,
+ANL-072-L5-Q03-R3,ANL-072-L5-Q03,3,Options,1,Constructive paths,Brief,None,,
+ANL-072-L5-Q04-R1,ANL-072-L5-Q04,1,Outcome focus,2,Decisions and results,Partial,None,Keep a decision log linking analyses to decisions and outcomes.,Count decks.
+ANL-072-L5-Q04-R2,ANL-072-L5-Q04,2,Method,2,Decision log,Partial,None,,
+ANL-072-L5-Q04-R3,ANL-072-L5-Q04,3,Honesty,1,Attribution limits,Brief,None,,
+ANL-072-L5-Q05-R1,ANL-072-L5-Q05,1,Content,2,"Message-first, context, honesty",Partial,None,"A short standard (lead with the message, give context, show uncertainty) plus templates makes it consistent.",Long guide.
+ANL-072-L5-Q05-R2,ANL-072-L5-Q05,2,Tools,2,Templates,Partial,None,,
+ANL-072-L5-Q05-R3,ANL-072-L5-Q05,3,Adoption,1,Light and useful,Brief,None,,
+APP-020-L5-Q01-R1,APP-020-L5-Q01,1,Guidelines,2,"Clear, short rules",Partial,None,"Publish short guidelines, lint OpenAPI specs in CI, and review only public and partner APIs.",Board approval.
+APP-020-L5-Q01-R2,APP-020-L5-Q01,2,Automation,2,Spec linting,Partial,None,,
+APP-020-L5-Q01-R3,APP-020-L5-Q01,3,Review,1,For public APIs,Brief,None,,
+APP-020-L5-Q02-R1,APP-020-L5-Q02,1,Value,2,Faster integration,Partial,None,"A portal with a catalogue, docs, self-service keys and a sandbox cuts partner onboarding; measure time to first successful call.",PDFs are fine.
+APP-020-L5-Q02-R2,APP-020-L5-Q02,2,Contents,2,"Catalogue, docs, sandbox",Partial,None,,
+APP-020-L5-Q02-R3,APP-020-L5-Q02,3,Measure,1,Time to first call,Brief,None,,
+APP-020-L5-Q03-R1,APP-020-L5-Q03,1,Rationale,2,"Reuse, parallel work",Partial,None,Design contracts first for shared capabilities so teams build in parallel and reuse APIs.,UI first.
+APP-020-L5-Q03-R2,APP-020-L5-Q03,2,Scope,2,Where it applies,Partial,None,,
+APP-020-L5-Q03-R3,APP-020-L5-Q03,3,Practice,1,Spec reviews,Brief,None,,
+APP-020-L5-Q04-R1,APP-020-L5-Q04,1,Visibility,2,Catalogue,Partial,None,"A catalogue with owners, lifecycle states and deprecation rules, fed automatically from gateways.",Spreadsheet.
+APP-020-L5-Q04-R2,APP-020-L5-Q04,2,Ownership,2,Owners,Partial,None,,
+APP-020-L5-Q04-R3,APP-020-L5-Q04,3,Lifecycle,1,Deprecation rules,Brief,None,,
+APP-020-L5-Q05-R1,APP-020-L5-Q05,1,Authentication,2,Standard protocols,Partial,None,"Standard OAuth 2.0 with scoped tokens, least privilege, and gateway rate limiting and logging, including internal APIs.",Keys in URLs.
+APP-020-L5-Q05-R2,APP-020-L5-Q05,2,Authorisation,2,"Scopes, least privilege",Partial,None,,
+APP-020-L5-Q05-R3,APP-020-L5-Q05,3,Monitoring,1,"Logging, limits",Brief,None,,
+APP-032-L5-Q01-R1,APP-032-L5-Q01,1,Target state,2,Clear platform roles,Partial,None,"Pick target platforms by use case, migrate in phases by risk, and retire the rest to cut licence and skills cost.",Add another tool.
+APP-032-L5-Q01-R2,APP-032-L5-Q01,2,Roadmap,2,Phased migration,Partial,None,,
+APP-032-L5-Q01-R3,APP-032-L5-Q01,3,Value,1,Costs and risks,Brief,None,,
+APP-032-L5-Q02-R1,APP-032-L5-Q02,1,Scope,2,Key business events,Partial,None,"Publish key business events with owners and registered schemas, not every row change.",Publish everything.
+APP-032-L5-Q02-R2,APP-032-L5-Q02,2,Ownership,2,Event owners,Partial,None,,
+APP-032-L5-Q02-R3,APP-032-L5-Q02,3,Governance,1,"Schemas, catalogue",Brief,None,,
+APP-032-L5-Q03-R1,APP-032-L5-Q03,1,Model,2,Platform plus federated build,Partial,None,A platform team runs tools and standards; domain teams build their own integrations with templates.,Bigger central team.
+APP-032-L5-Q03-R2,APP-032-L5-Q03,2,Guardrails,2,"Standards, templates",Partial,None,,
+APP-032-L5-Q03-R3,APP-032-L5-Q03,3,Support,1,Enablement,Brief,None,,
+APP-032-L5-Q04-R1,APP-032-L5-Q04,1,Ownership,2,Producer owns,Partial,None,"The producing domain owns the schema, follows compatibility rules, and consults consumers on changes.",Consumers own.
+APP-032-L5-Q04-R2,APP-032-L5-Q04,2,Compatibility,2,Evolution rules,Partial,None,,
+APP-032-L5-Q04-R3,APP-032-L5-Q04,3,Consumer voice,1,Feedback process,Brief,None,,
+APP-032-L5-Q05-R1,APP-032-L5-Q05,1,Fit,2,By use case,Partial,None,Use iPaaS for SaaS connectors and build custom where integration is a differentiator.,Build all.
+APP-032-L5-Q05-R2,APP-032-L5-Q05,2,Cost,2,Total cost,Partial,None,,
+APP-032-L5-Q05-R3,APP-032-L5-Q05,3,Risk,1,Lock-in,Brief,None,,
+APP-048-L5-Q01-R1,APP-048-L5-Q01,1,Ownership,2,Per-service data,Partial,None,"Give each service ownership of its data, expose it via APIs or events, and split incrementally using views as interim contracts.",Freeze schema.
+APP-048-L5-Q01-R2,APP-048-L5-Q01,2,Migration,2,Incremental split,Partial,None,,
+APP-048-L5-Q01-R3,APP-048-L5-Q01,3,Interim,1,"Contracts, views",Brief,None,,
+APP-048-L5-Q02-R1,APP-048-L5-Q02,1,Default,2,Clear choice,Partial,None,Standardise on one ORM plus a micro-ORM for tuned queries; migrate opportunistically.,Free choice.
+APP-048-L5-Q02-R2,APP-048-L5-Q02,2,Exceptions,2,When raw SQL fits,Partial,None,,
+APP-048-L5-Q02-R3,APP-048-L5-Q02,3,Migration,1,Opportunistic,Brief,None,,
+APP-048-L5-Q03-R1,APP-048-L5-Q03,1,Monitoring,2,Slow query tracking,Partial,None,"Monitor slow queries per service, review hot paths before release, and train teams on N+1 and projections.",Bigger DB.
+APP-048-L5-Q03-R2,APP-048-L5-Q03,2,Review,2,Hot path checks,Partial,None,,
+APP-048-L5-Q03-R3,APP-048-L5-Q03,3,Enablement,1,Training,Brief,None,,
+APP-048-L5-Q04-R1,APP-048-L5-Q04,1,Injection,2,Parameters,Partial,None,"Require parameterised queries, per-service least-privilege accounts, and vaulted credentials.",Trust devs.
+APP-048-L5-Q04-R2,APP-048-L5-Q04,2,Privilege,2,Least privilege accounts,Partial,None,,
+APP-048-L5-Q04-R3,APP-048-L5-Q04,3,Secrets,1,Vaulted,Brief,None,,
+APP-048-L5-Q05-R1,APP-048-L5-Q05,1,Ownership,2,Logical separation,Partial,None,Each service owns its schema; physical servers can be shared to control cost.,One DB.
+APP-048-L5-Q05-R2,APP-048-L5-Q05,2,Cost,2,Shared infra,Partial,None,,
+APP-048-L5-Q05-R3,APP-048-L5-Q05,3,Access,1,Via APIs,Brief,None,,
+APP-069-L5-Q01-R1,APP-069-L5-Q01,1,Inventory,2,Find critical apps,Partial,None,"Inventory apps, tier by criticality, and move critical ones into supported ALM with fusion teams.",Delete them.
+APP-069-L5-Q01-R2,APP-069-L5-Q01,2,Tiers,2,Support by criticality,Partial,None,,
+APP-069-L5-Q01-R3,APP-069-L5-Q01,3,Partnership,1,Fusion teams,Brief,None,,
+APP-069-L5-Q02-R1,APP-069-L5-Q02,1,Risk,2,Data exposure,Partial,None,Allow premium connectors through DLP-governed environments and a licence request process.,Open to all.
+APP-069-L5-Q02-R2,APP-069-L5-Q02,2,Cost,2,Licensing,Partial,None,,
+APP-069-L5-Q02-R3,APP-069-L5-Q02,3,Process,1,Request path,Brief,None,,
+APP-069-L5-Q03-R1,APP-069-L5-Q03,1,Enablement,2,"Training, champions",Partial,None,"Train makers, build a champion network, and provide safe environments with DLP.",Ban it.
+APP-069-L5-Q03-R2,APP-069-L5-Q03,2,Guardrails,2,"DLP, environments",Partial,None,,
+APP-069-L5-Q03-R3,APP-069-L5-Q03,3,Recognition,1,Community,Brief,None,,
+APP-069-L5-Q04-R1,APP-069-L5-Q04,1,Template,2,Starter app,Partial,None,"A template app with components, naming and delegation rules, checked with app and solution checkers.",Manual.
+APP-069-L5-Q04-R2,APP-069-L5-Q04,2,Rules,2,"Naming, delegation, a11y",Partial,None,,
+APP-069-L5-Q04-R3,APP-069-L5-Q04,3,Checks,1,App checker,Brief,None,,
+APP-069-L5-Q05-R1,APP-069-L5-Q05,1,Criteria,2,"Criticality, scale, complexity",Partial,None,"Graduate apps when criticality, scale or complexity exceed low-code limits, keeping the maker as product owner.",Never.
+APP-069-L5-Q05-R2,APP-069-L5-Q05,2,Process,2,Graduation path,Partial,None,,
+APP-069-L5-Q05-R3,APP-069-L5-Q05,3,Partnership,1,Keep makers involved,Brief,None,,
+APP-074-L5-Q01-R1,APP-074-L5-Q01,1,Criteria,2,"Volume, value, stability",Partial,None,"Prioritise stable, high-volume processes with clear value, and fix broken processes before automating them.",Automate all.
+APP-074-L5-Q01-R2,APP-074-L5-Q01,2,Process fix,2,Improve before automating,Partial,None,,
+APP-074-L5-Q01-R3,APP-074-L5-Q01,3,Pipeline,1,Backlog,Brief,None,,
+APP-074-L5-Q02-R1,APP-074-L5-Q02,1,Guardrails,2,"DLP, environments",Partial,None,"DLP and environment tiers, an inventory via CoE tools, and support tiers for critical flows.",Turn them off.
+APP-074-L5-Q02-R2,APP-074-L5-Q02,2,Visibility,2,Inventory,Partial,None,,
+APP-074-L5-Q02-R3,APP-074-L5-Q02,3,Support,1,Tiers,Brief,None,,
+APP-074-L5-Q03-R1,APP-074-L5-Q03,1,Measures,2,Outcome metrics,Partial,None,"Report hours saved, error reductions and cycle times against baselines, net of build and licence cost.",Flow count.
+APP-074-L5-Q03-R2,APP-074-L5-Q03,2,Baseline,2,Before/after,Partial,None,,
+APP-074-L5-Q03-R3,APP-074-L5-Q03,3,Reporting,1,Regular,Brief,None,,
+APP-074-L5-Q04-R1,APP-074-L5-Q04,1,Risk,2,Exfiltration,Partial,None,Block HTTP in general environments via DLP and allow it in reviewed environments on request.,Allow all.
+APP-074-L5-Q04-R2,APP-074-L5-Q04,2,Process,2,Request and review,Partial,None,,
+APP-074-L5-Q04-R3,APP-074-L5-Q04,3,Monitoring,1,Usage tracking,Brief,None,,
+APP-074-L5-Q05-R1,APP-074-L5-Q05,1,Rules,2,"Naming, error handling",Partial,None,"Standards for naming, try/catch scopes and service-account ownership, delivered as templates.",Anything goes.
+APP-074-L5-Q05-R2,APP-074-L5-Q05,2,Ownership,2,Service accounts,Partial,None,,
+APP-074-L5-Q05-R3,APP-074-L5-Q05,3,Adoption,1,Templates,Brief,None,,
+APP-079-L5-Q01-R1,APP-079-L5-Q01,1,Policy,2,Who creates what type,Partial,None,"Set environment types and creation rules, assign owners, and retire abandoned ones after notice and backup.",Delete all.
+APP-079-L5-Q01-R2,APP-079-L5-Q01,2,Ownership,2,Owners and reviews,Partial,None,,
+APP-079-L5-Q01-R3,APP-079-L5-Q01,3,Cleanup,1,Safe retirement,Brief,None,,
+APP-079-L5-Q02-R1,APP-079-L5-Q02,1,Guardrails,2,"DLP, environments",Partial,None,"Use DLP policies and environment tiers, monitor with the CoE toolkit, and train makers.",Block makers.
+APP-079-L5-Q02-R2,APP-079-L5-Q02,2,Visibility,2,Inventory,Partial,None,,
+APP-079-L5-Q02-R3,APP-079-L5-Q02,3,Enablement,1,Training,Brief,None,,
+APP-079-L5-Q03-R1,APP-079-L5-Q03,1,Analysis,2,What consumes space,Partial,None,"Find what consumes capacity, set retention for audit and attachments, then buy only what's needed.",Buy more.
+APP-079-L5-Q03-R2,APP-079-L5-Q03,2,Retention,2,Policies,Partial,None,,
+APP-079-L5-Q03-R3,APP-079-L5-Q03,3,Decision,1,Buy only after,Brief,None,,
+APP-079-L5-Q04-R1,APP-079-L5-Q04,1,Fit,2,Strengths,Partial,None,Default for Power Platform business apps; high-volume or analytical workloads use other stores.,Always.
+APP-079-L5-Q04-R2,APP-079-L5-Q04,2,Limits,2,"Cost, volume",Partial,None,,
+APP-079-L5-Q04-R3,APP-079-L5-Q04,3,Decision rule,1,Clear criteria,Brief,None,,
+APP-079-L5-Q05-R1,APP-079-L5-Q05,1,Naming,2,"Prefixes, conventions",Partial,None,"One publisher prefix, naming conventions, and a rule to check standard tables before custom ones.",Anything goes.
+APP-079-L5-Q05-R2,APP-079-L5-Q05,2,Reuse,2,Standard tables first,Partial,None,,
+APP-079-L5-Q05-R3,APP-079-L5-Q05,3,Adoption,1,Templates,Brief,None,,
+DBS-001-L5-Q01-R1,DBS-001-L5-Q01,1,Diagnoses the real problem,2,Links outages and lag to toil and manual failover at this fleet/team ratio,Mentions workload only,None,"Three people can't safely run 150 instances; the outages were manual failovers. I'd make a managed service the default, keep self-hosting only where an extension, sovereignty rule or proven cost case needs it, and migrate in waves using logical replication, starting with low-risk databases.",Use the cloud.
+DBS-001-L5-Q01-R2,DBS-001-L5-Q01,2,Balanced direction,2,Managed by default with explicit exception criteria,All-or-nothing with no criteria,None,,
+DBS-001-L5-Q01-R3,DBS-001-L5-Q01,3,Execution,1,"Waves, migration method, success measures",Brief,None,,
+DBS-001-L5-Q02-R1,DBS-001-L5-Q02,1,Understands multi-writer risk,2,"Explains conflicts, divergence and ordering problems",Mentions complexity vaguely,None,I'd ask what the business needs: usually it's surviving a region loss within minutes. A single writer with an async cross-region replica and rehearsed failover gives that. True multi-writer only makes sense if data is partitioned by region or conflicts are designed for; otherwise rows silently diverge.,"Yes, set up replication both ways."
+DBS-001-L5-Q02-R2,DBS-001-L5-Q02,2,Meets the actual need,2,Uncovers the RPO/RTO behind the ask and meets it,Generic answer,None,,
+DBS-001-L5-Q02-R3,DBS-001-L5-Q02,3,Honest about cost,1,States latency/failover time trade-offs,Brief,None,,
+DBS-001-L5-Q03-R1,DBS-001-L5-Q03,1,Addresses root causes,2,Names lock queues and table rewrites and the specific guards,General 'be careful',None,"The outages had two causes: DDL waiting for locks and blocking everything, and rewrites of big tables. I'd require migrations through CI with a linter, lock_timeout and retries, CREATE INDEX CONCURRENTLY, NOT VALID constraints, and expand/contract across releases.",Be careful with migrations.
+DBS-001-L5-Q03-R2,DBS-001-L5-Q03,2,Keeps teams fast,2,Automated checks and patterns rather than gatekeeping,Manual approval only,None,,
+DBS-001-L5-Q03-R3,DBS-001-L5-Q03,3,Adoption,1,"Linting, templates, examples",Brief,None,,
+DBS-001-L5-Q04-R1,DBS-001-L5-Q04,1,Assessment-led,2,"Inventories features, code and dependencies per app",Generic,None,"I'd inventory the 40 apps by licence cost and how much proprietary code and features they use. Simple, high-cost apps go first and prove tooling and patterns; complex packaged apps may stay or be retired. Six months is realistic for the first waves, not all 40.","Yes, PostgreSQL is free."
+DBS-001-L5-Q04-R2,DBS-001-L5-Q04,2,Sequencing and risk,2,"Waves by value and complexity, with rollback",No sequencing,None,,
+DBS-001-L5-Q04-R3,DBS-001-L5-Q04,3,Realistic timeline,1,"Challenges 6 months where needed, with evidence",Accepts blindly,None,,
+DBS-001-L5-Q05-R1,DBS-001-L5-Q05,1,Operational cost reasoning,2,"Weighs ops, security and data sync cost of extra systems",Partly,None,"At modest volumes, pgvector, time partitioning and full-text search cover these features inside databases we already run. I'd publish thresholds (e.g. vector count, query latency, ingest rate) that justify a specialised store, so the decision isn't about taste.",Use the best tool for each job.
+DBS-001-L5-Q05-R2,DBS-001-L5-Q05,2,Objective thresholds,2,Defines volume/latency/feature triggers for specialised stores,Vague,None,,
+DBS-001-L5-Q05-R3,DBS-001-L5-Q05,3,Fit of extensions,1,Names relevant extensions correctly,Brief,None,,
+DBS-030-L5-Q01-R1,DBS-030-L5-Q01,1,Consolidation reasoning,2,"Ops, security and skills costs",Partial,None,"I'd support pgvector for most needs and one managed vector service for large-scale cases, with criteria to choose. Teams migrate over time, proving quality with labelled queries.",Pick one.
+DBS-030-L5-Q01-R2,DBS-030-L5-Q01,2,Fit criteria,2,"Scale, latency, features for exceptions",Partial,None,,
+DBS-030-L5-Q01-R3,DBS-030-L5-Q01,3,Migration,1,Phased with evaluation,Brief,None,,
+DBS-030-L5-Q02-R1,DBS-030-L5-Q02,1,Residency,2,Where vectors and metadata live,Partial,None,"Residency is the hard constraint, so a managed service with an in-country region is best. If none exists, we self-host on infrastructure we control.",Use the cloud.
+DBS-030-L5-Q02-R2,DBS-030-L5-Q02,2,Ops trade-off,2,Managed versus self-hosted burden,Partial,None,,
+DBS-030-L5-Q02-R3,DBS-030-L5-Q02,3,Assurance,1,"Contracts, audits",Brief,None,,
+DBS-030-L5-Q03-R1,DBS-030-L5-Q03,1,Versioning,2,Model version in metadata; dual indexes,Partial,None,"Store the model version with each vector, and upgrade only when labelled evaluation shows a clear gain worth the re-embedding cost.",Always upgrade.
+DBS-030-L5-Q03-R2,DBS-030-L5-Q03,2,Decision rule,2,Evaluation gain versus cost,Partial,None,,
+DBS-030-L5-Q03-R3,DBS-030-L5-Q03,3,Execution,1,Backfill plan,Brief,None,,
+DBS-030-L5-Q04-R1,DBS-030-L5-Q04,1,Risk,2,Inversion and membership inference,Partial,None,"Embeddings can be partly inverted, so they inherit the source's classification, access control and retention. Erasure must remove them too.",They're fine.
+DBS-030-L5-Q04-R2,DBS-030-L5-Q04,2,Controls,2,"Same classification, access, retention",Partial,None,,
+DBS-030-L5-Q04-R3,DBS-030-L5-Q04,3,Practicality,1,Erasure with source deletes,Brief,None,,
+DBS-030-L5-Q05-R1,DBS-030-L5-Q05,1,Cost drivers,2,Memory per vector and stale content,Partial,None,"Most cost is RAM, so quantize where recall allows, remove vectors for deleted or expired content, and tier cold collections. Budgets per team keep growth visible.",Buy RAM.
+DBS-030-L5-Q05-R2,DBS-030-L5-Q05,2,Quality guard,2,Measures recall after changes,Partial,None,,
+DBS-030-L5-Q05-R3,DBS-030-L5-Q05,3,Ownership,1,Budgets per team,Brief,None,,
+DBS-041-L5-Q01-R1,DBS-041-L5-Q01,1,Incremental approach,2,Explains why big-bang enterprise models fail,Partial,None,"Big-bang enterprise models go stale before they're used. I'd agree a one-page conceptual model of core concepts and a glossary, then detail each domain as projects touch it, reviewed against the shared core.",Model everything first.
+DBS-041-L5-Q01-R2,DBS-041-L5-Q01,2,Link to delivery,2,Models grow through real projects,Vague,None,,
+DBS-041-L5-Q01-R3,DBS-041-L5-Q01,3,Governance,1,"Owners, review, glossary",Brief,None,,
+DBS-041-L5-Q02-R1,DBS-041-L5-Q02,1,Scope judgement,2,Limits canonical scope to shared concepts,Partial,None,"A canonical model for everything becomes a bottleneck. I'd define canonical shapes for core concepts like Customer, Product and Order with versioning, and let domains use their own contracts elsewhere.","Yes, one model."
+DBS-041-L5-Q02-R2,DBS-041-L5-Q02,2,Change cost,2,Discusses versioning and change bottlenecks,Partial,None,,
+DBS-041-L5-Q02-R3,DBS-041-L5-Q02,3,Mechanism,1,"Contracts, schemas, mapping ownership",Brief,None,,
+DBS-041-L5-Q03-R1,DBS-041-L5-Q03,1,Business ownership,2,Gets a business owner to decide,IT-only decision,None,"This is a business decision, so the commercial owner should choose the definition, or approve named variants if both are needed. It goes into the glossary, the models map to it, and reports label which one they use.",Use ours.
+DBS-041-L5-Q03-R2,DBS-041-L5-Q03,2,Explicit variants,2,Names variants if both are needed,Partial,None,,
+DBS-041-L5-Q03-R3,DBS-041-L5-Q03,3,Implementation,1,"Glossary, model and mapping updates",Brief,None,,
+DBS-041-L5-Q04-R1,DBS-041-L5-Q04,1,Federated reasoning,2,Balances domain knowledge and consistency,Partial,None,"Domains know their data, so they should model it, but under shared naming, notation and core definitions, with a light central review for cross-domain concepts.",Central team.
+DBS-041-L5-Q04-R2,DBS-041-L5-Q04,2,Mechanisms,2,"Standards, reviews, shared core",Partial,None,,
+DBS-041-L5-Q04-R3,DBS-041-L5-Q04,3,Capability,1,Training and community,Brief,None,,
+DBS-041-L5-Q05-R1,DBS-041-L5-Q05,1,Value,2,Explains what reference models provide,Partial,None,"Reference models capture proven patterns, so I'd use the relevant subset as a starting point and adapt names and scope to our business.",Adopt it.
+DBS-041-L5-Q05-R2,DBS-041-L5-Q05,2,Tailoring,2,Subsets and adapts with governance,Partial,None,,
+DBS-041-L5-Q05-R3,DBS-041-L5-Q05,3,Risks,1,"Over-generic design, licence cost",Brief,None,,
+DBS-043-L5-Q01-R1,DBS-043-L5-Q01,1,Root cause,2,Non-conformed dimensions and measures,Partial,None,"Numbers differ because each mart built its own Customer, Product and Revenue. I'd draw the bus matrix, conform the core dimensions with named owners, define revenue once, and migrate marts in priority order.",Reconcile monthly.
+DBS-043-L5-Q01-R2,DBS-043-L5-Q01,2,Mechanism,2,"Bus matrix, conformed dims, shared measures",Partial,None,,
+DBS-043-L5-Q01-R3,DBS-043-L5-Q01,3,Ownership,1,Stewards and change process,Brief,None,,
+DBS-043-L5-Q02-R1,DBS-043-L5-Q02,1,What modelling gives,2,"Consistency, history, conformance",Partial,None,"Columnar engines make joins and wide tables cheap, but they don't define what a customer or revenue is. I'd keep conformed facts and dimensions as the core and let teams build wide tables from them.",Modelling is old.
+DBS-043-L5-Q02-R2,DBS-043-L5-Q02,2,Pragmatism,2,Accepts wide tables where they fit,Partial,None,,
+DBS-043-L5-Q02-R3,DBS-043-L5-Q02,3,Platform fit,1,"Columnar engines change costs, not semantics",Brief,None,,
+DBS-043-L5-Q03-R1,DBS-043-L5-Q03,1,Single definition,2,Metrics defined once and reused,Partial,None,"I'd define revenue and other core metrics once in a semantic layer that BI tools and notebooks query, owned by finance, with changes reviewed.",Write it down.
+DBS-043-L5-Q03-R2,DBS-043-L5-Q03,2,Adoption,2,Tool integration and migration,Partial,None,,
+DBS-043-L5-Q03-R3,DBS-043-L5-Q03,3,Governance,1,Owners and change control,Brief,None,,
+DBS-043-L5-Q04-R1,DBS-043-L5-Q04,1,Legal understanding,2,Erasure duty and what may be retained,Partial,None,"Personal attributes sit in a separate protected dimension keyed by a token, so erasure removes or anonymises them while facts and non-personal history stay.",Delete the customer.
+DBS-043-L5-Q04-R2,DBS-043-L5-Q04,2,Design,2,"PII separation, tokenisation, anonymised members",Partial,None,,
+DBS-043-L5-Q04-R3,DBS-043-L5-Q04,3,Process,1,Propagation to marts and backups,Brief,None,,
+DBS-043-L5-Q05-R1,DBS-043-L5-Q05,1,Correctness,2,Point-in-time key lookup,Partial,None,"Facts stream in and look up the customer version valid at event time, with inferred members for unknown customers. Batch and streaming then share one model.",Real-time is different.
+DBS-043-L5-Q05-R2,DBS-043-L5-Q05,2,Feasibility,2,Streaming design and late handling,Partial,None,,
+DBS-043-L5-Q05-R3,DBS-043-L5-Q05,3,Consistency,1,Same definitions as batch,Brief,None,,
+DBS-060-L5-Q01-R1,DBS-060-L5-Q01,1,Visibility and ownership,2,"Tags/warehouses per team, showback or chargeback",Mentions reports only,None,"Spend without owners grows. I'd give each team its own warehouses and tags, publish monthly showback then chargeback, and add budgets with resource monitors. Standards for auto-suspend and sizes come from the platform, and a monthly review targets the top ten cost drivers.",Tell teams to use less.
+DBS-060-L5-Q01-R2,DBS-060-L5-Q01,2,Guardrails,2,"Budgets, resource monitors, standards for auto-suspend and sizes",Partial,None,,
+DBS-060-L5-Q01-R3,DBS-060-L5-Q01,3,Continuous optimisation,1,Regular reviews of top spenders,Brief,None,,
+DBS-060-L5-Q02-R1,DBS-060-L5-Q02,1,Frames lock-in precisely,2,"Separates data format, compute and code lock-in",Vague,None,"Lock-in is mostly about data format and code. Storing key datasets as Iceberg tables and keeping transformations in portable SQL with dbt lets other engines read the data. Snowflake stays where it serves SQL and BI well; a full migration needs a business case, not fear.",Move to open source.
+DBS-060-L5-Q02-R2,DBS-060-L5-Q02,2,Evidence-based choice,2,"Uses workloads, cost and skills to decide",Opinion only,None,,
+DBS-060-L5-Q02-R3,DBS-060-L5-Q02,3,Practical path,1,"Iceberg tables, portable SQL/dbt, exit plan",Brief,None,,
+DBS-060-L5-Q03-R1,DBS-060-L5-Q03,1,"Central, automatic controls",2,Tags drive policies so new tables are covered,Central rules without automation,None,"The platform owns a classification tag set and tag-based masking and row policies, so a column tagged PII is masked everywhere. Domain owners classify and approve access, and access history audits show who read what.",Train people on PII.
+DBS-060-L5-Q03-R2,DBS-060-L5-Q03,2,Ownership,2,Domain owners classify and approve access,Vague ownership,None,,
+DBS-060-L5-Q03-R3,DBS-060-L5-Q03,3,Assurance,1,Access history and audits,Brief,None,,
+DBS-060-L5-Q04-R1,DBS-060-L5-Q04,1,Isolation reasoning,2,Explains blast radius and admin separation,Partial,None,"Production should be isolated from experiments, so separate prod and non-prod accounts under one organisation, managed with Terraform. Business units become databases and roles inside them unless regulation demands more, and data reaches test via sharing or replication with masking.",One account is simpler.
+DBS-060-L5-Q04-R2,DBS-060-L5-Q04,2,Manageability,2,"Org-level management, IaC, shared standards",Partial,None,,
+DBS-060-L5-Q04-R3,DBS-060-L5-Q04,3,Data movement,1,"How data flows between accounts (replication, sharing)",Brief,None,,
+DBS-060-L5-Q05-R1,DBS-060-L5-Q05,1,Fit to customers,2,Uses sharing for Snowflake users and a fallback for others,One method for all,None,"Most customers already use Snowflake, so secure shares or a marketplace listing give live data with no copies. Secure views and row-level entitlements limit each customer to their data. The rest get files from the same curated tables.",Send files.
+DBS-060-L5-Q05-R2,DBS-060-L5-Q05,2,Governance,2,"Secure views, row-level entitlements per customer",Partial,None,,
+DBS-060-L5-Q05-R3,DBS-060-L5-Q05,3,Commercial/operational,1,"Usage tracking, SLAs, versioning",Brief,None,,
+DBS-061-L5-Q01-R1,DBS-061-L5-Q01,1,Uses usage evidence,2,Sizes capacity from JOBS/slot history,Generic,None,I'd size baseline slots from job history and put ELT and BI on reservations with autoscaling for peaks. Ad hoc exploration stays capped by custom quotas and budget alerts. Spend becomes mostly fixed and the rest is bounded.,Buy reservations.
+DBS-061-L5-Q01-R2,DBS-061-L5-Q01,2,Workload separation,2,"Different treatment for ELT, BI and ad hoc",Single bucket,None,,
+DBS-061-L5-Q01-R3,DBS-061-L5-Q01,3,Guardrails,1,"Quotas, budgets, alerts",Brief,None,,
+DBS-061-L5-Q02-R1,DBS-061-L5-Q02,1,Ownership and cost,2,Explains billing and accountability by domain,Partial,None,"Per-domain projects make ownership and cost obvious. Each domain publishes curated datasets that others subscribe to through Analytics Hub or authorized datasets, so nothing is copied. We'd move domains one by one, with IAM through groups.",Split everything.
+DBS-061-L5-Q02-R2,DBS-061-L5-Q02,2,Sharing design,2,Curated shared datasets or exchange listings,Vague,None,,
+DBS-061-L5-Q02-R3,DBS-061-L5-Q02,3,Migration,1,"Phased moves, IAM via groups",Brief,None,,
+DBS-061-L5-Q03-R1,DBS-061-L5-Q03,1,Residency mechanics,2,Dataset location and org policy resource locations,Partial,None,"Residency is about where data is stored, so EU data goes into EU-located datasets and an organisation policy restricts resource locations. Cross-region joins won't work, so global reports use aggregates that are allowed to move.",Encrypt it.
+DBS-061-L5-Q03-R2,DBS-061-L5-Q03,2,Analytics impact,2,Cross-region joins not allowed; plan aggregates or separate processing,Vague,None,,
+DBS-061-L5-Q03-R3,DBS-061-L5-Q03,3,Migration,1,Moving existing data and validating,Brief,None,,
+DBS-061-L5-Q04-R1,DBS-061-L5-Q04,1,Clear criteria,2,"When each tool fits (model type, scale, serving)",Vague,None,"Simple models close to data, like logistic regression for churn, fit BigQuery ML. Custom deep learning or online serving goes to Vertex AI. Both register models in one registry with the same review and monitoring.",Use Vertex.
+DBS-061-L5-Q04-R2,DBS-061-L5-Q04,2,Governance,2,"Model registry, review, monitoring",Partial,None,,
+DBS-061-L5-Q04-R3,DBS-061-L5-Q04,3,Team enablement,1,"Training, templates",Brief,None,,
+DBS-061-L5-Q05-R1,DBS-061-L5-Q05,1,Matches requirement,2,Compares the latency need to what BigQuery streaming gives,Partial,None,"Under 10 seconds is achievable with the Storage Write API or Pub/Sub BigQuery subscriptions plus BI Engine. A second database adds cost and ops, so I'd add one only if we need sub-second or very high-concurrency serving.",Get a real-time database.
+DBS-061-L5-Q05-R2,DBS-061-L5-Q05,2,Cost and ops,2,Weighs running a second platform,Partial,None,,
+DBS-061-L5-Q05-R3,DBS-061-L5-Q05,3,Exit criteria,1,Defines when to add a specialised store,Brief,None,,
+DBS-073-L5-Q01-R1,DBS-073-L5-Q01,1,Evidence,2,"Workload, cost and skills analysis",Opinion,None,"I'd map workloads, cost and skills on each platform. ML and engineering may favour Databricks, SQL BI may favour Snowflake. Delta or Iceberg keeps data portable, so consolidation can follow evidence.",Pick one.
+DBS-073-L5-Q01-R2,DBS-073-L5-Q01,2,Interoperability,2,Open formats reduce switching cost,Partial,None,,
+DBS-073-L5-Q01-R3,DBS-073-L5-Q01,3,Plan,1,Migration and exit criteria,Brief,None,,
+DBS-073-L5-Q02-R1,DBS-073-L5-Q02,1,Central control,2,"Unity Catalog grants, lineage, audit",Partial,None,"Unity Catalog gives one grant model, lineage and audit across workspaces. I'd migrate PII-bearing catalogs first, with owners approving grants.",Write policies.
+DBS-073-L5-Q02-R2,DBS-073-L5-Q02,2,Migration plan,2,Phased by risk (PII first),Partial,None,,
+DBS-073-L5-Q02-R3,DBS-073-L5-Q02,3,Ownership,1,Domain owners and stewards,Brief,None,,
+DBS-073-L5-Q03-R1,DBS-073-L5-Q03,1,Visibility,2,"Tags, system tables billing, showback",Partial,None,"Mandatory tags via policies, showback from billing system tables, budgets per team, and monthly reviews of the top jobs.",Spend less.
+DBS-073-L5-Q03-R2,DBS-073-L5-Q03,2,Guardrails,2,"Policies, auto-termination, budgets",Partial,None,,
+DBS-073-L5-Q03-R3,DBS-073-L5-Q03,3,Optimisation,1,Regular review of top spenders,Brief,None,,
+DBS-073-L5-Q04-R1,DBS-073-L5-Q04,1,Data gravity,2,Governance and movement costs,Partial,None,"Training and serving near governed data reuses Unity Catalog permissions and lineage. A separate platform needs a reason, such as special serving needs or an existing cloud ML investment.",Use Databricks.
+DBS-073-L5-Q04-R2,DBS-073-L5-Q04,2,Exceptions,2,Criteria for a separate platform,Partial,None,,
+DBS-073-L5-Q04-R3,DBS-073-L5-Q04,3,Lifecycle,1,"Registry, serving, monitoring",Brief,None,,
+DBS-073-L5-Q05-R1,DBS-073-L5-Q05,1,Mechanism,2,Delta Sharing recipients and shares,Partial,None,"Delta Sharing gives partners live read access to specific tables, revocable and audited, without workspace accounts, and partners not on Databricks can use the open protocol.",Keep files.
+DBS-073-L5-Q05-R2,DBS-073-L5-Q05,2,Governance,2,"Scoped data, revocation, audit",Partial,None,,
+DBS-073-L5-Q05-R3,DBS-073-L5-Q05,3,Partner fit,1,Open protocol for non-Databricks partners,Brief,None,,
+DBS-085-L5-Q01-R1,DBS-085-L5-Q01,1,Value case,2,"OneLake, Direct Lake, unified capacity",Partial,None,New projects start on Fabric. Existing Synapse and ADF move when a feature or cost case is proven.,Move now.
+DBS-085-L5-Q01-R2,DBS-085-L5-Q01,2,Risk,2,"Feature parity, migration effort",Partial,None,,
+DBS-085-L5-Q01-R3,DBS-085-L5-Q01,3,Plan,1,Phasing and success criteria,Brief,None,,
+DBS-085-L5-Q02-R1,DBS-085-L5-Q02,1,Isolation,2,Separates critical from experimental work,Partial,None,"Critical prod workloads get their own capacity, units share a non-prod capacity that pauses overnight, and each pays its share.",Buy more.
+DBS-085-L5-Q02-R2,DBS-085-L5-Q02,2,Cost ownership,2,Chargeback by unit,Partial,None,,
+DBS-085-L5-Q02-R3,DBS-085-L5-Q02,3,Monitoring,1,Metrics app and reviews,Brief,None,,
+DBS-085-L5-Q03-R1,DBS-085-L5-Q03,1,Structure,2,Domains and ownership,Partial,None,"Group workspaces into domains with owners, certify datasets through a light review, and use the catalog and lineage so people find certified data first.",Clean up.
+DBS-085-L5-Q03-R2,DBS-085-L5-Q03,2,Trust signals,2,Endorsement and certification process,Partial,None,,
+DBS-085-L5-Q03-R3,DBS-085-L5-Q03,3,Discovery,1,Catalog and lineage,Brief,None,,
+DBS-085-L5-Q04-R1,DBS-085-L5-Q04,1,Balance,2,Self-service versus control,Partial,None,"Tenant settings allow creation for trained groups, with templates and capacity guardrails.",Everyone.
+DBS-085-L5-Q04-R2,DBS-085-L5-Q04,2,Mechanism,2,Tenant settings scoped to groups,Partial,None,,
+DBS-085-L5-Q04-R3,DBS-085-L5-Q04,3,Enablement,1,Training and templates,Brief,None,,
+DBS-085-L5-Q05-R1,DBS-085-L5-Q05,1,Single source,2,Avoids copies,Partial,None,"Domains publish curated tables as products and consumers shortcut to them, so there's one copy and one owner.",Copy.
+DBS-085-L5-Q05-R2,DBS-085-L5-Q05,2,Ownership,2,Domains publish products,Partial,None,,
+DBS-085-L5-Q05-R3,DBS-085-L5-Q05,3,Security,1,Access through shortcuts and roles,Brief,None,,
+DMG-001-L5-Q01-R1,DMG-001-L5-Q01,1,Value framing,2,"Links to revenue, cost, risk, AI",Partial,None,"I'd quantify current pain: weeks to reconcile month-end figures, a regulatory finding, AI projects stalled on poor data. The programme is phased to fix those first, each with a measurable outcome the board can track.",Governance is best practice.
+DMG-001-L5-Q01-R2,DMG-001-L5-Q01,2,Evidence,2,Current pain quantified,Partial,None,,
+DMG-001-L5-Q01-R3,DMG-001-L5-Q01,3,Plan,1,Phased outcomes and measures,Brief,None,,
+DMG-001-L5-Q02-R1,DMG-001-L5-Q02,1,Incentives,2,How funding shapes ownership,Partial,None,"Central funding covers the platform, standards and a small office; owners and stewards sit in units, funded there, so units feel accountable.",Central budget.
+DMG-001-L5-Q02-R2,DMG-001-L5-Q02,2,Sustainability,2,Ongoing roles and tools,Partial,None,,
+DMG-001-L5-Q02-R3,DMG-001-L5-Q02,3,Fairness,1,Allocation logic,Brief,None,,
+DMG-001-L5-Q03-R1,DMG-001-L5-Q03,1,Risk prioritisation,2,Focus on high-impact AI uses,Partial,None,"AI amplifies data problems, so I'd govern the datasets behind high-risk AI first: provenance, consent, quality checks and classification, in step with AI governance.",Govern everything first.
+DMG-001-L5-Q03-R2,DMG-001-L5-Q03,2,Controls,2,"Lineage, consent, quality, classification",Partial,None,,
+DMG-001-L5-Q03-R3,DMG-001-L5-Q03,3,Alignment,1,Link to AI governance,Brief,None,,
+DMG-001-L5-Q04-R1,DMG-001-L5-Q04,1,Behaviour drivers,2,Value and ease over enforcement,Partial,None,"People adopt what helps them. Certified datasets that are easy to find, champions in teams and quick access approvals make governance useful, with enforcement kept for high-risk data.",Enforce harder.
+DMG-001-L5-Q04-R2,DMG-001-L5-Q04,2,Mechanisms,2,"Certified data, catalogue, champions",Partial,None,,
+DMG-001-L5-Q04-R3,DMG-001-L5-Q04,3,Measurement,1,Adoption measures,Brief,None,,
+DMG-001-L5-Q05-R1,DMG-001-L5-Q05,1,Efficiency,2,Shared controls reduce duplication,Partial,None,"Most regulations ask for the same things: know your data, control access, keep quality, prove it. One control framework mapped to each regulation avoids parallel programmes.",One per law.
+DMG-001-L5-Q05-R2,DMG-001-L5-Q05,2,Traceability,2,Mapping to requirements and evidence,Partial,None,,
+DMG-001-L5-Q05-R3,DMG-001-L5-Q05,3,Ownership,1,Who maintains mappings,Brief,None,,
+DMG-011-L5-Q01-R1,DMG-011-L5-Q01,1,Outcomes,2,"Revenue, cost, risk examples",Partial,None,"Show how bad data hits revenue and compliance, make business owners accountable, and review scorecards in business meetings.",Buy a tool.
+DMG-011-L5-Q01-R2,DMG-011-L5-Q01,2,Ownership,2,Business owners accountable,Partial,None,,
+DMG-011-L5-Q01-R3,DMG-011-L5-Q01,3,Mechanism,1,Scorecards in business reviews,Brief,None,,
+DMG-011-L5-Q02-R1,DMG-011-L5-Q02,1,Cost,2,"Rework, losses, fines measured",Partial,None,"Measure rework hours, failed deliveries and billing errors from bad data, estimate reductions, and phase spending with checkpoints.",We need it.
+DMG-011-L5-Q02-R2,DMG-011-L5-Q02,2,Benefit,2,Expected reductions,Partial,None,,
+DMG-011-L5-Q02-R3,DMG-011-L5-Q02,3,Plan,1,Phased with measures,Brief,None,,
+DMG-011-L5-Q03-R1,DMG-011-L5-Q03,1,Model,2,Roles clear,Partial,None,A central team sets standards and tooling; domains own rules and fixes for their data.,Central team.
+DMG-011-L5-Q03-R2,DMG-011-L5-Q03,2,Standards,2,Shared dimensions and tooling,Partial,None,,
+DMG-011-L5-Q03-R3,DMG-011-L5-Q03,3,Accountability,1,Owners per domain,Brief,None,,
+DMG-011-L5-Q04-R1,DMG-011-L5-Q04,1,Granularity,2,Per domain and critical data,Partial,None,A single score hides a failing finance domain behind good marketing data; per-domain scores tied to owners are actionable.,One score.
+DMG-011-L5-Q04-R2,DMG-011-L5-Q04,2,Actionability,2,Owners can act,Partial,None,,
+DMG-011-L5-Q04-R3,DMG-011-L5-Q04,3,Summary,1,Roll-up with caveats,Brief,None,,
+DMG-011-L5-Q05-R1,DMG-011-L5-Q05,1,Common language,2,Shared dimensions,Partial,None,"Shared dimensions, severities and response times, with templates in the tooling, make quality comparable.",Let teams decide.
+DMG-011-L5-Q05-R2,DMG-011-L5-Q05,2,Severity and SLAs,2,Consistent response,Partial,None,,
+DMG-011-L5-Q05-R3,DMG-011-L5-Q05,3,Adoption,1,Templates and tooling,Brief,None,,
+DMG-029-L5-Q01-R1,DMG-029-L5-Q01,1,Outcomes,2,"Time saved, duplicates avoided, compliance",Partial,None,"I'd show time-to-data falling, duplicate datasets avoided and audit requests answered from the catalogue. Next year's case is AI: models and agents need trustworthy, described data.",It's best practice.
+DMG-029-L5-Q01-R2,DMG-029-L5-Q01,2,Future value,2,AI and automation depend on metadata,Partial,None,,
+DMG-029-L5-Q01-R3,DMG-029-L5-Q01,3,Evidence,1,Data behind the claims,Brief,None,,
+DMG-029-L5-Q02-R1,DMG-029-L5-Q02,1,Safety,2,Classification and access drive what AI may use,Partial,None,"Agents need to know what data means, who owns it and whether they may use it. Classification and access metadata gate use; definitions and lineage cut wrong answers.",Names are enough.
+DMG-029-L5-Q02-R2,DMG-029-L5-Q02,2,Quality,2,Definitions and lineage reduce wrong answers,Partial,None,,
+DMG-029-L5-Q02-R3,DMG-029-L5-Q02,3,Prioritisation,1,Start with high-value domains,Brief,None,,
+DMG-029-L5-Q03-R1,DMG-029-L5-Q03,1,Rationale,2,Cost and fragmentation,Partial,None,"Three catalogues means three searches and three sets of curation. I'd pick one on agreed criteria, migrate curated content, and retire the others in a set window.",Keep them.
+DMG-029-L5-Q03-R2,DMG-029-L5-Q03,2,Selection,2,Criteria-based choice,Partial,None,,
+DMG-029-L5-Q03-R3,DMG-029-L5-Q03,3,Migration,1,Phasing and curation carry-over,Brief,None,,
+DMG-029-L5-Q04-R1,DMG-029-L5-Q04,1,Division of work,2,Automation plus domain curation,Partial,None,"Automation harvests technical metadata; domains own meaning, with curators named in each team.",Central team.
+DMG-029-L5-Q04-R2,DMG-029-L5-Q04,2,Accountability,2,Named curators and owners,Partial,None,,
+DMG-029-L5-Q04-R3,DMG-029-L5-Q04,3,Sustainability,1,"Docs-as-code, incentives",Brief,None,,
+DMG-029-L5-Q05-R1,DMG-029-L5-Q05,1,Consistency,2,Required fields and naming,Partial,None,"A minimum metadata standard (owner, description, classification, refresh) applies to every published asset, exchanged through open formats.",Use defaults.
+DMG-029-L5-Q05-R2,DMG-029-L5-Q05,2,Interoperability,2,Open standards,Partial,None,,
+DMG-029-L5-Q05-R3,DMG-029-L5-Q05,3,Enforcement,1,Checks in pipelines,Brief,None,,
+DMG-030-L5-Q01-R1,DMG-030-L5-Q01,1,Benefits,2,"Incidents, change, compliance",Partial,None,"Lineage cuts incident time, prevents breaking changes and meets regulatory needs; I'd show past incidents it would have shortened.",Everyone has it.
+DMG-030-L5-Q01-R2,DMG-030-L5-Q01,2,Evidence,2,Examples or estimates,Partial,None,,
+DMG-030-L5-Q01-R3,DMG-030-L5-Q01,3,Plan,1,Phased,Brief,None,,
+DMG-030-L5-Q02-R1,DMG-030-L5-Q02,1,Portability,2,Avoid lock-in,Partial,None,"Prefer OpenLineage so tools can change, using vendor connectors where no open option exists.",Vendor format.
+DMG-030-L5-Q02-R2,DMG-030-L5-Q02,2,Ecosystem,2,Tool support,Partial,None,,
+DMG-030-L5-Q02-R3,DMG-030-L5-Q02,3,Pragmatism,1,Mix where needed,Brief,None,,
+DMG-030-L5-Q03-R1,DMG-030-L5-Q03,1,Ownership,2,Pipeline owners,Partial,None,Pipeline owners are accountable; the platform automates capture so upkeep is mostly free.,Doc team.
+DMG-030-L5-Q03-R2,DMG-030-L5-Q03,2,Automation,2,Platform capture,Partial,None,,
+DMG-030-L5-Q03-R3,DMG-030-L5-Q03,3,Checks,1,Validation,Brief,None,,
+DMG-030-L5-Q04-R1,DMG-030-L5-Q04,1,Outcomes,2,Time and risk,Partial,None,"Track mean time to find root cause, changes caught by impact checks, and audit preparation effort.",Count nodes.
+DMG-030-L5-Q04-R2,DMG-030-L5-Q04,2,Baseline,2,Before/after,Partial,None,,
+DMG-030-L5-Q04-R3,DMG-030-L5-Q04,3,Reporting,1,Regular,Brief,None,,
+DMG-030-L5-Q05-R1,DMG-030-L5-Q05,1,Continuity,2,Automated capture,Partial,None,"Automate capture in pipelines and make lineage checks part of change review, with owners.",Redo project.
+DMG-030-L5-Q05-R2,DMG-030-L5-Q05,2,Process,2,Part of change workflow,Partial,None,,
+DMG-030-L5-Q05-R3,DMG-030-L5-Q05,3,Ownership,1,Owners,Brief,None,,
+DMG-045-L5-Q01-R1,DMG-045-L5-Q01,1,Value framing,2,"Trust, conversion, partnerships",Partial,None,"Privacy protects trust, which drives sign-ups and partner deals, and it lowers incident and fine risk. I'd report measures like on-time requests and incidents alongside customer trust indicators.",We must comply.
+DMG-045-L5-Q01-R2,DMG-045-L5-Q01,2,Risk,2,"Fines, incidents, reputation",Partial,None,,
+DMG-045-L5-Q01-R3,DMG-045-L5-Q01,3,Measures,1,How progress shows,Brief,None,,
+DMG-045-L5-Q02-R1,DMG-045-L5-Q02,1,Lawfulness,2,"Basis, notice, purpose compatibility",Partial,None,"I'd check purpose compatibility and the lawful basis, update notices, redact personal details before training and offer an opt-out.","Yes, use it."
+DMG-045-L5-Q02-R2,DMG-045-L5-Q02,2,Safeguards,2,"Redaction, minimisation, access",Partial,None,,
+DMG-045-L5-Q02-R3,DMG-045-L5-Q02,3,Rights,1,Objection and deletion handling,Brief,None,,
+DMG-045-L5-Q03-R1,DMG-045-L5-Q03,1,Legal mapping,2,Which data must stay where,Partial,None,"Map which data each law localises, keep it in regional stores, and move only permitted data like aggregates across borders.",One database.
+DMG-045-L5-Q03-R2,DMG-045-L5-Q03,2,Architecture,2,"Regional storage, aggregated flows",Partial,None,,
+DMG-045-L5-Q03-R3,DMG-045-L5-Q03,3,Cost,1,Trade-offs acknowledged,Brief,None,,
+DMG-045-L5-Q04-R1,DMG-045-L5-Q04,1,Overlap,2,Shared controls identified,Partial,None,A joint risk register and forum align shared controls while keeping privacy-specific duties with privacy.,Merge them.
+DMG-045-L5-Q04-R2,DMG-045-L5-Q04,2,Distinct duties,2,Rights and purpose are privacy-specific,Partial,None,,
+DMG-045-L5-Q04-R3,DMG-045-L5-Q04,3,Mechanism,1,"Joint forum, shared register",Brief,None,,
+DMG-045-L5-Q05-R1,DMG-045-L5-Q05,1,Clarity,2,"Concise, actionable rules",Partial,None,"Short standards for retention, minimisation and access, backed by patterns and tooling, make the right way the easy way.",Write a manual.
+DMG-045-L5-Q05-R2,DMG-045-L5-Q05,2,Enablement,2,Reusable patterns and tools,Partial,None,,
+DMG-045-L5-Q05-R3,DMG-045-L5-Q05,3,Assurance,1,Checks and audits,Brief,None,,
+DNG-016-L5-Q01-R1,DNG-016-L5-Q01,1,Root cause,2,"Custom, untested code",Partial,None,Most failures come from bespoke extraction code. Managed connectors handle common sources; transformations move to version-controlled SQL with tests in CI. Custom Python stays for unusual sources.,Use dbt.
+DNG-016-L5-Q01-R2,DNG-016-L5-Q01,2,Standard stack,2,"Connectors, dbt-style models, CI tests",Partial,None,,
+DNG-016-L5-Q01-R3,DNG-016-L5-Q01,3,Exceptions,1,Where custom code remains,Brief,None,,
+DNG-016-L5-Q02-R1,DNG-016-L5-Q02,1,Value-based,2,Ties latency to decisions,Partial,None,Most decisions don't change minute to minute. Batch or micro-batch is the default; streaming is for cases like fraud or operations with a clear payoff.,Stream everything.
+DNG-016-L5-Q02-R2,DNG-016-L5-Q02,2,Cost and complexity,2,Streaming ops cost,Partial,None,,
+DNG-016-L5-Q02-R3,DNG-016-L5-Q02,3,Tiers,1,Defined tiers and criteria,Brief,None,,
+DNG-016-L5-Q03-R1,DNG-016-L5-Q03,1,Privacy,2,Minimisation and legal basis,Partial,None,Raw data needs a purpose. Each data class gets a retention period; personal fields are pseudonymised early and automated jobs purge expired data.,Keep it.
+DNG-016-L5-Q03-R2,DNG-016-L5-Q03,2,Operational need,2,Replay and audit needs balanced,Partial,None,,
+DNG-016-L5-Q03-R3,DNG-016-L5-Q03,3,Enforcement,1,Automated purge,Brief,None,,
+DNG-016-L5-Q04-R1,DNG-016-L5-Q04,1,Ownership,2,Domain accountability,Partial,None,"Domain teams know their data, so they build and own their models; a central platform team provides tooling, templates and CI.",Central team.
+DNG-016-L5-Q04-R2,DNG-016-L5-Q04,2,Platform,2,"Shared tooling, CI, standards",Partial,None,,
+DNG-016-L5-Q04-R3,DNG-016-L5-Q04,3,Enablement,1,Training and templates,Brief,None,,
+DNG-016-L5-Q05-R1,DNG-016-L5-Q05,1,Visibility,2,Per-model and per-team cost,Partial,None,"Tag queries by model and owner, review the top 20 models monthly, and fix them with incremental builds, better materialisation or less frequent schedules where freshness allows.",Cut budgets.
+DNG-016-L5-Q05-R2,DNG-016-L5-Q05,2,Levers,2,"Incremental, materialisation, scheduling",Partial,None,,
+DNG-016-L5-Q05-R3,DNG-016-L5-Q05,3,Governance,1,Budgets and reviews,Brief,None,,
+DNG-026-L5-Q01-R1,DNG-026-L5-Q01,1,Problem framing,2,Names the concrete pain points,Vague,None,"I'd list what hurts today (testing, data awareness, ops load) and check whether Airflow's newer features or a managed service fix it. If not, a pilot on one domain measures the gain before any wider move.",Switch.
+DNG-026-L5-Q01-R2,DNG-026-L5-Q01,2,Cost-benefit,2,Migration effort versus gains,Partial,None,,
+DNG-026-L5-Q01-R3,DNG-026-L5-Q01,3,Path,1,Pilot and exit criteria,Brief,None,,
+DNG-026-L5-Q02-R1,DNG-026-L5-Q02,1,Blast radius,2,Explains noisy-neighbour risk,Partial,None,"One bad DAG shouldn't stall 30 teams. I'd give larger domains their own managed environments and use pools, quotas and Kubernetes execution elsewhere, with the same CI checks for every team.",Be careful.
+DNG-026-L5-Q02-R2,DNG-026-L5-Q02,2,Mechanism,2,"Separate deployments or pools, quotas, executors",Partial,None,,
+DNG-026-L5-Q02-R3,DNG-026-L5-Q02,3,Consistency,1,"Shared templates, CI, standards",Brief,None,,
+DNG-026-L5-Q03-R1,DNG-026-L5-Q03,1,Problem,2,Explains clock coupling failures,Partial,None,"Clock chains break whenever upstream runs late. Producers should publish datasets when they finish and consumers subscribe, so runs start on data, not time.",Add buffers.
+DNG-026-L5-Q03-R2,DNG-026-L5-Q03,2,Mechanism,2,Datasets/assets or events with contracts,Partial,None,,
+DNG-026-L5-Q03-R3,DNG-026-L5-Q03,3,Ownership,1,"Producers publish, consumers subscribe",Brief,None,,
+DNG-026-L5-Q04-R1,DNG-026-L5-Q04,1,Risk control,2,"Testing, staging and waves",Partial,None,"Run the upgrade checks across all 600 DAGs, fix with scripted changes, test in staging and move teams in waves before support ends.",Upgrade.
+DNG-026-L5-Q04-R2,DNG-026-L5-Q04,2,Automation,2,Linters or upgrade checks for breaking changes,Partial,None,,
+DNG-026-L5-Q04-R3,DNG-026-L5-Q04,3,Timeline,1,Support dates drive plan,Brief,None,,
+DNG-026-L5-Q05-R1,DNG-026-L5-Q05,1,SLO design,2,Freshness targets tied to consumers,Partial,None,"Each critical dataset gets a freshness SLO agreed with its users, monitored from pipeline end times, alerting the owner when it's at risk.",Add retries.
+DNG-026-L5-Q05-R2,DNG-026-L5-Q05,2,Detection,2,Monitoring and alerting to owners,Partial,None,,
+DNG-026-L5-Q05-R3,DNG-026-L5-Q05,3,Improvement loop,1,Reviews of misses,Brief,None,,
+DNG-043-L5-Q01-R1,DNG-043-L5-Q01,1,Toil and risk,2,Links outages to self-management,Partial,None,"A small team running YARN is the outage cause. Managed Spark (EMR, Dataproc, Databricks or similar) with object storage separates compute from data; we migrate jobs in waves.",Use the cloud.
+DNG-043-L5-Q01-R2,DNG-043-L5-Q01,2,Choice,2,Managed options compared on cost and fit,Partial,None,,
+DNG-043-L5-Q01-R3,DNG-043-L5-Q01,3,Migration,1,"Phased, storage decoupled",Brief,None,,
+DNG-043-L5-Q02-R1,DNG-043-L5-Q02,1,Fit criteria,2,When SQL versus Spark,Partial,None,"Most transformations are joins and aggregates that SQL in dbt handles well and analysts can own. Spark code stays for complex parsing, ML features and very large or custom logic, with the same tests and CI for both.",Use Spark.
+DNG-043-L5-Q02-R2,DNG-043-L5-Q02,2,People,2,Skills and ownership,Partial,None,,
+DNG-043-L5-Q02-R3,DNG-043-L5-Q02,3,Consistency,1,Shared testing and deployment,Brief,None,,
+DNG-043-L5-Q03-R1,DNG-043-L5-Q03,1,Latency model,2,Micro-batch versus record-at-a-time,Partial,None,"Sub-100 ms per event with rich state fits Flink. Spark's micro-batches usually land in hundreds of ms or more. Adding Flink adds ops cost, so I'd limit it to this use case.",Spark is fine.
+DNG-043-L5-Q03-R2,DNG-043-L5-Q03,2,Ops cost,2,Running another engine,Partial,None,,
+DNG-043-L5-Q03-R3,DNG-043-L5-Q03,3,Decision,1,Criteria and pilot,Brief,None,,
+DNG-043-L5-Q04-R1,DNG-043-L5-Q04,1,Risk control,2,Testing and output comparison,Partial,None,"I'd inventory jobs, add tests, run each on Spark 3 in parallel and compare outputs, fix behaviour changes such as datetime parsing, then cut over in waves.",Upgrade.
+DNG-043-L5-Q04-R2,DNG-043-L5-Q04,2,Prioritisation,2,Critical or simple jobs first,Partial,None,,
+DNG-043-L5-Q04-R3,DNG-043-L5-Q04,3,Known changes,1,Behaviour changes in Spark 3,Brief,None,,
+DNG-043-L5-Q05-R1,DNG-043-L5-Q05,1,Visibility,2,Cost by job and team,Partial,None,"Tag every job, report cost by team, review the top 20 jobs monthly, and use autoscaling and spot workers.",Cut costs.
+DNG-043-L5-Q05-R2,DNG-043-L5-Q05,2,Levers,2,"Spot, autoscaling, right-sizing, tuning",Partial,None,,
+DNG-043-L5-Q05-R3,DNG-043-L5-Q05,3,Governance,1,"Budgets, reviews",Brief,None,,
+PRG-001-L5-Q01-R1,PRG-001-L5-Q01,1,Policy,2,LTS target,Partial,None,"Target a current LTS, upgrade in waves by risk, and use automated migration tools with tests.",Leave it.
+PRG-001-L5-Q01-R2,PRG-001-L5-Q01,2,Plan,2,Phased by risk,Partial,None,,
+PRG-001-L5-Q01-R3,PRG-001-L5-Q01,3,Tooling,1,"OpenRewrite, tests",Brief,None,,
+PRG-001-L5-Q02-R1,PRG-001-L5-Q02,1,Contents,2,Defaults built in,Partial,None,"A maintained template with framework, logging, tracing and CI makes good defaults the easy path.",Teams decide.
+PRG-001-L5-Q02-R2,PRG-001-L5-Q02,2,Adoption,2,Easy to use,Partial,None,,
+PRG-001-L5-Q02-R3,PRG-001-L5-Q02,3,Maintenance,1,Owned,Brief,None,,
+PRG-001-L5-Q03-R1,PRG-001-L5-Q03,1,Approach,2,Incremental,Partial,None,"Strangle the monolith: carve out high-change areas first, behind tests, with rollback.",Rewrite.
+PRG-001-L5-Q03-R2,PRG-001-L5-Q03,2,Priorities,2,By value,Partial,None,,
+PRG-001-L5-Q03-R3,PRG-001-L5-Q03,3,Risk,1,"Tests, rollback",Brief,None,,
+PRG-001-L5-Q04-R1,PRG-001-L5-Q04,1,Default,2,Clear choice,Partial,None,"Pick a default (often Spring Boot), allow exceptions like Quarkus for serverless, and migrate when apps need major work.",Free choice.
+PRG-001-L5-Q04-R2,PRG-001-L5-Q04,2,Exceptions,2,Criteria,Partial,None,,
+PRG-001-L5-Q04-R3,PRG-001-L5-Q04,3,Migration,1,Opportunistic,Brief,None,,
+PRG-001-L5-Q05-R1,PRG-001-L5-Q05,1,Automation,2,"Formatter, analysis",Partial,None,"Automated formatting and static analysis as CI quality gates, shipped in the template.",PDF.
+PRG-001-L5-Q05-R2,PRG-001-L5-Q05,2,Quality gates,2,CI,Partial,None,,
+PRG-001-L5-Q05-R3,PRG-001-L5-Q05,3,Adoption,1,Templates,Brief,None,,
+PRG-012-L5-Q01-R1,PRG-012-L5-Q01,1,Default,2,Clear choice,Partial,None,"Choose a default framework, migrate apps when they need major work, and allow exceptions by review.",Rewrite all.
+PRG-012-L5-Q01-R2,PRG-012-L5-Q01,2,Migration,2,By value and risk,Partial,None,,
+PRG-012-L5-Q01-R3,PRG-012-L5-Q01,3,Exceptions,1,Process,Brief,None,,
+PRG-012-L5-Q02-R1,PRG-012-L5-Q02,1,Benefit,2,"Fewer bugs, refactoring",Partial,None,Mandate TypeScript for shared and long-lived code; small scripts can stay JavaScript.,No types.
+PRG-012-L5-Q02-R2,PRG-012-L5-Q02,2,Scope,2,Where it applies,Partial,None,,
+PRG-012-L5-Q02-R3,PRG-012-L5-Q02,3,Adoption,1,Gradual,Brief,None,,
+PRG-012-L5-Q03-R1,PRG-012-L5-Q03,1,Budgets,2,Size and timing limits,Partial,None,"Set bundle-size and Core Web Vitals budgets, fail CI when exceeded, and track field data.",Try harder.
+PRG-012-L5-Q03-R2,PRG-012-L5-Q03,2,Enforcement,2,CI checks,Partial,None,,
+PRG-012-L5-Q03-R3,PRG-012-L5-Q03,3,Measure,1,Field data,Brief,None,,
+PRG-012-L5-Q04-R1,PRG-012-L5-Q04,1,Controls,2,"Proxy, scanning",Partial,None,"A proxy registry with scanning, automated update PRs, and licence rules.",Ban packages.
+PRG-012-L5-Q04-R2,PRG-012-L5-Q04,2,Maintenance,2,Automated updates,Partial,None,,
+PRG-012-L5-Q04-R3,PRG-012-L5-Q04,3,Policy,1,Licence rules,Brief,None,,
+PRG-012-L5-Q05-R1,PRG-012-L5-Q05,1,Automation,2,"ESLint, Prettier",Partial,None,Publish shared ESLint and Prettier configs as packages and include them in project templates.,Wiki.
+PRG-012-L5-Q05-R2,PRG-012-L5-Q05,2,Sharing,2,Shared packages,Partial,None,,
+PRG-012-L5-Q05-R3,PRG-012-L5-Q05,3,Adoption,1,Templates,Brief,None,,
+PRG-013-L5-Q01-R1,PRG-013-L5-Q01,1,Baseline,2,Strict shared base,Partial,None,Publish a strict base tsconfig as a package; teams extend it with documented overrides.,Each team decides.
+PRG-013-L5-Q01-R2,PRG-013-L5-Q01,2,Flexibility,2,Documented overrides,Partial,None,,
+PRG-013-L5-Q01-R3,PRG-013-L5-Q01,3,Distribution,1,Package,Brief,None,,
+PRG-013-L5-Q02-R1,PRG-013-L5-Q02,1,Benefits,2,"Safety, refactoring",Partial,None,"New code is TypeScript except throwaway scripts, with training and templates.",No.
+PRG-013-L5-Q02-R2,PRG-013-L5-Q02,2,Exceptions,2,Scripts,Partial,None,,
+PRG-013-L5-Q02-R3,PRG-013-L5-Q02,3,Support,1,Training,Brief,None,,
+PRG-013-L5-Q03-R1,PRG-013-L5-Q03,1,Boundaries,2,Where to validate,Partial,None,"Require schema validation at every trust boundary (APIs, queues, files), with lint rules against casting input.",Use as.
+PRG-013-L5-Q03-R2,PRG-013-L5-Q03,2,Tools,2,Schema libraries,Partial,None,,
+PRG-013-L5-Q03-R3,PRG-013-L5-Q03,3,Enforcement,1,Lint rules,Brief,None,,
+PRG-013-L5-Q04-R1,PRG-013-L5-Q04,1,Scope,2,Contracts only,Partial,None,"Share contract types generated from specs, versioned with semver; keep app-internal types local.",Share everything.
+PRG-013-L5-Q04-R2,PRG-013-L5-Q04,2,Generation,2,From specs,Partial,None,,
+PRG-013-L5-Q04-R3,PRG-013-L5-Q04,3,Versioning,1,Semver,Brief,None,,
+PRG-013-L5-Q05-R1,PRG-013-L5-Q05,1,Training,2,By level,Partial,None,"Tiered training, review guidance and examples; track any usage and type errors over time.",One video.
+PRG-013-L5-Q05-R2,PRG-013-L5-Q05,2,Practice,2,"Reviews, examples",Partial,None,,
+PRG-013-L5-Q05-R3,PRG-013-L5-Q05,3,Measure,1,Fewer type escapes,Brief,None,,
+PRG-014-L5-Q01-R1,PRG-014-L5-Q01,1,Support window,2,Tied to upstream EOL,Partial,None,"Support only versions still receiving security fixes, schedule upgrades, and test against the next version in CI.",Use any.
+PRG-014-L5-Q01-R2,PRG-014-L5-Q01,2,Schedule,2,Planned upgrades,Partial,None,,
+PRG-014-L5-Q01-R3,PRG-014-L5-Q01,3,Tooling,1,CI tests across versions,Brief,None,,
+PRG-014-L5-Q02-R1,PRG-014-L5-Q02,1,Controls,2,"Proxy, scanning",Partial,None,"Route installs through a proxy with vulnerability scanning, require lock files with hashes, and keep approvals fast.",Ban packages.
+PRG-014-L5-Q02-R2,PRG-014-L5-Q02,2,Reproducibility,2,"Lock files, hashes",Partial,None,,
+PRG-014-L5-Q02-R3,PRG-014-L5-Q02,3,Enablement,1,Fast approvals,Brief,None,,
+PRG-014-L5-Q03-R1,PRG-014-L5-Q03,1,Evidence,2,Profiling data,Partial,None,"Profile, fix hot paths or move them to native code, and rewrite only if data shows Python can't meet the target.",Rewrite now.
+PRG-014-L5-Q03-R2,PRG-014-L5-Q03,2,Options,2,"Optimise, native, rewrite",Partial,None,,
+PRG-014-L5-Q03-R3,PRG-014-L5-Q03,3,Cost,1,Trade-offs,Brief,None,,
+PRG-014-L5-Q04-R1,PRG-014-L5-Q04,1,Automation,2,"Formatter, linter",Partial,None,"Adopt PEP 8 enforced by a formatter and linter, require types on shared code, and ship a project template.",Long guide.
+PRG-014-L5-Q04-R2,PRG-014-L5-Q04,2,Typing,2,Shared code typed,Partial,None,,
+PRG-014-L5-Q04-R3,PRG-014-L5-Q04,3,Adoption,1,Templates,Brief,None,,
+PRG-014-L5-Q05-R1,PRG-014-L5-Q05,1,Fit,2,Data ecosystem strengths,Partial,None,Python suits data work; latency-critical or mobile systems use other languages through an exception process.,Python everywhere.
+PRG-014-L5-Q05-R2,PRG-014-L5-Q05,2,Limits,2,Where other languages fit,Partial,None,,
+PRG-014-L5-Q05-R3,PRG-014-L5-Q05,3,Governance,1,Exception process,Brief,None,,
+PRG-015-L5-Q01-R1,PRG-015-L5-Q01,1,Workload separation,2,"Explains why OLTP and analytical workloads should be isolated (locks, I/O, cache, CPU)",Mentions performance with no mechanism,No reasoning about workloads,"Analytical scans compete with checkout for CPU, I/O and buffer cache, so limits on the primary only treat the symptom. Streaming changes into a replica or warehouse isolates the workloads. The cost is data that is minutes old, so I'd agree a freshness SLA with finance and move dashboards over in stages.",Use a warehouse because it is faster.
+PRG-015-L5-Q01-R2,PRG-015-L5-Q01,2,Freshness and cost trade-off,2,"Names replica lag or warehouse latency, and agreeing a freshness SLA with the business",Mentions lag but no agreement or cost,Ignores data freshness,,
+PRG-015-L5-Q01-R3,PRG-015-L5-Q01,3,Rollout and governance,1,"Mentions a migration path, ownership or access rules for the new store",Vague 'set it up',Nothing on rollout,,
+PRG-015-L5-Q02-R1,PRG-015-L5-Q02,1,Scalability of enforcement,2,Argues automation in CI scales where manual review does not,Mentions tooling without the reason,No enforcement reasoning,"Manual review cannot keep up with 40 teams, so the standard must run in CI. I'd start with rules that map to our incidents: parameterised queries, and migration checks for locking and reversibility. A short exception process keeps teams moving without silently bypassing the rules.",Write a standard and tell teams to follow it.
+PRG-015-L5-Q02-R2,PRG-015-L5-Q02,2,Targets the actual incidents,2,Ties rules to the migration-safety and injection incidents,Generic quality talk,Unrelated rules,,
+PRG-015-L5-Q02-R3,PRG-015-L5-Q02,3,Adoption and exceptions,1,"Covers a small rule set, ownership and an exception path",Mentions training only,Ignores adoption,,
+PRG-015-L5-Q03-R1,PRG-015-L5-Q03,1,Risk management,2,"Explains why incremental, test-backed migration lowers risk compared with big-bang",Says 'incremental' without the reason,No risk reasoning,"I'd strangle the procedures by business capability, writing characterisation tests that pin down current behaviour before each slice moves. Keys and check constraints stay in the database because they protect every writer. Workflow logic moves to services, where it is easier to test and deploy.",Rewrite everything in Java.
+PRG-015-L5-Q03-R2,PRG-015-L5-Q03,2,Where logic belongs,2,Separates integrity rules (keep in DB) from workflow logic (move to services),Treats all logic the same,Wrong placement,,
+PRG-015-L5-Q03-R3,PRG-015-L5-Q03,3,Evidence and sequencing,1,"Mentions characterisation tests, slicing by business capability or measuring progress",Mentions testing generally,Nothing,,
+PRG-015-L5-Q04-R1,PRG-015-L5-Q04,1,Least privilege and minimisation,2,Explains masking or RLS limiting data to the purpose,Mentions security in general,None,"Analysts get personal roles that query governed views, where direct identifiers are masked and RLS limits rows to their remit. Pseudonymous keys still let them join and analyse. Every query is logged, and access is reviewed each quarter, which gives the auditors their evidence under DPDP and GDPR.",Restrict access to senior analysts.
+PRG-015-L5-Q04-R2,PRG-015-L5-Q04,2,Accountability,2,"Individual identities, logging and periodic access review",Mentions logging only,None,,
+PRG-015-L5-Q04-R3,PRG-015-L5-Q04,3,Usability trade-off,1,"Acknowledges analysts' needs, e.g. pseudonymous keys for joins",Brief mention,None,,
+PRG-015-L5-Q05-R1,PRG-015-L5-Q05,1,Meets the downtime constraint,2,Shows why only the online approach fits in 5 minutes,Asserts it without the reason,Ignores the constraint,"Only an online migration fits a 5-minute window, because copying 2 TB offline takes hours. I'd backfill in batches while CDC keeps the new table current, then compare counts and checksums for each partition. The cut-over is a rehearsed switch with the old path kept in sync, so we can roll back.",Use a weekend window and restore if it fails.
+PRG-015-L5-Q05-R2,PRG-015-L5-Q05,2,Verification,2,"Counts, checksums or shadow reads before cut-over",Mentions testing generally,None,,
+PRG-015-L5-Q05-R3,PRG-015-L5-Q05,3,Rollback,1,A rehearsed rollback or keeping the old path warm,Mentions backup only,None,,
+PRG-031-L5-Q01-R1,PRG-031-L5-Q01,1,Prioritisation,2,By value and risk,Partial,None,"Migrate high-value, actively changed apps first using upgrade tools and tests; keep stable ones with a plan.",Leave them.
+PRG-031-L5-Q01-R2,PRG-031-L5-Q01,2,Tooling,2,"Upgrade assistant, tests",Partial,None,,
+PRG-031-L5-Q01-R3,PRG-031-L5-Q01,3,Exceptions,1,Some stay with a plan,Brief,None,,
+PRG-031-L5-Q02-R1,PRG-031-L5-Q02,1,Policy,2,LTS default,Partial,None,"Default to LTS, allow STS where a feature justifies faster upgrades, and track end-of-support dates.",Newest always.
+PRG-031-L5-Q02-R2,PRG-031-L5-Q02,2,Exceptions,2,When STS fits,Partial,None,,
+PRG-031-L5-Q02-R3,PRG-031-L5-Q02,3,Support,1,End-of-support tracking,Brief,None,,
+PRG-031-L5-Q03-R1,PRG-031-L5-Q03,1,Controls,2,"Proxy, scanning",Partial,None,"Route NuGet through a proxy feed with vulnerability scanning, enable lock files, and keep approvals fast.",Trust all.
+PRG-031-L5-Q03-R2,PRG-031-L5-Q03,2,Reproducibility,2,Lock files,Partial,None,,
+PRG-031-L5-Q03-R3,PRG-031-L5-Q03,3,Enablement,1,Fast approvals,Brief,None,,
+PRG-031-L5-Q04-R1,PRG-031-L5-Q04,1,Contents,2,Defaults,Partial,None,"Ship a maintained dotnet new template with logging, health checks, resilience and CI.",Teams decide.
+PRG-031-L5-Q04-R2,PRG-031-L5-Q04,2,Maintenance,2,Owner,Partial,None,,
+PRG-031-L5-Q04-R3,PRG-031-L5-Q04,3,Adoption,1,dotnet new template,Brief,None,,
+PRG-031-L5-Q05-R1,PRG-031-L5-Q05,1,Automation,2,Analyzers in build,Partial,None,"Shared .editorconfig and Roslyn analyzers in the build, nullable reference types on, all in the template.",Word doc.
+PRG-031-L5-Q05-R2,PRG-031-L5-Q05,2,Safety,2,Nullable enabled,Partial,None,,
+PRG-031-L5-Q05-R3,PRG-031-L5-Q05,3,Adoption,1,Template,Brief,None,,
+PRG-037-L5-Q01-R1,PRG-037-L5-Q01,1,Criteria,2,Independence vs cost,Partial,None,Use micro-frontends only where independent deploys justify the cost; otherwise a modular monolith with a shared design system.,"Yes, everyone."
+PRG-037-L5-Q01-R2,PRG-037-L5-Q01,2,Costs,2,"Bundle, consistency, ops",Partial,None,,
+PRG-037-L5-Q01-R3,PRG-037-L5-Q01,3,Alternative,1,Modular monolith,Brief,None,,
+PRG-037-L5-Q02-R1,PRG-037-L5-Q02,1,Value,2,"Consistency, speed",Partial,None,"An owned, versioned, accessible component library speeds teams and keeps UX consistent.",No.
+PRG-037-L5-Q02-R2,PRG-037-L5-Q02,2,Ownership,2,"Team, versioning",Partial,None,,
+PRG-037-L5-Q02-R3,PRG-037-L5-Q02,3,Accessibility,1,Built in,Brief,None,,
+PRG-037-L5-Q03-R1,PRG-037-L5-Q03,1,Policy,2,Version window,Partial,None,"Stay within one major version, reserve capacity each quarter, and use codemods plus tests.",Upgrade when broken.
+PRG-037-L5-Q03-R2,PRG-037-L5-Q03,2,Funding,2,Planned capacity,Partial,None,,
+PRG-037-L5-Q03-R3,PRG-037-L5-Q03,3,Tooling,1,"Codemods, tests",Brief,None,,
+PRG-037-L5-Q04-R1,PRG-037-L5-Q04,1,Benefit,2,"Conventions, rendering",Partial,None,"Default to a meta-framework for routing and server rendering, with exceptions for embedded widgets.",DIY.
+PRG-037-L5-Q04-R2,PRG-037-L5-Q04,2,Risk,2,"Lock-in, complexity",Partial,None,,
+PRG-037-L5-Q04-R3,PRG-037-L5-Q04,3,Exceptions,1,Process,Brief,None,,
+PRG-037-L5-Q05-R1,PRG-037-L5-Q05,1,Automation,2,"eslint-plugin-react-hooks, jsx-a11y",Partial,None,"Enforce hooks and accessibility lint rules, document state patterns, and ship templates.",Wiki.
+PRG-037-L5-Q05-R2,PRG-037-L5-Q05,2,Patterns,2,State placement,Partial,None,,
+PRG-037-L5-Q05-R3,PRG-037-L5-Q05,3,Adoption,1,Templates,Brief,None,,
+SEC-009-L5-Q01-R1,SEC-009-L5-Q01,1,Short-term collaboration,2,Names cross-tenant mechanisms and why they enable day-one work,Vague 'collaborate',None,"Day-one collaboration only needs cross-tenant access settings and cross-tenant sync, so people show up as members in each other's tenant without moving mailboxes. Whether to consolidate depends on how far the business integrates, so I'd decide at month 6 with a risk assessment. Meanwhile we trust their MFA claims only after reviewing their Conditional Access setup.",Merge the tenants.
+SEC-009-L5-Q01-R2,SEC-009-L5-Q01,2,Long-term decision,2,Links consolidation to the business integration model and risk,Mentions consolidation without criteria,None,,
+SEC-009-L5-Q01-R3,SEC-009-L5-Q01,3,Security posture,1,"Trust settings, MFA trust and Conditional Access for cross-tenant users",Brief,None,,
+SEC-009-L5-Q02-R1,SEC-009-L5-Q02,1,Threat understanding,2,Explains why push/OTP can be phished and FIDO2/passkeys cannot (origin binding),Partial,None,"Adversary-in-the-middle kits relay push and OTP approvals, while passkeys are bound to the real site's origin, so they cannot be relayed. I'd enforce a phishing-resistant authentication strength for admins first, then finance and executives, then everyone. Recovery moves to Temporary Access Pass, and SMS is removed once coverage passes 95%.",Use better MFA.
+SEC-009-L5-Q02-R2,SEC-009-L5-Q02,2,Phasing,2,Prioritises admins and high-risk groups and uses authentication strengths,No phasing,None,,
+SEC-009-L5-Q02-R3,SEC-009-L5-Q02,3,Fallbacks,1,Deals with weak fallback methods and recovery,Brief,None,,
+SEC-009-L5-Q03-R1,SEC-009-L5-Q03,1,Explicit verification,2,"Explains using identity, device and risk signals for each access decision",Partial,None,"The breach worked because being on the VPN meant being trusted. Each app should sit behind Conditional Access that checks the user, device compliance and sign-in risk, and private apps should be published per app through an identity-aware proxy. We'd move the crown-jewel apps first and track the percentage of apps behind Conditional Access.",Zero Trust means trust nobody.
+SEC-009-L5-Q03-R2,SEC-009-L5-Q03,2,Least privilege / segmentation,2,Per-app access instead of network trust,Mentions it vaguely,None,,
+SEC-009-L5-Q03-R3,SEC-009-L5-Q03,3,Roadmap,1,Phased plan and measures,Brief,None,,
+SEC-009-L5-Q04-R1,SEC-009-L5-Q04,1,Prevention,2,"Change control, review, report-only or staged deployment",Partial,None,"Policies should live in a repository and deploy through a pipeline with peer review and report-only staging, which stops the bad change. If something still slips through, two cloud-only emergency accounts with FIDO2 keys can sign in, and a configuration backup lets us restore in minutes. Alerts fire on any policy change and on any emergency account use.",Be more careful next time.
+SEC-009-L5-Q04-R2,SEC-009-L5-Q04,2,Containment / recovery,2,Emergency accounts and restore from backup,Only one of them,None,,
+SEC-009-L5-Q04-R3,SEC-009-L5-Q04,3,Monitoring,1,Alerts on policy changes and emergency sign-ins,Brief,None,,
+SEC-009-L5-Q05-R1,SEC-009-L5-Q05,1,Ownership,2,Sponsors or owners for each guest or partner,Partial,None,"Guests pile up because nobody owns them. I'd move partner onboarding to access packages that each have a sponsor and a 6-month expiry, and run quarterly access reviews that remove anyone inactive for 90 days. Cross-tenant settings control each partner organisation, including whether we trust its MFA.",Clean up guests regularly.
+SEC-009-L5-Q05-R2,SEC-009-L5-Q05,2,Expiry and review,2,Time-bound access and recurring reviews,Mentions one of them,None,,
+SEC-009-L5-Q05-R3,SEC-009-L5-Q05,3,Partner-level controls,1,Cross-tenant settings or trust per organisation,Brief,None,,
+SEP-031-L5-Q01-R1,SEP-031-L5-Q01,1,Reduces variety,2,Explains why fewer platforms lower incidents and cost,Mentions standardising without the reason,None,"Five deployment models mean five sets of runbooks and skills, which is where the incidents come from. I'd offer a managed Kubernetes platform for complex services and serverless containers for simple stateless ones. OCI images stay the contract either way. Teams migrate in waves using templates, and new services must use the paved path.",Use Kubernetes.
+SEP-031-L5-Q01-R2,SEP-031-L5-Q01,2,Fit by workload,2,"Distinguishes simple workloads (serverless) from complex ones (Kubernetes), or similar",One-size-fits-all with no reason,None,,
+SEP-031-L5-Q01-R3,SEP-031-L5-Q01,3,Migration plan,1,"Phasing, golden paths or support for teams",Brief,None,,
+SEP-031-L5-Q02-R1,SEP-031-L5-Q02,1,Controls the entry point,2,Explains curated bases and allowing only trusted sources,Partly,None,"The compromise came in through an uncontrolled base, so a platform team should own a small set of approved bases mirrored into our registry and rebuilt automatically when fixes land. Images are signed with SBOMs attached, and admission control rejects anything unsigned. Even if a team pulls something unexpected, it cannot reach production.",Scan everything.
+SEP-031-L5-Q02-R2,SEP-031-L5-Q02,2,Verification at deploy,2,Signing or admission control stops untrusted images,Mentions scanning only,None,,
+SEP-031-L5-Q02-R3,SEP-031-L5-Q02,3,Sustainability,1,Automated rebuilds and ownership of the base images,Brief,None,,
+SEP-031-L5-Q03-R1,SEP-031-L5-Q03,1,Correct licensing understanding,2,"Explains that Desktop's free tier excludes large companies, while Engine/CLI is open source",Partly right,Wrong,"Docker Desktop is free only for small businesses, personal use, education and non-commercial open source. At 2,000 staff we are out of compliance. I'd inventory installs, price subscriptions against moving to Rancher Desktop or Podman, pilot the alternative with a few teams, and finish within a quarter.","It's fine, Docker is free."
+SEP-031-L5-Q03-R2,SEP-031-L5-Q03,2,Decision options,2,Weighs subscription cost against alternative tools and migration effort,Only one option,None,,
+SEP-031-L5-Q03-R3,SEP-031-L5-Q03,3,Execution,1,"Inventory, deadline, communication",Brief,None,,
+SEP-031-L5-Q04-R1,SEP-031-L5-Q04,1,Makes the right way easy,2,Templates and paved paths,Mentions templates without the reason,None,"Teams copy whatever is closest, so I'd make the closest thing a maintained template for each language. hadolint and a few policy checks in CI catch regressions automatically, and documented exceptions let edge cases move without anyone working around the system.",Write guidelines.
+SEP-031-L5-Q04-R2,SEP-031-L5-Q04,2,Automated enforcement,2,Linting and policy checks in CI,Manual review,None,,
+SEP-031-L5-Q04-R3,SEP-031-L5-Q04,3,Pragmatism,1,Exceptions or phased adoption,Brief,None,,
+SEP-031-L5-Q05-R1,SEP-031-L5-Q05,1,Targets the cost drivers,2,"Links retention to stale images, and caching to egress",Partly,None,"Most of the storage is images nobody pulls, so retention rules should keep release tags and the last N builds and expire the rest. Pull-through caches in each region cut egress. Shared bases make layers deduplicate. We'd track monthly cost per team to confirm the effect.",Delete old images.
+SEP-031-L5-Q05-R2,SEP-031-L5-Q05,2,Protects needs,2,Keeps released/rollback images and audit needs,Mentions safety vaguely,None,,
+SEP-031-L5-Q05-R3,SEP-031-L5-Q05,3,Measurement,1,Tracks cost and usage after changes,Brief,None,,

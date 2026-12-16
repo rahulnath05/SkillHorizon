@@ -39,8 +39,8 @@ _ = app.Services.GetRequiredService<IIdentityProvider>();
 if (options.MigrateOnStartup)
 {
     SchemaMigrator.ApplyDomain(options.DomainConnectionString);
-    if (options.LoadLearningFixture)
-        SchemaMigrator.ApplyCatalogueSeed(options.DomainConnectionString);
+    SchemaMigrator.ApplyCatalogueSeed(options.DomainConnectionString);
+    SchemaMigrator.ApplySkillBankSeed(options.DomainConnectionString);
 }
 
 app.UseDevelopmentSwagger();

@@ -1,0 +1,1104 @@
+id,descriptor_id,skill_id,level,name,description,sort_order
+AIM-002-L1-ST1,AIM-002-L1,AIM-002,1,Design basics,"Control, treatment, randomisation.",1
+AIM-002-L1-ST2,AIM-002-L1,AIM-002,1,Metrics,Primary and secondary.,2
+AIM-002-L1-ST3,AIM-002-L1,AIM-002,1,Statistics,p-values and intervals.,3
+AIM-002-L1-ST4,AIM-002-L1,AIM-002,1,Sample size,Why size matters.,4
+AIM-002-L2-ST1,AIM-002-L2,AIM-002,2,Power and duration,Sizing tests.,1
+AIM-002-L2-ST2,AIM-002-L2,AIM-002,2,Validity checks,"SRM, A/A.",2
+AIM-002-L2-ST3,AIM-002-L2,AIM-002,2,Analysis,"Ratio metrics, intervals.",3
+AIM-002-L2-ST4,AIM-002-L2,AIM-002,2,Multiple comparisons,Corrections.,4
+AIM-002-L2-ST5,AIM-002-L2,AIM-002,2,Variance reduction,CUPED.,5
+AIM-002-L3-ST1,AIM-002-L3,AIM-002,3,SRM and logging,Broken assignment.,1
+AIM-002-L3-ST2,AIM-002-L3,AIM-002,3,Time effects,Novelty and peeking.,2
+AIM-002-L3-ST3,AIM-002-L3,AIM-002,3,Interference,Spillover between units.,3
+AIM-002-L3-ST4,AIM-002-L3,AIM-002,3,Segment paradoxes,Simpson's paradox.,4
+AIM-002-L4-ST1,AIM-002-L4,AIM-002,4,Designs,"Cluster, switchback, holdout.",1
+AIM-002-L4-ST2,AIM-002-L4,AIM-002,4,Analysis approaches,"Sequential, Bayesian.",2
+AIM-002-L4-ST3,AIM-002-L4,AIM-002,4,Metrics strategy,OEC and guardrails.,3
+AIM-002-L4-ST4,AIM-002-L4,AIM-002,4,Review,Spotting flaws.,4
+AIM-002-L5-ST1,AIM-002-L5,AIM-002,5,Culture,Decision-making.,1
+AIM-002-L5-ST2,AIM-002-L5,AIM-002,5,Platform,Build vs buy.,2
+AIM-002-L5-ST3,AIM-002-L5,AIM-002,5,Ethics and governance,Responsible testing.,3
+AIM-002-L5-ST4,AIM-002-L5,AIM-002,5,Metrics framework,OEC and long-term.,4
+AIM-011-L1-ST1,AIM-011-L1,AIM-011,1,Framing,Classification or regression.,1
+AIM-011-L1-ST2,AIM-011-L1,AIM-011,1,Data,Features and labels.,2
+AIM-011-L1-ST3,AIM-011-L1,AIM-011,1,Algorithms,Basic model families.,3
+AIM-011-L1-ST4,AIM-011-L1,AIM-011,1,Workflow,Train and predict.,4
+AIM-011-L2-ST1,AIM-011-L2,AIM-011,2,Ensembles,Bagging and boosting.,1
+AIM-011-L2-ST2,AIM-011-L2,AIM-011,2,Regularisation,L1 and L2.,2
+AIM-011-L2-ST3,AIM-011-L2,AIM-011,2,Preprocessing,"Scaling, missing values.",3
+AIM-011-L2-ST4,AIM-011-L2,AIM-011,2,Imbalance,Weights and resampling.,4
+AIM-011-L2-ST5,AIM-011-L2,AIM-011,2,Hyperparameters,Key settings.,5
+AIM-011-L3-ST1,AIM-011-L3,AIM-011,3,Fit diagnosis,Bias and variance.,1
+AIM-011-L3-ST2,AIM-011-L3,AIM-011,3,Feature issues,"Collinearity, cardinality.",2
+AIM-011-L3-ST3,AIM-011-L3,AIM-011,3,Label issues,Noise.,3
+AIM-011-L3-ST4,AIM-011-L3,AIM-011,3,Model limits,"Extrapolation, importance.",4
+AIM-011-L4-ST1,AIM-011-L4,AIM-011,4,Algorithm choice,Fit to problem.,1
+AIM-011-L4-ST2,AIM-011-L4,AIM-011,4,Interpretability,Explainability needs.,2
+AIM-011-L4-ST3,AIM-011-L4,AIM-011,4,Maintainability,Cost over time.,3
+AIM-011-L4-ST4,AIM-011-L4,AIM-011,4,Review,Spotting flaws.,4
+AIM-011-L5-ST1,AIM-011-L5,AIM-011,5,Problem selection,Value-first.,1
+AIM-011-L5-ST2,AIM-011-L5,AIM-011,5,Data and labels,Investment.,2
+AIM-011-L5-ST3,AIM-011-L5,AIM-011,5,Build vs buy,AutoML and vendors.,3
+AIM-011-L5-ST4,AIM-011-L5,AIM-011,5,Responsible ML,Fairness and review.,4
+AIM-014-L1-ST1,AIM-014-L1,AIM-014,1,Splits,Train/validation/test.,1
+AIM-014-L1-ST2,AIM-014-L1,AIM-014,1,Classification metrics,Confusion matrix family.,2
+AIM-014-L1-ST3,AIM-014-L1,AIM-014,1,Regression metrics,"MAE, RMSE.",3
+AIM-014-L1-ST4,AIM-014-L1,AIM-014,1,Baselines,Comparisons.,4
+AIM-014-L2-ST1,AIM-014-L2,AIM-014,2,Cross-validation,"k-fold, stratified.",1
+AIM-014-L2-ST2,AIM-014-L2,AIM-014,2,Special splits,Time and group splits.,2
+AIM-014-L2-ST3,AIM-014-L2,AIM-014,2,Ranking metrics,"ROC-AUC, PR-AUC.",3
+AIM-014-L2-ST4,AIM-014-L2,AIM-014,2,Thresholds,Cost-based choice.,4
+AIM-014-L2-ST5,AIM-014-L2,AIM-014,2,Calibration and uncertainty,Probabilities and intervals.,5
+AIM-014-L3-ST1,AIM-014-L3,AIM-014,3,Leakage,Target and preprocessing leaks.,1
+AIM-014-L3-ST2,AIM-014-L3,AIM-014,3,Optimism,"Reused test sets, tuning.",2
+AIM-014-L3-ST3,AIM-014-L3,AIM-014,3,Mismatch,Metric vs business.,3
+AIM-014-L3-ST4,AIM-014-L3,AIM-014,3,Slices,Subgroup failures.,4
+AIM-014-L4-ST1,AIM-014-L4,AIM-014,4,Strategy,Choosing validation design.,1
+AIM-014-L4-ST2,AIM-014-L4,AIM-014,4,Comparison,Statistical comparison.,2
+AIM-014-L4-ST3,AIM-014-L4,AIM-014,4,Fairness and docs,Model cards.,3
+AIM-014-L4-ST4,AIM-014-L4,AIM-014,4,Review,Spotting flaws.,4
+AIM-014-L5-ST1,AIM-014-L5,AIM-014,5,Independence,Validation function.,1
+AIM-014-L5-ST2,AIM-014-L5,AIM-014,5,Tiering,Risk-based depth.,2
+AIM-014-L5-ST3,AIM-014-L5,AIM-014,5,Lifecycle,Revalidation.,3
+AIM-014-L5-ST4,AIM-014-L5,AIM-014,5,Standards,Minimum requirements.,4
+AIM-046-L1-ST1,AIM-046-L1,AIM-046,1,Estimator API,fit/predict/transform.,1
+AIM-046-L1-ST2,AIM-046-L1,AIM-046,1,Splitting,train_test_split.,2
+AIM-046-L1-ST3,AIM-046-L1,AIM-046,1,Predictions,predict vs predict_proba.,3
+AIM-046-L1-ST4,AIM-046-L1,AIM-046,1,Metrics,sklearn.metrics.,4
+AIM-046-L2-ST1,AIM-046-L2,AIM-046,2,Pipelines,"Pipeline, ColumnTransformer.",1
+AIM-046-L2-ST2,AIM-046-L2,AIM-046,2,Encoding and imputing,Encoders and imputers.,2
+AIM-046-L2-ST3,AIM-046-L2,AIM-046,2,Cross-validation,Splitters and scoring.,3
+AIM-046-L2-ST4,AIM-046-L2,AIM-046,2,Search,Grid and random search.,4
+AIM-046-L2-ST5,AIM-046-L2,AIM-046,2,Persistence,Saving models.,5
+AIM-046-L3-ST1,AIM-046-L3,AIM-046,3,Leakage bugs,Fit on wrong data.,1
+AIM-046-L3-ST2,AIM-046-L3,AIM-046,3,Persistence issues,Versions and security.,2
+AIM-046-L3-ST3,AIM-046-L3,AIM-046,3,Warnings and errors,"Convergence, shapes.",3
+AIM-046-L3-ST4,AIM-046-L3,AIM-046,3,Performance,Slow fits and searches.,4
+AIM-046-L4-ST1,AIM-046-L4,AIM-046,4,Library choice,sklearn vs others.,1
+AIM-046-L4-ST2,AIM-046-L4,AIM-046,4,Custom components,Transformers.,2
+AIM-046-L4-ST3,AIM-046-L4,AIM-046,4,Serving,Latency and size.,3
+AIM-046-L4-ST4,AIM-046-L4,AIM-046,4,Review,Spotting flaws.,4
+AIM-046-L5-ST1,AIM-046-L5,AIM-046,5,Tooling stack,Standard libraries.,1
+AIM-046-L5-ST2,AIM-046-L5,AIM-046,5,Shared components,Templates.,2
+AIM-046-L5-ST3,AIM-046-L5,AIM-046,5,Dependencies,Versions and security.,3
+AIM-046-L5-ST4,AIM-046-L5,AIM-046,5,Skills,Training.,4
+AIM-053-L1-ST1,AIM-053-L1,AIM-053,1,Components,What MLflow provides.,1
+AIM-053-L1-ST2,AIM-053-L1,AIM-053,1,Runs and experiments,Organising work.,2
+AIM-053-L1-ST3,AIM-053-L1,AIM-053,1,Logging,"Params, metrics, artifacts.",3
+AIM-053-L1-ST4,AIM-053-L1,AIM-053,1,UI,Comparing runs.,4
+AIM-053-L2-ST1,AIM-053-L2,AIM-053,2,Autolog and signatures,Capturing models well.,1
+AIM-053-L2-ST2,AIM-053-L2,AIM-053,2,Registry,Versions and aliases.,2
+AIM-053-L2-ST3,AIM-053-L2,AIM-053,2,Tracking server,Shared setup.,3
+AIM-053-L2-ST4,AIM-053-L2,AIM-053,2,Loading and serving,pyfunc and serving.,4
+AIM-053-L2-ST5,AIM-053-L2,AIM-053,2,Organisation,Tags and nested runs.,5
+AIM-053-L3-ST1,AIM-053-L3,AIM-053,3,Artifacts and storage,Missing or large artifacts.,1
+AIM-053-L3-ST2,AIM-053-L3,AIM-053,3,Environments,Dependency mismatches.,2
+AIM-053-L3-ST3,AIM-053-L3,AIM-053,3,Inference errors,Signature mismatches.,3
+AIM-053-L3-ST4,AIM-053-L3,AIM-053,3,Reproducibility,Re-running results.,4
+AIM-053-L4-ST1,AIM-053-L4,AIM-053,4,Promotion workflows,Gates and aliases.,1
+AIM-053-L4-ST2,AIM-053-L4,AIM-053,4,CI/CD,Automation.,2
+AIM-053-L4-ST3,AIM-053-L4,AIM-053,4,LLMOps,Tracing and evaluation.,3
+AIM-053-L4-ST4,AIM-053-L4,AIM-053,4,Review,Spotting flaws.,4
+AIM-053-L5-ST1,AIM-053-L5,AIM-053,5,Platform,Managed vs self-hosted.,1
+AIM-053-L5-ST2,AIM-053-L5,AIM-053,5,Governance,Inventory and audit.,2
+AIM-053-L5-ST3,AIM-053-L5,AIM-053,5,Standards,Required practices.,3
+AIM-053-L5-ST4,AIM-053-L5,AIM-053,5,Operating model,Ownership.,4
+AIM-064-L1-ST1,AIM-064-L1,AIM-064,1,Why monitor,Degradation after deployment.,1
+AIM-064-L1-ST2,AIM-064-L1,AIM-064,1,Drift types,Data vs concept drift.,2
+AIM-064-L1-ST3,AIM-064-L1,AIM-064,1,What to watch,"Inputs, outputs, performance, ops.",3
+AIM-064-L1-ST4,AIM-064-L1,AIM-064,1,Alerts,Acting on signals.,4
+AIM-064-L2-ST1,AIM-064-L2,AIM-064,2,Drift statistics,"PSI, KS, chi-square.",1
+AIM-064-L2-ST2,AIM-064-L2,AIM-064,2,Reference and thresholds,Baselines and alert levels.,2
+AIM-064-L2-ST3,AIM-064-L2,AIM-064,2,Logging,What to capture.,3
+AIM-064-L2-ST4,AIM-064-L2,AIM-064,2,Performance tracking,Labels and segments.,4
+AIM-064-L2-ST5,AIM-064-L2,AIM-064,2,Skew,Training-serving skew.,5
+AIM-064-L3-ST1,AIM-064-L3,AIM-064,3,Pipeline issues,Schema and unit changes.,1
+AIM-064-L3-ST2,AIM-064-L3,AIM-064,3,Real drift,Behaviour changes.,2
+AIM-064-L3-ST3,AIM-064-L3,AIM-064,3,Feedback loops,Model affects data.,3
+AIM-064-L3-ST4,AIM-064-L3,AIM-064,3,Noise vs signal,Seasonality and false alarms.,4
+AIM-064-L4-ST1,AIM-064-L4,AIM-064,4,Retraining strategy,Triggers vs schedules.,1
+AIM-064-L4-ST2,AIM-064-L4,AIM-064,4,Safe rollout,Shadow and canary.,2
+AIM-064-L4-ST3,AIM-064-L4,AIM-064,4,SLOs and ownership,Operating models.,3
+AIM-064-L4-ST4,AIM-064-L4,AIM-064,4,Review,Spotting flaws.,4
+AIM-064-L5-ST1,AIM-064-L5,AIM-064,5,Risk tiers,Proportionate monitoring.,1
+AIM-064-L5-ST2,AIM-064-L5,AIM-064,5,Standards,Minimum requirements.,2
+AIM-064-L5-ST3,AIM-064-L5,AIM-064,5,Tooling,Platform choices.,3
+AIM-064-L5-ST4,AIM-064-L5,AIM-064,5,Governance,Incidents and audit.,4
+AIM-095-L1-ST1,AIM-095-L1,AIM-095,1,What LLMs are,Next-token prediction.,1
+AIM-095-L1-ST2,AIM-095-L1,AIM-095,1,Tokens and context,Units and limits.,2
+AIM-095-L1-ST3,AIM-095-L1,AIM-095,1,Generation settings,Temperature and sampling.,3
+AIM-095-L1-ST4,AIM-095-L1,AIM-095,1,Limitations,Hallucination and cutoff.,4
+AIM-095-L2-ST1,AIM-095-L2,AIM-095,2,Architecture,Transformers and attention.,1
+AIM-095-L2-ST2,AIM-095-L2,AIM-095,2,Training stages,"Pretraining, tuning, RLHF.",2
+AIM-095-L2-ST3,AIM-095-L2,AIM-095,2,Adaptation choices,"Prompt, RAG, fine-tune.",3
+AIM-095-L2-ST4,AIM-095-L2,AIM-095,2,Model choice,Size and openness.,4
+AIM-095-L2-ST5,AIM-095-L2,AIM-095,2,Output control,Sampling and structure.,5
+AIM-095-L3-ST1,AIM-095-L3,AIM-095,3,Accuracy problems,Hallucination and grounding.,1
+AIM-095-L3-ST2,AIM-095-L3,AIM-095,3,Context problems,Length and position.,2
+AIM-095-L3-ST3,AIM-095-L3,AIM-095,3,Cost and latency,Drivers.,3
+AIM-095-L3-ST4,AIM-095-L3,AIM-095,3,Behaviour quirks,"Tokens, refusals, variance.",4
+AIM-095-L4-ST1,AIM-095-L4,AIM-095,4,Model selection,"Quality, cost, latency.",1
+AIM-095-L4-ST2,AIM-095-L4,AIM-095,4,Architecture choice,"RAG, fine-tune, agents.",2
+AIM-095-L4-ST3,AIM-095-L4,AIM-095,4,Hosting,API vs self-hosted.,3
+AIM-095-L4-ST4,AIM-095-L4,AIM-095,4,Review,Spotting flaws.,4
+AIM-095-L5-ST1,AIM-095-L5,AIM-095,5,Strategy,Where LLMs create value.,1
+AIM-095-L5-ST2,AIM-095-L5,AIM-095,5,Vendors,Lock-in and risk.,2
+AIM-095-L5-ST3,AIM-095-L5,AIM-095,5,Policy,Responsible use.,3
+AIM-095-L5-ST4,AIM-095-L5,AIM-095,5,Value,Measuring outcomes.,4
+AIM-096-L1-ST1,AIM-096-L1,AIM-096,1,Clarity,Specific instructions.,1
+AIM-096-L1-ST2,AIM-096-L1,AIM-096,1,Context,Background and audience.,2
+AIM-096-L1-ST3,AIM-096-L1,AIM-096,1,Examples,Zero-shot and few-shot.,3
+AIM-096-L1-ST4,AIM-096-L1,AIM-096,1,Format,Output structure.,4
+AIM-096-L1-ST5,AIM-096-L1,AIM-096,1,Iteration,Improving prompts.,5
+AIM-096-L2-ST1,AIM-096-L2,AIM-096,2,Templates,Variables and reuse.,1
+AIM-096-L2-ST2,AIM-096-L2,AIM-096,2,Example selection,Few-shot choices.,2
+AIM-096-L2-ST3,AIM-096-L2,AIM-096,2,Reasoning,Step-by-step prompting.,3
+AIM-096-L2-ST4,AIM-096-L2,AIM-096,2,Decomposition,Chains of prompts.,4
+AIM-096-L2-ST5,AIM-096-L2,AIM-096,2,Tools and structure,"Function descriptions, JSON.",5
+AIM-096-L3-ST1,AIM-096-L3,AIM-096,3,Conflicts,Contradictory instructions.,1
+AIM-096-L3-ST2,AIM-096-L3,AIM-096,3,Example effects,Copying and bias.,2
+AIM-096-L3-ST3,AIM-096-L3,AIM-096,3,Format failures,Drift and verbosity.,3
+AIM-096-L3-ST4,AIM-096-L3,AIM-096,3,Change effects,Model and wording changes.,4
+AIM-096-L4-ST1,AIM-096-L4,AIM-096,4,Approach choice,"Prompt, RAG or fine-tune.",1
+AIM-096-L4-ST2,AIM-096-L4,AIM-096,4,Cost and latency,Prompt length tradeoffs.,2
+AIM-096-L4-ST3,AIM-096-L4,AIM-096,4,Process,Eval-driven development.,3
+AIM-096-L4-ST4,AIM-096-L4,AIM-096,4,Review,Spotting flaws.,4
+AIM-096-L5-ST1,AIM-096-L5,AIM-096,5,Libraries,Shared assets.,1
+AIM-096-L5-ST2,AIM-096-L5,AIM-096,5,Portability,Vendor independence.,2
+AIM-096-L5-ST3,AIM-096-L5,AIM-096,5,Capability,Skills and training.,3
+AIM-096-L5-ST4,AIM-096-L5,AIM-096,5,Value,Measuring outcomes.,4
+AIM-098-L1-ST1,AIM-098-L1,AIM-098,1,Purpose,Why evaluate.,1
+AIM-098-L1-ST2,AIM-098-L1,AIM-098,1,Test sets,Building cases.,2
+AIM-098-L1-ST3,AIM-098-L1,AIM-098,1,Criteria,Quality dimensions.,3
+AIM-098-L1-ST4,AIM-098-L1,AIM-098,1,Methods,"Human, automatic, references.",4
+AIM-098-L2-ST1,AIM-098-L2,AIM-098,2,Automatic metrics,"EM, F1, ROUGE.",1
+AIM-098-L2-ST2,AIM-098-L2,AIM-098,2,LLM-as-judge,Rubric judges.,2
+AIM-098-L2-ST3,AIM-098-L2,AIM-098,2,Pairwise,Comparisons.,3
+AIM-098-L2-ST4,AIM-098-L2,AIM-098,2,RAG metrics,Retrieval and generation.,4
+AIM-098-L2-ST5,AIM-098-L2,AIM-098,2,Human eval,Raters and agreement.,5
+AIM-098-L3-ST1,AIM-098-L3,AIM-098,3,Judge bias,"Position, verbosity, self-preference.",1
+AIM-098-L3-ST2,AIM-098-L3,AIM-098,3,Statistics,Noise and sample size.,2
+AIM-098-L3-ST3,AIM-098-L3,AIM-098,3,Validity,Mismatch and contamination.,3
+AIM-098-L3-ST4,AIM-098-L3,AIM-098,3,Gaming,Overfitting to evals.,4
+AIM-098-L4-ST1,AIM-098-L4,AIM-098,4,Offline vs online,Combining signals.,1
+AIM-098-L4-ST2,AIM-098-L4,AIM-098,4,Cost tradeoffs,Human vs automatic.,2
+AIM-098-L4-ST3,AIM-098-L4,AIM-098,4,Release gates,Shipping decisions.,3
+AIM-098-L4-ST4,AIM-098-L4,AIM-098,4,Review,Spotting flaws.,4
+AIM-098-L5-ST1,AIM-098-L5,AIM-098,5,Standards,Minimum evaluation.,1
+AIM-098-L5-ST2,AIM-098-L5,AIM-098,5,Vendor selection,Choosing models.,2
+AIM-098-L5-ST3,AIM-098-L5,AIM-098,5,Infrastructure,Shared tooling.,3
+AIM-098-L5-ST4,AIM-098-L5,AIM-098,5,Governance,Evidence.,4
+AIM-106-L1-ST1,AIM-106-L1,AIM-106,1,Purpose of RAG,What RAG solves and how it differs from fine-tuning.,1
+AIM-106-L1-ST2,AIM-106-L1,AIM-106,1,Pipeline steps,"Chunking, indexing and the query-time flow.",2
+AIM-106-L1-ST3,AIM-106-L1,AIM-106,1,Embeddings and similarity,Vectors and cosine similarity.,3
+AIM-106-L1-ST4,AIM-106-L1,AIM-106,1,Grounding and citations,Instructions and citing sources.,4
+AIM-106-L1-ST5,AIM-106-L1,AIM-106,1,Limitations,Retrieval errors and context limits.,5
+AIM-106-L2-ST1,AIM-106-L2,AIM-106,2,Chunking,"Chunk boundaries, size and overlap.",1
+AIM-106-L2-ST2,AIM-106-L2,AIM-106,2,Embedding and indexing,Choosing and changing embedding models.,2
+AIM-106-L2-ST3,AIM-106-L2,AIM-106,2,Retrieval configuration,Metadata filters and hybrid search.,3
+AIM-106-L2-ST4,AIM-106-L2,AIM-106,2,Prompt assembly and conversation,Citation templates and rewriting follow-up questions.,4
+AIM-106-L2-ST5,AIM-106-L2,AIM-106,2,Basic evaluation,Golden sets and retrieval metrics.,5
+AIM-106-L3-ST1,AIM-106-L3,AIM-106,3,Retrieval failures,Embedding mismatches and score thresholds.,1
+AIM-106-L3-ST2,AIM-106-L3,AIM-106,3,Ingestion and chunking bugs,"Extraction, splitting and versioning problems.",2
+AIM-106-L3-ST3,AIM-106-L3,AIM-106,3,Generation faithfulness,Context position and unsupported claims.,3
+AIM-106-L3-ST4,AIM-106-L3,AIM-106,3,Conversational queries,Follow-up questions and history.,4
+AIM-106-L3-ST5,AIM-106-L3,AIM-106,3,Metadata and access control,Filters and permission trimming.,5
+AIM-106-L4-ST1,AIM-106-L4,AIM-106,4,Retrieval architecture,"Hybrid search, reranking, RAG vs long context.",1
+AIM-106-L4-ST2,AIM-106-L4,AIM-106,4,Evaluation and quality,"Metrics, test sets and diagnosis order.",2
+AIM-106-L4-ST3,AIM-106-L4,AIM-106,4,Cost and latency,"Index types, caching and model routing.",3
+AIM-106-L4-ST4,AIM-106-L4,AIM-106,4,Security,Prompt injection and permission-aware retrieval.,4
+AIM-106-L4-ST5,AIM-106-L4,AIM-106,4,Ingestion at scale,"Robust, incremental pipelines.",5
+AIM-106-L5-ST1,AIM-106-L5,AIM-106,5,Platform strategy,Shared capabilities versus use-case teams.,1
+AIM-106-L5-ST2,AIM-106-L5,AIM-106,5,Governance and compliance,Controls for regulated and sensitive use.,2
+AIM-106-L5-ST3,AIM-106-L5,AIM-106,5,Evaluation standards,Release gates and ongoing monitoring.,3
+AIM-106-L5-ST4,AIM-106-L5,AIM-106,5,Architecture evolution and build vs buy,New patterns and sourcing decisions.,4
+AIM-106-L5-ST5,AIM-106-L5,AIM-106,5,Knowledge and content strategy,Content ownership and lifecycle.,5
+AIM-107-L1-ST1,AIM-107-L1,AIM-107,1,Concept,What embeddings are.,1
+AIM-107-L1-ST2,AIM-107-L1,AIM-107,1,Similarity,Cosine and distance.,2
+AIM-107-L1-ST3,AIM-107-L1,AIM-107,1,Granularity,Word vs sentence.,3
+AIM-107-L1-ST4,AIM-107-L1,AIM-107,1,Uses,Applications.,4
+AIM-107-L2-ST1,AIM-107-L2,AIM-107,2,Model choice,Fit to task.,1
+AIM-107-L2-ST2,AIM-107-L2,AIM-107,2,Usage rules,"Same model, prefixes.",2
+AIM-107-L2-ST3,AIM-107-L2,AIM-107,2,Math,"Normalisation, dot product.",3
+AIM-107-L2-ST4,AIM-107-L2,AIM-107,2,Cost and storage,Dimensions and batching.,4
+AIM-107-L2-ST5,AIM-107-L2,AIM-107,2,Downstream uses,Classification features.,5
+AIM-107-L3-ST1,AIM-107-L3,AIM-107,3,Model issues,Version and domain.,1
+AIM-107-L3-ST2,AIM-107-L3,AIM-107,3,Input issues,Length and boilerplate.,2
+AIM-107-L3-ST3,AIM-107-L3,AIM-107,3,Evaluation,Recall@k.,3
+AIM-107-L3-ST4,AIM-107-L3,AIM-107,3,Bias and privacy,Risks.,4
+AIM-107-L4-ST1,AIM-107-L4,AIM-107,4,Hosting,API vs self-hosted.,1
+AIM-107-L4-ST2,AIM-107-L4,AIM-107,4,Lifecycle,Re-embedding.,2
+AIM-107-L4-ST3,AIM-107-L4,AIM-107,4,Search design,Hybrid search.,3
+AIM-107-L4-ST4,AIM-107-L4,AIM-107,4,Review,Spotting flaws.,4
+AIM-107-L5-ST1,AIM-107-L5,AIM-107,5,Platform,Shared service.,1
+AIM-107-L5-ST2,AIM-107-L5,AIM-107,5,Governance,Sensitive vectors.,2
+AIM-107-L5-ST3,AIM-107-L5,AIM-107,5,Cost,Scale economics.,3
+AIM-107-L5-ST4,AIM-107-L5,AIM-107,5,Standards,Approved models.,4
+AIM-140-L1-ST1,AIM-140-L1,AIM-140,1,Purpose,Why guardrails exist.,1
+AIM-140-L1-ST2,AIM-140-L1,AIM-140,1,Input checks,Before the model.,2
+AIM-140-L1-ST3,AIM-140-L1,AIM-140,1,Output checks,After the model.,3
+AIM-140-L1-ST4,AIM-140-L1,AIM-140,1,Sensitive data,PII handling.,4
+AIM-140-L2-ST1,AIM-140-L2,AIM-140,2,Moderation,Classifiers.,1
+AIM-140-L2-ST2,AIM-140-L2,AIM-140,2,PII detection,Regex and NER.,2
+AIM-140-L2-ST3,AIM-140-L2,AIM-140,2,Structured output,Schema validation.,3
+AIM-140-L2-ST4,AIM-140-L2,AIM-140,2,Groundedness,Checks against sources.,4
+AIM-140-L2-ST5,AIM-140-L2,AIM-140,2,Tool controls,Allow-lists and limits.,5
+AIM-140-L3-ST1,AIM-140-L3,AIM-140,3,False positives,Over-blocking.,1
+AIM-140-L3-ST2,AIM-140-L3,AIM-140,3,False negatives,Missed harm.,2
+AIM-140-L3-ST3,AIM-140-L3,AIM-140,3,Performance,Latency and streaming.,3
+AIM-140-L3-ST4,AIM-140-L3,AIM-140,3,Coverage gaps,Languages and encodings.,4
+AIM-140-L4-ST1,AIM-140-L4,AIM-140,4,Architecture,Where checks run.,1
+AIM-140-L4-ST2,AIM-140-L4,AIM-140,4,Risk-based design,Proportionate controls.,2
+AIM-140-L4-ST3,AIM-140-L4,AIM-140,4,Testing,Red-teaming and eval.,3
+AIM-140-L4-ST4,AIM-140-L4,AIM-140,4,Review,Spotting flaws.,4
+AIM-140-L5-ST1,AIM-140-L5,AIM-140,5,Policy,Responsible AI policy.,1
+AIM-140-L5-ST2,AIM-140-L5,AIM-140,5,Platform,Central services.,2
+AIM-140-L5-ST3,AIM-140-L5,AIM-140,5,Incidents,Response.,3
+AIM-140-L5-ST4,AIM-140-L5,AIM-140,5,Balance,Safety vs usefulness.,4
+AIM-160-L1-ST1,AIM-160-L1,AIM-160,1,Concept,What injection is.,1
+AIM-160-L1-ST2,AIM-160-L1,AIM-160,1,Direct vs indirect,Attack sources.,2
+AIM-160-L1-ST3,AIM-160-L1,AIM-160,1,Impact,What attackers gain.,3
+AIM-160-L1-ST4,AIM-160-L1,AIM-160,1,Related attacks,Jailbreaks and leaks.,4
+AIM-160-L2-ST1,AIM-160-L2,AIM-160,2,Privilege,Least privilege for tools.,1
+AIM-160-L2-ST2,AIM-160-L2,AIM-160,2,Confirmation,Human in the loop.,2
+AIM-160-L2-ST3,AIM-160-L2,AIM-160,2,Content marking,Separating untrusted text.,3
+AIM-160-L2-ST4,AIM-160-L2,AIM-160,2,Output handling,Rendering and escaping.,4
+AIM-160-L2-ST5,AIM-160-L2,AIM-160,2,Detection,Classifiers and logging.,5
+AIM-160-L3-ST1,AIM-160-L3,AIM-160,3,Bypass techniques,"Obfuscation, languages.",1
+AIM-160-L3-ST2,AIM-160-L3,AIM-160,3,Multimodal,Images and files.,2
+AIM-160-L3-ST3,AIM-160-L3,AIM-160,3,Agent paths,"Tool results, memory.",3
+AIM-160-L3-ST4,AIM-160-L3,AIM-160,3,Root cause,Design failures.,4
+AIM-160-L4-ST1,AIM-160-L4,AIM-160,4,Patterns,Architectural defences.,1
+AIM-160-L4-ST2,AIM-160-L4,AIM-160,4,Threat modelling,Identifying risks.,2
+AIM-160-L4-ST3,AIM-160-L4,AIM-160,4,Testing,Red-teaming.,3
+AIM-160-L4-ST4,AIM-160-L4,AIM-160,4,Review,Spotting flaws.,4
+AIM-160-L5-ST1,AIM-160-L5,AIM-160,5,Standards,Secure-by-design.,1
+AIM-160-L5-ST2,AIM-160-L5,AIM-160,5,Risk acceptance,Agent autonomy.,2
+AIM-160-L5-ST3,AIM-160-L5,AIM-160,5,Vendors,Assessment.,3
+AIM-160-L5-ST4,AIM-160-L5,AIM-160,5,Response,Incidents.,4
+ANL-015-L1-ST1,ANL-015-L1,ANL-015,1,Interface and views,Where things live in Desktop.,1
+ANL-015-L1-ST2,ANL-015-L1,ANL-015,1,Getting data,Connectors and loading.,2
+ANL-015-L1-ST3,ANL-015-L1,ANL-015,1,Visuals and fields,Building visuals.,3
+ANL-015-L1-ST4,ANL-015-L1,ANL-015,1,Filters and slicers,Filtering the report.,4
+ANL-015-L1-ST5,ANL-015-L1,ANL-015,1,Saving and publishing,Sharing work.,5
+ANL-015-L2-ST1,ANL-015-L2,ANL-015,2,Interactions and navigation,"Interactions, bookmarks, buttons.",1
+ANL-015-L2-ST2,ANL-015-L2,ANL-015,2,Drill and hierarchies,Drill-down and drill-through.,2
+ANL-015-L2-ST3,ANL-015-L2,ANL-015,2,Formatting,Conditional formatting and themes.,3
+ANL-015-L2-ST4,ANL-015-L2,ANL-015,2,Slicers and parameters,Sync slicers and field parameters.,4
+ANL-015-L2-ST5,ANL-015-L2,ANL-015,2,Relationships,Basic model relationships.,5
+ANL-015-L3-ST1,ANL-015-L3,ANL-015,3,Performance,Slow pages and visuals.,1
+ANL-015-L3-ST2,ANL-015-L3,ANL-015,3,Wrong numbers,"Totals, blanks and relationships.",2
+ANL-015-L3-ST3,ANL-015-L3,ANL-015,3,Sorting and types,Data type issues.,3
+ANL-015-L3-ST4,ANL-015-L3,ANL-015,3,Refresh failures,Gateways and credentials.,4
+ANL-015-L4-ST1,ANL-015-L4,ANL-015,4,Storage modes,"Import, DirectQuery and composite.",1
+ANL-015-L4-ST2,ANL-015-L4,ANL-015,4,Report architecture,Shared models and thin reports.,2
+ANL-015-L4-ST3,ANL-015-L4,ANL-015,4,Lifecycle,"Workspaces, deployment and source control.",3
+ANL-015-L4-ST4,ANL-015-L4,ANL-015,4,Design review,Usability and accessibility.,4
+ANL-015-L5-ST1,ANL-015-L5,ANL-015,5,Self-service model,Balancing freedom and control.,1
+ANL-015-L5-ST2,ANL-015-L5,ANL-015,5,Governance,Certification and endorsement.,2
+ANL-015-L5-ST3,ANL-015-L5,ANL-015,5,Adoption,Training and community.,3
+ANL-015-L5-ST4,ANL-015-L5,ANL-015,5,Capacity and cost,Licensing and capacity.,4
+ANL-015-L5-ST5,ANL-015-L5,ANL-015,5,Standards,Enterprise rules.,5
+ANL-016-L1-ST1,ANL-016-L1,ANL-016,1,Model basics,What a semantic model is.,1
+ANL-016-L1-ST2,ANL-016-L1,ANL-016,1,Facts and dimensions,Table roles.,2
+ANL-016-L1-ST3,ANL-016-L1,ANL-016,1,Relationships,Cardinality and direction.,3
+ANL-016-L1-ST4,ANL-016-L1,ANL-016,1,Usability,Naming and hiding.,4
+ANL-016-L2-ST1,ANL-016-L2,ANL-016,2,Date tables,Marking and using dates.,1
+ANL-016-L2-ST2,ANL-016-L2,ANL-016,2,Multiple facts,Shared dimensions.,2
+ANL-016-L2-ST3,ANL-016-L2,ANL-016,2,Role-playing,"Same dimension, many roles.",3
+ANL-016-L2-ST4,ANL-016-L2,ANL-016,2,Organisation,Folders and descriptions.,4
+ANL-016-L2-ST5,ANL-016-L2,ANL-016,2,Refresh design,Incremental refresh.,5
+ANL-016-L3-ST1,ANL-016-L3,ANL-016,3,Filter problems,Paths and directions.,1
+ANL-016-L3-ST2,ANL-016-L3,ANL-016,3,Many-to-many,Bridges and limited relationships.,2
+ANL-016-L3-ST3,ANL-016-L3,ANL-016,3,Size and memory,Cardinality and compression.,3
+ANL-016-L3-ST4,ANL-016-L3,ANL-016,3,Integrity,Blank members and keys.,4
+ANL-016-L4-ST1,ANL-016-L4,ANL-016,4,Architecture,Model scope and granularity.,1
+ANL-016-L4-ST2,ANL-016-L4,ANL-016,4,Performance design,Aggregations and storage.,2
+ANL-016-L4-ST3,ANL-016-L4,ANL-016,4,Security,RLS and OLS design.,3
+ANL-016-L4-ST4,ANL-016-L4,ANL-016,4,Lifecycle,ALM and tools.,4
+ANL-016-L5-ST1,ANL-016-L5,ANL-016,5,Semantic layer strategy,One version of truth.,1
+ANL-016-L5-ST2,ANL-016-L5,ANL-016,5,Ownership,Who owns models.,2
+ANL-016-L5-ST3,ANL-016-L5,ANL-016,5,Platform,Fabric and storage choices.,3
+ANL-016-L5-ST4,ANL-016-L5,ANL-016,5,Standards,Modelling rules.,4
+ANL-017-L1-ST1,ANL-017-L1,ANL-017,1,Measures and calculated columns,When each is evaluated and stored.,1
+ANL-017-L1-ST2,ANL-017-L1,ANL-017,1,Basic aggregation functions,"SUM, COUNTROWS, DISTINCTCOUNT, DIVIDE and BLANK results.",2
+ANL-017-L1-ST3,ANL-017-L1,ANL-017,1,Filter context basics,How visuals and slicers change a measure's result.,3
+ANL-017-L1-ST4,ANL-017-L1,ANL-017,1,Syntax and operators,"Referencing tables and columns, the & and && operators.",4
+ANL-017-L1-ST5,ANL-017-L1,ANL-017,1,Relationships in the model,How filters flow from dimensions to facts.,5
+ANL-017-L2-ST1,ANL-017-L2,ANL-017,2,CALCULATE with filters,Adding and combining filter arguments.,1
+ANL-017-L2-ST2,ANL-017-L2,ANL-017,2,Iterators,"SUMX, FILTER and row-by-row expressions.",2
+ANL-017-L2-ST3,ANL-017-L2,ANL-017,2,Time intelligence,Year-to-date and prior-year measures with a date table.,3
+ANL-017-L2-ST4,ANL-017-L2,ANL-017,2,Variables and readability,VAR ... RETURN syntax and reuse.,4
+ANL-017-L2-ST5,ANL-017-L2,ANL-017,2,Removing filters and ranking,"REMOVEFILTERS/ALL for share of total, RANKX.",5
+ANL-017-L3-ST1,ANL-017-L3,ANL-017,3,Row context and context transition,"Calculated columns, CALCULATE and implicit context transition.",1
+ANL-017-L3-ST2,ANL-017-L3,ANL-017,3,Relationships and filter propagation,"Inactive relationships, filter direction, USERELATIONSHIP, CROSSFILTER.",2
+ANL-017-L3-ST3,ANL-017-L3,ANL-017,3,Filter modifiers and variables,"ALL vs ALLSELECTED, and variables as constants.",3
+ANL-017-L3-ST4,ANL-017-L3,ANL-017,3,Time intelligence pitfalls,Date table requirements and fiscal years.,4
+ANL-017-L3-ST5,ANL-017-L3,ANL-017,3,"Totals, granularity and performance",Wrong totals and slow filter patterns.,5
+ANL-017-L4-ST1,ANL-017-L4,ANL-017,4,Model design for DAX,"Star schema, granularity and date tables.",1
+ANL-017-L4-ST2,ANL-017-L4,ANL-017,4,Performance optimisation,"Cardinality, VertiPaq, storage vs formula engine, DAX Studio.",2
+ANL-017-L4-ST3,ANL-017-L4,ANL-017,4,Advanced calculation patterns,Calculation groups and semi-additive measures.,3
+ANL-017-L4-ST4,ANL-017-L4,ANL-017,4,Row-level security,Static and dynamic RLS and their pitfalls.,4
+ANL-017-L4-ST5,ANL-017-L4,ANL-017,4,Measure governance,"Reviewing, certifying and standardising measures.",5
+ANL-017-L5-ST1,ANL-017-L5,ANL-017,5,Semantic model architecture,"Shared models, composite models, deployment and source control.",1
+ANL-017-L5-ST2,ANL-017-L5,ANL-017,5,Metric governance,"Definitions, ownership, naming and certification.",2
+ANL-017-L5-ST3,ANL-017-L5,ANL-017,5,Scale and storage strategy,"Import, DirectQuery, aggregations and where logic belongs.",3
+ANL-017-L5-ST4,ANL-017-L5,ANL-017,5,Security and compliance,"Enterprise RLS/OLS, labels and export controls.",4
+ANL-017-L5-ST5,ANL-017-L5,ANL-017,5,Standards and enablement,"DAX standards, automated checks and the author community.",5
+ANL-018-L1-ST1,ANL-018-L1,ANL-018,1,Editor and steps,Applied steps.,1
+ANL-018-L1-ST2,ANL-018-L1,ANL-018,1,Cleaning transforms,Common ribbon transforms.,2
+ANL-018-L1-ST3,ANL-018-L1,ANL-018,1,Combining queries,Append and merge.,3
+ANL-018-L1-ST4,ANL-018-L1,ANL-018,1,Loading,What gets loaded.,4
+ANL-018-L2-ST1,ANL-018-L2,ANL-018,2,M syntax,let/in and steps.,1
+ANL-018-L2-ST2,ANL-018-L2,ANL-018,2,Parameters,Avoiding hard-coding.,2
+ANL-018-L2-ST3,ANL-018-L2,ANL-018,2,Reshaping,Unpivot and group.,3
+ANL-018-L2-ST4,ANL-018-L2,ANL-018,2,Functions and folders,Reusable logic.,4
+ANL-018-L2-ST5,ANL-018-L2,ANL-018,2,Error handling,try/otherwise.,5
+ANL-018-L3-ST1,ANL-018-L3,ANL-018,3,Query folding,Pushing work to the source.,1
+ANL-018-L3-ST2,ANL-018-L3,ANL-018,3,Privacy and firewall,Formula.Firewall errors.,2
+ANL-018-L3-ST3,ANL-018-L3,ANL-018,3,Performance,Refresh speed.,3
+ANL-018-L3-ST4,ANL-018-L3,ANL-018,3,Reliability,Schema and source changes.,4
+ANL-018-L4-ST1,ANL-018-L4,ANL-018,4,Transformation placement,Where logic lives.,1
+ANL-018-L4-ST2,ANL-018-L4,ANL-018,4,Reuse,Dataflows.,2
+ANL-018-L4-ST3,ANL-018-L4,ANL-018,4,Maintainability,Readable M.,3
+ANL-018-L4-ST4,ANL-018-L4,ANL-018,4,Review,Spotting flaws.,4
+ANL-018-L5-ST1,ANL-018-L5,ANL-018,5,Strategy,Self-service vs managed prep.,1
+ANL-018-L5-ST2,ANL-018-L5,ANL-018,5,Governance,Ownership and certification.,2
+ANL-018-L5-ST3,ANL-018-L5,ANL-018,5,Platform,Tool choices.,3
+ANL-018-L5-ST4,ANL-018-L5,ANL-018,5,Standards,Enterprise rules.,4
+ANL-033-L1-ST1,ANL-033-L1,ANL-033,1,Chart purpose,Matching chart to question.,1
+ANL-033-L1-ST2,ANL-033-L1,ANL-033,1,Chart anatomy,"Axes, labels, legends.",2
+ANL-033-L1-ST3,ANL-033-L1,ANL-033,1,Colour basics,Palettes for data types.,3
+ANL-033-L1-ST4,ANL-033-L1,ANL-033,1,Ordering,Sorting and arrangement.,4
+ANL-033-L2-ST1,ANL-033-L2,ANL-033,2,Perception,Pre-attentive attributes.,1
+ANL-033-L2-ST2,ANL-033-L2,ANL-033,2,Chart selection,Choosing between alternatives.,2
+ANL-033-L2-ST3,ANL-033-L2,ANL-033,2,Small multiples,Comparing many series.,3
+ANL-033-L2-ST4,ANL-033-L2,ANL-033,2,Dashboard layout,Arrangement and hierarchy.,4
+ANL-033-L2-ST5,ANL-033-L2,ANL-033,2,Simplification,Data-ink.,5
+ANL-033-L3-ST1,ANL-033-L3,ANL-033,3,Distortion,"Area, scale and intervals.",1
+ANL-033-L3-ST2,ANL-033-L3,ANL-033,3,Overplotting,Too many points.,2
+ANL-033-L3-ST3,ANL-033-L3,ANL-033,3,Accessibility,Colour and contrast.,3
+ANL-033-L3-ST4,ANL-033-L3,ANL-033,3,Aggregation,What summaries hide.,4
+ANL-033-L4-ST1,ANL-033-L4,ANL-033,4,Design systems,Templates and rules.,1
+ANL-033-L4-ST2,ANL-033-L4,ANL-033,4,Interactivity,When to use it.,2
+ANL-033-L4-ST3,ANL-033-L4,ANL-033,4,Accessibility,Inclusive design.,3
+ANL-033-L4-ST4,ANL-033-L4,ANL-033,4,Review,Spotting flaws.,4
+ANL-033-L5-ST1,ANL-033-L5,ANL-033,5,Strategy,Visual communication goals.,1
+ANL-033-L5-ST2,ANL-033-L5,ANL-033,5,Governance,Standards and review.,2
+ANL-033-L5-ST3,ANL-033-L5,ANL-033,5,Capability,Skills.,3
+ANL-033-L5-ST4,ANL-033-L5,ANL-033,5,Effectiveness,Measuring impact.,4
+ANL-033-L5-ST5,ANL-033-L5,ANL-033,5,Standards,Enterprise rules.,5
+ANL-072-L1-ST1,ANL-072-L1,ANL-072,1,Audience and purpose,Who it's for and why.,1
+ANL-072-L1-ST2,ANL-072-L1,ANL-072,1,Message,The main point.,2
+ANL-072-L1-ST3,ANL-072-L1,ANL-072,1,Context,Comparisons and benchmarks.,3
+ANL-072-L1-ST4,ANL-072-L1,ANL-072,1,Structure,Basic story shape.,4
+ANL-072-L2-ST1,ANL-072-L2,ANL-072,2,Narrative,Arcs and flow.,1
+ANL-072-L2-ST2,ANL-072-L2,ANL-072,2,Focus and annotation,Directing attention.,2
+ANL-072-L2-ST3,ANL-072-L2,ANL-072,2,Decluttering,Removing noise.,3
+ANL-072-L2-ST4,ANL-072-L2,ANL-072,2,Uncertainty,Communicating confidence.,4
+ANL-072-L2-ST5,ANL-072-L2,ANL-072,2,Recommendations,Turning insight into action.,5
+ANL-072-L3-ST1,ANL-072-L3,ANL-072,3,Misleading visuals,Axes and scales.,1
+ANL-072-L3-ST2,ANL-072-L3,ANL-072,3,Reasoning errors,Causation and paradoxes.,2
+ANL-072-L3-ST3,ANL-072-L3,ANL-072,3,Story failures,Why audiences don't act.,3
+ANL-072-L3-ST4,ANL-072-L3,ANL-072,3,Objections,Anticipating challenge.,4
+ANL-072-L4-ST1,ANL-072-L4,ANL-072,4,Formats,"Dashboards, memos and decks.",1
+ANL-072-L4-ST2,ANL-072-L4,ANL-072,4,Ethics,Honest persuasion.,2
+ANL-072-L4-ST3,ANL-072-L4,ANL-072,4,Coaching,Improving others' stories.,3
+ANL-072-L4-ST4,ANL-072-L4,ANL-072,4,Review,Spotting flaws.,4
+ANL-072-L5-ST1,ANL-072-L5,ANL-072,5,Culture,Data in decisions.,1
+ANL-072-L5-ST2,ANL-072-L5,ANL-072,5,Translation,Bridging business and analytics.,2
+ANL-072-L5-ST3,ANL-072-L5,ANL-072,5,Influence,Executive engagement.,3
+ANL-072-L5-ST4,ANL-072-L5,ANL-072,5,Standards,Communication rules.,4
+ANL-072-L5-ST5,ANL-072-L5,ANL-072,5,Impact,Measuring value.,5
+APP-020-L1-ST1,APP-020-L1,APP-020,1,Resources and URIs,Naming resources.,1
+APP-020-L1-ST2,APP-020-L1,APP-020,1,Methods,"GET, POST, PUT, PATCH, DELETE.",2
+APP-020-L1-ST3,APP-020-L1,APP-020,1,Status codes,Classes and common codes.,3
+APP-020-L1-ST4,APP-020-L1,APP-020,1,Principles,Statelessness and idempotency.,4
+APP-020-L2-ST1,APP-020-L2,APP-020,2,Collections,"Pagination, filter, sort.",1
+APP-020-L2-ST2,APP-020-L2,APP-020,2,Errors,Error format and codes.,2
+APP-020-L2-ST3,APP-020-L2,APP-020,2,Versioning,Evolving APIs.,3
+APP-020-L2-ST4,APP-020-L2,APP-020,2,Security,Auth basics.,4
+APP-020-L2-ST5,APP-020-L2,APP-020,2,Documentation,OpenAPI.,5
+APP-020-L3-ST1,APP-020-L3,APP-020,3,Performance,Chatty and N+1 patterns.,1
+APP-020-L3-ST2,APP-020-L3,APP-020,3,Reliability,Retries and idempotency.,2
+APP-020-L3-ST3,APP-020-L3,APP-020,3,Caching,Headers and staleness.,3
+APP-020-L3-ST4,APP-020-L3,APP-020,3,Cross-origin and limits,CORS and rate limits.,4
+APP-020-L4-ST1,APP-020-L4,APP-020,4,Style choice,REST vs alternatives.,1
+APP-020-L4-ST2,APP-020-L4,APP-020,4,Compatibility,Evolution policies.,2
+APP-020-L4-ST3,APP-020-L4,APP-020,4,Long-running work,Async patterns.,3
+APP-020-L4-ST4,APP-020-L4,APP-020,4,Review,Spotting flaws.,4
+APP-020-L5-ST1,APP-020-L5,APP-020,5,Strategy,API-first.,1
+APP-020-L5-ST2,APP-020-L5,APP-020,5,Governance,Guidelines and review.,2
+APP-020-L5-ST3,APP-020-L5,APP-020,5,Developer experience,Portal and docs.,3
+APP-020-L5-ST4,APP-020-L5,APP-020,5,Standards,Enterprise rules.,4
+APP-032-L1-ST1,APP-032-L1,APP-032,1,Integration styles,"File, database, RPC, messaging.",1
+APP-032-L1-ST2,APP-032-L1,APP-032,1,Messaging basics,"Messages, channels, endpoints.",2
+APP-032-L1-ST3,APP-032-L1,APP-032,1,Queues and topics,Point-to-point and publish-subscribe.,3
+APP-032-L1-ST4,APP-032-L1,APP-032,1,Basic patterns,"Router, translator, filter.",4
+APP-032-L2-ST1,APP-032-L2,APP-032,2,Composition patterns,"Splitter, aggregator, enricher.",1
+APP-032-L2-ST2,APP-032-L2,APP-032,2,Error handling,Retries and dead letters.,2
+APP-032-L2-ST3,APP-032-L2,APP-032,2,Correlation,Tracking across systems.,3
+APP-032-L2-ST4,APP-032-L2,APP-032,2,Data models,Canonical models.,4
+APP-032-L2-ST5,APP-032-L2,APP-032,2,Platforms,iPaaS and brokers.,5
+APP-032-L3-ST1,APP-032-L3,APP-032,3,Consistency,Dual writes and outbox.,1
+APP-032-L3-ST2,APP-032-L3,APP-032,3,Ordering,Sequence problems.,2
+APP-032-L3-ST3,APP-032-L3,APP-032,3,Failures,Poison and lost messages.,3
+APP-032-L3-ST4,APP-032-L3,APP-032,3,Flow,Lag and back-pressure.,4
+APP-032-L4-ST1,APP-032-L4,APP-032,4,Process coordination,"Orchestration, choreography, sagas.",1
+APP-032-L4-ST2,APP-032-L4,APP-032,4,Data propagation,CDC and events.,2
+APP-032-L4-ST3,APP-032-L4,APP-032,4,Platforms,"ESB, iPaaS, brokers.",3
+APP-032-L4-ST4,APP-032-L4,APP-032,4,Review,Spotting flaws.,4
+APP-032-L5-ST1,APP-032-L5,APP-032,5,Strategy,Target integration landscape.,1
+APP-032-L5-ST2,APP-032-L5,APP-032,5,Platforms,Consolidation.,2
+APP-032-L5-ST3,APP-032-L5,APP-032,5,Governance,Contracts and ownership.,3
+APP-032-L5-ST4,APP-032-L5,APP-032,5,Operating model,Who builds what.,4
+APP-048-L1-ST1,APP-048-L1,APP-048,1,ORM concepts,Mapping objects to tables.,1
+APP-048-L1-ST2,APP-048-L1,APP-048,1,CRUD,Basic operations.,2
+APP-048-L1-ST3,APP-048-L1,APP-048,1,Migrations,Schema changes.,3
+APP-048-L1-ST4,APP-048-L1,APP-048,1,Safe queries,Parameters and connections.,4
+APP-048-L2-ST1,APP-048-L2,APP-048,2,Relationships,Navigation and loading.,1
+APP-048-L2-ST2,APP-048-L2,APP-048,2,Query shaping,Projections and filtering.,2
+APP-048-L2-ST3,APP-048-L2,APP-048,2,Transactions,Atomic changes.,3
+APP-048-L2-ST4,APP-048-L2,APP-048,2,Tracking,Change tracking.,4
+APP-048-L2-ST5,APP-048-L2,APP-048,2,Patterns,Repository and unit of work.,5
+APP-048-L3-ST1,APP-048-L3,APP-048,3,Query problems,N+1 and explosion.,1
+APP-048-L3-ST2,APP-048-L3,APP-048,3,Concurrency,Lost updates and locks.,2
+APP-048-L3-ST3,APP-048-L3,APP-048,3,Resources,Connections and pools.,3
+APP-048-L3-ST4,APP-048-L3,APP-048,3,Bulk work,Large updates.,4
+APP-048-L4-ST1,APP-048-L4,APP-048,4,Tool choice,ORM vs alternatives.,1
+APP-048-L4-ST2,APP-048-L4,APP-048,4,Migrations at scale,Zero downtime.,2
+APP-048-L4-ST3,APP-048-L4,APP-048,4,Testing,Realistic tests.,3
+APP-048-L4-ST4,APP-048-L4,APP-048,4,Review,Spotting flaws.,4
+APP-048-L5-ST1,APP-048-L5,APP-048,5,Ownership,Database per service.,1
+APP-048-L5-ST2,APP-048-L5,APP-048,5,Tooling,Standard choices.,2
+APP-048-L5-ST3,APP-048-L5,APP-048,5,Performance governance,Oversight.,3
+APP-048-L5-ST4,APP-048-L5,APP-048,5,Standards,Rules.,4
+APP-069-L1-ST1,APP-069-L1,APP-069,1,Controls and screens,Building blocks.,1
+APP-069-L1-ST2,APP-069-L1,APP-069,1,Data,"Connections, galleries and forms.",2
+APP-069-L1-ST3,APP-069-L1,APP-069,1,Power Fx basics,Formulas and properties.,3
+APP-069-L1-ST4,APP-069-L1,APP-069,1,Navigation,Moving between screens.,4
+APP-069-L1-ST5,APP-069-L1,APP-069,1,Sharing,Publishing to users.,5
+APP-069-L2-ST1,APP-069-L2,APP-069,2,Variables and collections,State in apps.,1
+APP-069-L2-ST2,APP-069-L2,APP-069,2,Writing data,Patch and LookUp.,2
+APP-069-L2-ST3,APP-069-L2,APP-069,2,Delegation,Large data.,3
+APP-069-L2-ST4,APP-069-L2,APP-069,2,Reuse,Components and named formulas.,4
+APP-069-L2-ST5,APP-069-L2,APP-069,2,Errors and layout,IfError and containers.,5
+APP-069-L3-ST1,APP-069-L3,APP-069,3,Delegation,Incomplete results.,1
+APP-069-L3-ST2,APP-069-L3,APP-069,3,Performance,Slow load and screens.,2
+APP-069-L3-ST3,APP-069-L3,APP-069,3,Diagnostics,Monitor and app checker.,3
+APP-069-L3-ST4,APP-069-L3,APP-069,3,Licensing and limits,Premium and quotas.,4
+APP-069-L4-ST1,APP-069-L4,APP-069,4,Data source choice,"SharePoint, Dataverse, SQL.",1
+APP-069-L4-ST2,APP-069-L4,APP-069,4,App type choice,Canvas vs model-driven.,2
+APP-069-L4-ST3,APP-069-L4,APP-069,4,ALM,Solutions and config.,3
+APP-069-L4-ST4,APP-069-L4,APP-069,4,Review,Spotting flaws.,4
+APP-069-L5-ST1,APP-069-L5,APP-069,5,Citizen development,Enabling makers.,1
+APP-069-L5-ST2,APP-069-L5,APP-069,5,Support model,Critical apps.,2
+APP-069-L5-ST3,APP-069-L5,APP-069,5,Licensing,Cost.,3
+APP-069-L5-ST4,APP-069-L5,APP-069,5,Standards,Rules.,4
+APP-074-L1-ST1,APP-074-L1,APP-074,1,Triggers,What starts a flow.,1
+APP-074-L1-ST2,APP-074-L1,APP-074,1,Actions and connectors,What a flow does.,2
+APP-074-L1-ST3,APP-074-L1,APP-074,1,Dynamic content,Passing data between steps.,3
+APP-074-L1-ST4,APP-074-L1,APP-074,1,Conditions,Branching.,4
+APP-074-L1-ST5,APP-074-L1,APP-074,1,Monitoring,Run history.,5
+APP-074-L2-ST1,APP-074-L2,APP-074,2,Loops,"Apply to each, Do until.",1
+APP-074-L2-ST2,APP-074-L2,APP-074,2,Expressions,Functions.,2
+APP-074-L2-ST3,APP-074-L2,APP-074,2,Error handling,Scopes and run after.,3
+APP-074-L2-ST4,APP-074-L2,APP-074,2,Reuse,Child flows.,4
+APP-074-L2-ST5,APP-074-L2,APP-074,2,Trigger tuning,Trigger conditions.,5
+APP-074-L3-ST1,APP-074-L3,APP-074,3,Throttling and limits,Request limits.,1
+APP-074-L3-ST2,APP-074-L3,APP-074,3,Duplicates and triggers,Repeated runs.,2
+APP-074-L3-ST3,APP-074-L3,APP-074,3,Ownership,Connections and owners.,3
+APP-074-L3-ST4,APP-074-L3,APP-074,3,Performance,Slow runs.,4
+APP-074-L4-ST1,APP-074-L4,APP-074,4,ALM,Solutions and config.,1
+APP-074-L4-ST2,APP-074-L4,APP-074,4,Tool choice,Cloud flows vs others.,2
+APP-074-L4-ST3,APP-074-L4,APP-074,4,Ownership,Accounts and support.,3
+APP-074-L4-ST4,APP-074-L4,APP-074,4,Review,Spotting flaws.,4
+APP-074-L5-ST1,APP-074-L5,APP-074,5,Process selection,What to automate.,1
+APP-074-L5-ST2,APP-074-L5,APP-074,5,Governance,DLP and environments.,2
+APP-074-L5-ST3,APP-074-L5,APP-074,5,Value,Measuring benefit.,3
+APP-074-L5-ST4,APP-074-L5,APP-074,5,Standards,Rules.,4
+APP-079-L1-ST1,APP-079-L1,APP-079,1,Concepts,What Dataverse provides.,1
+APP-079-L1-ST2,APP-079-L1,APP-079,1,Tables,Standard and custom tables.,2
+APP-079-L1-ST3,APP-079-L1,APP-079,1,Columns,"Types, choices and lookups.",3
+APP-079-L1-ST4,APP-079-L1,APP-079,1,Environments,Where data lives.,4
+APP-079-L2-ST1,APP-079-L2,APP-079,2,Security,"Roles, business units, teams.",1
+APP-079-L2-ST2,APP-079-L2,APP-079,2,Logic,Business rules and calculated columns.,2
+APP-079-L2-ST3,APP-079-L2,APP-079,2,Keys and integrity,Alternate keys.,3
+APP-079-L2-ST4,APP-079-L2,APP-079,2,Solutions,Packaging changes.,4
+APP-079-L2-ST5,APP-079-L2,APP-079,2,UI metadata,Forms and views.,5
+APP-079-L3-ST1,APP-079-L3,APP-079,3,Access problems,Privileges and sharing.,1
+APP-079-L3-ST2,APP-079-L3,APP-079,3,Deployment,Solution layers.,2
+APP-079-L3-ST3,APP-079-L3,APP-079,3,Performance,"Plug-ins, flows, limits.",3
+APP-079-L3-ST4,APP-079-L3,APP-079,3,Capacity and audit,Storage and logs.,4
+APP-079-L4-ST1,APP-079-L4,APP-079,4,Environments and ALM,Dev/test/prod and pipelines.,1
+APP-079-L4-ST2,APP-079-L4,APP-079,4,Data design,Models at scale.,2
+APP-079-L4-ST3,APP-079-L4,APP-079,4,Integration,Virtual tables and export.,3
+APP-079-L4-ST4,APP-079-L4,APP-079,4,Review,Spotting flaws.,4
+APP-079-L5-ST1,APP-079-L5,APP-079,5,Environment strategy,Tenant design.,1
+APP-079-L5-ST2,APP-079-L5,APP-079,5,Governance,CoE and policies.,2
+APP-079-L5-ST3,APP-079-L5,APP-079,5,Capacity and licensing,Cost.,3
+APP-079-L5-ST4,APP-079-L5,APP-079,5,Standards,Rules.,4
+DBS-001-L1-ST1,DBS-001-L1,DBS-001,1,Objects and architecture,"Cluster, database, schema; MVCC.",1
+DBS-001-L1-ST2,DBS-001-L1,DBS-001,1,Connecting and psql,"Ports, connection strings, meta-commands.",2
+DBS-001-L1-ST3,DBS-001-L1,DBS-001,1,Data types,"Identity columns, jsonb, timestamptz, numeric.",3
+DBS-001-L1-ST4,DBS-001-L1,DBS-001,1,Roles and privileges,Roles as users and groups; GRANT.,4
+DBS-001-L1-ST5,DBS-001-L1,DBS-001,1,Backup and maintenance basics,pg_dump and VACUUM.,5
+DBS-001-L2-ST1,DBS-001-L2,DBS-001,2,Indexing,Choosing index types; building without blocking.,1
+DBS-001-L2-ST2,DBS-001-L2,DBS-001,2,Schema changes and constraints,Fast ALTERs and conditional uniqueness.,2
+DBS-001-L2-ST3,DBS-001-L2,DBS-001,2,Writing data,Upserts and RETURNING.,3
+DBS-001-L2-ST4,DBS-001-L2,DBS-001,2,Backup and restore,pg_dump formats and selective restore.,4
+DBS-001-L2-ST5,DBS-001-L2,DBS-001,2,Access and monitoring,pg_hba.conf and pg_stat_activity.,5
+DBS-001-L3-ST1,DBS-001-L3,DBS-001,3,Plans and statistics,Misestimates and memory-bound sorts.,1
+DBS-001-L3-ST2,DBS-001-L3,DBS-001,3,Locking,Lock queues and deadlocks.,2
+DBS-001-L3-ST3,DBS-001-L3,DBS-001,3,"Vacuum, bloat and wraparound",Autovacuum tuning and XID age.,3
+DBS-001-L3-ST4,DBS-001-L3,DBS-001,3,Connections,Idle transactions and connection exhaustion.,4
+DBS-001-L3-ST5,DBS-001-L3,DBS-001,3,WAL and replication,Slots and standby conflicts.,5
+DBS-001-L4-ST1,DBS-001-L4,DBS-001,4,"HA, backup and recovery","Replication, PITR and backup design.",1
+DBS-001-L4-ST2,DBS-001-L4,DBS-001,4,Partitioning and data design,Declarative partitioning trade-offs.,2
+DBS-001-L4-ST3,DBS-001-L4,DBS-001,4,Performance and capacity,"Connections, indexes and monitoring.",3
+DBS-001-L4-ST4,DBS-001-L4,DBS-001,4,Security hardening,"Authentication, privileges and TLS.",4
+DBS-001-L4-ST5,DBS-001-L4,DBS-001,4,Upgrades and migrations,Major version upgrades.,5
+DBS-001-L5-ST1,DBS-001-L5,DBS-001,5,Platform strategy,"Managed versus self-hosted, versions and fleet standards.",1
+DBS-001-L5-ST2,DBS-001-L5,DBS-001,5,Standards and governance,Schema-change and access standards.,2
+DBS-001-L5-ST3,DBS-001-L5,DBS-001,5,Resilience strategy,"Tiers, regions and failover.",3
+DBS-001-L5-ST4,DBS-001-L5,DBS-001,5,Cost and migration,Licence-driven migrations and cost levers.,4
+DBS-001-L5-ST5,DBS-001-L5,DBS-001,5,Technology choices and extensions,When PostgreSQL plus extensions is enough.,5
+DBS-030-L1-ST1,DBS-030-L1,DBS-030,1,Core concepts,"Vectors, dimensions and top-k.",1
+DBS-030-L1-ST2,DBS-030-L1,DBS-030,1,Similarity measures,"Cosine, dot and distance.",2
+DBS-030-L1-ST3,DBS-030-L1,DBS-030,1,Indexes,"Exact versus ANN, HNSW and recall.",3
+DBS-030-L1-ST4,DBS-030-L1,DBS-030,1,Basic operations,Filters and upserts.,4
+DBS-030-L1-ST5,DBS-030-L1,DBS-030,1,Products,Where vector search lives.,5
+DBS-030-L2-ST1,DBS-030-L2,DBS-030,2,Similarity and querying,"Metrics, operators and hybrid search.",1
+DBS-030-L2-ST2,DBS-030-L2,DBS-030,2,Index tuning,"HNSW, IVF and quantization.",2
+DBS-030-L2-ST3,DBS-030-L2,DBS-030,2,Data management,"Updates, re-embedding and ingestion.",3
+DBS-030-L2-ST4,DBS-030-L2,DBS-030,2,Multi-tenancy,Separating tenants.,4
+DBS-030-L3-ST1,DBS-030-L3,DBS-030,3,Relevance problems,"Recall, filters, models, ordering.",1
+DBS-030-L3-ST2,DBS-030-L3,DBS-030,3,Performance,Memory and index use.,2
+DBS-030-L3-ST3,DBS-030-L3,DBS-030,3,Data integrity,"Duplicates, dimensions, deletes.",3
+DBS-030-L3-ST4,DBS-030-L3,DBS-030,3,Security,Tenant leakage.,4
+DBS-030-L4-ST1,DBS-030-L4,DBS-030,4,Technology choice,Store and index choice.,1
+DBS-030-L4-ST2,DBS-030-L4,DBS-030,4,Multi-tenancy,Isolation models.,2
+DBS-030-L4-ST3,DBS-030-L4,DBS-030,4,Design review,Spotting flaws.,3
+DBS-030-L4-ST4,DBS-030-L4,DBS-030,4,Evaluation and relevance,Measuring and improving.,4
+DBS-030-L4-ST5,DBS-030-L4,DBS-030,4,Operations,"Memory, readiness and migration.",5
+DBS-030-L5-ST1,DBS-030-L5,DBS-030,5,Platform strategy,Standard stores and hosting.,1
+DBS-030-L5-ST2,DBS-030-L5,DBS-030,5,Model lifecycle,Embedding model governance.,2
+DBS-030-L5-ST3,DBS-030-L5,DBS-030,5,Security and privacy,Sensitivity of embeddings.,3
+DBS-030-L5-ST4,DBS-030-L5,DBS-030,5,Cost,Cost at scale.,4
+DBS-030-L5-ST5,DBS-030-L5,DBS-030,5,Standards,"Metadata, evaluation and tenancy.",5
+DBS-041-L1-ST1,DBS-041-L1,DBS-041,1,Entities and attributes,What entities and attributes are; logical versus physical.,1
+DBS-041-L1-ST2,DBS-041-L1,DBS-041,1,Keys,"Primary, foreign, natural and surrogate keys.",2
+DBS-041-L1-ST3,DBS-041-L1,DBS-041,1,Relationships,"Cardinality, associative entities and notation.",3
+DBS-041-L1-ST4,DBS-041-L1,DBS-041,1,Normalisation basics,First normal form.,4
+DBS-041-L2-ST1,DBS-041-L2,DBS-041,2,Modelling from requirements,Turning statements into entities.,1
+DBS-041-L2-ST2,DBS-041-L2,DBS-041,2,Key choices,"Surrogate, natural and composite keys.",2
+DBS-041-L2-ST3,DBS-041-L2,DBS-041,2,Relationship modelling,Optionality and recursive relationships.,3
+DBS-041-L2-ST4,DBS-041-L2,DBS-041,2,Normalisation to 3NF,Removing partial and transitive dependencies.,4
+DBS-041-L2-ST5,DBS-041-L2,DBS-041,2,History,Recording changes over time.,5
+DBS-041-L3-ST1,DBS-041-L3,DBS-041,3,Normalisation problems,"Anomalies, repeating groups and BCNF.",1
+DBS-041-L3-ST2,DBS-041-L3,DBS-041,3,Relationship traps,"Fan traps, chasm traps and wrong cardinality.",2
+DBS-041-L3-ST3,DBS-041-L3,DBS-041,3,Keys and integrity,Weak keys and polymorphic references.,3
+DBS-041-L3-ST4,DBS-041-L3,DBS-041,3,Design patterns,Snapshots and EAV.,4
+DBS-041-L4-ST1,DBS-041-L4,DBS-041,4,Modelling trade-offs,Patterns and their costs.,1
+DBS-041-L4-ST2,DBS-041-L4,DBS-041,4,Model review,Finding flaws in proposed models.,2
+DBS-041-L4-ST3,DBS-041-L4,DBS-041,4,Practice and process,How good models are built.,3
+DBS-041-L4-ST4,DBS-041-L4,DBS-041,4,Reference data,Codes and lookups.,4
+DBS-041-L5-ST1,DBS-041-L5,DBS-041,5,Enterprise model strategy,How to build enterprise models.,1
+DBS-041-L5-ST2,DBS-041-L5,DBS-041,5,Integration and canonical models,Shared models between systems.,2
+DBS-041-L5-ST3,DBS-041-L5,DBS-041,5,Definitions and semantics,Agreeing meaning.,3
+DBS-041-L5-ST4,DBS-041-L5,DBS-041,5,Governance and ownership,Who owns models and how.,4
+DBS-041-L5-ST5,DBS-041-L5,DBS-041,5,Standards,"Notation, naming and tooling.",5
+DBS-043-L1-ST1,DBS-043-L1,DBS-043,1,Facts and measures,Fact tables and additivity.,1
+DBS-043-L1-ST2,DBS-043-L1,DBS-043,1,Dimensions,Descriptive context and keys.,2
+DBS-043-L1-ST3,DBS-043-L1,DBS-043,1,Schema shapes,Star versus snowflake.,3
+DBS-043-L1-ST4,DBS-043-L1,DBS-043,1,Grain,What a fact row means.,4
+DBS-043-L1-ST5,DBS-043-L1,DBS-043,1,Slowly changing dimensions,Type 1 and Type 2.,5
+DBS-043-L2-ST1,DBS-043-L2,DBS-043,2,Grain and fact types,Choosing grain and fact table type.,1
+DBS-043-L2-ST2,DBS-043-L2,DBS-043,2,SCD choices,Which change technique to use.,2
+DBS-043-L2-ST3,DBS-043-L2,DBS-043,2,Special dimensions,"Degenerate, junk and role-playing.",3
+DBS-043-L2-ST4,DBS-043-L2,DBS-043,2,Bus architecture,Conformed dimensions across processes.,4
+DBS-043-L3-ST1,DBS-043-L3,DBS-043,3,Grain and additivity,Double counting and summing errors.,1
+DBS-043-L3-ST2,DBS-043-L3,DBS-043,3,Keys and joins,"Surrogate keys, late and missing members.",2
+DBS-043-L3-ST3,DBS-043-L3,DBS-043,3,Change handling,SCD side effects.,3
+DBS-043-L3-ST4,DBS-043-L3,DBS-043,3,Complex relationships,Bridges and conformance.,4
+DBS-043-L4-ST1,DBS-043-L4,DBS-043,4,Modelling trade-offs,Choosing between approaches.,1
+DBS-043-L4-ST2,DBS-043-L4,DBS-043,4,Design review,Finding flaws.,2
+DBS-043-L4-ST3,DBS-043-L4,DBS-043,4,Design process,Steps and granularity.,3
+DBS-043-L4-ST4,DBS-043-L4,DBS-043,4,Dimension design,Content and conformance.,4
+DBS-043-L4-ST5,DBS-043-L4,DBS-043,4,Data quality in loads,Late and missing data.,5
+DBS-043-L5-ST1,DBS-043-L5,DBS-043,5,Enterprise architecture,Bus and conformance at scale.,1
+DBS-043-L5-ST2,DBS-043-L5,DBS-043,5,Modern platforms,Lakehouse and wide tables.,2
+DBS-043-L5-ST3,DBS-043-L5,DBS-043,5,Semantic and metrics layer,Defining metrics once.,3
+DBS-043-L5-ST4,DBS-043-L5,DBS-043,5,Privacy and compliance,Erasure and history.,4
+DBS-043-L5-ST5,DBS-043-L5,DBS-043,5,Standards,Design standards.,5
+DBS-060-L1-ST1,DBS-060-L1,DBS-060,1,Architecture and compute,"Warehouses, credits, auto-suspend.",1
+DBS-060-L1-ST2,DBS-060-L1,DBS-060,1,Objects and data types,VARIANT and cloning.,2
+DBS-060-L1-ST3,DBS-060-L1,DBS-060,1,Loading basics,Stages and COPY INTO.,3
+DBS-060-L1-ST4,DBS-060-L1,DBS-060,1,Time Travel basics,Querying the past and UNDROP.,4
+DBS-060-L1-ST5,DBS-060-L1,DBS-060,1,Access basics,Role-based access control.,5
+DBS-060-L2-ST1,DBS-060-L2,DBS-060,2,Loading and ingestion,"File formats, Snowpipe, validation.",1
+DBS-060-L2-ST2,DBS-060-L2,DBS-060,2,Semi-structured data,Path notation and FLATTEN.,2
+DBS-060-L2-ST3,DBS-060-L2,DBS-060,2,Warehouse sizing,Scale up versus scale out.,3
+DBS-060-L2-ST4,DBS-060-L2,DBS-060,2,Access management,Grants and future grants.,4
+DBS-060-L2-ST5,DBS-060-L2,DBS-060,2,Sharing and cloning,Data sharing and environments.,5
+DBS-060-L3-ST1,DBS-060-L3,DBS-060,3,Query performance,"Spilling, pruning and caching.",1
+DBS-060-L3-ST2,DBS-060-L3,DBS-060,3,Cost and concurrency,Idle credits and queuing.,2
+DBS-060-L3-ST3,DBS-060-L3,DBS-060,3,Loading issues,Load metadata and parse errors.,3
+DBS-060-L3-ST4,DBS-060-L3,DBS-060,3,Access errors,Role context and ownership.,4
+DBS-060-L3-ST5,DBS-060-L3,DBS-060,3,Time Travel issues,Retention limits.,5
+DBS-060-L4-ST1,DBS-060-L4,DBS-060,4,Workload design,Warehouses and serving patterns.,1
+DBS-060-L4-ST2,DBS-060-L4,DBS-060,4,Cost control,"Monitors, metering and investigation.",2
+DBS-060-L4-ST3,DBS-060-L4,DBS-060,4,Performance features,Clustering and related features.,3
+DBS-060-L4-ST4,DBS-060-L4,DBS-060,4,Security and governance,Policies and role hierarchy.,4
+DBS-060-L4-ST5,DBS-060-L4,DBS-060,4,Resilience and sharing,Replication and failover.,5
+DBS-060-L5-ST1,DBS-060-L5,DBS-060,5,Platform strategy,Account topology and platform choices.,1
+DBS-060-L5-ST2,DBS-060-L5,DBS-060,5,Cost and FinOps,Chargeback and budgets.,2
+DBS-060-L5-ST3,DBS-060-L5,DBS-060,5,Governance,Central policies and ownership.,3
+DBS-060-L5-ST4,DBS-060-L5,DBS-060,5,Open formats and lock-in,Iceberg and interoperability.,4
+DBS-060-L5-ST5,DBS-060-L5,DBS-060,5,Data sharing strategy,Sharing data products.,5
+DBS-061-L1-ST1,DBS-061-L1,DBS-061,1,Architecture and pricing,"Serverless model, bytes billed, dry runs.",1
+DBS-061-L1-ST2,DBS-061-L1,DBS-061,1,Resources,"Projects, datasets, tables and partitions.",2
+DBS-061-L1-ST3,DBS-061-L1,DBS-061,1,Querying basics,Columnar reads and nested types.,3
+DBS-061-L1-ST4,DBS-061-L1,DBS-061,1,Loading basics,Loading files.,4
+DBS-061-L1-ST5,DBS-061-L1,DBS-061,1,Access basics,IAM roles for data.,5
+DBS-061-L2-ST1,DBS-061-L2,DBS-061,2,Table design,"Partitioning, clustering and guards.",1
+DBS-061-L2-ST2,DBS-061-L2,DBS-061,2,Analytical SQL,"UNNEST, MERGE, approximate and wildcard queries.",2
+DBS-061-L2-ST3,DBS-061-L2,DBS-061,2,Ingestion,External tables and streaming.,3
+DBS-061-L2-ST4,DBS-061-L2,DBS-061,2,Automation,Scheduled queries.,4
+DBS-061-L2-ST5,DBS-061-L2,DBS-061,2,Sharing and security,Authorized views.,5
+DBS-061-L3-ST1,DBS-061-L3,DBS-061,3,Query performance,Pruning and resource errors.,1
+DBS-061-L3-ST2,DBS-061-L3,DBS-061,3,Result correctness,Fan-out and time zones.,2
+DBS-061-L3-ST3,DBS-061-L3,DBS-061,3,Cost and capacity,"Slots, top spenders, caching.",3
+DBS-061-L3-ST4,DBS-061-L3,DBS-061,3,Access errors,IAM for jobs.,4
+DBS-061-L3-ST5,DBS-061-L3,DBS-061,3,Ingestion issues,Streaming buffer and schemas.,5
+DBS-061-L4-ST1,DBS-061-L4,DBS-061,4,Cost and capacity,Pricing models and cost work.,1
+DBS-061-L4-ST2,DBS-061-L4,DBS-061,4,Data design,Partition granularity and nesting.,2
+DBS-061-L4-ST3,DBS-061-L4,DBS-061,4,Performance,BI acceleration and query habits.,3
+DBS-061-L4-ST4,DBS-061-L4,DBS-061,4,Security,IAM and fine-grained controls.,4
+DBS-061-L4-ST5,DBS-061-L4,DBS-061,4,Reliability,Recoverability and idempotent loads.,5
+DBS-061-L5-ST1,DBS-061-L5,DBS-061,5,Cost strategy,Capacity and budgets.,1
+DBS-061-L5-ST2,DBS-061-L5,DBS-061,5,Platform topology,"Projects, environments and domains.",2
+DBS-061-L5-ST3,DBS-061-L5,DBS-061,5,Compliance and residency,Locations and policies.,3
+DBS-061-L5-ST4,DBS-061-L5,DBS-061,5,Analytics and ML scope,What runs in the warehouse.,4
+DBS-061-L5-ST5,DBS-061-L5,DBS-061,5,Security standards,Identity and keys.,5
+DBS-073-L1-ST1,DBS-073-L1,DBS-073,1,Platform and compute,"Compute types, billing and termination.",1
+DBS-073-L1-ST2,DBS-073-L1,DBS-073,1,Delta Lake basics,"ACID tables, history and time travel.",2
+DBS-073-L1-ST3,DBS-073-L1,DBS-073,1,Unity Catalog basics,Namespace and volumes.,3
+DBS-073-L1-ST4,DBS-073-L1,DBS-073,1,Notebooks,Languages and cells.,4
+DBS-073-L2-ST1,DBS-073-L2,DBS-073,2,Delta operations,"MERGE, layout, VACUUM and schema.",1
+DBS-073-L2-ST2,DBS-073-L2,DBS-073,2,Ingestion and pipelines,Auto Loader and expectations.,2
+DBS-073-L2-ST3,DBS-073-L2,DBS-073,2,Orchestration,Jobs with tasks.,3
+DBS-073-L2-ST4,DBS-073-L2,DBS-073,2,Governance and security,"Grants, secrets and policies.",4
+DBS-073-L3-ST1,DBS-073-L3,DBS-073,3,Spark performance,"Skew, memory and partitions.",1
+DBS-073-L3-ST2,DBS-073-L3,DBS-073,3,Delta table health,"Files, conflicts and schemas.",2
+DBS-073-L3-ST3,DBS-073-L3,DBS-073,3,Ingestion,Checkpoints.,3
+DBS-073-L3-ST4,DBS-073-L3,DBS-073,3,Access and cost,Privilege errors and spend.,4
+DBS-073-L4-ST1,DBS-073-L4,DBS-073,4,Compute and cost,Compute choices and cost controls.,1
+DBS-073-L4-ST2,DBS-073-L4,DBS-073,4,Governance,Catalog layout and migration.,2
+DBS-073-L4-ST3,DBS-073-L4,DBS-073,4,Performance,Layout and tuning order.,3
+DBS-073-L4-ST4,DBS-073-L4,DBS-073,4,Engineering practice,"Writes, CI/CD and quality.",4
+DBS-073-L5-ST1,DBS-073-L5,DBS-073,5,Platform strategy,Platform choices and topology.,1
+DBS-073-L5-ST2,DBS-073-L5,DBS-073,5,Governance,Organisation-wide control.,2
+DBS-073-L5-ST3,DBS-073-L5,DBS-073,5,Cost,FinOps.,3
+DBS-073-L5-ST4,DBS-073-L5,DBS-073,5,ML and AI,Where ML runs.,4
+DBS-073-L5-ST5,DBS-073-L5,DBS-073,5,Sharing and standards,Sharing and delivery standards.,5
+DBS-085-L1-ST1,DBS-085-L1,DBS-085,1,Platform and OneLake,"OneLake, shortcuts, table format.",1
+DBS-085-L1-ST2,DBS-085-L1,DBS-085,1,Fabric items,"Lakehouse, Warehouse, endpoint, pipelines, dataflows.",2
+DBS-085-L1-ST3,DBS-085-L1,DBS-085,1,Capacity and administration,Capacities and workspace roles.,3
+DBS-085-L1-ST4,DBS-085-L1,DBS-085,1,Power BI integration,Direct Lake.,4
+DBS-085-L2-ST1,DBS-085-L2,DBS-085,2,Ingestion,"Shortcuts, pipelines, mirroring, streaming.",1
+DBS-085-L2-ST2,DBS-085-L2,DBS-085,2,Storage and transformation,Writing tables.,2
+DBS-085-L2-ST3,DBS-085-L2,DBS-085,2,Semantic models,Direct Lake models.,3
+DBS-085-L2-ST4,DBS-085-L2,DBS-085,2,Security and lifecycle,"Sharing, deployment and Git.",4
+DBS-085-L3-ST1,DBS-085-L3,DBS-085,3,Capacity and performance,"Throttling, Spark start and layout.",1
+DBS-085-L3-ST2,DBS-085-L3,DBS-085,3,BI and SQL endpoint,"Fallback, sync and visibility.",2
+DBS-085-L3-ST3,DBS-085-L3,DBS-085,3,Ingestion,"Gateways, folding and duplicates.",3
+DBS-085-L3-ST4,DBS-085-L3,DBS-085,3,Access,Permissions on data.,4
+DBS-085-L4-ST1,DBS-085-L4,DBS-085,4,Architecture choices,"Items, modes and layout.",1
+DBS-085-L4-ST2,DBS-085-L4,DBS-085,4,Design review,Spotting flaws.,2
+DBS-085-L4-ST3,DBS-085-L4,DBS-085,4,Operations,Capacity triage and cost.,3
+DBS-085-L4-ST4,DBS-085-L4,DBS-085,4,Lifecycle and security,"CI/CD, security, migration.",4
+DBS-085-L5-ST1,DBS-085-L5,DBS-085,5,Adoption strategy,Whether and how to adopt.,1
+DBS-085-L5-ST2,DBS-085-L5,DBS-085,5,Capacity strategy,Sizing and allocation.,2
+DBS-085-L5-ST3,DBS-085-L5,DBS-085,5,Governance,"Domains, endorsement, catalog.",3
+DBS-085-L5-ST4,DBS-085-L5,DBS-085,5,Self-service,Tenant settings and enablement.,4
+DBS-085-L5-ST5,DBS-085-L5,DBS-085,5,Standards,Naming and environments.,5
+DMG-001-L1-ST1,DMG-001-L1,DMG-001,1,Purpose and concepts,Why governance exists and core terms.,1
+DMG-001-L1-ST2,DMG-001-L1,DMG-001,1,Roles,"Owners, stewards and custodians.",2
+DMG-001-L1-ST3,DMG-001-L1,DMG-001,1,Policies and standards,The document hierarchy.,3
+DMG-001-L1-ST4,DMG-001-L1,DMG-001,1,Operating model basics,Councils and frameworks.,4
+DMG-001-L2-ST1,DMG-001-L2,DMG-001,2,Roles and decision rights,Assigning owners and RACI.,1
+DMG-001-L2-ST2,DMG-001-L2,DMG-001,2,Policies and standards,Writing enforceable rules.,2
+DMG-001-L2-ST3,DMG-001-L2,DMG-001,2,Processes,Issue management and access.,3
+DMG-001-L2-ST4,DMG-001-L2,DMG-001,2,Measurement,Governance metrics.,4
+DMG-001-L3-ST1,DMG-001-L3,DMG-001,3,Ownership problems,Gaps and overlaps.,1
+DMG-001-L3-ST2,DMG-001-L3,DMG-001,3,Policy and practice,Rules not followed.,2
+DMG-001-L3-ST3,DMG-001-L3,DMG-001,3,Definitions and data,Conflicts and shadow data.,3
+DMG-001-L3-ST4,DMG-001-L3,DMG-001,3,Measurement problems,Misleading metrics.,4
+DMG-001-L4-ST1,DMG-001-L4,DMG-001,4,Operating models,"Central, federated, hybrid.",1
+DMG-001-L4-ST2,DMG-001-L4,DMG-001,4,Framework review,Spotting flaws.,2
+DMG-001-L4-ST3,DMG-001-L4,DMG-001,4,Integration with delivery,Governance in the lifecycle.,3
+DMG-001-L4-ST4,DMG-001-L4,DMG-001,4,Maturity and tooling,Assessing and enabling.,4
+DMG-001-L5-ST1,DMG-001-L5,DMG-001,5,Strategy and value,Linking to business goals.,1
+DMG-001-L5-ST2,DMG-001-L5,DMG-001,5,Sponsorship and funding,Leadership and money.,2
+DMG-001-L5-ST3,DMG-001-L5,DMG-001,5,Regulation and AI,External drivers.,3
+DMG-001-L5-ST4,DMG-001-L5,DMG-001,5,Culture and adoption,Changing behaviour.,4
+DMG-001-L5-ST5,DMG-001-L5,DMG-001,5,Standards,Enterprise policies.,5
+DMG-011-L1-ST1,DMG-011-L1,DMG-011,1,Dimensions,The standard quality dimensions.,1
+DMG-011-L1-ST2,DMG-011-L1,DMG-011,1,Rules and thresholds,What rules and tolerances are.,2
+DMG-011-L1-ST3,DMG-011-L1,DMG-011,1,Issue handling,Logging and escalating.,3
+DMG-011-L1-ST4,DMG-011-L1,DMG-011,1,Fitness for use,When gaps are and aren't problems.,4
+DMG-011-L2-ST1,DMG-011-L2,DMG-011,2,Profiling,Learning the data first.,1
+DMG-011-L2-ST2,DMG-011-L2,DMG-011,2,Writing rules,Expressing checks.,2
+DMG-011-L2-ST3,DMG-011-L2,DMG-011,2,Pipeline checks,Where checks run.,3
+DMG-011-L2-ST4,DMG-011-L2,DMG-011,2,Alerting and scorecards,Reporting quality.,4
+DMG-011-L3-ST1,DMG-011-L3,DMG-011,3,Root cause,Finding where issues start.,1
+DMG-011-L3-ST2,DMG-011-L3,DMG-011,3,Anomalies and drift,"Volume, schema and distribution changes.",2
+DMG-011-L3-ST3,DMG-011-L3,DMG-011,3,Rule effectiveness,False positives and blind spots.,3
+DMG-011-L3-ST4,DMG-011-L3,DMG-011,3,Pipeline defects,Duplicates and gaps from pipeline logic.,4
+DMG-011-L4-ST1,DMG-011-L4,DMG-011,4,Approach,Rules vs observability.,1
+DMG-011-L4-ST2,DMG-011-L4,DMG-011,4,Contracts and ownership,Producer agreements.,2
+DMG-011-L4-ST3,DMG-011-L4,DMG-011,4,Prioritisation,Which data and rules matter.,3
+DMG-011-L4-ST4,DMG-011-L4,DMG-011,4,Review,Spotting weak designs.,4
+DMG-011-L5-ST1,DMG-011-L5,DMG-011,5,Strategy,Linking to outcomes.,1
+DMG-011-L5-ST2,DMG-011-L5,DMG-011,5,Investment,Business cases.,2
+DMG-011-L5-ST3,DMG-011-L5,DMG-011,5,Operating model,Who does what.,3
+DMG-011-L5-ST4,DMG-011-L5,DMG-011,5,Standards,Enterprise rules.,4
+DMG-029-L1-ST1,DMG-029-L1,DMG-029,1,Types of metadata,"Technical, business, operational.",1
+DMG-029-L1-ST2,DMG-029-L1,DMG-029,1,Catalogues and glossaries,Tools and artefacts.,2
+DMG-029-L1-ST3,DMG-029-L1,DMG-029,1,Classification and tags,Labelling data.,3
+DMG-029-L1-ST4,DMG-029-L1,DMG-029,1,Using metadata,Finding and trusting data.,4
+DMG-029-L2-ST1,DMG-029-L2,DMG-029,2,Harvesting,Scanning sources on schedule.,1
+DMG-029-L2-ST2,DMG-029-L2,DMG-029,2,Curation,Descriptions and ownership.,2
+DMG-029-L2-ST3,DMG-029-L2,DMG-029,2,Glossary linking,Terms to assets.,3
+DMG-029-L2-ST4,DMG-029-L2,DMG-029,2,Classification,Rules and review.,4
+DMG-029-L3-ST1,DMG-029-L3,DMG-029,3,Freshness and accuracy,Stale and wrong metadata.,1
+DMG-029-L3-ST2,DMG-029-L3,DMG-029,3,Lineage problems,Gaps and errors.,2
+DMG-029-L3-ST3,DMG-029-L3,DMG-029,3,Adoption,Why people don't use it.,3
+DMG-029-L3-ST4,DMG-029-L3,DMG-029,3,Classification issues,Wrong labels.,4
+DMG-029-L4-ST1,DMG-029-L4,DMG-029,4,Architecture,Tools and integration.,1
+DMG-029-L4-ST2,DMG-029-L4,DMG-029,4,Plan review,Spotting flaws.,2
+DMG-029-L4-ST3,DMG-029-L4,DMG-029,4,Automation,Active metadata.,3
+DMG-029-L4-ST4,DMG-029-L4,DMG-029,4,Operating model and value,Ownership and measures.,4
+DMG-029-L5-ST1,DMG-029-L5,DMG-029,5,Strategy,Why and what.,1
+DMG-029-L5-ST2,DMG-029-L5,DMG-029,5,AI and metadata,Metadata for AI.,2
+DMG-029-L5-ST3,DMG-029-L5,DMG-029,5,Vendor strategy,Tool choices.,3
+DMG-029-L5-ST4,DMG-029-L5,DMG-029,5,Operating model,Who does what.,4
+DMG-029-L5-ST5,DMG-029-L5,DMG-029,5,Standards,Enterprise rules.,5
+DMG-030-L1-ST1,DMG-030-L1,DMG-030,1,Concepts,What lineage shows.,1
+DMG-030-L1-ST2,DMG-030-L1,DMG-030,1,Direction,Upstream and downstream.,2
+DMG-030-L1-ST3,DMG-030-L1,DMG-030,1,Granularity,Table and column level.,3
+DMG-030-L1-ST4,DMG-030-L1,DMG-030,1,Uses,Impact and root cause.,4
+DMG-030-L2-ST1,DMG-030-L2,DMG-030,2,Automated capture,Parsing and events.,1
+DMG-030-L2-ST2,DMG-030-L2,DMG-030,2,Pipeline tools,"dbt, Airflow, Spark.",2
+DMG-030-L2-ST3,DMG-030-L2,DMG-030,2,BI lineage,Reports and models.,3
+DMG-030-L2-ST4,DMG-030-L2,DMG-030,2,Manual lineage,Gaps and processes.,4
+DMG-030-L2-ST5,DMG-030-L2,DMG-030,2,Documentation,Describing transformations.,5
+DMG-030-L3-ST1,DMG-030-L3,DMG-030,3,Gaps,Missing edges.,1
+DMG-030-L3-ST2,DMG-030-L3,DMG-030,3,Errors,Wrong edges.,2
+DMG-030-L3-ST3,DMG-030-L3,DMG-030,3,Cross-platform,Breaks between tools.,3
+DMG-030-L3-ST4,DMG-030-L3,DMG-030,3,Validation,Checking accuracy.,4
+DMG-030-L4-ST1,DMG-030-L4,DMG-030,4,Capture approach,Static vs runtime.,1
+DMG-030-L4-ST2,DMG-030-L4,DMG-030,4,Coverage,Where to start.,2
+DMG-030-L4-ST3,DMG-030-L4,DMG-030,4,Integration,Quality and catalogue.,3
+DMG-030-L4-ST4,DMG-030-L4,DMG-030,4,Review,Spotting flaws.,4
+DMG-030-L5-ST1,DMG-030-L5,DMG-030,5,Strategy,Why lineage.,1
+DMG-030-L5-ST2,DMG-030-L5,DMG-030,5,Standards,Open formats.,2
+DMG-030-L5-ST3,DMG-030-L5,DMG-030,5,Ownership,Who maintains.,3
+DMG-030-L5-ST4,DMG-030-L5,DMG-030,5,Value,Measuring benefit.,4
+DMG-045-L1-ST1,DMG-045-L1,DMG-045,1,Personal data,What counts and special categories.,1
+DMG-045-L1-ST2,DMG-045-L1,DMG-045,1,Roles and lawful basis,"Controllers, processors and bases.",2
+DMG-045-L1-ST3,DMG-045-L1,DMG-045,1,Individual rights,"Access, erasure and others.",3
+DMG-045-L1-ST4,DMG-045-L1,DMG-045,1,Principles and breaches,Minimisation and incident basics.,4
+DMG-045-L2-ST1,DMG-045-L2,DMG-045,2,Records and assessments,RoPA and DPIAs.,1
+DMG-045-L2-ST2,DMG-045-L2,DMG-045,2,Privacy by design,Building it into projects.,2
+DMG-045-L2-ST3,DMG-045-L2,DMG-045,2,Retention and deletion,How long and how.,3
+DMG-045-L2-ST4,DMG-045-L2,DMG-045,2,Third parties and transfers,Processors and transfers.,4
+DMG-045-L2-ST5,DMG-045-L2,DMG-045,2,Consent and notices,Getting them right.,5
+DMG-045-L3-ST1,DMG-045-L3,DMG-045,3,Hidden personal data,"Logs, analytics and copies.",1
+DMG-045-L3-ST2,DMG-045-L3,DMG-045,3,Rights execution,Deletion and access in practice.,2
+DMG-045-L3-ST3,DMG-045-L3,DMG-045,3,Consent and purpose,Consent flows and purpose creep.,3
+DMG-045-L3-ST4,DMG-045-L3,DMG-045,3,Incidents and vendors,Breaches and third parties.,4
+DMG-045-L4-ST1,DMG-045-L4,DMG-045,4,Programme design,Multi-law approaches.,1
+DMG-045-L4-ST2,DMG-045-L4,DMG-045,4,Design review,Spotting flaws.,2
+DMG-045-L4-ST3,DMG-045-L4,DMG-045,4,Privacy engineering,PETs and controls.,3
+DMG-045-L4-ST4,DMG-045-L4,DMG-045,4,Vendors and measurement,Third parties and metrics.,4
+DMG-045-L5-ST1,DMG-045-L5,DMG-045,5,Strategy,Trust and value.,1
+DMG-045-L5-ST2,DMG-045-L5,DMG-045,5,AI and privacy,Training data and models.,2
+DMG-045-L5-ST3,DMG-045-L5,DMG-045,5,Global operations,Localisation and transfers.,3
+DMG-045-L5-ST4,DMG-045-L5,DMG-045,5,Operating model,Teams and accountability.,4
+DMG-045-L5-ST5,DMG-045-L5,DMG-045,5,Standards,Enterprise rules.,5
+DNG-016-L1-ST1,DNG-016-L1,DNG-016,1,Concepts,ELT versus ETL and idempotency.,1
+DNG-016-L1-ST2,DNG-016-L1,DNG-016,1,Layers,Raw and staging layers.,2
+DNG-016-L1-ST3,DNG-016-L1,DNG-016,1,Loading patterns,"Full, incremental and CDC.",3
+DNG-016-L1-ST4,DNG-016-L1,DNG-016,1,Tools,Transformation and connector tools.,4
+DNG-016-L2-ST1,DNG-016-L2,DNG-016,2,Incremental processing,"Filters, merge and lookback.",1
+DNG-016-L2-ST2,DNG-016-L2,DNG-016,2,Source handling,"Freshness, deletes and drift.",2
+DNG-016-L2-ST3,DNG-016-L2,DNG-016,2,Modelling in dbt,"ref, snapshots and materialisations.",3
+DNG-016-L2-ST4,DNG-016-L2,DNG-016,2,Quality,Tests.,4
+DNG-016-L3-ST1,DNG-016-L3,DNG-016,3,Incremental issues,"Duplicates, gaps and stale logic.",1
+DNG-016-L3-ST2,DNG-016-L3,DNG-016,3,Dependencies and environments,References and build order.,2
+DNG-016-L3-ST3,DNG-016-L3,DNG-016,3,Source changes,"Renames, deletes and CDC order.",3
+DNG-016-L3-ST4,DNG-016-L3,DNG-016,3,Cost and monitoring,Recomputation and freshness.,4
+DNG-016-L4-ST1,DNG-016-L4,DNG-016,4,Approach,Choosing patterns.,1
+DNG-016-L4-ST2,DNG-016-L4,DNG-016,4,Code review,Spotting flaws.,2
+DNG-016-L4-ST3,DNG-016-L4,DNG-016,4,Operations,Change and cost management.,3
+DNG-016-L4-ST4,DNG-016-L4,DNG-016,4,Principles,Layering and robustness.,4
+DNG-016-L5-ST1,DNG-016-L5,DNG-016,5,Tooling strategy,Standard tools.,1
+DNG-016-L5-ST2,DNG-016-L5,DNG-016,5,Latency strategy,Batch versus streaming.,2
+DNG-016-L5-ST3,DNG-016-L5,DNG-016,5,Retention and privacy,Raw data lifecycle.,3
+DNG-016-L5-ST4,DNG-016-L5,DNG-016,5,Ownership,Who builds what.,4
+DNG-016-L5-ST5,DNG-016-L5,DNG-016,5,Standards,"Layering, testing and naming.",5
+DNG-026-L1-ST1,DNG-026-L1,DNG-026,1,Core concepts,"DAGs, tasks, operators, sensors.",1
+DNG-026-L1-ST2,DNG-026-L1,DNG-026,1,Scheduling,Logical dates and catchup.,2
+DNG-026-L1-ST3,DNG-026-L1,DNG-026,1,Components,"Scheduler, executor, metadata database.",3
+DNG-026-L1-ST4,DNG-026-L1,DNG-026,1,Task states,Run states in the UI.,4
+DNG-026-L2-ST1,DNG-026-L2,DNG-026,2,Authoring,"TaskFlow, templating and mapping.",1
+DNG-026-L2-ST2,DNG-026-L2,DNG-026,2,Data passing and connections,XCom and connections.,2
+DNG-026-L2-ST3,DNG-026-L2,DNG-026,2,Reliability,Retries and backfills.,3
+DNG-026-L2-ST4,DNG-026-L2,DNG-026,2,Scheduling and concurrency,"Schedules, pools and sensors.",4
+DNG-026-L3-ST1,DNG-026-L3,DNG-026,3,Parsing,DAGs missing or slow to parse.,1
+DNG-026-L3-ST2,DNG-026-L3,DNG-026,3,Correctness,"Wrong data, duplicates and time zones.",2
+DNG-026-L3-ST3,DNG-026-L3,DNG-026,3,Scheduling issues,"Queued tasks, sensors and catchup.",3
+DNG-026-L3-ST4,DNG-026-L3,DNG-026,3,Resources,XCom and worker memory.,4
+DNG-026-L4-ST1,DNG-026-L4,DNG-026,4,Architecture,"Executors, hosting and role of Airflow.",1
+DNG-026-L4-ST2,DNG-026-L4,DNG-026,4,DAG review,Spotting flaws.,2
+DNG-026-L4-ST3,DNG-026-L4,DNG-026,4,Operations,"Upgrades, triage and observability.",3
+DNG-026-L4-ST4,DNG-026-L4,DNG-026,4,Practices,DAG design and tests.,4
+DNG-026-L5-ST1,DNG-026-L5,DNG-026,5,Orchestration strategy,Tool choice.,1
+DNG-026-L5-ST2,DNG-026-L5,DNG-026,5,Tenancy,Teams and environments.,2
+DNG-026-L5-ST3,DNG-026-L5,DNG-026,5,Scheduling strategy,Cross-team dependencies.,3
+DNG-026-L5-ST4,DNG-026-L5,DNG-026,5,Lifecycle,Migrations.,4
+DNG-026-L5-ST5,DNG-026-L5,DNG-026,5,Reliability and standards,"SLOs, code and secrets standards.",5
+DNG-043-L1-ST1,DNG-043-L1,DNG-043,1,Architecture,Driver and executors.,1
+DNG-043-L1-ST2,DNG-043-L1,DNG-043,1,DataFrames and lazy evaluation,"Plans, optimiser and caching.",2
+DNG-043-L1-ST3,DNG-043-L1,DNG-043,1,Transformations and actions,Actions and shuffles.,3
+DNG-043-L1-ST4,DNG-043-L1,DNG-043,1,Partitions,Units of parallelism.,4
+DNG-043-L1-ST5,DNG-043-L1,DNG-043,1,APIs and input/output,Reading files and Spark SQL.,5
+DNG-043-L2-ST1,DNG-043-L2,DNG-043,2,Joins and aggregation,"Broadcast, windows and dedupe.",1
+DNG-043-L2-ST2,DNG-043-L2,DNG-043,2,"Input, output and schemas",Partitioned writes and schemas.,2
+DNG-043-L2-ST3,DNG-043-L2,DNG-043,2,Performance basics,Functions and partition counts.,3
+DNG-043-L2-ST4,DNG-043-L2,DNG-043,2,Data cleaning,Nulls.,4
+DNG-043-L2-ST5,DNG-043-L2,DNG-043,2,Streaming and deployment,Kafka input and spark-submit.,5
+DNG-043-L3-ST1,DNG-043-L3,DNG-043,3,Memory and performance,"OOM, spills, broadcast, UDFs, recomputation.",1
+DNG-043-L3-ST2,DNG-043-L3,DNG-043,3,Output layout,File counts.,2
+DNG-043-L3-ST3,DNG-043-L3,DNG-043,3,Streaming,Checkpoints and state.,3
+DNG-043-L3-ST4,DNG-043-L3,DNG-043,3,Correctness,Joins and parsing.,4
+DNG-043-L4-ST1,DNG-043-L4,DNG-043,4,Architecture choices,When and how to run Spark.,1
+DNG-043-L4-ST2,DNG-043-L4,DNG-043,4,Code and config review,Spotting flaws.,2
+DNG-043-L4-ST3,DNG-043-L4,DNG-043,4,Performance strategy,Joins and skew.,3
+DNG-043-L4-ST4,DNG-043-L4,DNG-043,4,Engineering practice,Delivery and tests.,4
+DNG-043-L4-ST5,DNG-043-L4,DNG-043,4,Storage formats,Formats and tables.,5
+DNG-043-L5-ST1,DNG-043-L5,DNG-043,5,Platform strategy,Where Spark runs.,1
+DNG-043-L5-ST2,DNG-043-L5,DNG-043,5,Transformation strategy,Spark versus SQL-first.,2
+DNG-043-L5-ST3,DNG-043-L5,DNG-043,5,Streaming strategy,Engine choice.,3
+DNG-043-L5-ST4,DNG-043-L5,DNG-043,5,Cost and lifecycle,Spend and upgrades.,4
+DNG-043-L5-ST5,DNG-043-L5,DNG-043,5,Standards,"Formats, code and config.",5
+PRG-001-L1-ST1,PRG-001-L1,PRG-001,1,Types,Primitives and references.,1
+PRG-001-L1-ST2,PRG-001-L1,PRG-001,1,Strings,Immutability and comparison.,2
+PRG-001-L1-ST3,PRG-001-L1,PRG-001,1,Classes and methods,Basics of OOP.,3
+PRG-001-L1-ST4,PRG-001-L1,PRG-001,1,Arrays and lists,Collections basics.,4
+PRG-001-L1-ST5,PRG-001-L1,PRG-001,1,Toolchain,"javac, java, packages.",5
+PRG-001-L2-ST1,PRG-001-L2,PRG-001,2,Collections,"List, Set, Map.",1
+PRG-001-L2-ST2,PRG-001-L2,PRG-001,2,Exceptions,Handling and resources.,2
+PRG-001-L2-ST3,PRG-001-L2,PRG-001,2,OOP,Interfaces and inheritance.,3
+PRG-001-L2-ST4,PRG-001-L2,PRG-001,2,Streams and lambdas,Functional style.,4
+PRG-001-L2-ST5,PRG-001-L2,PRG-001,2,Build and test,"Maven, Gradle, JUnit.",5
+PRG-001-L3-ST1,PRG-001-L3,PRG-001,3,Memory,Heap and leaks.,1
+PRG-001-L3-ST2,PRG-001-L3,PRG-001,3,Concurrency,Threads and safety.,2
+PRG-001-L3-ST3,PRG-001-L3,PRG-001,3,Runtime pitfalls,"Boxing, iteration.",3
+PRG-001-L3-ST4,PRG-001-L3,PRG-001,3,Tooling,Profiling and dependencies.,4
+PRG-001-L4-ST1,PRG-001-L4,PRG-001,4,Frameworks,Spring and alternatives.,1
+PRG-001-L4-ST2,PRG-001-L4,PRG-001,4,Concurrency model,Platform vs virtual threads.,2
+PRG-001-L4-ST3,PRG-001-L4,PRG-001,4,Design,Structure and DI.,3
+PRG-001-L4-ST4,PRG-001-L4,PRG-001,4,Review,Spotting flaws.,4
+PRG-001-L5-ST1,PRG-001-L5,PRG-001,5,Version strategy,LTS upgrades.,1
+PRG-001-L5-ST2,PRG-001-L5,PRG-001,5,Modernisation,Legacy apps.,2
+PRG-001-L5-ST3,PRG-001-L5,PRG-001,5,Platform,Golden paths.,3
+PRG-001-L5-ST4,PRG-001-L5,PRG-001,5,Standards,Rules.,4
+PRG-012-L1-ST1,PRG-012-L1,PRG-012,1,Variables and types,"let, const, primitives.",1
+PRG-012-L1-ST2,PRG-012-L1,PRG-012,1,Equality and coercion,== vs ===.,2
+PRG-012-L1-ST3,PRG-012-L1,PRG-012,1,Functions,Declarations and arrows.,3
+PRG-012-L1-ST4,PRG-012-L1,PRG-012,1,Arrays and objects,Core structures.,4
+PRG-012-L1-ST5,PRG-012-L1,PRG-012,1,Strings,Template literals.,5
+PRG-012-L2-ST1,PRG-012-L2,PRG-012,2,Scope and closures,"Closures, hoisting.",1
+PRG-012-L2-ST2,PRG-012-L2,PRG-012,2,this,Binding rules.,2
+PRG-012-L2-ST3,PRG-012-L2,PRG-012,2,Async,"Promises, async/await.",3
+PRG-012-L2-ST4,PRG-012-L2,PRG-012,2,Modules and packages,ESM and npm.,4
+PRG-012-L2-ST5,PRG-012-L2,PRG-012,2,Modern syntax,"Destructuring, spread, reduce.",5
+PRG-012-L3-ST1,PRG-012-L3,PRG-012,3,Event loop,Ordering and blocking.,1
+PRG-012-L3-ST2,PRG-012-L3,PRG-012,3,Memory,Leaks.,2
+PRG-012-L3-ST3,PRG-012-L3,PRG-012,3,Values and mutation,Precision and references.,3
+PRG-012-L3-ST4,PRG-012-L3,PRG-012,3,Performance,Profiling.,4
+PRG-012-L4-ST1,PRG-012-L4,PRG-012,4,Tooling,"Build, lint, test.",1
+PRG-012-L4-ST2,PRG-012-L4,PRG-012,4,Security,XSS and supply chain.,2
+PRG-012-L4-ST3,PRG-012-L4,PRG-012,4,Architecture,Modules and structure.,3
+PRG-012-L4-ST4,PRG-012-L4,PRG-012,4,Review,Spotting flaws.,4
+PRG-012-L5-ST1,PRG-012-L5,PRG-012,5,Platform strategy,Frameworks and runtimes.,1
+PRG-012-L5-ST2,PRG-012-L5,PRG-012,5,Language policy,JS vs TS.,2
+PRG-012-L5-ST3,PRG-012-L5,PRG-012,5,Governance,Dependencies and budgets.,3
+PRG-012-L5-ST4,PRG-012-L5,PRG-012,5,Standards,Enterprise rules.,4
+PRG-013-L1-ST1,PRG-013-L1,PRG-013,1,Annotations,Basic types.,1
+PRG-013-L1-ST2,PRG-013-L1,PRG-013,1,Object shapes,Interfaces and aliases.,2
+PRG-013-L1-ST3,PRG-013-L1,PRG-013,1,Unions,Union types.,3
+PRG-013-L1-ST4,PRG-013-L1,PRG-013,1,any and unknown,Escape hatches.,4
+PRG-013-L1-ST5,PRG-013-L1,PRG-013,1,Compilation,tsc basics.,5
+PRG-013-L2-ST1,PRG-013-L2,PRG-013,2,Narrowing,"typeof, in, discriminants.",1
+PRG-013-L2-ST2,PRG-013-L2,PRG-013,2,Generics,Reusable typed code.,2
+PRG-013-L2-ST3,PRG-013-L2,PRG-013,2,Utility types,"Partial, Pick, Omit.",3
+PRG-013-L2-ST4,PRG-013-L2,PRG-013,2,Config,strict options.,4
+PRG-013-L2-ST5,PRG-013-L2,PRG-013,2,Literal types,as const and enums.,5
+PRG-013-L3-ST1,PRG-013-L3,PRG-013,3,Structural typing,Shape-based compatibility.,1
+PRG-013-L3-ST2,PRG-013-L3,PRG-013,3,Runtime boundaries,Validating external data.,2
+PRG-013-L3-ST3,PRG-013-L3,PRG-013,3,Inference,Widening and inference issues.,3
+PRG-013-L3-ST4,PRG-013-L3,PRG-013,3,Declarations,Types for libraries.,4
+PRG-013-L4-ST1,PRG-013-L4,PRG-013,4,Migration,Adopting TypeScript.,1
+PRG-013-L4-ST2,PRG-013-L4,PRG-013,4,Contracts,Sharing types across boundaries.,2
+PRG-013-L4-ST3,PRG-013-L4,PRG-013,4,Complexity,Type-level design.,3
+PRG-013-L4-ST4,PRG-013-L4,PRG-013,4,Review,Spotting flaws.,4
+PRG-013-L5-ST1,PRG-013-L5,PRG-013,5,Policy,When TypeScript.,1
+PRG-013-L5-ST2,PRG-013-L5,PRG-013,5,Strictness,Baselines.,2
+PRG-013-L5-ST3,PRG-013-L5,PRG-013,5,Shared assets,Configs and types.,3
+PRG-013-L5-ST4,PRG-013-L5,PRG-013,5,Standards,Rules.,4
+PRG-014-L1-ST1,PRG-014-L1,PRG-014,1,Types and values,Core built-in types.,1
+PRG-014-L1-ST2,PRG-014-L1,PRG-014,1,Control flow,"if, for, while.",2
+PRG-014-L1-ST3,PRG-014-L1,PRG-014,1,Functions,Defining and calling.,3
+PRG-014-L1-ST4,PRG-014-L1,PRG-014,1,Collections,"Lists, dicts, sets.",4
+PRG-014-L1-ST5,PRG-014-L1,PRG-014,1,Files and running,"Files, scripts, pip.",5
+PRG-014-L2-ST1,PRG-014-L2,PRG-014,2,Comprehensions,List and dict comprehensions.,1
+PRG-014-L2-ST2,PRG-014-L2,PRG-014,2,Errors,Exceptions.,2
+PRG-014-L2-ST3,PRG-014-L2,PRG-014,2,Modules and environments,Imports and venvs.,3
+PRG-014-L2-ST4,PRG-014-L2,PRG-014,2,Classes,Classes and dataclasses.,4
+PRG-014-L2-ST5,PRG-014-L2,PRG-014,2,Standard library and tests,"json, datetime, pytest.",5
+PRG-014-L3-ST1,PRG-014-L3,PRG-014,3,References and copying,Aliasing.,1
+PRG-014-L3-ST2,PRG-014-L3,PRG-014,3,Closures and generators,"Late binding, laziness.",2
+PRG-014-L3-ST3,PRG-014-L3,PRG-014,3,Performance,Profiling and concurrency.,3
+PRG-014-L3-ST4,PRG-014-L3,PRG-014,3,Environment and data,"Encodings, floats, deps.",4
+PRG-014-L4-ST1,PRG-014-L4,PRG-014,4,Project structure,Layout and packaging.,1
+PRG-014-L4-ST2,PRG-014-L4,PRG-014,4,Concurrency choice,"async, threads, processes.",2
+PRG-014-L4-ST3,PRG-014-L4,PRG-014,4,Quality tooling,"Typing, linting, tests.",3
+PRG-014-L4-ST4,PRG-014-L4,PRG-014,4,Review,Spotting flaws.,4
+PRG-014-L5-ST1,PRG-014-L5,PRG-014,5,Version policy,Upgrades.,1
+PRG-014-L5-ST2,PRG-014-L5,PRG-014,5,Supply chain,Package security.,2
+PRG-014-L5-ST3,PRG-014-L5,PRG-014,5,Fit,Where Python fits.,3
+PRG-014-L5-ST4,PRG-014-L5,PRG-014,5,Standards,Enterprise rules.,4
+PRG-015-L1-ST1,PRG-015-L1,PRG-015,1,Relational basics and keys,"Tables, rows, columns, data types, primary and foreign keys, DDL vs DML.",1
+PRG-015-L1-ST2,PRG-015-L1,PRG-015,1,"Selecting, filtering and sorting","SELECT, WHERE, ORDER BY, DISTINCT and simple comparison operators.",2
+PRG-015-L1-ST3,PRG-015-L1,PRG-015,1,Aggregates and grouping,"COUNT, SUM, AVG, MIN, MAX and what GROUP BY does.",3
+PRG-015-L1-ST4,PRG-015-L1,PRG-015,1,Join concepts,What INNER JOIN and LEFT JOIN return.,4
+PRG-015-L1-ST5,PRG-015-L1,PRG-015,1,NULLs and changing data,"NULL meaning, IS NULL, and the effect of INSERT, UPDATE and DELETE.",5
+PRG-015-L2-ST1,PRG-015-L2,PRG-015,2,"Filtering, patterns and top-N","LIKE, IN, BETWEEN, ORDER BY with LIMIT or FETCH FIRST.",1
+PRG-015-L2-ST2,PRG-015-L2,PRG-015,2,Multi-table and self joins,"Joining several tables, finding unmatched rows, self-joins.",2
+PRG-015-L2-ST3,PRG-015-L2,PRG-015,2,Grouping with HAVING,Multi-column GROUP BY and filtering groups with HAVING.,3
+PRG-015-L2-ST4,PRG-015-L2,PRG-015,2,Subqueries and CTEs,Scalar and IN subqueries; WITH clauses for readable steps.,4
+PRG-015-L2-ST5,PRG-015-L2,PRG-015,2,Safe data changes,"INSERT, UPDATE, DELETE inside a transaction with checks.",5
+PRG-015-L3-ST1,PRG-015-L3,PRG-015,3,Join cardinality and filter placement,Fan-out duplicates and outer-join filters that silently become inner joins.,1
+PRG-015-L3-ST2,PRG-015-L3,PRG-015,3,NULL and type pitfalls,"Three-valued logic, NOT IN with NULL, integer division and implicit casts.",2
+PRG-015-L3-ST3,PRG-015-L3,PRG-015,3,Window functions,"ROW_NUMBER, RANK, running totals and frame clauses.",3
+PRG-015-L3-ST4,PRG-015-L3,PRG-015,3,Indexes and query plans,Why an index is or is not used; reading EXPLAIN.,4
+PRG-015-L3-ST5,PRG-015-L3,PRG-015,3,Concurrency and correctness,Lost updates and atomic update patterns.,5
+PRG-015-L4-ST1,PRG-015-L4,PRG-015,4,Performance design,"Indexes, partial and composite indexes, summary tables, statistics.",1
+PRG-015-L4-ST2,PRG-015-L4,PRG-015,4,Data modelling trade-offs,"Normalisation, snapshots and denormalisation, data types.",2
+PRG-015-L4-ST3,PRG-015-L4,PRG-015,4,Concurrency and integrity,"Isolation levels, constraints and preventing races.",3
+PRG-015-L4-ST4,PRG-015-L4,PRG-015,4,Set-based design and review,Spotting procedural anti-patterns and a structured tuning method.,4
+PRG-015-L4-ST5,PRG-015-L4,PRG-015,4,Schema change and data lifecycle,"Expand-contract migrations, batching and partition management.",5
+PRG-015-L5-ST1,PRG-015-L5,PRG-015,5,SQL standards and governance,"Coding standards, automated review, ownership and exceptions.",1
+PRG-015-L5-ST2,PRG-015-L5,PRG-015,5,Platform and engine strategy,"Portability, engine-specific features, modernising database logic.",2
+PRG-015-L5-ST3,PRG-015-L5,PRG-015,5,Data architecture at scale,"Separating workloads, CDC, multi-tenancy patterns.",3
+PRG-015-L5-ST4,PRG-015-L5,PRG-015,5,Performance and reliability strategy,"SLOs, capacity and high-risk migrations.",4
+PRG-015-L5-ST5,PRG-015-L5,PRG-015,5,Security and privacy by design,"Least privilege, masking, row-level security, erasure.",5
+PRG-031-L1-ST1,PRG-031-L1,PRG-031,1,Types,Value and reference types.,1
+PRG-031-L1-ST2,PRG-031-L1,PRG-031,1,Classes and properties,OOP basics.,2
+PRG-031-L1-ST3,PRG-031-L1,PRG-031,1,Strings,Interpolation and immutability.,3
+PRG-031-L1-ST4,PRG-031-L1,PRG-031,1,Collections,Arrays and List<T>.,4
+PRG-031-L1-ST5,PRG-031-L1,PRG-031,1,Toolchain,dotnet CLI.,5
+PRG-031-L2-ST1,PRG-031-L2,PRG-031,2,LINQ,Querying collections.,1
+PRG-031-L2-ST2,PRG-031-L2,PRG-031,2,Async,Task and await.,2
+PRG-031-L2-ST3,PRG-031-L2,PRG-031,2,Resources,IDisposable and using.,3
+PRG-031-L2-ST4,PRG-031-L2,PRG-031,2,Types,"Records, generics, patterns.",4
+PRG-031-L2-ST5,PRG-031-L2,PRG-031,2,DI and testing,ASP.NET Core DI and xUnit.,5
+PRG-031-L3-ST1,PRG-031-L3,PRG-031,3,Async issues,Deadlocks and async void.,1
+PRG-031-L3-ST2,PRG-031-L3,PRG-031,3,Resources,HttpClient and disposal.,2
+PRG-031-L3-ST3,PRG-031-L3,PRG-031,3,DI lifetimes,Captive dependencies.,3
+PRG-031-L3-ST4,PRG-031-L3,PRG-031,3,Performance,"Enumeration, allocation, GC.",4
+PRG-031-L4-ST1,PRG-031-L4,PRG-031,4,Architecture,Layering and APIs.,1
+PRG-031-L4-ST2,PRG-031-L4,PRG-031,4,Configuration,Options pattern.,2
+PRG-031-L4-ST3,PRG-031-L4,PRG-031,4,Resilience,Retries and circuit breakers.,3
+PRG-031-L4-ST4,PRG-031-L4,PRG-031,4,Review,Spotting flaws.,4
+PRG-031-L5-ST1,PRG-031-L5,PRG-031,5,Version strategy,LTS policy.,1
+PRG-031-L5-ST2,PRG-031-L5,PRG-031,5,Migration,.NET Framework to modern .NET.,2
+PRG-031-L5-ST3,PRG-031-L5,PRG-031,5,Governance,Packages and templates.,3
+PRG-031-L5-ST4,PRG-031-L5,PRG-031,5,Standards,Rules.,4
+PRG-037-L1-ST1,PRG-037-L1,PRG-037,1,Components and JSX,Building blocks.,1
+PRG-037-L1-ST2,PRG-037-L1,PRG-037,1,Props,Passing data down.,2
+PRG-037-L1-ST3,PRG-037-L1,PRG-037,1,State,useState basics.,3
+PRG-037-L1-ST4,PRG-037-L1,PRG-037,1,Lists and keys,Rendering collections.,4
+PRG-037-L1-ST5,PRG-037-L1,PRG-037,1,Events,Handling user input.,5
+PRG-037-L2-ST1,PRG-037-L2,PRG-037,2,Effects,useEffect and cleanup.,1
+PRG-037-L2-ST2,PRG-037-L2,PRG-037,2,Sharing state,Lifting and context.,2
+PRG-037-L2-ST3,PRG-037-L2,PRG-037,2,Custom hooks,Reusing logic.,3
+PRG-037-L2-ST4,PRG-037-L2,PRG-037,2,Refs,useRef.,4
+PRG-037-L2-ST5,PRG-037-L2,PRG-037,2,Composition,children and patterns.,5
+PRG-037-L3-ST1,PRG-037-L3,PRG-037,3,Effects bugs,Loops and stale closures.,1
+PRG-037-L3-ST2,PRG-037-L3,PRG-037,3,State bugs,Derived and reset state.,2
+PRG-037-L3-ST3,PRG-037-L3,PRG-037,3,Performance,Re-renders and memo.,3
+PRG-037-L3-ST4,PRG-037-L3,PRG-037,3,Dev behaviour,StrictMode.,4
+PRG-037-L4-ST1,PRG-037-L4,PRG-037,4,State architecture,Where state lives.,1
+PRG-037-L4-ST2,PRG-037-L4,PRG-037,4,Rendering strategy,"Client, server, frameworks.",2
+PRG-037-L4-ST3,PRG-037-L4,PRG-037,4,Testing,Behaviour-focused tests.,3
+PRG-037-L4-ST4,PRG-037-L4,PRG-037,4,Review,Spotting flaws.,4
+PRG-037-L5-ST1,PRG-037-L5,PRG-037,5,Architecture,Monolith vs micro-frontends.,1
+PRG-037-L5-ST2,PRG-037-L5,PRG-037,5,Design system,Shared components.,2
+PRG-037-L5-ST3,PRG-037-L5,PRG-037,5,Upgrades,Version policy.,3
+PRG-037-L5-ST4,PRG-037-L5,PRG-037,5,Standards,Rules.,4
+SEC-009-L1-ST1,SEC-009-L1,SEC-009,1,Identity concepts,"Authentication, authorisation and tenants.",1
+SEC-009-L1-ST2,SEC-009-L1,SEC-009,1,"Users, groups and roles",Group types and built-in admin roles.,2
+SEC-009-L1-ST3,SEC-009-L1,SEC-009,1,Authentication basics,MFA and self-service password reset.,3
+SEC-009-L1-ST4,SEC-009-L1,SEC-009,1,"Apps, SSO and external users",Single sign-on and guest users.,4
+SEC-009-L1-ST5,SEC-009-L1,SEC-009,1,Product and licensing basics,Naming and the Free/P1/P2 tiers.,5
+SEC-009-L2-ST1,SEC-009-L2,SEC-009,2,Users and groups at scale,Dynamic groups and scripting with Microsoft Graph PowerShell.,1
+SEC-009-L2-ST2,SEC-009-L2,SEC-009,2,Admin roles and PIM,"Choosing least-privilege roles, eligible assignments.",2
+SEC-009-L2-ST3,SEC-009-L2,SEC-009,2,Authentication methods,Methods policy and security defaults.,3
+SEC-009-L2-ST4,SEC-009-L2,SEC-009,2,Conditional Access basics,Building and testing standard policies.,4
+SEC-009-L2-ST5,SEC-009-L2,SEC-009,2,Applications,"App registrations, permissions and assignment.",5
+SEC-009-L3-ST1,SEC-009-L3,SEC-009,3,Sign-in logs and errors,Reading sign-in logs and error codes.,1
+SEC-009-L3-ST2,SEC-009-L3,SEC-009,3,Conditional Access evaluation,How policies and locations combine.,2
+SEC-009-L3-ST3,SEC-009-L3,SEC-009,3,Hybrid identity sync,Entra Connect Sync behaviour and timing.,3
+SEC-009-L3-ST4,SEC-009-L3,SEC-009,3,App authentication and consent,Redirect URIs and consent prompts.,4
+SEC-009-L3-ST5,SEC-009-L3,SEC-009,3,Tokens and sessions,"Token lifetime, revocation and sign-in frequency.",5
+SEC-009-L4-ST1,SEC-009-L4,SEC-009,4,Conditional Access architecture,"Policy frameworks, exclusions and rollout.",1
+SEC-009-L4-ST2,SEC-009-L4,SEC-009,4,Privileged access,"PIM, emergency accounts and admin hygiene.",2
+SEC-009-L4-ST3,SEC-009-L4,SEC-009,4,Hybrid authentication design,"PHS, PTA, federation and migration.",3
+SEC-009-L4-ST4,SEC-009-L4,SEC-009,4,Applications and workload identities,Managed identities and consent governance.,4
+SEC-009-L4-ST5,SEC-009-L4,SEC-009,4,Identity protection and monitoring,Risk policies and logs.,5
+SEC-009-L5-ST1,SEC-009-L5,SEC-009,5,Identity strategy and Zero Trust,Identity as the control plane.,1
+SEC-009-L5-ST2,SEC-009-L5,SEC-009,5,Tenant architecture,"Single vs multi-tenant, M&A and cross-tenant collaboration.",2
+SEC-009-L5-ST3,SEC-009-L5,SEC-009,5,Identity lifecycle and external identities,"Joiner-mover-leaver, guests and partners.",3
+SEC-009-L5-ST4,SEC-009-L5,SEC-009,5,Authentication strategy,Passwordless and phishing-resistant methods.,4
+SEC-009-L5-ST5,SEC-009-L5,SEC-009,5,Resilience and operations,"Policy-as-code, emergency access and monitoring standards.",5
+SEP-031-L1-ST1,SEP-031-L1,SEP-031,1,Container concepts,"Containers vs VMs, images vs containers.",1
+SEP-031-L1-ST2,SEP-031-L1,SEP-031,1,Basic CLI,"docker run, ps, stop and rm, and common flags.",2
+SEP-031-L1-ST3,SEP-031-L1,SEP-031,1,"Images, tags and registries","Pulling images, tag meaning, Docker Hub.",3
+SEP-031-L1-ST4,SEP-031-L1,SEP-031,1,Ports and data,Publishing ports and where data lives.,4
+SEP-031-L1-ST5,SEP-031-L1,SEP-031,1,Dockerfile basics,What a Dockerfile is and its key instructions.,5
+SEP-031-L2-ST1,SEP-031-L2,SEP-031,2,Writing Dockerfiles,Instruction order and CMD vs ENTRYPOINT.,1
+SEP-031-L2-ST2,SEP-031-L2,SEP-031,2,"Build, tag and push","Naming, versioning and build context.",2
+SEP-031-L2-ST3,SEP-031-L2,SEP-031,2,Volumes and bind mounts,Persisting data and live-editing code.,3
+SEP-031-L2-ST4,SEP-031-L2,SEP-031,2,Container networking,User-defined networks and name resolution.,4
+SEP-031-L2-ST5,SEP-031-L2,SEP-031,2,Compose and configuration,"Compose services, ports and runtime configuration.",5
+SEP-031-L3-ST1,SEP-031-L3,SEP-031,3,Build and cache problems,Cache invalidation and stale package indexes.,1
+SEP-031-L3-ST2,SEP-031-L3,SEP-031,3,Container lifecycle failures,"PID 1, exit codes and graceful shutdown.",2
+SEP-031-L3-ST3,SEP-031-L3,SEP-031,3,Networking problems,localhost confusion and interface binding.,3
+SEP-031-L3-ST4,SEP-031-L3,SEP-031,3,File permissions,"UIDs, bind mounts and non-root users.",4
+SEP-031-L3-ST5,SEP-031-L3,SEP-031,3,"Layers, size and secrets",Why deleted files and secrets stay in layers.,5
+SEP-031-L4-ST1,SEP-031-L4,SEP-031,4,Image design,"Multi-stage builds, base images and keeping secrets out.",1
+SEP-031-L4-ST2,SEP-031-L4,SEP-031,4,Supply chain and tagging,"Immutable tags, digests, scanning and signing.",2
+SEP-031-L4-ST3,SEP-031-L4,SEP-031,4,Build performance,BuildKit caching and image size.,3
+SEP-031-L4-ST4,SEP-031-L4,SEP-031,4,Runtime security,Least privilege at run time.,4
+SEP-031-L4-ST5,SEP-031-L4,SEP-031,4,Operations,"Restarts, limits, health checks and logs.",5
+SEP-031-L5-ST1,SEP-031-L5,SEP-031,5,Platform strategy,Choosing and standardising the container runtime platform.,1
+SEP-031-L5-ST2,SEP-031-L5,SEP-031,5,Supply-chain security,"Base images, signing, SBOM, provenance and admission.",2
+SEP-031-L5-ST3,SEP-031-L5,SEP-031,5,Developer standards and golden paths,"Templates, linting and dev environments.",3
+SEP-031-L5-ST4,SEP-031-L5,SEP-031,5,Licensing and governance,"Tool licensing, policy and ownership.",4
+SEP-031-L5-ST5,SEP-031-L5,SEP-031,5,Cost and reliability at scale,"Registry cost, patch SLAs and resilience.",5

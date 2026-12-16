@@ -1,0 +1,4012 @@
+[
+ {
+  "id": "AIM-145",
+  "skill": "AI agent architecture",
+  "area": "AI, machine learning & generative AI",
+  "group": "Agentic AI",
+  "aliases": "autonomous agents",
+  "definition": "Designs agents that plan, act and use tools.",
+  "max_target": 4,
+  "roles": [
+   "RF-AGENT"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-146",
+  "skill": "Agent planning & reasoning",
+  "area": "AI, machine learning & generative AI",
+  "group": "Agentic AI",
+  "aliases": "ReAct; reasoning models",
+  "definition": "Designs how agents break down and solve tasks.",
+  "max_target": 4,
+  "roles": [
+   "RF-AGENT"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-148",
+  "skill": "Agent tool integration",
+  "area": "AI, machine learning & generative AI",
+  "group": "Agentic AI",
+  "aliases": "tool use",
+  "definition": "Gives agents safe, reliable access to tools and APIs.",
+  "max_target": 4,
+  "roles": [
+   "RF-AGENT"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-149",
+  "skill": "Human-in-the-loop design",
+  "area": "AI, machine learning & generative AI",
+  "group": "Agentic AI",
+  "aliases": "HITL; approvals",
+  "definition": "Designs where humans review or approve agent actions.",
+  "max_target": 3,
+  "roles": [
+   "RF-AGENT"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-150",
+  "skill": "Multi-agent orchestration",
+  "area": "AI, machine learning & generative AI",
+  "group": "Agentic AI",
+  "aliases": "agent teams",
+  "definition": "Coordinates several specialised agents on one task.",
+  "max_target": 4,
+  "roles": [
+   "RF-AGENT"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-152",
+  "skill": "Model Context Protocol (MCP)",
+  "area": "AI, machine learning & generative AI",
+  "group": "Agentic AI",
+  "aliases": "MCP servers",
+  "definition": "Connects models and agents to tools and data via MCP.",
+  "max_target": 4,
+  "roles": [
+   "RF-AGENT"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-153",
+  "skill": "Agentic workflow design",
+  "area": "AI, machine learning & generative AI",
+  "group": "Agentic AI",
+  "aliases": "agentic process design",
+  "definition": "Redesigns business processes for agents.",
+  "max_target": 4,
+  "roles": [
+   "RF-AGENT"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-154",
+  "skill": "LangGraph",
+  "area": "AI, machine learning & generative AI",
+  "group": "Agentic AI",
+  "aliases": "",
+  "definition": "Builds stateful agents and graphs with LangGraph.",
+  "max_target": 4,
+  "roles": [
+   "RF-AGENT"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-155",
+  "skill": "CrewAI",
+  "area": "AI, machine learning & generative AI",
+  "group": "Agentic AI",
+  "aliases": "",
+  "definition": "Builds role-based multi-agent crews.",
+  "max_target": 4,
+  "roles": [
+   "RF-AGENT"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-156",
+  "skill": "OpenAI Agents SDK",
+  "area": "AI, machine learning & generative AI",
+  "group": "Agentic AI",
+  "aliases": "",
+  "definition": "Builds agents on the OpenAI Agents SDK.",
+  "max_target": 4,
+  "roles": [
+   "RF-AGENT"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-158",
+  "skill": "Agent evaluation",
+  "area": "AI, machine learning & generative AI",
+  "group": "Agentic AI",
+  "aliases": "agent benchmarks",
+  "definition": "Tests agent success, safety and cost on real tasks.",
+  "max_target": 4,
+  "roles": [
+   "RF-AGENT"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-159",
+  "skill": "Agent observability",
+  "area": "AI, machine learning & generative AI",
+  "group": "Agentic AI",
+  "aliases": "agent tracing",
+  "definition": "Traces agent steps, tool calls and outcomes.",
+  "max_target": 3,
+  "roles": [
+   "RF-AGENT"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-160",
+  "skill": "Prompt injection defence",
+  "area": "AI, machine learning & generative AI",
+  "group": "Agentic AI",
+  "aliases": "agent security",
+  "definition": "Protects agents from malicious instructions.",
+  "max_target": 3,
+  "roles": [
+   "RF-AGENT"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-161",
+  "skill": "Agent identity & permissions",
+  "area": "AI, machine learning & generative AI",
+  "group": "Agentic AI",
+  "aliases": "least-privilege agents",
+  "definition": "Gives agents scoped identities and access.",
+  "max_target": 3,
+  "roles": [
+   "RF-AGENT"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-163",
+  "skill": "Amazon Bedrock Agents",
+  "area": "AI, machine learning & generative AI",
+  "group": "Agentic AI",
+  "aliases": "",
+  "definition": "Builds agents that take actions using Amazon Bedrock Agents.",
+  "max_target": 4,
+  "roles": [
+   "RF-AGENT"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-166",
+  "skill": "Agent governance",
+  "area": "AI, machine learning & generative AI",
+  "group": "Agentic AI",
+  "aliases": "",
+  "definition": "Sets policies for what agents may do and how they are approved.",
+  "max_target": 3,
+  "roles": [
+   "RF-AGENT"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-044",
+  "skill": "pandas",
+  "area": "AI, machine learning & generative AI",
+  "group": "Data science tools",
+  "aliases": "",
+  "definition": "Manipulates tabular data in Python with pandas.",
+  "max_target": 4,
+  "roles": [
+   "RF-DS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-046",
+  "skill": "scikit-learn",
+  "area": "AI, machine learning & generative AI",
+  "group": "Data science tools",
+  "aliases": "sklearn",
+  "definition": "Builds classical ML models with scikit-learn.",
+  "max_target": 4,
+  "roles": [
+   "RF-DS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-047",
+  "skill": "Jupyter notebooks",
+  "area": "AI, machine learning & generative AI",
+  "group": "Data science tools",
+  "aliases": "JupyterLab",
+  "definition": "Develops and shares analysis in notebooks.",
+  "max_target": 3,
+  "roles": [
+   "RF-DS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-124",
+  "skill": "LLM application architecture",
+  "area": "AI, machine learning & generative AI",
+  "group": "Generative AI application development",
+  "aliases": "LLM app patterns",
+  "definition": "Designs production LLM apps end to end.",
+  "max_target": 4,
+  "roles": [
+   "RF-GENAI"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-125",
+  "skill": "Function calling & structured output",
+  "area": "AI, machine learning & generative AI",
+  "group": "Generative AI application development",
+  "aliases": "tool calling; JSON mode",
+  "definition": "Gets models to call tools and return structured data.",
+  "max_target": 4,
+  "roles": [
+   "RF-GENAI"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-128",
+  "skill": "OpenAI API",
+  "area": "AI, machine learning & generative AI",
+  "group": "Generative AI application development",
+  "aliases": "GPT API",
+  "definition": "Builds apps on OpenAI models.",
+  "max_target": 4,
+  "roles": [
+   "RF-GENAI"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-129",
+  "skill": "Anthropic Claude API",
+  "area": "AI, machine learning & generative AI",
+  "group": "Generative AI application development",
+  "aliases": "Claude",
+  "definition": "Builds apps on Anthropic Claude models.",
+  "max_target": 4,
+  "roles": [
+   "RF-GENAI"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-130",
+  "skill": "Google Gemini API",
+  "area": "AI, machine learning & generative AI",
+  "group": "Generative AI application development",
+  "aliases": "Gemini",
+  "definition": "Builds apps on Google Gemini models.",
+  "max_target": 4,
+  "roles": [
+   "RF-GENAI"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-095",
+  "skill": "Large language model concepts",
+  "area": "AI, machine learning & generative AI",
+  "group": "Generative AI foundations",
+  "aliases": "LLM fundamentals",
+  "definition": "Understands how LLMs are trained, prompted and limited.",
+  "max_target": 5,
+  "roles": [
+   "RF-DS",
+   "RF-GENAI"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-096",
+  "skill": "Prompt engineering",
+  "area": "AI, machine learning & generative AI",
+  "group": "Generative AI foundations",
+  "aliases": "prompt design",
+  "definition": "Writes prompts that get reliable model outputs.",
+  "max_target": 5,
+  "roles": [
+   "RF-GENAI"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-098",
+  "skill": "LLM evaluation",
+  "area": "AI, machine learning & generative AI",
+  "group": "Generative AI foundations",
+  "aliases": "evals; LLM-as-judge",
+  "definition": "Measures LLM output quality systematically.",
+  "max_target": 4,
+  "roles": [
+   "RF-GENAI"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-136",
+  "skill": "LLM observability",
+  "area": "AI, machine learning & generative AI",
+  "group": "LLMOps & guardrails",
+  "aliases": "LLM tracing; LangSmith",
+  "definition": "Traces prompts, outputs, cost and latency.",
+  "max_target": 4,
+  "roles": [
+   "RF-GENAI"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-137",
+  "skill": "LLM cost & latency optimisation",
+  "area": "AI, machine learning & generative AI",
+  "group": "LLMOps & guardrails",
+  "aliases": "prompt caching",
+  "definition": "Cuts cost and latency of LLM calls.",
+  "max_target": 4,
+  "roles": [
+   "RF-GENAI"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-140",
+  "skill": "LLM guardrails",
+  "area": "AI, machine learning & generative AI",
+  "group": "LLMOps & guardrails",
+  "aliases": "output filters",
+  "definition": "Adds input and output checks to LLM apps.",
+  "max_target": 4,
+  "roles": [
+   "RF-GENAI"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-052",
+  "skill": "Experiment tracking",
+  "area": "AI, machine learning & generative AI",
+  "group": "MLOps & model operations",
+  "aliases": "run tracking",
+  "definition": "Records parameters, metrics and artefacts for each training run.",
+  "max_target": 4,
+  "roles": [
+   "RF-MLOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-053",
+  "skill": "MLflow",
+  "area": "AI, machine learning & generative AI",
+  "group": "MLOps & model operations",
+  "aliases": "",
+  "definition": "Tracks experiments and manages models with MLflow.",
+  "max_target": 4,
+  "roles": [
+   "RF-DS",
+   "RF-MLOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-054",
+  "skill": "Model registry management",
+  "area": "AI, machine learning & generative AI",
+  "group": "MLOps & model operations",
+  "aliases": "model versioning",
+  "definition": "Versions, approves and promotes models.",
+  "max_target": 4,
+  "roles": [
+   "RF-MLOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-055",
+  "skill": "ML pipeline automation",
+  "area": "AI, machine learning & generative AI",
+  "group": "MLOps & model operations",
+  "aliases": "ML CI/CD; continuous training",
+  "definition": "Automates training, testing and release of models.",
+  "max_target": 4,
+  "roles": [
+   "RF-MLOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-058",
+  "skill": "Model serving",
+  "area": "AI, machine learning & generative AI",
+  "group": "MLOps & model operations",
+  "aliases": "inference endpoints",
+  "definition": "Exposes models as reliable prediction services.",
+  "max_target": 4,
+  "roles": [
+   "RF-MLOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-061",
+  "skill": "Containerised model deployment",
+  "area": "AI, machine learning & generative AI",
+  "group": "MLOps & model operations",
+  "aliases": "Docker for ML",
+  "definition": "Packages models in containers for portable deployment.",
+  "max_target": 4,
+  "roles": [
+   "RF-MLOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-062",
+  "skill": "Amazon SageMaker",
+  "area": "AI, machine learning & generative AI",
+  "group": "MLOps & model operations",
+  "aliases": "SageMaker",
+  "definition": "Trains and deploys models on SageMaker.",
+  "max_target": 4,
+  "roles": [
+   "RF-MLOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-063",
+  "skill": "Google Vertex AI",
+  "area": "AI, machine learning & generative AI",
+  "group": "MLOps & model operations",
+  "aliases": "Vertex AI",
+  "definition": "Trains and deploys models on Vertex AI.",
+  "max_target": 4,
+  "roles": [
+   "RF-MLOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-064",
+  "skill": "Model monitoring",
+  "area": "AI, machine learning & generative AI",
+  "group": "MLOps & model operations",
+  "aliases": "ML observability",
+  "definition": "Tracks live model performance and health.",
+  "max_target": 4,
+  "roles": [
+   "RF-MLOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-065",
+  "skill": "Drift detection",
+  "area": "AI, machine learning & generative AI",
+  "group": "MLOps & model operations",
+  "aliases": "data drift; concept drift",
+  "definition": "Detects when input data or relationships change.",
+  "max_target": 3,
+  "roles": [
+   "RF-MLOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-068",
+  "skill": "Feature store design",
+  "area": "AI, machine learning & generative AI",
+  "group": "MLOps & model operations",
+  "aliases": "feature platform",
+  "definition": "Designs shared, consistent features for training and serving.",
+  "max_target": 3,
+  "roles": [
+   "RF-MLOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-074",
+  "skill": "ML model testing",
+  "area": "AI, machine learning & generative AI",
+  "group": "MLOps & model operations",
+  "aliases": "",
+  "definition": "Tests model code, data and behaviour before release.",
+  "max_target": 3,
+  "roles": [
+   "RF-MLOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-011",
+  "skill": "Supervised learning",
+  "area": "AI, machine learning & generative AI",
+  "group": "Machine learning",
+  "aliases": "classification; regression models",
+  "definition": "Trains models on labelled data to predict outcomes.",
+  "max_target": 4,
+  "roles": [
+   "RF-DS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-013",
+  "skill": "Feature engineering",
+  "area": "AI, machine learning & generative AI",
+  "group": "Machine learning",
+  "aliases": "feature creation",
+  "definition": "Creates input variables that improve model performance.",
+  "max_target": 4,
+  "roles": [
+   "RF-DS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-014",
+  "skill": "Model evaluation & validation",
+  "area": "AI, machine learning & generative AI",
+  "group": "Machine learning",
+  "aliases": "cross-validation; model metrics",
+  "definition": "Measures model quality and guards against overfitting.",
+  "max_target": 4,
+  "roles": [
+   "RF-DS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-079",
+  "skill": "Azure OpenAI",
+  "area": "AI, machine learning & generative AI",
+  "group": "Microsoft Azure AI & machine learning",
+  "aliases": "Azure OpenAI Service",
+  "definition": "Deploys and uses OpenAI models on Azure.",
+  "max_target": 4,
+  "roles": [
+   "RF-GENAI"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-086",
+  "skill": "Azure Machine Learning",
+  "area": "AI, machine learning & generative AI",
+  "group": "Microsoft Azure AI & machine learning",
+  "aliases": "Azure ML; DP-100",
+  "definition": "Trains, tracks and deploys models in Azure Machine Learning.",
+  "max_target": 4,
+  "roles": [
+   "RF-MLOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-088",
+  "skill": "Foundry Agent Service",
+  "area": "AI, machine learning & generative AI",
+  "group": "Microsoft Azure AI & machine learning",
+  "aliases": "Azure AI Agent Service",
+  "definition": "Builds and hosts AI agents on Azure.",
+  "max_target": 4,
+  "roles": [
+   "RF-AGENT"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-176",
+  "skill": "AI governance frameworks",
+  "area": "AI, machine learning & generative AI",
+  "group": "Responsible AI & AI governance",
+  "aliases": "AI TRiSM",
+  "definition": "Sets policies, roles and controls for AI use.",
+  "max_target": 4,
+  "roles": [
+   "RF-AIGOV"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-177",
+  "skill": "ISO/IEC 42001",
+  "area": "AI, machine learning & generative AI",
+  "group": "Responsible AI & AI governance",
+  "aliases": "AI management system",
+  "definition": "Implements an AI management system to ISO 42001.",
+  "max_target": 3,
+  "roles": [
+   "RF-AIGOV"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-178",
+  "skill": "NIST AI Risk Management Framework",
+  "area": "AI, machine learning & generative AI",
+  "group": "Responsible AI & AI governance",
+  "aliases": "NIST AI RMF",
+  "definition": "Manages AI risk with the NIST framework.",
+  "max_target": 4,
+  "roles": [
+   "RF-AIGOV"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-179",
+  "skill": "EU AI Act compliance",
+  "area": "AI, machine learning & generative AI",
+  "group": "Responsible AI & AI governance",
+  "aliases": "EU AI Act",
+  "definition": "Applies EU AI Act obligations by risk class.",
+  "max_target": 4,
+  "roles": [
+   "RF-AIGOV"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-180",
+  "skill": "AI impact assessment",
+  "area": "AI, machine learning & generative AI",
+  "group": "Responsible AI & AI governance",
+  "aliases": "AI use-case risk assessment",
+  "definition": "Assesses risks and impacts of an AI use case.",
+  "max_target": 4,
+  "roles": [
+   "RF-AIGOV"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-181",
+  "skill": "AI policy development",
+  "area": "AI, machine learning & generative AI",
+  "group": "Responsible AI & AI governance",
+  "aliases": "acceptable use policy",
+  "definition": "Writes organisational AI policies.",
+  "max_target": 3,
+  "roles": [
+   "RF-AIGOV"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-182",
+  "skill": "AI fairness & bias testing",
+  "area": "AI, machine learning & generative AI",
+  "group": "Responsible AI & AI governance",
+  "aliases": "bias mitigation",
+  "definition": "Tests and reduces unfair model outcomes.",
+  "max_target": 4,
+  "roles": [
+   "RF-AIGOV"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-183",
+  "skill": "AI transparency documentation",
+  "area": "AI, machine learning & generative AI",
+  "group": "Responsible AI & AI governance",
+  "aliases": "model cards; system cards",
+  "definition": "Documents how AI systems work and their limits.",
+  "max_target": 4,
+  "roles": [
+   "RF-AIGOV"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-184",
+  "skill": "AI red teaming",
+  "area": "AI, machine learning & generative AI",
+  "group": "Responsible AI & AI governance",
+  "aliases": "adversarial testing",
+  "definition": "Probes AI systems for harmful or unsafe behaviour.",
+  "max_target": 3,
+  "roles": [
+   "RF-AIGOV"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-187",
+  "skill": "AI ethics",
+  "area": "AI, machine learning & generative AI",
+  "group": "Responsible AI & AI governance",
+  "aliases": "ethical AI",
+  "definition": "Weighs ethical impact in AI decisions.",
+  "max_target": 4,
+  "roles": [
+   "RF-AIGOV"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-190",
+  "skill": "AI literacy",
+  "area": "AI, machine learning & generative AI",
+  "group": "Responsible AI & AI governance",
+  "aliases": "AI fluency",
+  "definition": "Understands AI capabilities, limits and safe use.",
+  "max_target": 3,
+  "roles": [
+   "RF-AIGOV"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-191",
+  "skill": "Model risk management",
+  "area": "AI, machine learning & generative AI",
+  "group": "Responsible AI & AI governance",
+  "aliases": "SR 11-7",
+  "definition": "Validates and governs models used in decisions.",
+  "max_target": 3,
+  "roles": [
+   "RF-AIGOV"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-106",
+  "skill": "Retrieval-augmented generation (RAG)",
+  "area": "AI, machine learning & generative AI",
+  "group": "Retrieval-augmented generation",
+  "aliases": "RAG",
+  "definition": "Grounds LLM answers in retrieved documents.",
+  "max_target": 5,
+  "roles": [
+   "RF-DS",
+   "RF-GENAI"
+  ],
+  "done": true
+ },
+ {
+  "id": "AIM-107",
+  "skill": "Embeddings",
+  "area": "AI, machine learning & generative AI",
+  "group": "Retrieval-augmented generation",
+  "aliases": "text embeddings",
+  "definition": "Creates and uses vector representations of content.",
+  "max_target": 4,
+  "roles": [
+   "RF-GENAI"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-108",
+  "skill": "Chunking & indexing strategies",
+  "area": "AI, machine learning & generative AI",
+  "group": "Retrieval-augmented generation",
+  "aliases": "document chunking",
+  "definition": "Splits and indexes content for good retrieval.",
+  "max_target": 4,
+  "roles": [
+   "RF-GENAI"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-113",
+  "skill": "RAG evaluation",
+  "area": "AI, machine learning & generative AI",
+  "group": "Retrieval-augmented generation",
+  "aliases": "retrieval metrics",
+  "definition": "Evaluates retrieval quality and answer faithfulness in RAG systems.",
+  "max_target": 4,
+  "roles": [
+   "RF-GENAI"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-001",
+  "skill": "Inferential statistics",
+  "area": "AI, machine learning & generative AI",
+  "group": "Statistics & experimentation",
+  "aliases": "hypothesis testing; confidence intervals",
+  "definition": "Draws conclusions about populations from samples.",
+  "max_target": 4,
+  "roles": [
+   "RF-DS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-002",
+  "skill": "A/B testing",
+  "area": "AI, machine learning & generative AI",
+  "group": "Statistics & experimentation",
+  "aliases": "online experiments; split testing",
+  "definition": "Designs and analyses controlled experiments on products.",
+  "max_target": 4,
+  "roles": [
+   "RF-DS"
+  ],
+  "done": false
+ },
+ {
+  "id": "AIM-007",
+  "skill": "Descriptive statistics",
+  "area": "AI, machine learning & generative AI",
+  "group": "Statistics & experimentation",
+  "aliases": "summary statistics",
+  "definition": "Summarises data with measures of centre, spread and distribution.",
+  "max_target": 4,
+  "roles": [
+   "RF-DA"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-042",
+  "skill": "Analytical SQL",
+  "area": "Analytics & business intelligence",
+  "group": "Analytical querying & data preparation",
+  "aliases": "window functions; CTEs",
+  "definition": "Writes advanced SQL for analysis.",
+  "max_target": 4,
+  "roles": [
+   "RF-DA"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-044",
+  "skill": "Data wrangling",
+  "area": "Analytics & business intelligence",
+  "group": "Analytical querying & data preparation",
+  "aliases": "data preparation; data munging",
+  "definition": "Reshapes messy data into analysis-ready form.",
+  "max_target": 4,
+  "roles": [
+   "RF-DA"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-001",
+  "skill": "Tableau",
+  "area": "Analytics & business intelligence",
+  "group": "BI platforms",
+  "aliases": "Tableau Desktop; Tableau Cloud",
+  "definition": "Builds and publishes dashboards in Tableau.",
+  "max_target": 4,
+  "roles": [
+   "RF-DA"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-002",
+  "skill": "Qlik Sense",
+  "area": "Analytics & business intelligence",
+  "group": "BI platforms",
+  "aliases": "QlikView",
+  "definition": "Builds associative analytics apps in Qlik.",
+  "max_target": 4,
+  "roles": [
+   "RF-DA"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-003",
+  "skill": "Looker",
+  "area": "Analytics & business intelligence",
+  "group": "BI platforms",
+  "aliases": "LookML",
+  "definition": "Models data in LookML and builds Looker explores.",
+  "max_target": 4,
+  "roles": [
+   "RF-DA"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-059",
+  "skill": "Descriptive analytics",
+  "area": "Analytics & business intelligence",
+  "group": "Business analytics methods",
+  "aliases": "reporting analytics",
+  "definition": "Summarises what happened using metrics and trends.",
+  "max_target": 3,
+  "roles": [
+   "RF-DA"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-060",
+  "skill": "Diagnostic analytics",
+  "area": "Analytics & business intelligence",
+  "group": "Business analytics methods",
+  "aliases": "driver analysis",
+  "definition": "Explains why a metric moved.",
+  "max_target": 3,
+  "roles": [
+   "RF-DA"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-072",
+  "skill": "Data storytelling",
+  "area": "Analytics & business intelligence",
+  "group": "Data storytelling & analytics translation",
+  "aliases": "narrative with data",
+  "definition": "Builds a clear story from data that drives a decision.",
+  "max_target": 4,
+  "roles": [
+   "RF-DA",
+   "RF-DS"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-075",
+  "skill": "Analytics requirements gathering",
+  "area": "Analytics & business intelligence",
+  "group": "Data storytelling & analytics translation",
+  "aliases": "BI requirements",
+  "definition": "Elicits the questions and metrics stakeholders need.",
+  "max_target": 3,
+  "roles": [
+   "RF-DA"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-015",
+  "skill": "Power BI Desktop",
+  "area": "Analytics & business intelligence",
+  "group": "Microsoft Power BI",
+  "aliases": "Power BI; PL-300",
+  "definition": "Builds models and reports in Power BI Desktop.",
+  "max_target": 4,
+  "roles": [
+   "RF-BI",
+   "RF-DA"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-016",
+  "skill": "Power BI semantic models",
+  "area": "Analytics & business intelligence",
+  "group": "Microsoft Power BI",
+  "aliases": "Power BI datasets; tabular models; DP-600",
+  "definition": "Designs star-schema semantic models for Power BI.",
+  "max_target": 4,
+  "roles": [
+   "RF-BI"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-017",
+  "skill": "DAX",
+  "area": "Analytics & business intelligence",
+  "group": "Microsoft Power BI",
+  "aliases": "Data Analysis Expressions",
+  "definition": "Writes DAX measures and calculations.",
+  "max_target": 4,
+  "roles": [
+   "RF-BI"
+  ],
+  "done": true
+ },
+ {
+  "id": "ANL-018",
+  "skill": "Power Query (M)",
+  "area": "Analytics & business intelligence",
+  "group": "Microsoft Power BI",
+  "aliases": "M language",
+  "definition": "Shapes and loads data with Power Query.",
+  "max_target": 4,
+  "roles": [
+   "RF-BI"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-019",
+  "skill": "Direct Lake & DirectQuery modelling",
+  "area": "Analytics & business intelligence",
+  "group": "Microsoft Power BI",
+  "aliases": "composite models",
+  "definition": "Designs models that query data in place.",
+  "max_target": 3,
+  "roles": [
+   "RF-BI"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-021",
+  "skill": "Power BI report design",
+  "area": "Analytics & business intelligence",
+  "group": "Microsoft Power BI",
+  "aliases": "Power BI dashboards",
+  "definition": "Designs clear, interactive Power BI reports.",
+  "max_target": 4,
+  "roles": [
+   "RF-BI"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-022",
+  "skill": "Power BI Service administration",
+  "area": "Analytics & business intelligence",
+  "group": "Microsoft Power BI",
+  "aliases": "Power BI admin; workspaces",
+  "definition": "Manages workspaces, apps, gateways and tenant settings.",
+  "max_target": 3,
+  "roles": [
+   "RF-BI"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-023",
+  "skill": "Power BI row-level security",
+  "area": "Analytics & business intelligence",
+  "group": "Microsoft Power BI",
+  "aliases": "RLS",
+  "definition": "Restricts data by user in Power BI.",
+  "max_target": 3,
+  "roles": [
+   "RF-BI"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-026",
+  "skill": "Power BI performance optimisation",
+  "area": "Analytics & business intelligence",
+  "group": "Microsoft Power BI",
+  "aliases": "DAX Studio",
+  "definition": "Diagnoses and fixes slow Power BI reports and models.",
+  "max_target": 3,
+  "roles": [
+   "RF-BI"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-032",
+  "skill": "Dashboard design",
+  "area": "Analytics & business intelligence",
+  "group": "Reporting & dashboard design",
+  "aliases": "dashboard UX",
+  "definition": "Designs dashboards that answer clear questions at a glance.",
+  "max_target": 4,
+  "roles": [
+   "RF-BI"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-033",
+  "skill": "Data visualisation",
+  "area": "Analytics & business intelligence",
+  "group": "Reporting & dashboard design",
+  "aliases": "charting; visual analytics",
+  "definition": "Chooses and builds the right chart for the data and message.",
+  "max_target": 4,
+  "roles": [
+   "RF-DA"
+  ],
+  "done": false
+ },
+ {
+  "id": "ANL-052",
+  "skill": "KPI & metric definition",
+  "area": "Analytics & business intelligence",
+  "group": "Semantic layer & metrics",
+  "aliases": "KPI design; metric trees",
+  "definition": "Specifies how each business metric is calculated and owned.",
+  "max_target": 4,
+  "roles": [
+   "RF-BI"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-020",
+  "skill": "REST API design",
+  "area": "Application development & low-code",
+  "group": "API design & management",
+  "aliases": "RESTful APIs",
+  "definition": "Designs resource-oriented HTTP APIs.",
+  "max_target": 5,
+  "roles": [
+   "RF-BE",
+   "RF-EAD",
+   "RF-MOB"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-032",
+  "skill": "Enterprise integration patterns",
+  "area": "Application development & low-code",
+  "group": "Application integration & messaging",
+  "aliases": "EIP",
+  "definition": "Applies proven patterns for connecting systems.",
+  "max_target": 4,
+  "roles": [
+   "RF-EAD",
+   "RF-SA"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-048",
+  "skill": "ORM & data access",
+  "area": "Application development & low-code",
+  "group": "Backend engineering practices",
+  "aliases": "Hibernate; JPA",
+  "definition": "Accesses databases through ORMs and data layers.",
+  "max_target": 4,
+  "roles": [
+   "RF-BE"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-001",
+  "skill": "Web accessibility",
+  "area": "Application development & low-code",
+  "group": "Frontend & web engineering",
+  "aliases": "WCAG; a11y",
+  "definition": "Builds interfaces usable by people with disabilities.",
+  "max_target": 3,
+  "roles": [
+   "RF-FE"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-002",
+  "skill": "Responsive web design",
+  "area": "Application development & low-code",
+  "group": "Frontend & web engineering",
+  "aliases": "mobile-first design",
+  "definition": "Builds layouts that adapt to any screen size.",
+  "max_target": 3,
+  "roles": [
+   "RF-FE"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-003",
+  "skill": "Web performance optimisation",
+  "area": "Application development & low-code",
+  "group": "Frontend & web engineering",
+  "aliases": "Core Web Vitals; Lighthouse",
+  "definition": "Makes pages load and respond fast.",
+  "max_target": 3,
+  "roles": [
+   "RF-FE"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-004",
+  "skill": "Design systems",
+  "area": "Application development & low-code",
+  "group": "Frontend & web engineering",
+  "aliases": "component libraries; Storybook",
+  "definition": "Builds and maintains reusable UI component systems.",
+  "max_target": 3,
+  "roles": [
+   "RF-FE"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-069",
+  "skill": "Power Apps canvas apps",
+  "area": "Application development & low-code",
+  "group": "Microsoft Power Platform",
+  "aliases": "canvas apps",
+  "definition": "Builds custom canvas apps with Power Apps.",
+  "max_target": 4,
+  "roles": [
+   "RF-PPD"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-070",
+  "skill": "Power Apps model-driven apps",
+  "area": "Application development & low-code",
+  "group": "Microsoft Power Platform",
+  "aliases": "model-driven apps",
+  "definition": "Builds data-first apps on Dataverse.",
+  "max_target": 4,
+  "roles": [
+   "RF-PPD"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-071",
+  "skill": "Power Fx",
+  "area": "Application development & low-code",
+  "group": "Microsoft Power Platform",
+  "aliases": "",
+  "definition": "Writes formulas in Power Fx.",
+  "max_target": 4,
+  "roles": [
+   "RF-PPD"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-074",
+  "skill": "Power Automate cloud flows",
+  "area": "Application development & low-code",
+  "group": "Microsoft Power Platform",
+  "aliases": "cloud flows",
+  "definition": "Automates processes across apps with cloud flows.",
+  "max_target": 4,
+  "roles": [
+   "RF-PPD"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-075",
+  "skill": "Power Automate desktop flows",
+  "area": "Application development & low-code",
+  "group": "Microsoft Power Platform",
+  "aliases": "Power Automate Desktop; PL-500; see also RPA (Emerging Technology)",
+  "definition": "Automates desktop and legacy apps with desktop flows.",
+  "max_target": 4,
+  "roles": [
+   "RF-RPA"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-078",
+  "skill": "Power Platform custom connectors",
+  "area": "Application development & low-code",
+  "group": "Microsoft Power Platform",
+  "aliases": "custom connectors",
+  "definition": "Connects Power Platform to any REST API.",
+  "max_target": 3,
+  "roles": [
+   "RF-PPD"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-079",
+  "skill": "Microsoft Dataverse",
+  "area": "Application development & low-code",
+  "group": "Microsoft Power Platform",
+  "aliases": "Common Data Service",
+  "definition": "Models and secures business data in Dataverse.",
+  "max_target": 4,
+  "roles": [
+   "RF-D365",
+   "RF-PPD"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-080",
+  "skill": "Dataverse security model",
+  "area": "Application development & low-code",
+  "group": "Microsoft Power Platform",
+  "aliases": "security roles; business units",
+  "definition": "Designs roles, teams and access in Dataverse.",
+  "max_target": 4,
+  "roles": [
+   "RF-PPD"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-081",
+  "skill": "Power Platform ALM",
+  "area": "Application development & low-code",
+  "group": "Microsoft Power Platform",
+  "aliases": "solutions; managed solutions; pipelines",
+  "definition": "Moves solutions across environments with ALM practice.",
+  "max_target": 3,
+  "roles": [
+   "RF-PPD"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-082",
+  "skill": "Power Platform governance",
+  "area": "Application development & low-code",
+  "group": "Microsoft Power Platform",
+  "aliases": "CoE Starter Kit; DLP policies",
+  "definition": "Governs environments, connectors and makers.",
+  "max_target": 3,
+  "roles": [
+   "RF-PPD"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-085",
+  "skill": "Microsoft Copilot Studio",
+  "area": "Application development & low-code",
+  "group": "Microsoft Power Platform",
+  "aliases": "Power Virtual Agents; AB-620",
+  "definition": "Builds conversational agents in Copilot Studio.",
+  "max_target": 3,
+  "roles": [
+   "RF-PPD"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-087",
+  "skill": "AI Builder",
+  "area": "Application development & low-code",
+  "group": "Microsoft Power Platform",
+  "aliases": "",
+  "definition": "Adds prebuilt and custom AI models to apps and flows.",
+  "max_target": 3,
+  "roles": [
+   "RF-PPD"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-052",
+  "skill": "Swift",
+  "area": "Application development & low-code",
+  "group": "Mobile development",
+  "aliases": "iOS development",
+  "definition": "Builds iOS apps in Swift.",
+  "max_target": 4,
+  "roles": [
+   "RF-MOB"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-053",
+  "skill": "SwiftUI",
+  "area": "Application development & low-code",
+  "group": "Mobile development",
+  "aliases": "",
+  "definition": "Builds declarative iOS interfaces with SwiftUI.",
+  "max_target": 4,
+  "roles": [
+   "RF-MOB"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-055",
+  "skill": "Jetpack Compose",
+  "area": "Application development & low-code",
+  "group": "Mobile development",
+  "aliases": "",
+  "definition": "Builds declarative Android interfaces with Compose.",
+  "max_target": 4,
+  "roles": [
+   "RF-MOB"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-056",
+  "skill": "Flutter",
+  "area": "Application development & low-code",
+  "group": "Mobile development",
+  "aliases": "Dart",
+  "definition": "Builds cross-platform apps with Flutter.",
+  "max_target": 4,
+  "roles": [
+   "RF-MOB"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-057",
+  "skill": "React Native",
+  "area": "Application development & low-code",
+  "group": "Mobile development",
+  "aliases": "",
+  "definition": "Builds cross-platform apps with React Native.",
+  "max_target": 4,
+  "roles": [
+   "RF-MOB"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-060",
+  "skill": "Mobile app security",
+  "area": "Application development & low-code",
+  "group": "Mobile development",
+  "aliases": "OWASP MASVS",
+  "definition": "Secures mobile apps, data and APIs.",
+  "max_target": 4,
+  "roles": [
+   "RF-MOB"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-061",
+  "skill": "Mobile CI/CD",
+  "area": "Application development & low-code",
+  "group": "Mobile development",
+  "aliases": "Fastlane",
+  "definition": "Automates builds, tests and releases for mobile.",
+  "max_target": 3,
+  "roles": [
+   "RF-MOB"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-062",
+  "skill": "App store release management",
+  "area": "Application development & low-code",
+  "group": "Mobile development",
+  "aliases": "App Store Connect; Google Play Console",
+  "definition": "Publishes and manages app releases.",
+  "max_target": 3,
+  "roles": [
+   "RF-MOB"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-063",
+  "skill": "Mobile performance optimisation",
+  "area": "Application development & low-code",
+  "group": "Mobile development",
+  "aliases": "app startup time",
+  "definition": "Improves app speed, memory and battery use.",
+  "max_target": 3,
+  "roles": [
+   "RF-MOB"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-064",
+  "skill": "Push notifications",
+  "area": "Application development & low-code",
+  "group": "Mobile development",
+  "aliases": "Firebase Cloud Messaging; APNs",
+  "definition": "Sends targeted notifications to devices.",
+  "max_target": 3,
+  "roles": [
+   "RF-MOB"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-065",
+  "skill": "Offline-first design",
+  "area": "Application development & low-code",
+  "group": "Mobile development",
+  "aliases": "local sync",
+  "definition": "Builds apps that work without connectivity and sync later.",
+  "max_target": 3,
+  "roles": [
+   "RF-MOB"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-067",
+  "skill": "Mobile analytics & crash reporting",
+  "area": "Application development & low-code",
+  "group": "Mobile development",
+  "aliases": "Firebase Crashlytics",
+  "definition": "Tracks mobile app usage and diagnoses crashes.",
+  "max_target": 3,
+  "roles": [
+   "RF-MOB"
+  ],
+  "done": false
+ },
+ {
+  "id": "APP-068",
+  "skill": "Mobile app architecture",
+  "area": "Application development & low-code",
+  "group": "Mobile development",
+  "aliases": "MVVM; clean architecture mobile",
+  "definition": "Structures mobile apps into testable layers.",
+  "max_target": 4,
+  "roles": [
+   "RF-MOB"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLD-049",
+  "skill": "Amazon EC2",
+  "area": "Cloud platforms & infrastructure",
+  "group": "AWS compute & containers",
+  "aliases": "EC2; Elastic Compute Cloud",
+  "definition": "Provisions, sizes and operates virtual servers on Amazon EC2.",
+  "max_target": 5,
+  "roles": [
+   "RF-CE"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLD-081",
+  "skill": "AWS IAM",
+  "area": "Cloud platforms & infrastructure",
+  "group": "AWS integration, security & operations",
+  "aliases": "Identity and Access Management",
+  "definition": "Manages users, roles and policies that control access to AWS resources.",
+  "max_target": 5,
+  "roles": [
+   "RF-CE"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLD-084",
+  "skill": "Amazon CloudWatch",
+  "area": "Cloud platforms & infrastructure",
+  "group": "AWS integration, security & operations",
+  "aliases": "CloudWatch",
+  "definition": "Monitors AWS resources and applications with metrics, logs and alarms.",
+  "max_target": 4,
+  "roles": [
+   "RF-CE"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLD-059",
+  "skill": "Amazon VPC",
+  "area": "Cloud platforms & infrastructure",
+  "group": "AWS storage & networking",
+  "aliases": "VPC; Virtual Private Cloud",
+  "definition": "Designs isolated AWS networks with subnets, route tables and gateways.",
+  "max_target": 5,
+  "roles": [
+   "RF-CE"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLD-001",
+  "skill": "Cloud computing fundamentals",
+  "area": "Cloud platforms & infrastructure",
+  "group": "Cloud foundations, architecture & FinOps",
+  "aliases": "IaaS; PaaS; SaaS",
+  "definition": "Understands cloud service and deployment models, shared responsibility and core cloud building blocks.",
+  "max_target": 4,
+  "roles": [
+   "RF-CE"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLD-005",
+  "skill": "FinOps & cloud cost optimisation",
+  "area": "Cloud platforms & infrastructure",
+  "group": "Cloud foundations, architecture & FinOps",
+  "aliases": "FinOps; cloud financial management",
+  "definition": "Manages cloud spend through tagging, rightsizing, commitments and cost accountability.",
+  "max_target": 4,
+  "roles": [
+   "RF-CE"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLD-093",
+  "skill": "Google Compute Engine",
+  "area": "Cloud platforms & infrastructure",
+  "group": "Google Cloud compute & containers",
+  "aliases": "GCE; Compute Engine",
+  "definition": "Provisions and operates virtual machines on Google Compute Engine.",
+  "max_target": 5,
+  "roles": [
+   "RF-CE"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLD-109",
+  "skill": "Google Cloud IAM",
+  "area": "Cloud platforms & infrastructure",
+  "group": "Google Cloud operations & governance",
+  "aliases": "Cloud IAM",
+  "definition": "Manages identities, roles and permissions on Google Cloud.",
+  "max_target": 5,
+  "roles": [
+   "RF-CE"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLD-110",
+  "skill": "Google Cloud VPC",
+  "area": "Cloud platforms & infrastructure",
+  "group": "Google Cloud operations & governance",
+  "aliases": "VPC networks",
+  "definition": "Designs Google Cloud networks, subnets and firewall rules.",
+  "max_target": 5,
+  "roles": [
+   "RF-CE"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLD-111",
+  "skill": "Google Cloud Operations suite",
+  "area": "Cloud platforms & infrastructure",
+  "group": "Google Cloud operations & governance",
+  "aliases": "Cloud Monitoring; Cloud Logging; Stackdriver",
+  "definition": "Monitors and troubleshoots Google Cloud workloads with metrics, logs and traces.",
+  "max_target": 4,
+  "roles": [
+   "RF-CE"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLD-008",
+  "skill": "Azure Virtual Machines",
+  "area": "Cloud platforms & infrastructure",
+  "group": "Microsoft Azure compute",
+  "aliases": "Azure VMs",
+  "definition": "Deploys, sizes and manages virtual machines on Azure.",
+  "max_target": 5,
+  "roles": [
+   "RF-CE"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLD-009",
+  "skill": "Azure App Service",
+  "area": "Cloud platforms & infrastructure",
+  "group": "Microsoft Azure compute",
+  "aliases": "Web Apps",
+  "definition": "Hosts web apps and APIs on Azure App Service.",
+  "max_target": 4,
+  "roles": [
+   "RF-BE"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLD-047",
+  "skill": "Azure Solutions Architecture",
+  "area": "Cloud platforms & infrastructure",
+  "group": "Microsoft Azure migration & architecture",
+  "aliases": "AZ-305",
+  "definition": "Designs end-to-end solutions across Azure services.",
+  "max_target": 5,
+  "roles": [
+   "RF-SA"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLD-016",
+  "skill": "Azure Virtual Network design",
+  "area": "Cloud platforms & infrastructure",
+  "group": "Microsoft Azure networking",
+  "aliases": "VNet; hub-and-spoke",
+  "definition": "Designs virtual networks, subnets and peering.",
+  "max_target": 5,
+  "roles": [
+   "RF-CE"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLD-035",
+  "skill": "Azure Monitor",
+  "area": "Cloud platforms & infrastructure",
+  "group": "Microsoft Azure operations & hybrid",
+  "aliases": "Log Analytics; Application Insights",
+  "definition": "Collects metrics and logs and sets alerts in Azure Monitor.",
+  "max_target": 4,
+  "roles": [
+   "RF-CE"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLD-039",
+  "skill": "Azure Well-Architected Framework",
+  "area": "Cloud platforms & infrastructure",
+  "group": "Microsoft Azure operations & hybrid",
+  "aliases": "WAF reviews",
+  "definition": "Reviews workloads for reliability, security, cost and performance.",
+  "max_target": 4,
+  "roles": [
+   "RF-SA"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLD-026",
+  "skill": "Bicep",
+  "area": "Cloud platforms & infrastructure",
+  "group": "Microsoft Azure storage, governance & deployment",
+  "aliases": "Azure Bicep",
+  "definition": "Writes infrastructure as code for Azure in Bicep.",
+  "max_target": 4,
+  "roles": [
+   "RF-CE"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLD-124",
+  "skill": "Linux administration",
+  "area": "Cloud platforms & infrastructure",
+  "group": "Operating systems, virtualisation & networking",
+  "aliases": "RHEL; Ubuntu",
+  "definition": "Administers Linux servers.",
+  "max_target": 4,
+  "roles": [
+   "RF-CE"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLB-010",
+  "skill": "Microsoft 365 Copilot deployment",
+  "area": "Collaboration & productivity platforms",
+  "group": "Microsoft 365 Copilot",
+  "aliases": "Copilot readiness; AB-900",
+  "definition": "Prepares a tenant and rolls out Microsoft 365 Copilot.",
+  "max_target": 4,
+  "roles": [
+   "RF-M365"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLB-011",
+  "skill": "Copilot prompting",
+  "area": "Collaboration & productivity platforms",
+  "group": "Microsoft 365 Copilot",
+  "aliases": "Copilot for productivity",
+  "definition": "Uses Copilot effectively in Word, Excel, Outlook and Teams.",
+  "max_target": 4,
+  "roles": [
+   "RF-M365"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLB-012",
+  "skill": "Copilot extensibility",
+  "area": "Collaboration & productivity platforms",
+  "group": "Microsoft 365 Copilot",
+  "aliases": "declarative agents; Copilot connectors",
+  "definition": "Extends Copilot with agents and data connectors.",
+  "max_target": 3,
+  "roles": [
+   "RF-M365"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLB-013",
+  "skill": "Copilot adoption & change management",
+  "area": "Collaboration & productivity platforms",
+  "group": "Microsoft 365 Copilot",
+  "aliases": "Copilot adoption",
+  "definition": "Drives use and value of Copilot across teams.",
+  "max_target": 4,
+  "roles": [
+   "RF-M365"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLB-014",
+  "skill": "Copilot data governance",
+  "area": "Collaboration & productivity platforms",
+  "group": "Microsoft 365 Copilot",
+  "aliases": "oversharing controls",
+  "definition": "Prevents Copilot from surfacing data to the wrong people.",
+  "max_target": 4,
+  "roles": [
+   "RF-M365"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLB-001",
+  "skill": "Microsoft 365 tenant administration",
+  "area": "Collaboration & productivity platforms",
+  "group": "Microsoft 365 administration",
+  "aliases": "MS-102; M365 admin",
+  "definition": "Administers users, licences and services in Microsoft 365.",
+  "max_target": 4,
+  "roles": [
+   "RF-M365"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLB-002",
+  "skill": "Exchange Online",
+  "area": "Collaboration & productivity platforms",
+  "group": "Microsoft 365 administration",
+  "aliases": "",
+  "definition": "Administers mail flow and mailboxes in Exchange Online.",
+  "max_target": 4,
+  "roles": [
+   "RF-M365"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLB-003",
+  "skill": "SharePoint Online",
+  "area": "Collaboration & productivity platforms",
+  "group": "Microsoft 365 administration",
+  "aliases": "SharePoint",
+  "definition": "Builds and administers SharePoint sites.",
+  "max_target": 4,
+  "roles": [
+   "RF-M365"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLB-004",
+  "skill": "Microsoft Teams administration",
+  "area": "Collaboration & productivity platforms",
+  "group": "Microsoft 365 administration",
+  "aliases": "MS-700",
+  "definition": "Administers Teams policies, meetings and governance.",
+  "max_target": 4,
+  "roles": [
+   "RF-M365"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLB-005",
+  "skill": "Microsoft Intune",
+  "area": "Collaboration & productivity platforms",
+  "group": "Microsoft 365 administration",
+  "aliases": "Endpoint Manager; MD-102",
+  "definition": "Manages and secures devices with Intune.",
+  "max_target": 3,
+  "roles": [
+   "RF-M365"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLB-015",
+  "skill": "Microsoft Excel",
+  "area": "Collaboration & productivity platforms",
+  "group": "Microsoft 365 development & productivity apps",
+  "aliases": "Excel; pivot tables; XLOOKUP",
+  "definition": "Analyses and models data in Excel.",
+  "max_target": 3,
+  "roles": [
+   "RF-DA"
+  ],
+  "done": false
+ },
+ {
+  "id": "CLB-018",
+  "skill": "Microsoft Graph API",
+  "area": "Collaboration & productivity platforms",
+  "group": "Microsoft 365 development & productivity apps",
+  "aliases": "Graph",
+  "definition": "Reads and writes Microsoft 365 data via Graph.",
+  "max_target": 3,
+  "roles": [
+   "RF-M365"
+  ],
+  "done": false
+ },
+ {
+  "id": "DNG-043",
+  "skill": "Apache Spark",
+  "area": "Data engineering & integration",
+  "group": "Big data processing",
+  "aliases": "Spark; PySpark",
+  "definition": "Writes distributed data processing jobs on Spark.",
+  "max_target": 4,
+  "roles": [
+   "RF-DE"
+  ],
+  "done": false
+ },
+ {
+  "id": "DNG-060",
+  "skill": "Enterprise data architecture",
+  "area": "Data engineering & integration",
+  "group": "Data architecture patterns",
+  "aliases": "data blueprint",
+  "definition": "Defines the target data landscape aligned to business strategy.",
+  "max_target": 5,
+  "roles": [
+   "RF-DAR"
+  ],
+  "done": false
+ },
+ {
+  "id": "DNG-061",
+  "skill": "Lakehouse architecture",
+  "area": "Data engineering & integration",
+  "group": "Data architecture patterns",
+  "aliases": "medallion architecture; bronze-silver-gold",
+  "definition": "Designs layered lakehouse zones for raw to curated data.",
+  "max_target": 4,
+  "roles": [
+   "RF-DAR"
+  ],
+  "done": false
+ },
+ {
+  "id": "DNG-062",
+  "skill": "Data mesh",
+  "area": "Data engineering & integration",
+  "group": "Data architecture patterns",
+  "aliases": "domain-oriented data ownership",
+  "definition": "Organises data as domain-owned products on a self-serve platform.",
+  "max_target": 4,
+  "roles": [
+   "RF-DAR"
+  ],
+  "done": false
+ },
+ {
+  "id": "DNG-064",
+  "skill": "Streaming data architecture",
+  "area": "Data engineering & integration",
+  "group": "Data architecture patterns",
+  "aliases": "lambda architecture; kappa architecture",
+  "definition": "Designs architectures that combine or replace batch with streams.",
+  "max_target": 4,
+  "roles": [
+   "RF-DAR"
+  ],
+  "done": false
+ },
+ {
+  "id": "DNG-065",
+  "skill": "Cloud data architecture",
+  "area": "Data engineering & integration",
+  "group": "Data architecture patterns",
+  "aliases": "",
+  "definition": "Designs data solutions using cloud-native services and patterns.",
+  "max_target": 5,
+  "roles": [
+   "RF-DAR"
+  ],
+  "done": false
+ },
+ {
+  "id": "DNG-070",
+  "skill": "Data contracts",
+  "area": "Data engineering & integration",
+  "group": "Data integration architecture",
+  "aliases": "schema contracts",
+  "definition": "Agrees schemas and quality guarantees between data producers and consumers.",
+  "max_target": 4,
+  "roles": [
+   "RF-DAR"
+  ],
+  "done": false
+ },
+ {
+  "id": "DNG-050",
+  "skill": "Data pipeline testing",
+  "area": "Data engineering & integration",
+  "group": "Data platform operations",
+  "aliases": "pipeline unit tests; data tests",
+  "definition": "Tests pipeline code and outputs before and after deployment.",
+  "max_target": 4,
+  "roles": [
+   "RF-DE"
+  ],
+  "done": false
+ },
+ {
+  "id": "DNG-016",
+  "skill": "ELT design",
+  "area": "Data engineering & integration",
+  "group": "Data transformation & analytics engineering",
+  "aliases": "extract-load-transform",
+  "definition": "Designs pipelines that load raw data first and transform it inside the platform.",
+  "max_target": 4,
+  "roles": [
+   "RF-DE"
+  ],
+  "done": false
+ },
+ {
+  "id": "DNG-074",
+  "skill": "Azure Data Factory",
+  "area": "Data engineering & integration",
+  "group": "Microsoft Azure data services",
+  "aliases": "ADF",
+  "definition": "Builds data integration pipelines in Azure Data Factory.",
+  "max_target": 4,
+  "roles": [
+   "RF-DE"
+  ],
+  "done": false
+ },
+ {
+  "id": "DNG-026",
+  "skill": "Apache Airflow",
+  "area": "Data engineering & integration",
+  "group": "Pipeline orchestration",
+  "aliases": "Airflow; MWAA; Cloud Composer",
+  "definition": "Authors and operates Airflow DAGs.",
+  "max_target": 4,
+  "roles": [
+   "RF-DE"
+  ],
+  "done": false
+ },
+ {
+  "id": "DNG-034",
+  "skill": "Apache Kafka",
+  "area": "Data engineering & integration",
+  "group": "Streaming & real-time data",
+  "aliases": "Kafka; Confluent",
+  "definition": "Designs topics, producers and consumers on Kafka.",
+  "max_target": 3,
+  "roles": [
+   "RF-DE"
+  ],
+  "done": false
+ },
+ {
+  "id": "DMG-001",
+  "skill": "Data governance framework design",
+  "area": "Data management & governance",
+  "group": "Data governance",
+  "aliases": "DAMA-DMBOK; governance operating model",
+  "definition": "Sets up decision rights, roles and processes for managing data.",
+  "max_target": 4,
+  "roles": [
+   "RF-DAR",
+   "RF-DGQ"
+  ],
+  "done": false
+ },
+ {
+  "id": "DMG-002",
+  "skill": "Data stewardship",
+  "area": "Data management & governance",
+  "group": "Data governance",
+  "aliases": "data steward",
+  "definition": "Owns definitions, quality and issues for a data domain day to day.",
+  "max_target": 4,
+  "roles": [
+   "RF-DGQ"
+  ],
+  "done": false
+ },
+ {
+  "id": "DMG-003",
+  "skill": "Data policies & standards",
+  "area": "Data management & governance",
+  "group": "Data governance",
+  "aliases": "data standards",
+  "definition": "Writes and maintains policies and standards for data use.",
+  "max_target": 4,
+  "roles": [
+   "RF-DGQ"
+  ],
+  "done": false
+ },
+ {
+  "id": "DMG-045",
+  "skill": "Data privacy compliance",
+  "area": "Data management & governance",
+  "group": "Data privacy & protection",
+  "aliases": "GDPR; DPDP Act; CCPA",
+  "definition": "Applies privacy law requirements to how data is collected and used.",
+  "max_target": 3,
+  "roles": [
+   "RF-AIGOV",
+   "RF-DGQ"
+  ],
+  "done": false
+ },
+ {
+  "id": "DMG-046",
+  "skill": "Data classification",
+  "area": "Data management & governance",
+  "group": "Data privacy & protection",
+  "aliases": "sensitivity classification",
+  "definition": "Labels data by sensitivity to drive protection rules.",
+  "max_target": 3,
+  "roles": [
+   "RF-DGQ"
+  ],
+  "done": false
+ },
+ {
+  "id": "DMG-049",
+  "skill": "Privacy impact assessment",
+  "area": "Data management & governance",
+  "group": "Data privacy & protection",
+  "aliases": "DPIA",
+  "definition": "Assesses privacy risks of new data processing.",
+  "max_target": 4,
+  "roles": [
+   "RF-AIGOV"
+  ],
+  "done": false
+ },
+ {
+  "id": "DMG-050",
+  "skill": "Data ethics",
+  "area": "Data management & governance",
+  "group": "Data privacy & protection",
+  "aliases": "responsible data use",
+  "definition": "Weighs fairness and harm when collecting and using data.",
+  "max_target": 3,
+  "roles": [
+   "RF-AIGOV"
+  ],
+  "done": false
+ },
+ {
+  "id": "DMG-010",
+  "skill": "Data profiling",
+  "area": "Data management & governance",
+  "group": "Data quality",
+  "aliases": "data discovery",
+  "definition": "Analyses data to understand its structure, content and anomalies.",
+  "max_target": 4,
+  "roles": [
+   "RF-DGQ"
+  ],
+  "done": false
+ },
+ {
+  "id": "DMG-011",
+  "skill": "Data quality rules & monitoring",
+  "area": "Data management & governance",
+  "group": "Data quality",
+  "aliases": "DQ rules; data validation",
+  "definition": "Defines and runs checks that flag bad data.",
+  "max_target": 4,
+  "roles": [
+   "RF-DE",
+   "RF-DGQ"
+  ],
+  "done": false
+ },
+ {
+  "id": "DMG-014",
+  "skill": "Data quality dimensions & scorecards",
+  "area": "Data management & governance",
+  "group": "Data quality",
+  "aliases": "accuracy; completeness; timeliness",
+  "definition": "Measures and reports quality across standard dimensions.",
+  "max_target": 4,
+  "roles": [
+   "RF-DGQ"
+  ],
+  "done": false
+ },
+ {
+  "id": "DMG-029",
+  "skill": "Metadata management",
+  "area": "Data management & governance",
+  "group": "Metadata, cataloguing & governance tools",
+  "aliases": "active metadata",
+  "definition": "Collects and maintains technical and business metadata.",
+  "max_target": 4,
+  "roles": [
+   "RF-DAR",
+   "RF-DGQ"
+  ],
+  "done": false
+ },
+ {
+  "id": "DMG-030",
+  "skill": "Data lineage",
+  "area": "Data management & governance",
+  "group": "Metadata, cataloguing & governance tools",
+  "aliases": "lineage tracking",
+  "definition": "Traces how data flows and changes from source to report.",
+  "max_target": 4,
+  "roles": [
+   "RF-DGQ"
+  ],
+  "done": false
+ },
+ {
+  "id": "DMG-031",
+  "skill": "Business glossary management",
+  "area": "Data management & governance",
+  "group": "Metadata, cataloguing & governance tools",
+  "aliases": "business glossary",
+  "definition": "Maintains agreed definitions of business terms.",
+  "max_target": 3,
+  "roles": [
+   "RF-DGQ"
+  ],
+  "done": false
+ },
+ {
+  "id": "DMG-032",
+  "skill": "Collibra",
+  "area": "Data management & governance",
+  "group": "Metadata, cataloguing & governance tools",
+  "aliases": "",
+  "definition": "Administers governance workflows and catalogue in Collibra.",
+  "max_target": 4,
+  "roles": [
+   "RF-DGQ"
+  ],
+  "done": false
+ },
+ {
+  "id": "DMG-033",
+  "skill": "Alation",
+  "area": "Data management & governance",
+  "group": "Metadata, cataloguing & governance tools",
+  "aliases": "",
+  "definition": "Curates and administers the Alation data catalogue.",
+  "max_target": 4,
+  "roles": [
+   "RF-DGQ"
+  ],
+  "done": false
+ },
+ {
+  "id": "DMG-035",
+  "skill": "Databricks Unity Catalog",
+  "area": "Data management & governance",
+  "group": "Metadata, cataloguing & governance tools",
+  "aliases": "Unity Catalog",
+  "definition": "Governs data and AI assets in Unity Catalog.",
+  "max_target": 4,
+  "roles": [
+   "RF-DGQ"
+  ],
+  "done": false
+ },
+ {
+  "id": "DMG-036",
+  "skill": "Microsoft Purview Unified Catalog",
+  "area": "Data management & governance",
+  "group": "Metadata, cataloguing & governance tools",
+  "aliases": "Purview Data Map; Purview data governance",
+  "definition": "Catalogues and governs data estate with Purview.",
+  "max_target": 4,
+  "roles": [
+   "RF-DGQ"
+  ],
+  "done": false
+ },
+ {
+  "id": "DBS-060",
+  "skill": "Snowflake",
+  "area": "Databases & data storage",
+  "group": "Cloud data warehouses",
+  "aliases": "Snowflake Data Cloud",
+  "definition": "Builds and administers data workloads on Snowflake.",
+  "max_target": 4,
+  "roles": [
+   "RF-DE"
+  ],
+  "done": false
+ },
+ {
+  "id": "DBS-061",
+  "skill": "Google BigQuery",
+  "area": "Databases & data storage",
+  "group": "Cloud data warehouses",
+  "aliases": "BigQuery",
+  "definition": "Builds and optimises analytics on BigQuery.",
+  "max_target": 4,
+  "roles": [
+   "RF-DE"
+  ],
+  "done": false
+ },
+ {
+  "id": "DBS-041",
+  "skill": "Logical data modelling",
+  "area": "Databases & data storage",
+  "group": "Database design & modelling",
+  "aliases": "ER modelling",
+  "definition": "Defines entities, attributes and keys independent of technology.",
+  "max_target": 5,
+  "roles": [
+   "RF-DAR"
+  ],
+  "done": false
+ },
+ {
+  "id": "DBS-043",
+  "skill": "Dimensional modelling",
+  "area": "Databases & data storage",
+  "group": "Database design & modelling",
+  "aliases": "Kimball; star schema",
+  "definition": "Designs facts and dimensions for analytics.",
+  "max_target": 5,
+  "roles": [
+   "RF-DAR",
+   "RF-DE"
+  ],
+  "done": false
+ },
+ {
+  "id": "DBS-073",
+  "skill": "Databricks",
+  "area": "Databases & data storage",
+  "group": "Lakehouse platforms & data lakes",
+  "aliases": "Databricks Lakehouse; see also Azure Databricks (Microsoft)",
+  "definition": "Builds data and ML workloads on the Databricks platform.",
+  "max_target": 4,
+  "roles": [
+   "RF-DE",
+   "RF-MLOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "DBS-085",
+  "skill": "Microsoft Fabric",
+  "area": "Databases & data storage",
+  "group": "Microsoft Fabric data platform",
+  "aliases": "Fabric; DP-700",
+  "definition": "Builds end-to-end analytics on Microsoft Fabric.",
+  "max_target": 4,
+  "roles": [
+   "RF-BI",
+   "RF-DE"
+  ],
+  "done": false
+ },
+ {
+  "id": "DBS-001",
+  "skill": "PostgreSQL",
+  "area": "Databases & data storage",
+  "group": "Relational databases",
+  "aliases": "Postgres",
+  "definition": "Designs, runs and tunes PostgreSQL databases.",
+  "max_target": 4,
+  "roles": [
+   "RF-DE"
+  ],
+  "done": false
+ },
+ {
+  "id": "DBS-030",
+  "skill": "Vector databases",
+  "area": "Databases & data storage",
+  "group": "Vector databases & search",
+  "aliases": "vector store; embedding store",
+  "definition": "Stores and searches embeddings for similarity search.",
+  "max_target": 4,
+  "roles": [
+   "RF-GENAI"
+  ],
+  "done": false
+ },
+ {
+  "id": "EMG-080",
+  "skill": "RPA solution design",
+  "area": "Emerging & intelligent automation",
+  "group": "Robotic process automation & hyperautomation",
+  "aliases": "bot design",
+  "definition": "Designs robust software bots for business tasks.",
+  "max_target": 4,
+  "roles": [
+   "RF-RPA"
+  ],
+  "done": false
+ },
+ {
+  "id": "EMG-081",
+  "skill": "UiPath",
+  "area": "Emerging & intelligent automation",
+  "group": "Robotic process automation & hyperautomation",
+  "aliases": "",
+  "definition": "Builds and runs automations on UiPath.",
+  "max_target": 4,
+  "roles": [
+   "RF-RPA"
+  ],
+  "done": false
+ },
+ {
+  "id": "EMG-082",
+  "skill": "Automation Anywhere",
+  "area": "Emerging & intelligent automation",
+  "group": "Robotic process automation & hyperautomation",
+  "aliases": "",
+  "definition": "Builds automations on Automation Anywhere.",
+  "max_target": 4,
+  "roles": [
+   "RF-RPA"
+  ],
+  "done": false
+ },
+ {
+  "id": "EMG-084",
+  "skill": "Process mining",
+  "area": "Emerging & intelligent automation",
+  "group": "Robotic process automation & hyperautomation",
+  "aliases": "process discovery",
+  "definition": "Discovers real processes from system logs.",
+  "max_target": 3,
+  "roles": [
+   "RF-RPA"
+  ],
+  "done": false
+ },
+ {
+  "id": "EMG-086",
+  "skill": "Intelligent document processing",
+  "area": "Emerging & intelligent automation",
+  "group": "Robotic process automation & hyperautomation",
+  "aliases": "IDP",
+  "definition": "Extracts and validates data from documents with AI.",
+  "max_target": 4,
+  "roles": [
+   "RF-RPA"
+  ],
+  "done": false
+ },
+ {
+  "id": "EMG-089",
+  "skill": "Agentic process automation",
+  "area": "Emerging & intelligent automation",
+  "group": "Robotic process automation & hyperautomation",
+  "aliases": "AI agents in RPA",
+  "definition": "Combines RPA bots with AI agents for judgment steps.",
+  "max_target": 3,
+  "roles": [
+   "RF-RPA"
+  ],
+  "done": false
+ },
+ {
+  "id": "EMG-090",
+  "skill": "RPA bot operations & monitoring",
+  "area": "Emerging & intelligent automation",
+  "group": "Robotic process automation & hyperautomation",
+  "aliases": "",
+  "definition": "Monitors, schedules and supports production RPA bots.",
+  "max_target": 4,
+  "roles": [
+   "RF-RPA"
+  ],
+  "done": false
+ },
+ {
+  "id": "EMG-091",
+  "skill": "Process discovery & task mining",
+  "area": "Emerging & intelligent automation",
+  "group": "Robotic process automation & hyperautomation",
+  "aliases": "task mining",
+  "definition": "Identifies automation opportunities by analysing how work is done.",
+  "max_target": 3,
+  "roles": [
+   "RF-RPA"
+  ],
+  "done": false
+ },
+ {
+  "id": "EMG-092",
+  "skill": "RPA business analysis",
+  "area": "Emerging & intelligent automation",
+  "group": "Robotic process automation & hyperautomation",
+  "aliases": "",
+  "definition": "Analyses and documents processes for automation.",
+  "max_target": 4,
+  "roles": [
+   "RF-RPA"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-049",
+  "skill": "Dynamics 365 Sales",
+  "area": "Enterprise applications",
+  "group": "Microsoft Dynamics 365",
+  "aliases": "D365 Sales; AB-210",
+  "definition": "Configures and uses Dynamics 365 Sales.",
+  "max_target": 4,
+  "roles": [
+   "RF-D365"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-050",
+  "skill": "Dynamics 365 Customer Service",
+  "area": "Enterprise applications",
+  "group": "Microsoft Dynamics 365",
+  "aliases": "MB-230",
+  "definition": "Configures case management and service in Dynamics 365.",
+  "max_target": 4,
+  "roles": [
+   "RF-D365"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-054",
+  "skill": "Dynamics 365 Finance",
+  "area": "Enterprise applications",
+  "group": "Microsoft Dynamics 365",
+  "aliases": "MB-310",
+  "definition": "Configures financial management in Dynamics 365.",
+  "max_target": 4,
+  "roles": [
+   "RF-D365"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-055",
+  "skill": "Dynamics 365 Supply Chain Management",
+  "area": "Enterprise applications",
+  "group": "Microsoft Dynamics 365",
+  "aliases": "SCM; MB-330",
+  "definition": "Configures supply chain processes in Dynamics 365.",
+  "max_target": 4,
+  "roles": [
+   "RF-D365"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-059",
+  "skill": "X++ development",
+  "area": "Enterprise applications",
+  "group": "Microsoft Dynamics 365",
+  "aliases": "X++; MB-500",
+  "definition": "Extends Finance and Operations apps with X++.",
+  "max_target": 3,
+  "roles": [
+   "RF-D365"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-061",
+  "skill": "Dynamics 365 plug-in development",
+  "area": "Enterprise applications",
+  "group": "Microsoft Dynamics 365",
+  "aliases": "Dataverse plug-ins",
+  "definition": "Writes server-side logic for Dynamics 365 apps.",
+  "max_target": 3,
+  "roles": [
+   "RF-D365"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-062",
+  "skill": "Dynamics 365 data migration",
+  "area": "Enterprise applications",
+  "group": "Microsoft Dynamics 365",
+  "aliases": "Data Management Framework",
+  "definition": "Migrates and integrates data into Dynamics 365.",
+  "max_target": 3,
+  "roles": [
+   "RF-D365"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-065",
+  "skill": "Fit-gap analysis",
+  "area": "Enterprise applications",
+  "group": "Microsoft Dynamics 365",
+  "aliases": "requirements fit-gap",
+  "definition": "Compares requirements with standard capability.",
+  "max_target": 4,
+  "roles": [
+   "RF-D365",
+   "RF-EAD"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-066",
+  "skill": "Success by Design",
+  "area": "Enterprise applications",
+  "group": "Microsoft Dynamics 365",
+  "aliases": "FastTrack",
+  "definition": "Applies Microsoft's implementation guidance and reviews.",
+  "max_target": 3,
+  "roles": [
+   "RF-D365"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-067",
+  "skill": "Dynamics 365 functional configuration",
+  "area": "Enterprise applications",
+  "group": "Microsoft Dynamics 365",
+  "aliases": "functional consulting",
+  "definition": "Configures standard features to meet business processes.",
+  "max_target": 4,
+  "roles": [
+   "RF-D365"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-070",
+  "skill": "Power Platform integration with Dynamics 365",
+  "area": "Enterprise applications",
+  "group": "Microsoft Dynamics 365",
+  "aliases": "",
+  "definition": "Extends Dynamics 365 with Power Platform apps and flows.",
+  "max_target": 4,
+  "roles": [
+   "RF-D365"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-071",
+  "skill": "Dynamics 365 Copilot",
+  "area": "Enterprise applications",
+  "group": "Microsoft Dynamics 365",
+  "aliases": "",
+  "definition": "Uses Copilot features in Dynamics 365 applications.",
+  "max_target": 3,
+  "roles": [
+   "RF-D365"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-002",
+  "skill": "SAP ABAP",
+  "area": "Enterprise applications",
+  "group": "SAP",
+  "aliases": "ABAP",
+  "definition": "Develops SAP applications in ABAP.",
+  "max_target": 4,
+  "roles": [
+   "RF-EAD"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-003",
+  "skill": "SAP Fiori",
+  "area": "Enterprise applications",
+  "group": "SAP",
+  "aliases": "SAPUI5",
+  "definition": "Builds SAP user experiences with Fiori.",
+  "max_target": 4,
+  "roles": [
+   "RF-EAD"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-004",
+  "skill": "SAP Business Technology Platform",
+  "area": "Enterprise applications",
+  "group": "SAP",
+  "aliases": "SAP BTP",
+  "definition": "Extends SAP on Business Technology Platform.",
+  "max_target": 3,
+  "roles": [
+   "RF-EAD"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-020",
+  "skill": "Apex",
+  "area": "Enterprise applications",
+  "group": "Salesforce",
+  "aliases": "Salesforce Apex",
+  "definition": "Develops server-side logic on Salesforce in Apex.",
+  "max_target": 4,
+  "roles": [
+   "RF-EAD"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-021",
+  "skill": "Lightning Web Components",
+  "area": "Enterprise applications",
+  "group": "Salesforce",
+  "aliases": "LWC",
+  "definition": "Builds Salesforce UIs with Lightning Web Components.",
+  "max_target": 4,
+  "roles": [
+   "RF-EAD"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-029",
+  "skill": "Salesforce integration",
+  "area": "Enterprise applications",
+  "group": "Salesforce",
+  "aliases": "",
+  "definition": "Integrates Salesforce with other systems.",
+  "max_target": 3,
+  "roles": [
+   "RF-EAD"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-034",
+  "skill": "ServiceNow platform development",
+  "area": "Enterprise applications",
+  "group": "ServiceNow & IT service management",
+  "aliases": "Glide scripting",
+  "definition": "Develops apps and scripts on the ServiceNow platform.",
+  "max_target": 4,
+  "roles": [
+   "RF-EAD"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-037",
+  "skill": "ServiceNow administration",
+  "area": "Enterprise applications",
+  "group": "ServiceNow & IT service management",
+  "aliases": "ServiceNow admin",
+  "definition": "Administers ServiceNow instances.",
+  "max_target": 4,
+  "roles": [
+   "RF-EAD"
+  ],
+  "done": false
+ },
+ {
+  "id": "ENT-041",
+  "skill": "ServiceNow Integration Hub",
+  "area": "Enterprise applications",
+  "group": "ServiceNow & IT service management",
+  "aliases": "",
+  "definition": "Builds integrations from ServiceNow with Integration Hub.",
+  "max_target": 3,
+  "roles": [
+   "RF-EAD"
+  ],
+  "done": false
+ },
+ {
+  "id": "PRG-031",
+  "skill": "C#",
+  "area": "Programming languages & frameworks",
+  "group": ".NET development",
+  "aliases": "C sharp",
+  "definition": "Writes applications in C#.",
+  "max_target": 5,
+  "roles": [
+   "RF-BE"
+  ],
+  "done": false
+ },
+ {
+  "id": "PRG-033",
+  "skill": "ASP.NET Core",
+  "area": "Programming languages & frameworks",
+  "group": ".NET development",
+  "aliases": "",
+  "definition": "Builds web apps and APIs with ASP.NET Core.",
+  "max_target": 5,
+  "roles": [
+   "RF-BE"
+  ],
+  "done": false
+ },
+ {
+  "id": "PRG-035",
+  "skill": "Entity Framework Core",
+  "area": "Programming languages & frameworks",
+  "group": ".NET development",
+  "aliases": "EF Core",
+  "definition": "Accesses data with Entity Framework Core.",
+  "max_target": 4,
+  "roles": [
+   "RF-BE"
+  ],
+  "done": false
+ },
+ {
+  "id": "PRG-021",
+  "skill": "Spring Boot",
+  "area": "Programming languages & frameworks",
+  "group": "Backend frameworks",
+  "aliases": "Spring; Spring Framework",
+  "definition": "Builds Java microservices with Spring Boot.",
+  "max_target": 5,
+  "roles": [
+   "RF-BE"
+  ],
+  "done": false
+ },
+ {
+  "id": "PRG-023",
+  "skill": "FastAPI",
+  "area": "Programming languages & frameworks",
+  "group": "Backend frameworks",
+  "aliases": "",
+  "definition": "Builds Python APIs with FastAPI.",
+  "max_target": 5,
+  "roles": [
+   "RF-BE"
+  ],
+  "done": false
+ },
+ {
+  "id": "PRG-014",
+  "skill": "Python programming",
+  "area": "Programming languages & frameworks",
+  "group": "Data & scripting languages",
+  "aliases": "Python; Python scripting",
+  "definition": "Writes Python for data processing, automation and tooling.",
+  "max_target": 5,
+  "roles": [
+   "RF-AGENT",
+   "RF-BE",
+   "RF-DA",
+   "RF-DE",
+   "RF-DS",
+   "RF-GENAI",
+   "RF-QA",
+   "RF-RPA"
+  ],
+  "done": false
+ },
+ {
+  "id": "PRG-015",
+  "skill": "SQL",
+  "area": "Programming languages & frameworks",
+  "group": "Data & scripting languages",
+  "aliases": "structured query language; ANSI SQL",
+  "definition": "Queries and manipulates relational data with SQL.",
+  "max_target": 5,
+  "roles": [
+   "RF-BE",
+   "RF-BI",
+   "RF-DE",
+   "RF-DS"
+  ],
+  "done": true
+ },
+ {
+  "id": "PRG-037",
+  "skill": "React",
+  "area": "Programming languages & frameworks",
+  "group": "Frontend frameworks & tooling",
+  "aliases": "React.js",
+  "definition": "Builds component-based UIs with React.",
+  "max_target": 4,
+  "roles": [
+   "RF-FE"
+  ],
+  "done": false
+ },
+ {
+  "id": "PRG-038",
+  "skill": "Angular",
+  "area": "Programming languages & frameworks",
+  "group": "Frontend frameworks & tooling",
+  "aliases": "",
+  "definition": "Builds enterprise single-page apps with Angular.",
+  "max_target": 4,
+  "roles": [
+   "RF-FE"
+  ],
+  "done": false
+ },
+ {
+  "id": "PRG-042",
+  "skill": "Frontend state management",
+  "area": "Programming languages & frameworks",
+  "group": "Frontend frameworks & tooling",
+  "aliases": "Redux; NgRx; Zustand",
+  "definition": "Manages shared UI state predictably.",
+  "max_target": 4,
+  "roles": [
+   "RF-FE"
+  ],
+  "done": false
+ },
+ {
+  "id": "PRG-001",
+  "skill": "Java",
+  "area": "Programming languages & frameworks",
+  "group": "General-purpose programming languages",
+  "aliases": "Java SE",
+  "definition": "Builds server applications in Java.",
+  "max_target": 5,
+  "roles": [
+   "RF-BE"
+  ],
+  "done": false
+ },
+ {
+  "id": "PRG-004",
+  "skill": "Kotlin",
+  "area": "Programming languages & frameworks",
+  "group": "General-purpose programming languages",
+  "aliases": "Kotlin JVM; Android Kotlin",
+  "definition": "Builds applications in Kotlin.",
+  "max_target": 4,
+  "roles": [
+   "RF-MOB"
+  ],
+  "done": false
+ },
+ {
+  "id": "PRG-010",
+  "skill": "HTML",
+  "area": "Programming languages & frameworks",
+  "group": "Web languages & markup",
+  "aliases": "HTML5; semantic HTML",
+  "definition": "Structures web content with semantic HTML.",
+  "max_target": 4,
+  "roles": [
+   "RF-FE"
+  ],
+  "done": false
+ },
+ {
+  "id": "PRG-011",
+  "skill": "CSS",
+  "area": "Programming languages & frameworks",
+  "group": "Web languages & markup",
+  "aliases": "CSS3; Flexbox; Grid",
+  "definition": "Styles and lays out web pages with CSS.",
+  "max_target": 4,
+  "roles": [
+   "RF-FE"
+  ],
+  "done": false
+ },
+ {
+  "id": "PRG-012",
+  "skill": "JavaScript",
+  "area": "Programming languages & frameworks",
+  "group": "Web languages & markup",
+  "aliases": "JS; ECMAScript",
+  "definition": "Writes client-side logic in JavaScript.",
+  "max_target": 4,
+  "roles": [
+   "RF-FE"
+  ],
+  "done": false
+ },
+ {
+  "id": "PRG-013",
+  "skill": "TypeScript",
+  "area": "Programming languages & frameworks",
+  "group": "Web languages & markup",
+  "aliases": "TS",
+  "definition": "Writes type-safe JavaScript with TypeScript.",
+  "max_target": 4,
+  "roles": [
+   "RF-FE"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-033",
+  "skill": "Azure Key Vault",
+  "area": "Security & identity",
+  "group": "Azure security engineering",
+  "aliases": "Key Vault",
+  "definition": "Stores and manages secrets, keys and certificates.",
+  "max_target": 3,
+  "roles": [
+   "RF-MSI"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-064",
+  "skill": "Secrets management",
+  "area": "Security & identity",
+  "group": "Cloud, application & data security",
+  "aliases": "HashiCorp Vault",
+  "definition": "Stores and rotates credentials safely.",
+  "max_target": 3,
+  "roles": [
+   "RF-SEC"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-068",
+  "skill": "Cloud security posture management (CSPM)",
+  "area": "Security & identity",
+  "group": "Cloud, application & data security",
+  "aliases": "CSPM",
+  "definition": "Continuously assesses cloud configurations for security risks.",
+  "max_target": 3,
+  "roles": [
+   "RF-SEC"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-073",
+  "skill": "Penetration testing",
+  "area": "Security & identity",
+  "group": "Cloud, application & data security",
+  "aliases": "ethical hacking",
+  "definition": "Simulates attacks to find exploitable weaknesses.",
+  "max_target": 3,
+  "roles": [
+   "RF-SEC"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-074",
+  "skill": "OWASP Top 10",
+  "area": "Security & identity",
+  "group": "Cloud, application & data security",
+  "aliases": "",
+  "definition": "Applies OWASP Top 10 guidance to prevent common web vulnerabilities.",
+  "max_target": 4,
+  "roles": [
+   "RF-SEC"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-044",
+  "skill": "Single sign-on & federation",
+  "area": "Security & identity",
+  "group": "Identity & access management platforms",
+  "aliases": "SSO; SAML; OIDC",
+  "definition": "Implements single sign-on and identity federation.",
+  "max_target": 4,
+  "roles": [
+   "RF-MSI"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-009",
+  "skill": "Microsoft Entra ID",
+  "area": "Security & identity",
+  "group": "Microsoft Entra identity & access",
+  "aliases": "Azure AD; SC-300",
+  "definition": "Manages identities and sign-in with Entra ID.",
+  "max_target": 5,
+  "roles": [
+   "RF-CE",
+   "RF-MSI"
+  ],
+  "done": true
+ },
+ {
+  "id": "SEC-010",
+  "skill": "Conditional Access",
+  "area": "Security & identity",
+  "group": "Microsoft Entra identity & access",
+  "aliases": "Entra Conditional Access",
+  "definition": "Designs risk-based sign-in policies.",
+  "max_target": 4,
+  "roles": [
+   "RF-MSI"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-011",
+  "skill": "Privileged Identity Management (PIM)",
+  "area": "Security & identity",
+  "group": "Microsoft Entra identity & access",
+  "aliases": "Entra PIM",
+  "definition": "Controls just-in-time privileged access.",
+  "max_target": 4,
+  "roles": [
+   "RF-MSI"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-012",
+  "skill": "Microsoft Entra ID Governance",
+  "area": "Security & identity",
+  "group": "Microsoft Entra identity & access",
+  "aliases": "access reviews; entitlement management",
+  "definition": "Governs access lifecycle and reviews.",
+  "max_target": 3,
+  "roles": [
+   "RF-MSI"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-024",
+  "skill": "Microsoft Purview Information Protection",
+  "area": "Security & identity",
+  "group": "Microsoft Purview information protection & compliance",
+  "aliases": "sensitivity labels; SC-401",
+  "definition": "Classifies and protects sensitive information.",
+  "max_target": 3,
+  "roles": [
+   "RF-M365",
+   "RF-MSI"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-014",
+  "skill": "Microsoft Defender XDR",
+  "area": "Security & identity",
+  "group": "Microsoft security operations & threat protection",
+  "aliases": "Microsoft 365 Defender",
+  "definition": "Investigates and responds to threats across Defender.",
+  "max_target": 4,
+  "roles": [
+   "RF-MSI"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-015",
+  "skill": "Microsoft Sentinel",
+  "area": "Security & identity",
+  "group": "Microsoft security operations & threat protection",
+  "aliases": "Azure Sentinel; SC-200",
+  "definition": "Runs SIEM detection and response in Sentinel.",
+  "max_target": 4,
+  "roles": [
+   "RF-MSI",
+   "RF-SEC"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-017",
+  "skill": "Microsoft Defender for Cloud",
+  "area": "Security & identity",
+  "group": "Microsoft security operations & threat protection",
+  "aliases": "CSPM; CWPP",
+  "definition": "Secures cloud workloads and posture.",
+  "max_target": 4,
+  "roles": [
+   "RF-MSI"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-018",
+  "skill": "Threat hunting with KQL",
+  "area": "Security & identity",
+  "group": "Microsoft security operations & threat protection",
+  "aliases": "advanced hunting",
+  "definition": "Hunts threats in security logs with KQL.",
+  "max_target": 3,
+  "roles": [
+   "RF-MSI"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-094",
+  "skill": "Vulnerability management",
+  "area": "Security & identity",
+  "group": "Network & infrastructure security",
+  "aliases": "vulnerability scanning; Tenable; Qualys",
+  "definition": "Finds, prioritises and remediates vulnerabilities.",
+  "max_target": 4,
+  "roles": [
+   "RF-SEC"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-001",
+  "skill": "Zero Trust architecture",
+  "area": "Security & identity",
+  "group": "Security foundations & architecture",
+  "aliases": "SC-100",
+  "definition": "Designs security on verify-explicitly, least-privilege principles.",
+  "max_target": 4,
+  "roles": [
+   "RF-MSI"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-002",
+  "skill": "Information security fundamentals",
+  "area": "Security & identity",
+  "group": "Security foundations & architecture",
+  "aliases": "CIA triad",
+  "definition": "Understands core information security principles and controls.",
+  "max_target": 4,
+  "roles": [
+   "RF-SEC"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-003",
+  "skill": "Security architecture design",
+  "area": "Security & identity",
+  "group": "Security foundations & architecture",
+  "aliases": "SABSA",
+  "definition": "Designs security architecture for systems and enterprises.",
+  "max_target": 4,
+  "roles": [
+   "RF-SA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-004",
+  "skill": "Threat modelling",
+  "area": "Security & identity",
+  "group": "Security foundations & architecture",
+  "aliases": "STRIDE",
+  "definition": "Identifies and prioritises threats to systems during design.",
+  "max_target": 4,
+  "roles": [
+   "RF-SEC"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-079",
+  "skill": "ISO/IEC 27001",
+  "area": "Security & identity",
+  "group": "Security governance, risk & compliance",
+  "aliases": "ISMS",
+  "definition": "Implements and audits information security management to ISO/IEC 27001.",
+  "max_target": 3,
+  "roles": [
+   "RF-SEC"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-083",
+  "skill": "Security risk assessment",
+  "area": "Security & identity",
+  "group": "Security governance, risk & compliance",
+  "aliases": "",
+  "definition": "Assesses and prioritises security risks.",
+  "max_target": 3,
+  "roles": [
+   "RF-SEC"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-047",
+  "skill": "Security information & event management (SIEM)",
+  "area": "Security & identity",
+  "group": "Security operations: SIEM, SOAR & EDR",
+  "aliases": "SIEM",
+  "definition": "Collects and correlates security events to detect threats.",
+  "max_target": 4,
+  "roles": [
+   "RF-SEC"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-048",
+  "skill": "Splunk Enterprise Security",
+  "area": "Security & identity",
+  "group": "Security operations: SIEM, SOAR & EDR",
+  "aliases": "Splunk SIEM",
+  "definition": "Runs security monitoring and investigations in Splunk.",
+  "max_target": 4,
+  "roles": [
+   "RF-SEC"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-049",
+  "skill": "IBM QRadar",
+  "area": "Security & identity",
+  "group": "Security operations: SIEM, SOAR & EDR",
+  "aliases": "QRadar",
+  "definition": "Detects threats with IBM QRadar SIEM.",
+  "max_target": 4,
+  "roles": [
+   "RF-SEC"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-050",
+  "skill": "Google Security Operations",
+  "area": "Security & identity",
+  "group": "Security operations: SIEM, SOAR & EDR",
+  "aliases": "Google SecOps; Chronicle",
+  "definition": "Detects and investigates threats with Google Security Operations.",
+  "max_target": 4,
+  "roles": [
+   "RF-SEC"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-054",
+  "skill": "Endpoint detection & response (EDR)",
+  "area": "Security & identity",
+  "group": "Security operations: SIEM, SOAR & EDR",
+  "aliases": "EDR",
+  "definition": "Detects and responds to threats on endpoints.",
+  "max_target": 3,
+  "roles": [
+   "RF-SEC"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEC-058",
+  "skill": "Digital forensics & incident response",
+  "area": "Security & identity",
+  "group": "Security operations: SIEM, SOAR & EDR",
+  "aliases": "DFIR",
+  "definition": "Investigates security incidents and collects forensic evidence.",
+  "max_target": 3,
+  "roles": [
+   "RF-SEC"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-046",
+  "skill": "CI/CD pipeline design",
+  "area": "Software engineering, DevOps & quality",
+  "group": "CI/CD, Git & GitOps",
+  "aliases": "continuous delivery",
+  "definition": "Designs automated build, test and release pipelines.",
+  "max_target": 4,
+  "roles": [
+   "RF-CE",
+   "RF-DEVOPS",
+   "RF-MLOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-047",
+  "skill": "Git",
+  "area": "Software engineering, DevOps & quality",
+  "group": "CI/CD, Git & GitOps",
+  "aliases": "version control",
+  "definition": "Manages source code and branches with Git.",
+  "max_target": 4,
+  "roles": [
+   "RF-BE",
+   "RF-DE",
+   "RF-DEVOPS",
+   "RF-EAD"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-048",
+  "skill": "Jenkins",
+  "area": "Software engineering, DevOps & quality",
+  "group": "CI/CD, Git & GitOps",
+  "aliases": "",
+  "definition": "Builds CI/CD pipelines in Jenkins.",
+  "max_target": 4,
+  "roles": [
+   "RF-DEVOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-049",
+  "skill": "GitLab CI/CD",
+  "area": "Software engineering, DevOps & quality",
+  "group": "CI/CD, Git & GitOps",
+  "aliases": "GitLab",
+  "definition": "Builds pipelines in GitLab.",
+  "max_target": 4,
+  "roles": [
+   "RF-DEVOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-050",
+  "skill": "Argo CD",
+  "area": "Software engineering, DevOps & quality",
+  "group": "CI/CD, Git & GitOps",
+  "aliases": "GitOps",
+  "definition": "Deploys to Kubernetes declaratively with Argo CD.",
+  "max_target": 3,
+  "roles": [
+   "RF-DEVOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-031",
+  "skill": "Docker",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Containers & Kubernetes",
+  "aliases": "containers",
+  "definition": "Builds and runs container images with Docker.",
+  "max_target": 4,
+  "roles": [
+   "RF-BE",
+   "RF-CE",
+   "RF-DEVOPS",
+   "RF-MLOPS"
+  ],
+  "done": true
+ },
+ {
+  "id": "SEP-032",
+  "skill": "Kubernetes",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Containers & Kubernetes",
+  "aliases": "K8s",
+  "definition": "Deploys and operates workloads on Kubernetes.",
+  "max_target": 4,
+  "roles": [
+   "RF-CE",
+   "RF-DEVOPS",
+   "RF-MLOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-019",
+  "skill": "Agile software development",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Engineering practices & agile delivery",
+  "aliases": "Scrum; Kanban",
+  "definition": "Delivers software in short, iterative cycles.",
+  "max_target": 3,
+  "roles": [
+   "RF-EAD"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-137",
+  "skill": "Unit testing",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Engineering quality practices",
+  "aliases": "JUnit; pytest; Jest",
+  "definition": "Writes fast tests for individual units of code.",
+  "max_target": 4,
+  "roles": [
+   "RF-BE"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-145",
+  "skill": "Continuous testing",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Engineering quality practices",
+  "aliases": "",
+  "definition": "Integrates automated testing throughout the delivery pipeline.",
+  "max_target": 3,
+  "roles": [
+   "RF-QA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-071",
+  "skill": "Terraform",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Infrastructure as code & configuration",
+  "aliases": "OpenTofu; HashiCorp Terraform",
+  "definition": "Provisions infrastructure as code with Terraform.",
+  "max_target": 5,
+  "roles": [
+   "RF-CE",
+   "RF-DEVOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-059",
+  "skill": "Azure Pipelines",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Microsoft Azure DevOps & GitHub",
+  "aliases": "YAML pipelines; AZ-400",
+  "definition": "Builds CI/CD pipelines in Azure Pipelines.",
+  "max_target": 4,
+  "roles": [
+   "RF-DEVOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-064",
+  "skill": "GitHub Actions",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Microsoft Azure DevOps & GitHub",
+  "aliases": "GH-200",
+  "definition": "Automates CI/CD workflows with GitHub Actions.",
+  "max_target": 4,
+  "roles": [
+   "RF-DEVOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-081",
+  "skill": "Site reliability engineering",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Observability, SRE & platform engineering",
+  "aliases": "SRE; SLOs; error budgets",
+  "definition": "Runs services to agreed reliability targets.",
+  "max_target": 4,
+  "roles": [
+   "RF-DEVOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-082",
+  "skill": "Prometheus",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Observability, SRE & platform engineering",
+  "aliases": "",
+  "definition": "Collects and alerts on metrics with Prometheus.",
+  "max_target": 3,
+  "roles": [
+   "RF-DEVOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-083",
+  "skill": "Grafana",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Observability, SRE & platform engineering",
+  "aliases": "",
+  "definition": "Builds monitoring dashboards in Grafana.",
+  "max_target": 3,
+  "roles": [
+   "RF-DEVOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-084",
+  "skill": "OpenTelemetry",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Observability, SRE & platform engineering",
+  "aliases": "OTel",
+  "definition": "Instruments apps for traces, metrics and logs.",
+  "max_target": 3,
+  "roles": [
+   "RF-DEVOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-085",
+  "skill": "Incident management",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Observability, SRE & platform engineering",
+  "aliases": "on-call; postmortems",
+  "definition": "Responds to and learns from production incidents.",
+  "max_target": 4,
+  "roles": [
+   "RF-CE",
+   "RF-DEVOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-086",
+  "skill": "Chaos engineering",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Observability, SRE & platform engineering",
+  "aliases": "fault injection",
+  "definition": "Tests resilience by injecting controlled failures.",
+  "max_target": 3,
+  "roles": [
+   "RF-DEVOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-094",
+  "skill": "Service level objectives (SLOs)",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Observability, SRE & platform engineering",
+  "aliases": "SLI; error budgets",
+  "definition": "Defines and manages SLOs and error budgets for services.",
+  "max_target": 3,
+  "roles": [
+   "RF-DEVOPS"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-123",
+  "skill": "Performance testing",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Performance, API & specialised testing",
+  "aliases": "load testing; stress testing",
+  "definition": "Tests speed and stability under load.",
+  "max_target": 3,
+  "roles": [
+   "RF-QA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-126",
+  "skill": "API testing",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Performance, API & specialised testing",
+  "aliases": "service testing",
+  "definition": "Tests APIs for function, contract and errors.",
+  "max_target": 4,
+  "roles": [
+   "RF-QA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-127",
+  "skill": "Postman",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Performance, API & specialised testing",
+  "aliases": "",
+  "definition": "Builds and automates API tests in Postman.",
+  "max_target": 3,
+  "roles": [
+   "RF-QA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-001",
+  "skill": "Microservices architecture",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Software architecture",
+  "aliases": "microservices",
+  "definition": "Designs systems as small, independently deployable services.",
+  "max_target": 5,
+  "roles": [
+   "RF-SA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-002",
+  "skill": "Event-driven architecture",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Software architecture",
+  "aliases": "EDA",
+  "definition": "Designs systems that react to events.",
+  "max_target": 4,
+  "roles": [
+   "RF-SA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-007",
+  "skill": "Solution architecture",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Software architecture",
+  "aliases": "solution design",
+  "definition": "Designs end-to-end solutions that meet requirements.",
+  "max_target": 5,
+  "roles": [
+   "RF-SA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-009",
+  "skill": "Architecture decision records",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Software architecture",
+  "aliases": "ADRs",
+  "definition": "Documents key architecture decisions and their reasons.",
+  "max_target": 4,
+  "roles": [
+   "RF-DAR",
+   "RF-SA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-010",
+  "skill": "Non-functional requirements",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Software architecture",
+  "aliases": "quality attributes",
+  "definition": "Defines and designs for performance, security and scale needs.",
+  "max_target": 5,
+  "roles": [
+   "RF-SA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-011",
+  "skill": "System design",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Software architecture",
+  "aliases": "scalability design",
+  "definition": "Designs scalable, reliable distributed systems.",
+  "max_target": 5,
+  "roles": [
+   "RF-BE",
+   "RF-SA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-016",
+  "skill": "Cloud-native architecture",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Software architecture",
+  "aliases": "",
+  "definition": "Designs applications to exploit cloud elasticity and managed services.",
+  "max_target": 4,
+  "roles": [
+   "RF-SA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-017",
+  "skill": "C4 model",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Software architecture",
+  "aliases": "C4 diagrams",
+  "definition": "Documents software architecture with C4 context, container, component and code diagrams.",
+  "max_target": 4,
+  "roles": [
+   "RF-SA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-018",
+  "skill": "Architecture governance",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Software architecture",
+  "aliases": "architecture review board",
+  "definition": "Runs architecture standards, reviews and decisions across an organisation.",
+  "max_target": 4,
+  "roles": [
+   "RF-SA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-107",
+  "skill": "Selenium",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Test automation",
+  "aliases": "WebDriver",
+  "definition": "Automates browser tests with Selenium.",
+  "max_target": 4,
+  "roles": [
+   "RF-QA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-108",
+  "skill": "Playwright",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Test automation",
+  "aliases": "",
+  "definition": "Automates cross-browser tests with Playwright.",
+  "max_target": 4,
+  "roles": [
+   "RF-QA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-109",
+  "skill": "Cypress",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Test automation",
+  "aliases": "",
+  "definition": "Automates frontend tests with Cypress.",
+  "max_target": 4,
+  "roles": [
+   "RF-QA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-111",
+  "skill": "Test automation framework design",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Test automation",
+  "aliases": "page object model",
+  "definition": "Designs maintainable automation frameworks.",
+  "max_target": 4,
+  "roles": [
+   "RF-QA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-112",
+  "skill": "Behaviour-driven development",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Test automation",
+  "aliases": "BDD; Cucumber; Gherkin",
+  "definition": "Specifies behaviour as executable examples.",
+  "max_target": 3,
+  "roles": [
+   "RF-QA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-114",
+  "skill": "Tricentis Tosca",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Test automation",
+  "aliases": "Tosca",
+  "definition": "Automates enterprise application testing with Tricentis Tosca.",
+  "max_target": 4,
+  "roles": [
+   "RF-QA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-119",
+  "skill": "JUnit",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Test automation",
+  "aliases": "",
+  "definition": "Writes unit tests for Java with JUnit.",
+  "max_target": 4,
+  "roles": [
+   "RF-BE"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-121",
+  "skill": "Jest",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Test automation",
+  "aliases": "",
+  "definition": "Tests JavaScript and TypeScript code with Jest.",
+  "max_target": 3,
+  "roles": [
+   "RF-FE"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-098",
+  "skill": "Test strategy & planning",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Test strategy & management",
+  "aliases": "test plan",
+  "definition": "Defines scope, approach and coverage for testing.",
+  "max_target": 4,
+  "roles": [
+   "RF-QA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-099",
+  "skill": "Test case design",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Test strategy & management",
+  "aliases": "boundary value analysis; equivalence partitioning",
+  "definition": "Designs effective test cases.",
+  "max_target": 4,
+  "roles": [
+   "RF-QA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-102",
+  "skill": "Defect management",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Test strategy & management",
+  "aliases": "bug tracking; triage",
+  "definition": "Logs, triages and tracks defects to closure.",
+  "max_target": 3,
+  "roles": [
+   "RF-QA"
+  ],
+  "done": false
+ },
+ {
+  "id": "SEP-104",
+  "skill": "User acceptance testing",
+  "area": "Software engineering, DevOps & quality",
+  "group": "Test strategy & management",
+  "aliases": "UAT",
+  "definition": "Plans and runs acceptance testing with business users.",
+  "max_target": 3,
+  "roles": [
+   "RF-EAD",
+   "RF-QA"
+  ],
+  "done": false
+ }
+]

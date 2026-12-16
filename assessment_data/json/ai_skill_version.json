@@ -1,0 +1,62 @@
+[
+ {
+  "id": "level-description-writer@1.0.0",
+  "ai_skill_code": "level-description-writer",
+  "version": "1.0.0",
+  "name": "Level-description writer",
+  "purpose": "Drafts the L1-L5 descriptor and sub-topics for a skill.",
+  "skill_md_path": "ai_skills/level-description-writer/SKILL.md",
+  "released_on": "2026-12-16",
+  "is_current": true
+ },
+ {
+  "id": "question-writer@1.0.0",
+  "ai_skill_code": "question-writer",
+  "version": "1.0.0",
+  "name": "Question writer",
+  "purpose": "Writes bank questions against one level descriptor, one section per question type.",
+  "skill_md_path": "ai_skills/question-writer/SKILL.md",
+  "released_on": "2026-12-16",
+  "is_current": true
+ },
+ {
+  "id": "level-checker@1.0.0",
+  "ai_skill_code": "level-checker",
+  "version": "1.0.0",
+  "name": "Level checker",
+  "purpose": "Blind-checks the level of a question and re-solves its answer key.",
+  "skill_md_path": "ai_skills/level-checker/SKILL.md",
+  "released_on": "2026-12-16",
+  "is_current": true
+ },
+ {
+  "id": "grader@1.0.0",
+  "ai_skill_code": "grader",
+  "version": "1.0.0",
+  "name": "Grader",
+  "purpose": "Marks L5 written justifications against the rubric (two runs must agree).",
+  "skill_md_path": "ai_skills/grader/SKILL.md",
+  "released_on": "2026-12-16",
+  "is_current": true
+ },
+ {
+  "id": "lesson-writer@1.0.0",
+  "ai_skill_code": "lesson-writer",
+  "version": "1.0.0",
+  "name": "Lesson writer",
+  "purpose": "Writes learning-path lessons, kept separate from the scored bank.",
+  "skill_md_path": "ai_skills/lesson-writer/SKILL.md",
+  "released_on": "2026-12-16",
+  "is_current": true
+ },
+ {
+  "id": "result-explainer@1.0.0",
+  "ai_skill_code": "result-explainer",
+  "version": "1.0.0",
+  "name": "Result explainer",
+  "purpose": "Explains a test result to the employee in plain language.",
+  "skill_md_path": "ai_skills/result-explainer/SKILL.md",
+  "released_on": "2026-12-16",
+  "is_current": true
+ }
+]
