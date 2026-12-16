@@ -17,6 +17,47 @@ public sealed class SkillAssessmentProofTests
     }
 
     [Fact]
+    public void Known_item_scores_match_bank_scoring_rules()
+    {
+        var single = new[]
+        {
+            new ScoringOption("A", true, null),
+            new ScoringOption("B", false, null),
+            new ScoringOption("C", false, null),
+            new ScoringOption("D", false, null),
+        };
+        Assert.Equal(1m, QuestionItemScoring.ScoreItem("exact", single, ["A"], 0, false, 0.4m, 0.6m));
+        Assert.Equal(0m, QuestionItemScoring.ScoreItem("exact", single, ["B"], 0, false, 0.4m, 0.6m));
+
+        var multi = new[]
+        {
+            new ScoringOption("A", true, null),
+            new ScoringOption("B", true, null),
+            new ScoringOption("C", false, null),
+            new ScoringOption("D", false, null),
+            new ScoringOption("E", false, null),
+        };
+        Assert.Equal(0.5m, QuestionItemScoring.ScoreItem("partial_credit", multi, ["A"], 0, false, 0.4m, 0.6m));
+        Assert.Equal(0m, QuestionItemScoring.ScoreItem("partial_credit", multi, ["C"], 0, false, 0.4m, 0.6m));
+        Assert.Equal(1m, QuestionItemScoring.ScoreItem("partial_credit", multi, ["A", "B"], 0, false, 0.4m, 0.6m));
+        Assert.Equal(0m, QuestionItemScoring.ScoreItem("partial_credit", multi, ["A", "C"], 0, false, 0.4m, 0.6m));
+
+        var rank = new[]
+        {
+            new ScoringOption("R1", false, 1),
+            new ScoringOption("R2", false, 2),
+            new ScoringOption("R3", false, 3),
+            new ScoringOption("R4", false, 4),
+        };
+        Assert.Equal(1m, QuestionItemScoring.ScoreItem("pairwise_order", rank, ["R1", "R2", "R3", "R4"], 0, false, 0.4m, 0.6m));
+        Assert.Equal(0m, QuestionItemScoring.ScoreItem("pairwise_order", rank, ["R4", "R3", "R2", "R1"], 0, false, 0.4m, 0.6m));
+
+        Assert.Equal(1m, QuestionItemScoring.ScoreItem("choice_plus_rubric", single, ["A"], 0, false, 0.4m, 0.6m));
+        Assert.Equal(1m, QuestionItemScoring.ScoreItem("choice_plus_rubric", single, ["A"], 1m, true, 0.4m, 0.6m));
+        Assert.Equal(0.52m, QuestionItemScoring.ScoreItem("choice_plus_rubric", single, ["A"], 0.2m, true, 0.4m, 0.6m));
+    }
+
+    [Fact]
     public void Verified_level_is_highest_passed_or_keeps_prior_on_failed_retake()
     {
         Assert.Equal(3, VerifiedLevelRules.Compute(
@@ -229,6 +270,69 @@ public sealed class SkillAssessmentProofTests
             grading.Parameters.AddWithValue(result.AttemptId);
             grading.Parameters.AddWithValue(l5[0].QuestionId);
             Assert.Equal(GradingStatus.Pending, (string)(await grading.ExecuteScalarAsync())!);
+        }
+    }
+
+    [Fact]
+    public async Task Submit_level_test_scores_answers_and_sets_pass_fail()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        var sittings = _infrastructure.Api.Services.GetRequiredService<IAssessmentSitting>();
+        var draw = _infrastructure.Api.Services.GetRequiredService<ILevelTestDraw>();
+        var scoring = _infrastructure.Api.Services.GetRequiredService<ILevelTestScoring>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+        await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+        await AbandonOpenSessionsAsync(employeeId);
+
+        var session = await sittings.StartInitialAsync(employeeId, "PRG-015", today, "primary", CancellationToken.None);
+        var result = await draw.DrawAsync(session.SessionId, employeeId, 1, CancellationToken.None);
+        Assert.True(result.Questions.Count > 0);
+
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        var answers = new List<LevelTestAnswer>();
+        foreach (var slot in result.Questions)
+        {
+            await using var correct = new NpgsqlCommand(
+                """
+                SELECT e.id, o.id
+                FROM skill_bank.question_exposure e
+                JOIN skill_bank.question_option o ON o.question_id = e.question_id AND o.is_correct
+                WHERE e.attempt_id = $1 AND e.question_id = $2
+                ORDER BY o.label
+                LIMIT 1
+                """,
+                connection);
+            correct.Parameters.AddWithValue(result.AttemptId);
+            correct.Parameters.AddWithValue(slot.QuestionId);
+            await using var reader = await correct.ExecuteReaderAsync();
+            Assert.True(await reader.ReadAsync());
+            answers.Add(new LevelTestAnswer(reader.GetInt64(0), [reader.GetString(1)], null));
+        }
+
+        var submitted = await scoring.SubmitAsync(session.SessionId, result.AttemptId, employeeId, answers, CancellationToken.None);
+        Assert.True(submitted.Passed);
+        Assert.Equal("passed", submitted.Outcome);
+        Assert.Equal(100m, submitted.ScorePercent);
+        Assert.Equal(70, submitted.PassMarkPercent);
+
+        await using (var attempt = new NpgsqlCommand(
+            "SELECT outcome, score_percent FROM skill_bank.assessment_attempt WHERE id = $1",
+            connection))
+        {
+            attempt.Parameters.AddWithValue(result.AttemptId);
+            await using var reader = await attempt.ExecuteReaderAsync();
+            Assert.True(await reader.ReadAsync());
+            Assert.Equal("passed", reader.GetString(0));
+            Assert.Equal(100m, reader.GetDecimal(1));
         }
     }
 
