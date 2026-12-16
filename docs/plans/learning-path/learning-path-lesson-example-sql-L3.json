@@ -1,0 +1,190 @@
+{
+  "schema_version": "lesson-1.0",
+  "skill_id": "PRG-015",
+  "level": 3,
+  "title": "SQL L3: Finding and fixing queries that give wrong answers",
+  "intro": {
+    "what_you_will_be_able_to_do": "After this lesson you will be able to spot joins that quietly multiply rows and inflate totals, handle NULL values and type conversions safely, use window functions for rankings and running totals, read EXPLAIN output to see how a query runs, and write updates that stay correct when two people change the same data at once.",
+    "why_it_matters_at_work": "At this level the danger is not a query that fails. It is a query that runs fine and returns numbers that are wrong. A monthly report that overstates spend, or a stock count that slowly drifts, can lead a team to bad decisions long before anyone notices. Your colleagues will rely on your results, so being able to prove they are right matters as much as getting a query to run. By the end of this lesson you will be able to look at a working query, find the hidden mistake, explain why it happens, and fix it with confidence.",
+    "word_count": 157
+  },
+  "sub_topics": [
+    {
+      "sub_topic_id": "PRG-015-L3-ST1",
+      "title": "Join cardinality and filter placement",
+      "explanation": "A join matches rows from one table to rows in another. If one row on the left matches several rows on the right, the left row appears several times. This is called fan-out. It is fine when you want detail, but it breaks totals: SUM and COUNT then count the same value more than once.\n\nAnother quiet problem happens with LEFT JOIN. A filter on the right-hand table placed in WHERE removes the rows where the right side is empty, so the LEFT JOIN behaves like an INNER JOIN. Put that filter in the ON clause instead, or check for NULL explicitly. A good habit is to compare row counts before and after a join whenever you add up numbers.\n\nBefore trusting a total, run a quick check: count the rows in the main table, then count them again after the join. If the number goes up, rows are being repeated, and any SUM or COUNT on the main table's columns may be inflated. Aggregating the detail table first, or using a subquery, keeps one row per main record. The same thinking applies to averages and to DISTINCT counts, which can hide the problem instead of fixing it.",
+      "worked_example": {
+        "scenario": "The warehouse team wants the total quantity ordered per supplier, but the numbers look too high.",
+        "setup": "suppliers(supplier_id, name); purchase_orders(po_id, supplier_id, qty); deliveries(delivery_id, po_id, qty). One purchase order can arrive in several deliveries.",
+        "language": "SQL (PostgreSQL)",
+        "code": "-- Inflated: each purchase order is repeated once per delivery\nSELECT s.name, SUM(po.qty)\nFROM suppliers s\nJOIN purchase_orders po ON po.supplier_id = s.supplier_id\nJOIN deliveries d       ON d.po_id = po.po_id\nGROUP BY s.name;\n\n-- Correct: reduce deliveries to one row per order first, then join\nSELECT s.name, SUM(po.qty)\nFROM suppliers s\nJOIN purchase_orders po ON po.supplier_id = s.supplier_id\nJOIN (SELECT po_id, SUM(qty) AS delivered FROM deliveries GROUP BY po_id) d\n  ON d.po_id = po.po_id\nGROUP BY s.name;",
+        "walkthrough": "In the first query, a purchase order with three deliveries produces three rows, so its qty is added three times. The second query sums deliveries per purchase order before joining, so each order appears once and the totals are right."
+      },
+      "exercise": {
+        "task": "List every supplier with the number of its purchase orders marked 'urgent', where it has any. Suppliers with no urgent orders must still appear with 0. A colleague wrote: SELECT s.name, COUNT(*) FROM suppliers s LEFT JOIN purchase_orders po ON po.supplier_id = s.supplier_id WHERE po.priority = 'urgent' GROUP BY s.name; Fix it.",
+        "expected_outcome": "One row per supplier, including suppliers with 0 urgent orders.",
+        "model_answer": {
+          "language": "SQL (PostgreSQL)",
+          "code": "SELECT s.name, COUNT(po.po_id) AS urgent_orders\nFROM suppliers s\nLEFT JOIN purchase_orders po\n  ON po.supplier_id = s.supplier_id AND po.priority = 'urgent'\nGROUP BY s.name;",
+          "explanation": "Moving the priority check into ON keeps suppliers with no match. COUNT(po.po_id) gives 0 for them, because COUNT of a column ignores NULLs, while COUNT(*) would give 1."
+        },
+        "solution_hints": [
+          "Ask what happens to a supplier whose joined rows are all NULL.",
+          "Try putting the condition next to the join instead of after it."
+        ]
+      },
+      "common_mistakes": [
+        "Adding totals after joining to a table with several matching rows",
+        "Putting a right-table filter in WHERE after a LEFT JOIN",
+        "Using COUNT(*) after an outer join, which counts the empty match as 1"
+      ],
+      "estimated_minutes": 12,
+      "needs_fact_recheck": false,
+      "fact_recheck_note": null
+    },
+    {
+      "sub_topic_id": "PRG-015-L3-ST2",
+      "title": "NULL and type pitfalls",
+      "explanation": "SQL uses three-valued logic: a comparison can be true, false or unknown. Any comparison with NULL, even NULL = NULL, gives unknown, and WHERE keeps only rows that are true. So col = NULL never matches anything; use IS NULL.\n\nTypes cause similar surprises. Dividing two integers drops the fraction in PostgreSQL, so 3 / 4 is 0. Comparing values of different types can make the database convert a column on every row, which gives odd results or slow queries. Cast on purpose when you need a fraction or a matching type.\n\nNULL also affects aggregates and grouping in ways that surprise people. COUNT(column) skips NULLs, SUM ignores them, and GROUP BY puts all NULLs into one group. When a filter uses <>, NOT IN or NOT LIKE, rows with NULL in that column quietly disappear, even though they are not equal to the value you excluded. At this level you are expected to notice these cases, test with data that contains NULLs, and choose IS NULL, IS DISTINCT FROM, COALESCE or NOT EXISTS on purpose.",
+      "worked_example": {
+        "scenario": "HR wants the share of training seats that were attended, stored as whole numbers.",
+        "setup": "training_sessions(session_id, seats_booked integer, seats_attended integer).",
+        "language": "SQL (PostgreSQL)",
+        "code": "-- Shows 0 for most sessions\nSELECT session_id, seats_attended / seats_booked AS attendance_rate\nFROM training_sessions;\n\n-- Correct: turn one side into a decimal first\nSELECT session_id,\n       ROUND(seats_attended::numeric / NULLIF(seats_booked, 0), 2) AS attendance_rate\nFROM training_sessions;",
+        "walkthrough": "Both columns are integers, so the first query does integer division and drops everything after the decimal point. Casting to numeric keeps the fraction. NULLIF turns a zero seat count into NULL, which avoids a divide-by-zero error."
+      },
+      "exercise": {
+        "task": "The support team keeps tickets(ticket_id, subject, assigned_team). Some tickets have assigned_team NULL. Write a query that lists every ticket that is not assigned to the 'Network' team, including the unassigned ones.",
+        "expected_outcome": "All tickets except those assigned to 'Network', including tickets with assigned_team NULL.",
+        "model_answer": {
+          "language": "SQL (PostgreSQL)",
+          "code": "SELECT ticket_id, subject\nFROM tickets\nWHERE assigned_team IS DISTINCT FROM 'Network';",
+          "explanation": "assigned_team <> 'Network' gives unknown for NULL rows, so they are dropped. IS DISTINCT FROM treats NULL as a normal value that is different from 'Network', so unassigned tickets are kept. WHERE assigned_team <> 'Network' OR assigned_team IS NULL also works."
+        },
+        "solution_hints": [
+          "What does 'NULL <> Network' evaluate to?",
+          "Look for a comparison that treats NULL as a value."
+        ]
+      },
+      "common_mistakes": [
+        "Writing col = NULL instead of col IS NULL",
+        "Forgetting that <> drops NULL rows",
+        "Dividing integers and losing the fraction"
+      ],
+      "estimated_minutes": 12,
+      "needs_fact_recheck": true,
+      "fact_recheck_note": "Integer division behaviour is described for PostgreSQL; other engines differ, for example some return a decimal."
+    },
+    {
+      "sub_topic_id": "PRG-015-L3-ST3",
+      "title": "Window functions",
+      "explanation": "A window function calculates a value across a set of related rows but keeps every row in the result, unlike GROUP BY, which collapses them. PARTITION BY splits the rows into groups, and ORDER BY inside OVER sets the order within each group.\n\nROW_NUMBER gives each row a unique number, while RANK gives tied rows the same rank and leaves gaps. When ORDER BY is used, SUM and AVG use a default frame that runs from the start of the partition up to the current row and any rows tied with it. Ties can therefore make a running total jump ahead. Writing the frame explicitly, ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW, avoids this.\n\nWindow functions cannot be used directly in WHERE, because they are calculated after WHERE is applied. To filter on a rank or a running total, calculate it in a subquery or CTE and filter in the outer query. Common workplace uses are picking the latest record per group, ranking items within a category, and showing totals so far over time. Knowing which function and which frame you need is what separates a correct result from one that looks right but is not.",
+      "worked_example": {
+        "scenario": "Finance wants a running total of monthly spend for each cost centre.",
+        "setup": "monthly_spend(cost_centre, month_start date, amount). One row per cost centre per month.",
+        "language": "SQL (PostgreSQL)",
+        "code": "SELECT cost_centre, month_start, amount,\n       SUM(amount) OVER (\n         PARTITION BY cost_centre\n         ORDER BY month_start\n         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n       ) AS running_total\nFROM monthly_spend\nORDER BY cost_centre, month_start;",
+        "walkthrough": "PARTITION BY restarts the total for each cost centre. The ROWS frame adds only the rows from the first month up to the current month, so each row shows the spend so far."
+      },
+      "exercise": {
+        "task": "Using employees(employee_id, name, department_id, salary), return the two highest-paid employees in each department. If two employees tie for second place, keep both.",
+        "expected_outcome": "Two rows per department, or more where there is a tie at the second salary.",
+        "model_answer": {
+          "language": "SQL (PostgreSQL)",
+          "code": "SELECT *\nFROM (\n  SELECT e.*,\n         RANK() OVER (PARTITION BY department_id ORDER BY salary DESC) AS rnk\n  FROM employees e\n) t\nWHERE rnk <= 2;",
+          "explanation": "RANK gives tied salaries the same rank, so both tied employees are kept. ROW_NUMBER would give one of them 3 and drop them."
+        },
+        "solution_hints": [
+          "Number the employees inside each department by salary.",
+          "Which ranking function keeps ties?"
+        ]
+      },
+      "common_mistakes": [
+        "Using RANK when exactly one row per group is needed",
+        "Leaving out the frame on a running total",
+        "Trying to filter on a window result in WHERE instead of using a subquery"
+      ],
+      "estimated_minutes": 14,
+      "needs_fact_recheck": false,
+      "fact_recheck_note": null
+    },
+    {
+      "sub_topic_id": "PRG-015-L3-ST4",
+      "title": "Indexes and query plans",
+      "explanation": "An index lets the database find rows without reading the whole table. The planner decides whether to use it based on estimates: if it expects a large share of the rows to match, reading the table can be cheaper.\n\nIndexes are often skipped when the query changes the indexed column, for example by wrapping it in a function or casting it, or when a LIKE pattern starts with %. A multi-column index works best when the query filters on its first column. EXPLAIN shows the plan the database chose; EXPLAIN ANALYZE also runs the query and shows real row counts and times, so compare estimated and actual rows to spot bad estimates.\n\nReading a plan is a practical skill. A sequential scan means the table was read from start to end; an index scan or bitmap scan means an index helped. Neither is always better: on a small table, or when most rows match, a sequential scan can be faster. Look at the estimated rows next to the actual rows from EXPLAIN ANALYZE. When they are far apart, the planner may be choosing badly, and refreshing statistics or rewriting the filter can help. At this level you diagnose why a query is slow; designing the overall indexing strategy comes at the next level.",
+      "worked_example": {
+        "scenario": "A search page filters tickets by when they were created, and it has become slow.",
+        "setup": "tickets(ticket_id, created_at timestamp, status), with an index on created_at, holding several million rows.",
+        "language": "SQL (PostgreSQL)",
+        "code": "-- Slow: the cast on the column stops the plain index being used\nSELECT * FROM tickets WHERE created_at::date = DATE '2026-12-01';\n\n-- Faster: a range on the bare column can use the index\nSELECT * FROM tickets\nWHERE created_at >= TIMESTAMP '2026-12-01 00:00:00'\n  AND created_at <  TIMESTAMP '2026-12-02 00:00:00';\n\nEXPLAIN ANALYZE\nSELECT * FROM tickets\nWHERE created_at >= TIMESTAMP '2026-12-01 00:00:00'\n  AND created_at <  TIMESTAMP '2026-12-02 00:00:00';",
+        "walkthrough": "In the first query every row's created_at is converted before comparing, so the index on created_at is usually not used. The second query compares the column as it is stored, so the index can be used. EXPLAIN ANALYZE shows which plan ran and how many rows it read."
+      },
+      "exercise": {
+        "task": "Run EXPLAIN on SELECT * FROM tickets WHERE status LIKE '%open%'; and on the same query with status = 'open'. Describe what differs in the plans on a large table, and say which version you would recommend for an exact status value.",
+        "expected_outcome": "A short note saying that the leading % usually leads to a full scan, while the equality can use an index on status, and recommending the equality for exact matches.",
+        "model_answer": {
+          "language": "SQL (PostgreSQL)",
+          "code": "EXPLAIN SELECT * FROM tickets WHERE status LIKE '%open%';\nEXPLAIN SELECT * FROM tickets WHERE status = 'open';",
+          "explanation": "A pattern that starts with % cannot use a normal B-tree index to narrow the search, so the plan usually shows a sequential scan. The equality can use an index on status, which is the better choice when the status is known exactly."
+        },
+        "solution_hints": [
+          "Look for 'Seq Scan' versus 'Index Scan' in the output.",
+          "Think about whether the database knows where the matching values start in the index."
+        ]
+      },
+      "common_mistakes": [
+        "Wrapping an indexed column in a function or cast",
+        "Using LIKE with a leading % for exact lookups",
+        "Adding indexes without checking the plan"
+      ],
+      "estimated_minutes": 12,
+      "needs_fact_recheck": true,
+      "fact_recheck_note": "Planner behaviour and EXPLAIN output are described for PostgreSQL and can differ by version and settings."
+    },
+    {
+      "sub_topic_id": "PRG-015-L3-ST5",
+      "title": "Concurrency and correctness",
+      "explanation": "When two sessions change the same row at the same time, a read-then-write pattern can lose one of the changes. One session reads a value, another session changes it, and the first session writes back a result based on the old value. This is a lost update.\n\nThe safest fix is usually to do the check and the change in one statement, so the database locks the row while it updates it. Other options are locking the row first with SELECT ... FOR UPDATE inside a transaction, or checking a version column and retrying if it changed.\n\nTransactions group several statements so they succeed or fail together, but a transaction alone does not stop lost updates under the default READ COMMITTED isolation. The timing matters: anything that happens between your read and your write can change the data. So keep the gap short, prefer one statement where you can, and always check how many rows were changed before telling the user the action worked. If the business rule needs several rows or tables, lock the rows you read with SELECT ... FOR UPDATE and keep the transaction short.",
+      "worked_example": {
+        "scenario": "A leave system stores each employee's remaining leave days. Two approvals for the same employee arrive at the same moment.",
+        "setup": "leave_balance(employee_id, days_left integer).",
+        "language": "SQL (PostgreSQL)",
+        "code": "-- Risky: read, decide in the app, then write the new value\n-- days = SELECT days_left FROM leave_balance WHERE employee_id = 7;\n-- UPDATE leave_balance SET days_left = :days_minus_request WHERE employee_id = 7;\n\n-- Safe: one atomic statement that checks and updates together\nUPDATE leave_balance\nSET days_left = days_left - 2\nWHERE employee_id = 7\n  AND days_left >= 2;",
+        "walkthrough": "In the risky version, both approvals can read the same days_left and each writes its own result, so one deduction is lost. The single UPDATE subtracts from whatever value is in the row at that moment, and the WHERE condition stops the balance going below zero. Checking the affected row count tells the app whether the request was accepted."
+      },
+      "exercise": {
+        "task": "A booking app reads seats_left from events(event_id, seats_left), and if it is above 0, writes seats_left minus 1. Rewrite this so two bookings at the same moment can never sell the last seat twice.",
+        "expected_outcome": "One statement that lowers seats_left only when a seat is left; if no row is updated, the booking is refused.",
+        "model_answer": {
+          "language": "SQL (PostgreSQL)",
+          "code": "UPDATE events\nSET seats_left = seats_left - 1\nWHERE event_id = 15\n  AND seats_left > 0;",
+          "explanation": "The database locks the row during the UPDATE, so the second booking sees the value left by the first. If seats_left is already 0, no row is updated and the app knows the event is full."
+        },
+        "solution_hints": [
+          "Can the check and the change happen in one statement?",
+          "What does the app learn from the number of updated rows?"
+        ]
+      },
+      "common_mistakes": [
+        "Reading a value, changing it in the app, then writing it back",
+        "Not checking how many rows an UPDATE changed",
+        "Holding a transaction open while waiting for user input"
+      ],
+      "estimated_minutes": 10,
+      "needs_fact_recheck": false,
+      "fact_recheck_note": null
+    }
+  ],
+  "recap": [
+    "Check row counts before and after a join when you add totals",
+    "Filters on the right table of a LEFT JOIN belong in ON",
+    "NULL needs IS NULL or IS DISTINCT FROM, and integer division drops fractions",
+    "Choose RANK or ROW_NUMBER on purpose, and give running totals a clear frame",
+    "Use EXPLAIN to see whether an index is used",
+    "Make check-then-update steps atomic"
+  ],
+  "estimated_minutes": 60,
+  "emphasis_order_hint": [],
+  "needs_fact_recheck": true,
+  "ai_skill_version": "lesson-writer@1.0.0"
+}
