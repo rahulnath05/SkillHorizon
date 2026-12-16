@@ -57,6 +57,15 @@ public interface IAssessmentSitting
         DateOnly asOf,
         string assignmentType,
         CancellationToken cancellationToken);
+
+    Task<StartedSession> StartRetakeAsync(
+        string employeeId,
+        string skillCode,
+        Guid learningPathStepId,
+        int levelToTest,
+        DateOnly asOf,
+        string assignmentType,
+        CancellationToken cancellationToken);
 }
 
 public sealed record StartedSession(
