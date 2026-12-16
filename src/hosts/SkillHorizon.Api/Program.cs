@@ -56,6 +56,7 @@ app.MapCatalogue();
 app.MapSkillLanguage();
 app.MapJobRoles();
 app.MapSkillAssessment();
+app.MapLearningPath();
 app.MapLearning();
 app.MapPractice();
 app.MapAggregates();
