@@ -8,6 +8,7 @@ namespace SkillHorizon.LearningPath;
 public sealed class PostgresLessonGenerator(
     NpgsqlDataSource dataSource,
     PostgresLessonMaterialLoader materialLoader,
+    PostgresLessonCache lessonCache,
     ILearningPathAiCompletion aiCompletion,
     ILessonChecker lessonChecker,
     IOptions<LearningPathOptions> options,
@@ -19,6 +20,13 @@ public sealed class PostgresLessonGenerator(
         IReadOnlyList<string>? emphasisSubTopicIds,
         CancellationToken cancellationToken)
     {
+        var cached = await lessonCache.TryLoadReusableAsync(skillCode, level, cancellationToken).ConfigureAwait(false);
+        if (cached is not null)
+        {
+            logger.LogInformation("Reusing cached lesson {LessonId} for {Skill} L{Level}", cached.LessonId, skillCode, level);
+            return cached;
+        }
+
         var material = await materialLoader.LoadAsync(skillCode, level, emphasisSubTopicIds, cancellationToken)
             .ConfigureAwait(false);
         var maxAttempts = options.Value.MaxLessonGenerationAttempts;
@@ -54,7 +62,7 @@ public sealed class PostgresLessonGenerator(
                     level,
                     material,
                     accepted,
-                    status: "draft",
+                    status: "live",
                     checkResult: "passed",
                     attemptsUsed,
                     writerVersion,
@@ -65,10 +73,11 @@ public sealed class PostgresLessonGenerator(
                     skillCode,
                     level,
                     material.TargetDescriptor.Id,
-                    "draft",
+                    "live",
                     "passed",
                     attemptsUsed,
                     false,
+                    FromCache: false,
                     accepted,
                     writerVersion);
             }
@@ -115,6 +124,7 @@ public sealed class PostgresLessonGenerator(
             "failed",
             attemptsUsed,
             true,
+            FromCache: false,
             fallbackStored,
             StructuredLessonDraftWriter.AiSkillVersion);
     }
