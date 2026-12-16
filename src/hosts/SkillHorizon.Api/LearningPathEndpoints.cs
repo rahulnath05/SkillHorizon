@@ -10,8 +10,53 @@ public static class LearningPathEndpoints
         app.MapGet("/learning-path/gap-snapshot", GapSnapshot);
         app.MapGet("/learning-path/prerequisites", Prerequisites);
         app.MapPost("/learning-path/generate", GenerateRolePath);
+        app.MapPost("/learning-path/lessons/generate", GenerateLesson);
         return app;
     }
+
+    private static async Task<IResult> GenerateLesson(
+        HttpContext context,
+        IGrantCheck grants,
+        ILessonGenerator generator,
+        GenerateLessonRequest body,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        if (EmployeeId(context).Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        if (string.IsNullOrWhiteSpace(body.SkillCode) || body.Level is < 1 or > 5)
+            return Results.BadRequest(new { code = "invalid_request", message = "skillCode and level (1–5) are required." });
+
+        try
+        {
+            var draft = await generator.GenerateDraftAsync(
+                body.SkillCode.Trim(),
+                body.Level,
+                body.EmphasisSubTopicIds,
+                cancellationToken).ConfigureAwait(false);
+            return Results.Ok(new
+            {
+                draft.LessonId,
+                draft.SkillCode,
+                draft.Level,
+                draft.DescriptorId,
+                draft.AiSkillVersionId,
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Json(new { code = "generation_failed", message = ex.Message }, statusCode: StatusCodes.Status422UnprocessableEntity);
+        }
+    }
+
+    private sealed record GenerateLessonRequest(string SkillCode, short Level, IReadOnlyList<string>? EmphasisSubTopicIds);
 
     private static async Task<IResult> GenerateRolePath(
         HttpContext context,

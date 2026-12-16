@@ -15,7 +15,7 @@ builder.Services.AddSkillHorizonSecrets();
 builder.Services.AddSkillHorizonZoneDirectory();
 builder.Services.AddSingleton(services =>
     NpgsqlDataSource.Create(services.GetRequiredService<Microsoft.Extensions.Options.IOptions<SkillHorizonOptions>>().Value.DomainConnectionString));
-builder.Services.AddSkillHorizonModules();
+builder.Services.AddSkillHorizonModules(builder.Configuration);
 builder.Services.AddSkillHorizonMessaging(options);
 builder.Services.AddHostedService<WorkforceSyncWorker>();
 builder.Services.AddHostedService<ReferenceReplicationWorker>();

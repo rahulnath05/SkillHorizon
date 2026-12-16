@@ -18,7 +18,7 @@ builder.Services.AddSkillHorizonIdentity(options);
 builder.Services.AddSkillHorizonZoneDirectory();
 builder.Services.AddSingleton(services =>
     NpgsqlDataSource.Create(services.GetRequiredService<Microsoft.Extensions.Options.IOptions<SkillHorizonOptions>>().Value.DomainConnectionString));
-builder.Services.AddSkillHorizonModules();
+builder.Services.AddSkillHorizonModules(builder.Configuration);
 builder.Services.AddSkillHorizonMessaging(options);
 builder.Services.AddSingleton<RequireGrantFilter>();
 builder.Services.AddSingleton<StandardsFixture>();

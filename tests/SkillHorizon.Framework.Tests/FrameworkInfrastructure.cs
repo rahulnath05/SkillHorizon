@@ -27,6 +27,8 @@ public sealed class FrameworkInfrastructure : IAsyncLifetime
 
     public const string LearningKey = "local-learning-key";
 
+    public static readonly string SkillPackDirectory = ResolveSkillPackDirectory();
+
     public string DomainConnection { get; private set; } = "";
     public string AssessmentConnection { get; private set; } = "";
     public string ProgressConnection { get; private set; } = "";
@@ -206,6 +208,23 @@ public sealed class FrameworkInfrastructure : IAsyncLifetime
         Environment.SetEnvironmentVariable("SkillHorizon__DevIdentities", DevIdentities);
         Environment.SetEnvironmentVariable("SkillHorizon__Secrets__local-signing-key", SigningKey);
         Environment.SetEnvironmentVariable("SkillHorizon__Secrets__registry-key", RegistryKey);
+        Environment.SetEnvironmentVariable("LearningPath__SkillPackDirectory", SkillPackDirectory);
+    }
+
+    private static string ResolveSkillPackDirectory()
+    {
+        var candidates = new[]
+        {
+            Path.Combine("/agent/repos/SkillHorizon", "docs/plans/learning-path"),
+            Path.Combine(Directory.GetCurrentDirectory(), "docs/plans/learning-path"),
+        };
+        foreach (var candidate in candidates)
+        {
+            if (Directory.Exists(candidate))
+                return candidate;
+        }
+
+        return "docs/plans/learning-path";
     }
 }
 
@@ -248,7 +267,8 @@ public sealed class ApiFactory : WebApplicationFactory<ApiHost::Program>
         ["SkillHorizon:RegistryKeySecretName"] = "registry-key",
         ["SkillHorizon:Secrets:local-signing-key"] = FrameworkInfrastructure.SigningKey,
         ["SkillHorizon:Secrets:registry-key"] = FrameworkInfrastructure.RegistryKey,
-        ["SkillHorizon:DevIdentities"] = FrameworkInfrastructure.DevIdentities
+        ["SkillHorizon:DevIdentities"] = FrameworkInfrastructure.DevIdentities,
+        ["LearningPath:SkillPackDirectory"] = FrameworkInfrastructure.SkillPackDirectory
     };
 }
 

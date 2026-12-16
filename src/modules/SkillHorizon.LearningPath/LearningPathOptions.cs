@@ -1,0 +1,9 @@
+namespace SkillHorizon.LearningPath;
+
+public sealed class LearningPathOptions
+{
+    public const string SectionName = "LearningPath";
+
+    /// <summary>Folder containing learning-path-lesson-writer.md and related skill pack files (relative to repo root or absolute).</summary>
+    public string SkillPackDirectory { get; set; } = "docs/plans/learning-path";
+}
