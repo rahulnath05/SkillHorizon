@@ -58,6 +58,35 @@ public sealed class SkillAssessmentProofTests
     }
 
     [Fact]
+    public void Gap_rules_honor_choice_groups_and_benchmark_core_only()
+    {
+        var rows = new[]
+        {
+            new SkillGapInput("A", 4, 4, true, null, ProgressStatus.AtTarget),
+            new SkillGapInput("B", 3, 1, true, null, ProgressStatus.Gap),
+            new SkillGapInput("C", 3, 3, true, "pick-1", ProgressStatus.AtTarget),
+            new SkillGapInput("D", 3, 1, true, "pick-1", ProgressStatus.Gap),
+            new SkillGapInput("E", 2, 0, false, null, ProgressStatus.Gap),
+            new SkillGapInput("Z", 2, 0, true, null, ProgressStatus.NotAssessable),
+        };
+        Assert.False(EmployeeSkillGapRules.BenchmarkAchieved(rows));
+        var gaps = EmployeeSkillGapRules.ListGaps(rows);
+        Assert.DoesNotContain(gaps, row => row.SkillCode == "D");
+        Assert.DoesNotContain(gaps, row => row.SkillCode == "Z");
+        Assert.Contains(gaps, row => row.SkillCode == "B");
+        Assert.Equal(2, gaps.Count);
+
+        var benchmarkReady = new[]
+        {
+            new SkillGapInput("A", 4, 4, true, null, ProgressStatus.AtTarget),
+            new SkillGapInput("C", 3, 2, true, "pick-1", ProgressStatus.Gap),
+            new SkillGapInput("D", 3, 3, true, "pick-1", ProgressStatus.AtTarget),
+        };
+        Assert.True(EmployeeSkillGapRules.BenchmarkAchieved(benchmarkReady));
+        Assert.Empty(EmployeeSkillGapRules.ListGaps(benchmarkReady));
+    }
+
+    [Fact]
     public void Adaptive_sitting_moves_levels_and_stops_on_plan_rules()
     {
         Assert.Equal(4, AdaptiveSittingRules.NextLevelAfter(3, passed: true));
@@ -514,6 +543,30 @@ public sealed class SkillAssessmentProofTests
             clearCooldown.Parameters.AddWithValue(employeeId);
             await clearCooldown.ExecuteNonQueryAsync();
         }
+    }
+
+    [Fact]
+    public async Task Gaps_endpoint_lists_assessable_gaps_and_benchmark_flag()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        var gaps = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillGaps>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+        await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+        await AbandonOpenSessionsAsync(employeeId);
+
+        var result = await gaps.ListForEmployeeAsync(employeeId, CancellationToken.None);
+        Assert.False(result.BenchmarkAchieved);
+        Assert.NotEmpty(result.Gaps);
+        Assert.DoesNotContain(result.Gaps, row => row.Status == ProgressStatus.NotAssessable);
+        Assert.All(result.Gaps, row => Assert.True(row.Gap > 0));
     }
 
     [Fact]

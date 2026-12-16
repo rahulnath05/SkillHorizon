@@ -10,11 +10,33 @@ public static class SkillAssessmentEndpoints
     public static WebApplication MapSkillAssessment(this WebApplication app)
     {
         app.MapGet("/assessment/role-skill-targets", RoleSkillTargets);
+        app.MapGet("/assessment/gaps", EmployeeGaps);
         app.MapPost("/assessment/skill-progress/sync", SyncSkillProgress);
         app.MapPost("/assessment/sessions", StartSession);
         app.MapPost("/assessment/sessions/{sessionId:long}/level-tests", DrawLevelTest);
         app.MapPost("/assessment/sessions/{sessionId:long}/level-tests/{attemptId:long}/submit", SubmitLevelTest);
         return app;
+    }
+
+    private static async Task<IResult> EmployeeGaps(
+        HttpContext context,
+        IGrantCheck grants,
+        IEmployeeSkillGaps gaps,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        var result = await gaps.ListForEmployeeAsync(employeeId, cancellationToken).ConfigureAwait(false);
+        return Results.Ok(result);
     }
 
     private static async Task<IResult> RoleSkillTargets(
