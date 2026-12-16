@@ -41,11 +41,4 @@ CREATE INDEX ix_learning_path_step_path_order ON skill_bank.learning_path_step (
 CREATE UNIQUE INDEX uq_learning_path_step_skill_jump ON skill_bank.learning_path_step (learning_path_id, skill_id, from_level, to_level);
 COMMENT ON TABLE skill_bank.learning_path_step IS 'One level jump for one skill; steps are never locked, step_order is suggestive only.';
 COMMENT ON COLUMN skill_bank.learning_path_step.lesson_id IS 'Lesson for to_level; FK added when lesson table exists.';
-
-ALTER TABLE skill_bank.assessment_session
-    ADD CONSTRAINT fk_session_learning_path_step
-    FOREIGN KEY (learning_path_step_id) REFERENCES skill_bank.learning_path_step (id) ON DELETE SET NULL;
-
-ALTER TABLE skill_bank.assessment_result_notice
-    ADD CONSTRAINT fk_notice_learning_path_step
-    FOREIGN KEY (learning_path_step_id) REFERENCES skill_bank.learning_path_step (id) ON DELETE SET NULL;
+-- learning_path_step_id on assessment_session / assessment_result_notice stays logical until path generation runs; FK deferred to avoid breaking retakes before steps exist.
