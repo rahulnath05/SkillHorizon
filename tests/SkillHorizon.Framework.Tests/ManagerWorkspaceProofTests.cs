@@ -83,12 +83,18 @@ public sealed class ManagerWorkspaceProofTests
         var opened = await LearningSend(learning, HttpMethod.Post, "/sittings", token, null, null, null);
         var sitting = JsonSerializer.Deserialize<JsonElement>(await opened.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.OK, opened.StatusCode);
-        var answered = await LearningSend(learning, HttpMethod.Post, $"/sittings/{sitting.GetProperty("sittingId").GetGuid()}/responses", token, new
+        while (!sitting.GetProperty("readyToSeal").GetBoolean())
         {
-            itemId = sitting.GetProperty("item").GetProperty("itemId").GetGuid(),
-            rank = 1
-        }, null, null);
-        Assert.Equal(HttpStatusCode.OK, answered.StatusCode);
+            var item = sitting.GetProperty("item");
+            var choiceId = SittingTestHelpers.ChoiceIdForRank(item, 1, Choice);
+            var answered = await LearningSend(learning, HttpMethod.Post, $"/sittings/{sitting.GetProperty("sittingId").GetGuid()}/responses", token, new
+            {
+                itemId = item.GetProperty("itemId").GetGuid(),
+                choiceId
+            }, null, null);
+            Assert.Equal(HttpStatusCode.OK, answered.StatusCode);
+            sitting = JsonSerializer.Deserialize<JsonElement>(await answered.Content.ReadAsStringAsync());
+        }
         var sealedSitting = await LearningSend(learning, HttpMethod.Post, $"/sittings/{sitting.GetProperty("sittingId").GetGuid()}/seal", token, null, null, null);
         Assert.Equal(HttpStatusCode.OK, sealedSitting.StatusCode);
         var ashaBearer = await _infrastructure.IssueTokenAsync("asha-rao", "LE-LOCAL");

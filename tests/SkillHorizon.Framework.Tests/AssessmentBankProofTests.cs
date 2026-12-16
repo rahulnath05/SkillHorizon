@@ -177,7 +177,10 @@ public sealed class AssessmentBankProofTests
                 await Assessment($"DELETE FROM assessment.sealed_proficiency WHERE result_id IN (SELECT result_id FROM assessment.sealed_result WHERE sitting_id IN (SELECT sitting_id FROM assessment.sitting WHERE benchmark_version_id = $1))", _benchmarkId);
                 await Assessment("DELETE FROM assessment.sealed_result WHERE sitting_id IN (SELECT sitting_id FROM assessment.sitting WHERE benchmark_version_id = $1)", _benchmarkId);
                 await Assessment("DELETE FROM assessment.response WHERE sitting_id IN (SELECT sitting_id FROM assessment.sitting WHERE benchmark_version_id = $1)", _benchmarkId);
+                await Assessment("DELETE FROM assessment.served WHERE sitting_id IN (SELECT sitting_id FROM assessment.sitting WHERE benchmark_version_id = $1)", _benchmarkId);
+                await Assessment("DELETE FROM assessment.skill_estimate WHERE sitting_id IN (SELECT sitting_id FROM assessment.sitting WHERE benchmark_version_id = $1)", _benchmarkId);
                 await Assessment("DELETE FROM assessment.sitting WHERE benchmark_version_id = $1", _benchmarkId);
+                await Assessment("DELETE FROM assessment.subject_seen WHERE item_id IN (SELECT item_id FROM assessment.item WHERE skill_code IN ($1, $2))", skill, typedSkill);
                 await Assessment("DELETE FROM assessment.choice WHERE item_id IN (SELECT item_id FROM assessment.item WHERE skill_code IN ($1, $2))", skill, typedSkill);
                 await Assessment("DELETE FROM assessment.rubric WHERE item_id IN (SELECT item_id FROM assessment.item WHERE skill_code IN ($1, $2))", skill, typedSkill);
                 await Assessment("DELETE FROM assessment.item WHERE skill_code IN ($1, $2)", skill, typedSkill);
