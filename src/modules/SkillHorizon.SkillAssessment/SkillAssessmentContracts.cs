@@ -48,3 +48,22 @@ public sealed record EmployeeSkillProgressRow(
     DateTimeOffset? CooldownUntil,
     DateTimeOffset? LastAssessedAt,
     long? LastSessionId);
+
+public interface IAssessmentSitting
+{
+    Task<StartedSession> StartInitialAsync(
+        string employeeId,
+        string skillCode,
+        DateOnly asOf,
+        string assignmentType,
+        CancellationToken cancellationToken);
+}
+
+public sealed record StartedSession(
+    long SessionId,
+    string EmployeeId,
+    string SkillCode,
+    int StartLevel,
+    string Kind,
+    DateTimeOffset StartedAt,
+    string Status);

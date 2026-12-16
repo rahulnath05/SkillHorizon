@@ -8,6 +8,7 @@ public static class SkillAssessmentModule
     {
         services.AddSingleton<IRoleSkillTargets, PostgresRoleSkillTargets>();
         services.AddSingleton<IEmployeeSkillProgress, PostgresEmployeeSkillProgress>();
+        services.AddSingleton<IAssessmentSitting, PostgresAssessmentSitting>();
         return services;
     }
 }
