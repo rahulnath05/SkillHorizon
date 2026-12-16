@@ -5,7 +5,8 @@ namespace SkillHorizon.LearningPath;
 public sealed class PostgresLearningPathGenerator(
     NpgsqlDataSource dataSource,
     ILearningPathGapReader gapReader,
-    ISkillPrerequisites prerequisites) : ILearningPathGenerator
+    ISkillPrerequisites prerequisites,
+    ILearningPathEventLog eventLog) : ILearningPathGenerator
 {
     public async Task<LearningPathGenerationResult> GenerateRolePathAsync(
         string employeeId,
@@ -73,6 +74,17 @@ public sealed class PostgresLearningPathGenerator(
                 step.FocusSubTopicIds));
             order++;
         }
+
+        await eventLog.AppendInTransactionAsync(
+            connection,
+            transaction,
+            new LearningPathEventWrite(
+                employeeId,
+                pathId,
+                null,
+                LearningPathEventTypes.Created,
+                new Dictionary<string, object?> { ["stepCount"] = steps.Count }),
+            cancellationToken).ConfigureAwait(false);
 
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return new LearningPathGenerationResult(pathId, "role", steps);

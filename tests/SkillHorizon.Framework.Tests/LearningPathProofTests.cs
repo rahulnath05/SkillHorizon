@@ -39,6 +39,13 @@ public sealed class LearningPathProofTests
         };
         foreach (var column in stepColumns)
             Assert.True(await ColumnExistsAsync(connection, "learning_path_step", column));
+
+        var eventColumns = new[]
+        {
+            "id", "employee_id", "learning_path_id", "learning_path_step_id", "event_type", "details", "created_at",
+        };
+        foreach (var column in eventColumns)
+            Assert.True(await ColumnExistsAsync(connection, "learning_path_event", column));
     }
 
     [Fact]
@@ -94,6 +101,8 @@ public sealed class LearningPathProofTests
         SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
         await EnsureLessonCheckerAiSkillAsync();
         await ClearLessonsAsync("PRG-015", 3);
+        var checkFailedBefore = await CountEventsAsync(employeeId: null, stepId: null, LearningPathEventTypes.LessonCheckFailed);
+        var fallbackBefore = await CountEventsAsync(employeeId: null, stepId: null, LearningPathEventTypes.FallbackUsed);
         var overrides = _infrastructure.Api.Services.GetRequiredService<LessonCheckTestOverrides>();
         var generator = _infrastructure.Api.Services.GetRequiredService<ILessonGenerator>();
         overrides.ForcedFailuresRemaining = 3;
@@ -116,6 +125,9 @@ public sealed class LearningPathProofTests
         Assert.Contains(
             _infrastructure.Logs.Messages,
             message => message.Contains("Lesson fallback stored", StringComparison.Ordinal));
+
+        Assert.Equal(checkFailedBefore + 3, await CountEventsAsync(employeeId: null, stepId: null, LearningPathEventTypes.LessonCheckFailed));
+        Assert.Equal(fallbackBefore + 1, await CountEventsAsync(employeeId: null, stepId: null, LearningPathEventTypes.FallbackUsed));
     }
 
     [Fact]
@@ -200,6 +212,9 @@ public sealed class LearningPathProofTests
             connection);
         stepStatus.Parameters.AddWithValue(stepId);
         Assert.Equal("done_by_employee", (string)(await stepStatus.ExecuteScalarAsync())!);
+
+        Assert.Equal(1, await CountEventsAsync(employeeId, stepId, LearningPathEventTypes.StepDone));
+        Assert.Equal(1, await CountEventsAsync(employeeId, stepId, LearningPathEventTypes.WarningShown));
     }
 
     [Fact]
@@ -264,6 +279,8 @@ public sealed class LearningPathProofTests
         Assert.Equal("retake_waiting_cooldown", reader.GetString(0));
         Assert.False(reader.IsDBNull(1));
         Assert.Equal(result.CooldownUntil, reader.GetFieldValue<DateTimeOffset>(1));
+
+        Assert.Equal(1, await CountEventsAsync(employeeId, stepId, LearningPathEventTypes.RetakeBlocked));
     }
 
     [Fact]
@@ -318,6 +335,8 @@ public sealed class LearningPathProofTests
         Assert.Equal("retake_requested", reader.GetString(0));
         Assert.Equal(result.SessionId!.Value, reader.GetInt64(1));
         Assert.True(reader.IsDBNull(2));
+
+        Assert.Equal(1, await CountEventsAsync(employeeId, stepId, LearningPathEventTypes.RetakeRequested));
     }
 
     [Fact]
@@ -382,6 +401,8 @@ public sealed class LearningPathProofTests
             verify);
         stepRow.Parameters.AddWithValue(stepId);
         Assert.Equal("passed", (string)(await stepRow.ExecuteScalarAsync())!);
+
+        Assert.Equal(1, await CountEventsAsync(employeeId, stepId, LearningPathEventTypes.RetakePassed));
     }
 
     [Fact]
@@ -452,6 +473,9 @@ public sealed class LearningPathProofTests
         Assert.Equal(
             submitted.ResultNotice.MissedSubTopicIds.ToArray(),
             reader.GetFieldValue<string[]>(1));
+
+        Assert.Equal(1, await CountEventsAsync(employeeId, stepId, LearningPathEventTypes.RetakeFailed));
+        Assert.Equal(1, await CountEventsAsync(employeeId, stepId, LearningPathEventTypes.Regenerated));
     }
 
     [Fact]
@@ -552,6 +576,7 @@ public sealed class LearningPathProofTests
             await gapSample.ExecuteNonQueryAsync();
         }
 
+        var createdBefore = await CountEventsAsync(employeeId, stepId: null, LearningPathEventTypes.Created);
         var generated = await generator.GenerateRolePathAsync(employeeId, CancellationToken.None);
 
         Assert.NotEqual(Guid.Empty, generated.LearningPathId);
@@ -561,6 +586,8 @@ public sealed class LearningPathProofTests
         Assert.Equal((1, 2), (skillSteps[0].FromLevel, skillSteps[0].ToLevel));
         Assert.Equal((2, 3), (skillSteps[1].FromLevel, skillSteps[1].ToLevel));
         Assert.All(generated.Steps, step => Assert.Equal(LearningPathStepPlanner.StepStatusOpen, step.Status));
+
+        Assert.Equal(createdBefore + 1, await CountEventsAsync(employeeId, stepId: null, LearningPathEventTypes.Created));
     }
 
     [Fact]
@@ -948,6 +975,25 @@ public sealed class LearningPathProofTests
         }
 
         return answers;
+    }
+
+    private async Task<long> CountEventsAsync(string? employeeId, Guid? stepId, string eventType)
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT count(*)
+            FROM skill_bank.learning_path_event
+            WHERE event_type = $1
+              AND ($2::text IS NULL OR employee_id = $2)
+              AND ($3::uuid IS NULL OR learning_path_step_id = $3)
+            """,
+            connection);
+        command.Parameters.AddWithValue(eventType);
+        command.Parameters.AddWithValue(string.IsNullOrWhiteSpace(employeeId) ? DBNull.Value : employeeId);
+        command.Parameters.AddWithValue(stepId is Guid id ? id : DBNull.Value);
+        return (long)(await command.ExecuteScalarAsync())!;
     }
 
     private static async Task<bool> ColumnExistsAsync(NpgsqlConnection connection, string tableName, string columnName)

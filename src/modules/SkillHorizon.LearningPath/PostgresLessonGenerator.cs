@@ -11,6 +11,7 @@ public sealed class PostgresLessonGenerator(
     PostgresLessonCache lessonCache,
     ILearningPathAiCompletion aiCompletion,
     ILessonChecker lessonChecker,
+    ILearningPathEventLog eventLog,
     IOptions<LearningPathOptions> options,
     ILogger<PostgresLessonGenerator> logger) : ILessonGenerator
 {
@@ -68,6 +69,20 @@ public sealed class PostgresLessonGenerator(
                     writerVersion,
                     DeterministicLessonChecker.CheckerAiSkillVersion,
                     cancellationToken).ConfigureAwait(false);
+                await eventLog.AppendAsync(
+                    new LearningPathEventWrite(
+                        null,
+                        null,
+                        null,
+                        LearningPathEventTypes.LessonGenerated,
+                        new Dictionary<string, object?>
+                        {
+                            ["skillCode"] = skillCode,
+                            ["level"] = level,
+                            ["lessonId"] = lessonId,
+                            ["attempts"] = attemptsUsed,
+                        }),
+                    cancellationToken).ConfigureAwait(false);
                 return new LessonGenerationResult(
                     lessonId,
                     skillCode,
@@ -90,6 +105,19 @@ public sealed class PostgresLessonGenerator(
                     skillCode,
                     level,
                     attempt);
+                await eventLog.AppendAsync(
+                    new LearningPathEventWrite(
+                        null,
+                        null,
+                        null,
+                        LearningPathEventTypes.LessonCheckFailed,
+                        new Dictionary<string, object?>
+                        {
+                            ["skillCode"] = skillCode,
+                            ["level"] = level,
+                            ["attempt"] = attempt,
+                        }),
+                    cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
@@ -98,6 +126,19 @@ public sealed class PostgresLessonGenerator(
                 skillCode,
                 level,
                 attempt);
+            await eventLog.AppendAsync(
+                new LearningPathEventWrite(
+                    null,
+                    null,
+                    null,
+                    LearningPathEventTypes.LessonCheckFailed,
+                    new Dictionary<string, object?>
+                    {
+                        ["skillCode"] = skillCode,
+                        ["level"] = level,
+                        ["attempt"] = attempt,
+                    }),
+                cancellationToken).ConfigureAwait(false);
             break;
         }
 
@@ -114,6 +155,20 @@ public sealed class PostgresLessonGenerator(
             DeterministicLessonChecker.CheckerAiSkillVersion,
             cancellationToken).ConfigureAwait(false);
         logger.LogInformation("Lesson fallback stored for {Skill} L{Level} after {Attempts} attempts", skillCode, level, attemptsUsed);
+        await eventLog.AppendAsync(
+            new LearningPathEventWrite(
+                null,
+                null,
+                null,
+                LearningPathEventTypes.FallbackUsed,
+                new Dictionary<string, object?>
+                {
+                    ["skillCode"] = skillCode,
+                    ["level"] = level,
+                    ["lessonId"] = fallbackId,
+                    ["attempts"] = attemptsUsed,
+                }),
+            cancellationToken).ConfigureAwait(false);
         var fallbackStored = JsonDocument.Parse(fallback.RootElement.GetRawText());
         return new LessonGenerationResult(
             fallbackId,
