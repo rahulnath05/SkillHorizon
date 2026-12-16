@@ -26,3 +26,25 @@ public sealed record RoleSkillTarget(
     bool IsCore,
     string? ChoiceGroupLabel,
     bool IsSecondaryTrack);
+
+public interface IEmployeeSkillProgress
+{
+    Task<IReadOnlyList<EmployeeSkillProgressRow>> SyncFromCurrentRoleAsync(
+        string employeeId,
+        DateOnly asOf,
+        string assignmentType,
+        CancellationToken cancellationToken);
+}
+
+public sealed record EmployeeSkillProgressRow(
+    string SkillCode,
+    string Name,
+    int TargetLevel,
+    int VerifiedLevel,
+    int Gap,
+    bool IsCore,
+    string? ChoiceGroupLabel,
+    string Status,
+    DateTimeOffset? CooldownUntil,
+    DateTimeOffset? LastAssessedAt,
+    long? LastSessionId);
