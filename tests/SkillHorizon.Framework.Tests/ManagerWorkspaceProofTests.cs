@@ -29,6 +29,7 @@ public sealed class ManagerWorkspaceProofTests
     public async Task The_manager_workspace_reads_the_snapshot_and_leaves_the_benchmark()
     {
         await ClearDrafts();
+        await FrameworkWaveTestHelper.PrepareAsync(_infrastructure);
         await ExecuteAssessment("UPDATE assessment.sitting SET status = 'sealed' WHERE subject_id = 'asha-rao' AND status = 'open'");
         using var api = _infrastructure.Api.CreateClient();
         var sync = _infrastructure.Api.Services.GetRequiredService<IWorkforceSync>();
@@ -67,7 +68,8 @@ public sealed class ManagerWorkspaceProofTests
             new BenchmarkDraftWrite(profile.ProfileId, publishedTaxonomy.TaxonomyVersionId, [new TargetDraft(skill.SkillId, 2)]),
             CancellationToken.None);
         var published = await benchmarks.PublishAsync(draftBenchmark.BenchmarkVersionId, "person-ld", "benchmark-" + _suffix, CancellationToken.None);
-        await InsertItem(skill.Code);
+        await FrameworkWaveTestHelper.AssignPersonToProfileAsync(_infrastructure, "asha-rao", profile.ProfileId, Code("competency"));
+        await FrameworkWaveTestHelper.InsertGradedItems(_infrastructure, skill.Code, Prompt, Choice);
         var admitted = await Send(api, HttpMethod.Post, "/commands/waves/admit", "person-ld", "learning_and_development", new
         {
             benchmarkVersionId = published.BenchmarkVersionId,

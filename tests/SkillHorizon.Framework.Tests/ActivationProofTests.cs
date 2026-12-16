@@ -32,6 +32,7 @@ public sealed class ActivationProofTests
         try
         {
             await ClearDrafts();
+            await FrameworkWaveTestHelper.PrepareAsync(_infrastructure);
             using var api = _infrastructure.Api.CreateClient();
             var budget = await Send(api, HttpMethod.Post, "/commands/activation/budget", "person-ld", "learning_and_development", new { sittingBudget = 1 });
             Assert.Equal(HttpStatusCode.NoContent, budget.StatusCode);
