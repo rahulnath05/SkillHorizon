@@ -101,6 +101,85 @@ public sealed class SkillAssessmentProofTests
     }
 
     [Fact]
+    public async Task Start_session_blocks_cooldown_assessable_and_duplicate_open()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        var sittings = _infrastructure.Api.Services.GetRequiredService<IAssessmentSitting>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+        await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        {
+            await connection.OpenAsync();
+            await using var cleanup = new NpgsqlCommand(
+                """
+                UPDATE skill_bank.assessment_session
+                SET status = 'abandoned', ended_at = now()
+                WHERE employee_id = $1 AND status = 'in_progress'
+                """,
+                connection);
+            cleanup.Parameters.AddWithValue(employeeId);
+            await cleanup.ExecuteNonQueryAsync();
+        }
+
+        const string skillInBank = "PRG-015";
+        var started = await sittings.StartInitialAsync(employeeId, skillInBank, today, "primary", CancellationToken.None);
+        Assert.Equal("in_progress", started.Status);
+        Assert.InRange(started.StartLevel, 1, 5);
+
+        var duplicate = await Assert.ThrowsAsync<SkillAssessmentException>(() =>
+            sittings.StartInitialAsync(employeeId, skillInBank, today, "primary", CancellationToken.None));
+        Assert.Equal("session_open", duplicate.Code);
+
+        var roleSkills = await _infrastructure.Api.Services.GetRequiredService<IRoleSkillTargets>()
+            .ListForEmployeeAsync(employeeId, today, "primary", CancellationToken.None);
+        var bank = await AssessableSkillCodesAsync(roleSkills.Skills.Select(s => s.SkillCode).ToArray());
+        var notBank = roleSkills.Skills.FirstOrDefault(s => !bank.Contains(s.SkillCode))?.SkillCode;
+        if (notBank is not null)
+        {
+            var notAssessable = await Assert.ThrowsAsync<SkillAssessmentException>(() =>
+                sittings.StartInitialAsync(employeeId, notBank, today, "primary", CancellationToken.None));
+            Assert.Equal("not_assessable", notAssessable.Code);
+        }
+
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using (var cooldown = new NpgsqlCommand(
+            """
+            UPDATE skill_bank.employee_skill_progress
+            SET cooldown_until = now() + interval '14 days', status = 'gap'
+            WHERE employee_id = $1 AND skill_id = $2
+            """,
+            connection))
+        {
+            cooldown.Parameters.AddWithValue(employeeId);
+            cooldown.Parameters.AddWithValue("PRG-031");
+            await cooldown.ExecuteNonQueryAsync();
+        }
+        await using (var close = new NpgsqlCommand(
+            "UPDATE skill_bank.assessment_session SET status = 'completed', ended_at = now() WHERE id = $1",
+            connection))
+        {
+            close.Parameters.AddWithValue(started.SessionId);
+            await close.ExecuteNonQueryAsync();
+        }
+
+        if (roleSkills.Skills.Any(skill => skill.SkillCode == "PRG-031"))
+        {
+            var cooled = await Assert.ThrowsAsync<SkillAssessmentException>(() =>
+                sittings.StartInitialAsync(employeeId, "PRG-031", today, "primary", CancellationToken.None));
+            Assert.Equal("cool_down", cooled.Code);
+        }
+    }
+
+    [Fact]
     public async Task Sync_progress_matches_role_skills_and_marks_non_bank()
     {
         await EnsureSkillLanguageSeedAsync();
