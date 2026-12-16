@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using SkillHorizon.Database;
@@ -56,6 +57,27 @@ public sealed class LearningPathProofTests
             rows,
             row => row.SkillCode == "DBS-043" && row.PrerequisiteSkillCode == "DBS-041");
         Assert.True(rows.Count >= 2);
+    }
+
+    [Fact]
+    public async Task Lesson_generation_includes_intro_and_every_sub_topic_section()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var generator = _infrastructure.Api.Services.GetRequiredService<ILessonGenerator>();
+        var loader = _infrastructure.Api.Services.GetRequiredService<PostgresLessonMaterialLoader>();
+
+        const string skill = "PRG-015";
+        const short level = 3;
+        var material = await loader.LoadAsync(skill, level, null, CancellationToken.None);
+        var draft = await generator.GenerateDraftAsync(skill, level, null, CancellationToken.None);
+
+        Assert.NotEqual(Guid.Empty, draft.LessonId);
+        var root = draft.Content.RootElement;
+        Assert.True(root.TryGetProperty("intro", out _));
+        var sections = root.GetProperty("sub_topics");
+        Assert.Equal(material.SubTopics.Count, sections.GetArrayLength());
+        LessonWriterOutputValidator.EnsureComplete(root, material.SubTopics.Select(t => t.Id).ToList());
     }
 
     [Fact]
