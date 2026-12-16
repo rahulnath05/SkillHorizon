@@ -18,6 +18,29 @@ public sealed class LearningPathProofTests
     }
 
     [Fact]
+    public async Task Learning_path_tables_have_planned_columns()
+    {
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+
+        var pathColumns = new[]
+        {
+            "id", "employee_id", "assignment_id", "kind", "status", "started_at", "benchmark_achieved_at",
+        };
+        foreach (var column in pathColumns)
+            Assert.True(await ColumnExistsAsync(connection, "learning_path", column));
+
+        var stepColumns = new[]
+        {
+            "id", "learning_path_id", "skill_id", "from_level", "to_level", "step_order", "lesson_id", "status",
+            "retake_session_id", "focus_sub_topic_ids",
+        };
+        foreach (var column in stepColumns)
+            Assert.True(await ColumnExistsAsync(connection, "learning_path_step", column));
+    }
+
+    [Fact]
     public async Task Skill_prerequisites_load_seeded_pairs()
     {
         SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
@@ -183,5 +206,19 @@ public sealed class LearningPathProofTests
             insert.Parameters.AddWithValue(versionId is Guid activeVersion ? activeVersion : DBNull.Value);
             await insert.ExecuteNonQueryAsync();
         }
+    }
+
+    private static async Task<bool> ColumnExistsAsync(NpgsqlConnection connection, string tableName, string columnName)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'skill_bank' AND table_name = $1 AND column_name = $2)
+            """,
+            connection);
+        command.Parameters.AddWithValue(tableName);
+        command.Parameters.AddWithValue(columnName);
+        return (bool)(await command.ExecuteScalarAsync())!;
     }
 }
