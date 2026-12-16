@@ -224,8 +224,8 @@ public sealed class WorkforceProofTests
         using var anonymous = Client();
         var signIn = await anonymous.GetAsync("/signin");
         var bundle = await ClientBundle(anonymous, await signIn.Content.ReadAsStringAsync());
-        Assert.Contains("Direct reports", bundle, StringComparison.Ordinal);
-        Assert.Contains("Your team", bundle, StringComparison.Ordinal);
+        Assert.Contains("People manager", bundle, StringComparison.Ordinal);
+        Assert.Contains("Yet to be mapped", bundle, StringComparison.Ordinal);
         Assert.DoesNotContain("At risk", bundle, StringComparison.Ordinal);
         Assert.DoesNotContain("Needs me", bundle, StringComparison.Ordinal);
     }
@@ -253,6 +253,15 @@ public sealed class WorkforceProofTests
                 connection);
             relationships.Parameters.AddWithValue(employeeId);
             await relationships.ExecuteNonQueryAsync();
+
+            await using var team = new NpgsqlCommand(
+                """
+                DELETE FROM workforce.person_team_membership
+                WHERE manager_employee_id = $1 OR employee_id = $1
+                """,
+                connection);
+            team.Parameters.AddWithValue(employeeId);
+            await team.ExecuteNonQueryAsync();
 
             await using var grants = new NpgsqlCommand(
                 "DELETE FROM access.workspace_grant WHERE subject_id = $1",

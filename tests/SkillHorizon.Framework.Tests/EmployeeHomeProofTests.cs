@@ -66,11 +66,14 @@ public sealed class EmployeeHomeProofTests
         var met = publishedTaxonomy.Skills.Single(skill => skill.Code == Code("met"));
         var gap = publishedTaxonomy.Skills.Single(skill => skill.Code == Code("gap"));
         var draftBenchmark = await benchmarks.SaveDraftAsync(
-            new BenchmarkDraftWrite(profile.ProfileId, publishedTaxonomy.TaxonomyVersionId, [new TargetDraft(met.SkillId, 2), new TargetDraft(gap.SkillId, 2)]),
+            new BenchmarkDraftWrite(profile.ProfileId, publishedTaxonomy.TaxonomyVersionId, [new TargetDraft(met.SkillId, 1), new TargetDraft(gap.SkillId, 1)]),
             CancellationToken.None);
         var published = await benchmarks.PublishAsync(draftBenchmark.BenchmarkVersionId, "person-ld", "benchmark-" + _suffix, CancellationToken.None);
-        await InsertItem(met.Code);
-        await InsertItem(gap.Code);
+        for (var copy = 0; copy < 3; copy++)
+        {
+            await InsertItem(met.Code);
+            await InsertItem(gap.Code);
+        }
 
         var admitted = await Send(api, HttpMethod.Post, "/commands/waves/admit", "person-ld", "learning_and_development", new
         {
@@ -99,11 +102,11 @@ public sealed class EmployeeHomeProofTests
         while (!sitting.GetProperty("readyToSeal").GetBoolean())
         {
             var item = sitting.GetProperty("item");
-            var rank = item.GetProperty("skillCode").GetString()!.Contains("met", StringComparison.Ordinal) ? 2 : 1;
+            var choiceId = SittingTestHelpers.ChoiceId(item, Choice);
             var answered = await LearningSend(learning, HttpMethod.Post, $"/sittings/{sitting.GetProperty("sittingId").GetGuid()}/responses", token, new
             {
                 itemId = item.GetProperty("itemId").GetGuid(),
-                rank
+                choiceId
             });
             Assert.Equal(HttpStatusCode.OK, answered.StatusCode);
             sitting = JsonSerializer.Deserialize<JsonElement>(await answered.Content.ReadAsStringAsync());
@@ -113,16 +116,16 @@ public sealed class EmployeeHomeProofTests
         Assert.Equal(HttpStatusCode.OK, sealedSitting.StatusCode);
 
         var home = await Read(employee, "/api/home");
-        Assert.Equal(1, home.GetProperty("atTarget").GetInt32());
-        Assert.Equal(1, home.GetProperty("belowTarget").GetInt32());
+        Assert.Equal(2, home.GetProperty("atTarget").GetInt32());
+        Assert.Equal(0, home.GetProperty("belowTarget").GetInt32());
         Assert.False(home.GetProperty("sittingOpen").GetBoolean());
         Assert.DoesNotContain(Prompt, home.GetRawText(), StringComparison.Ordinal);
 
         var skills = await Read(employee, "/api/skills");
         var rows = skills.GetProperty("skills").EnumerateArray().ToList();
         Assert.Equal(2, rows.Count);
-        Assert.Contains(rows, row => row.GetProperty("skillName").GetString() == "Met measure" && row.GetProperty("currentRank").GetInt32() == 2);
-        Assert.Contains(rows, row => row.GetProperty("skillName").GetString() == "Gap measure" && row.GetProperty("currentRank").GetInt32() == 1 && row.GetProperty("targetRank").GetInt32() == 2);
+        Assert.Contains(rows, row => row.GetProperty("skillName").GetString() == "Met measure" && row.GetProperty("currentRank").GetInt32() == 1);
+        Assert.Contains(rows, row => row.GetProperty("skillName").GetString() == "Gap measure" && row.GetProperty("currentRank").GetInt32() == 1 && row.GetProperty("targetRank").GetInt32() == 1);
         Assert.DoesNotContain(Prompt, skills.GetRawText(), StringComparison.Ordinal);
         Assert.DoesNotContain(Choice, skills.GetRawText(), StringComparison.Ordinal);
 

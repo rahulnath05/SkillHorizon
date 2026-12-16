@@ -84,10 +84,11 @@ public sealed class EmployeeTasksProofTests
         var opened = await LearningSend(learning, HttpMethod.Post, "/sittings", grant.GetProperty("token").GetString()!, null);
         Assert.Equal(HttpStatusCode.OK, opened.StatusCode);
         var sitting = JsonSerializer.Deserialize<JsonElement>(await opened.Content.ReadAsStringAsync());
+        var item = sitting.GetProperty("item");
         var answered = await LearningSend(learning, HttpMethod.Post, $"/sittings/{sitting.GetProperty("sittingId").GetGuid()}/responses", grant.GetProperty("token").GetString()!, new
         {
-            itemId = sitting.GetProperty("item").GetProperty("itemId").GetGuid(),
-            rank = 1
+            itemId = item.GetProperty("itemId").GetGuid(),
+            choiceId = SittingTestHelpers.ChoiceIdForRank(item, 1, Choice)
         });
         Assert.Equal(HttpStatusCode.OK, answered.StatusCode);
         var sealedSitting = await LearningSend(learning, HttpMethod.Post, $"/sittings/{sitting.GetProperty("sittingId").GetGuid()}/seal", grant.GetProperty("token").GetString()!, null);

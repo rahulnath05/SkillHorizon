@@ -81,7 +81,7 @@ public sealed class ActivationProofTests
 
             var absent = await Send(api, HttpMethod.Post, "/commands/waves/rolling", "person-ld", "learning_and_development", new { waveId = _waveId, subjectId = missing }, "roll-miss-" + _suffix);
             Assert.Equal(HttpStatusCode.BadRequest, absent.StatusCode);
-            Assert.Equal("That person is not in this zone.", await Detail(absent));
+            Assert.Equal("That person is not in the workforce.", await Detail(absent));
             Assert.Equal(0, await CountText("SELECT count(*) FROM activation.admission WHERE subject_id = $1", missing));
             Assert.Equal(0, await CountText("SELECT count(*) FROM workforce.person WHERE employee_id = $1", missing));
 

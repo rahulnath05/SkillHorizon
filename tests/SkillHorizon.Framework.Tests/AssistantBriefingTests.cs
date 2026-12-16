@@ -56,9 +56,9 @@ public sealed class AssistantBriefingTests
     public void First_visit_greets_and_hands_off_to_the_assessment()
     {
         var messages = Briefing.Build(Facts(), null, Context);
-        Assert.Equal(["welcome", "sitting-next"], messages.Select(message => message.Kind));
-        Assert.Contains("2 skills", messages[0].Text);
-        Assert.Contains(messages[1].Chips, chip => chip.Target == "/workspace/assessment");
+        Assert.Equal(["welcome", "sources", "start"], messages.Select(message => message.Kind));
+        Assert.Contains("2 skills", messages[2].Text);
+        Assert.Contains(messages[2].Chips, chip => chip.Target == "/workspace/assessment");
     }
 
     [Fact]
