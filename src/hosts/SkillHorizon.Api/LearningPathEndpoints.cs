@@ -12,7 +12,45 @@ public static class LearningPathEndpoints
         app.MapPost("/learning-path/generate", GenerateRolePath);
         app.MapPost("/learning-path/lessons/generate", GenerateLesson);
         app.MapPost("/learning-path/steps/{stepId:guid}/progress", RecordLessonProgress);
+        app.MapPost("/learning-path/steps/{stepId:guid}/done", MarkStepDoneByEmployee);
         return app;
+    }
+
+    private static async Task<IResult> MarkStepDoneByEmployee(
+        Guid stepId,
+        HttpContext context,
+        IGrantCheck grants,
+        ILearningPathStepActions stepActions,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        try
+        {
+            var result = await stepActions.MarkDoneByEmployeeAsync(employeeId, stepId, cancellationToken)
+                .ConfigureAwait(false);
+            return Results.Ok(new
+            {
+                learningPathStepId = result.LearningPathStepId,
+                status = result.Status,
+                warning = result.Warning,
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Json(
+                new { code = "step_done_failed", message = ex.Message },
+                statusCode: StatusCodes.Status422UnprocessableEntity);
+        }
     }
 
     private static async Task<IResult> RecordLessonProgress(

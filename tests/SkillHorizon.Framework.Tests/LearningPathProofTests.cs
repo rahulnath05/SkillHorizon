@@ -168,6 +168,41 @@ public sealed class LearningPathProofTests
     }
 
     [Fact]
+    public async Task Step_done_warns_when_lesson_unfinished_but_still_marks_done()
+    {
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        await EnsureLessonCheckerAiSkillAsync();
+        await ClearLessonsAsync("PRG-015", 3);
+
+        const string employeeId = "person-single";
+        var (stepId, subTopicIds) = await SeedStepWithLiveLessonAsync(employeeId);
+        var progress = _infrastructure.Api.Services.GetRequiredService<ILessonProgress>();
+        var stepActions = _infrastructure.Api.Services.GetRequiredService<ILearningPathStepActions>();
+
+        _ = await progress.RecordSectionAsync(
+            employeeId,
+            stepId,
+            subTopicIds[0],
+            exerciseCompleted: false,
+            CancellationToken.None);
+
+        var result = await stepActions.MarkDoneByEmployeeAsync(employeeId, stepId, CancellationToken.None);
+        Assert.Equal("done_by_employee", result.Status);
+        Assert.False(string.IsNullOrWhiteSpace(result.Warning));
+        Assert.Contains("not finished", result.Warning!, StringComparison.OrdinalIgnoreCase);
+
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using var stepStatus = new NpgsqlCommand(
+            "SELECT status FROM skill_bank.learning_path_step WHERE id = $1",
+            connection);
+        stepStatus.Parameters.AddWithValue(stepId);
+        Assert.Equal("done_by_employee", (string)(await stepStatus.ExecuteScalarAsync())!);
+    }
+
+    [Fact]
     public async Task Lesson_cache_reuses_live_lesson_without_second_generation()
     {
         await EnsureSkillLanguageSeedAsync();

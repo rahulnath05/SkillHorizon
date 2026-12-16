@@ -1,0 +1,122 @@
+using System.Text.Json;
+using Npgsql;
+
+namespace SkillHorizon.LearningPath;
+
+public sealed class PostgresLearningPathStepActions(
+    NpgsqlDataSource dataSource,
+    ILessonProgress lessonProgress) : ILearningPathStepActions
+{
+    public async Task<LearningPathStepDoneResult> MarkDoneByEmployeeAsync(
+        string employeeId,
+        Guid learningPathStepId,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        var step = await LoadStepForEmployeeAsync(connection, employeeId, learningPathStepId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (string.Equals(step.Status, "passed", StringComparison.Ordinal))
+            throw new InvalidOperationException("This step is already passed.");
+
+        var warning = await BuildUnfinishedLessonWarningAsync(
+            employeeId,
+            learningPathStepId,
+            step.LessonId,
+            cancellationToken).ConfigureAwait(false);
+
+        if (!string.Equals(step.Status, "done_by_employee", StringComparison.Ordinal))
+        {
+            await using var update = new NpgsqlCommand(
+                """
+                UPDATE skill_bank.learning_path_step
+                SET status = 'done_by_employee'
+                WHERE id = $1
+                  AND status IN ('open', 'in_progress', 'done_by_employee')
+                """,
+                connection);
+            update.Parameters.AddWithValue(learningPathStepId);
+            var rows = await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            if (rows == 0)
+                throw new InvalidOperationException("Step could not be marked done.");
+        }
+
+        return new LearningPathStepDoneResult(learningPathStepId, "done_by_employee", warning);
+    }
+
+    private async Task<string?> BuildUnfinishedLessonWarningAsync(
+        string employeeId,
+        Guid learningPathStepId,
+        Guid? lessonId,
+        CancellationToken cancellationToken)
+    {
+        if (lessonId is null)
+        {
+            return "This step does not have a lesson yet. You can still mark it done and come back to study later.";
+        }
+
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        var subTopicIds = await LoadLessonSubTopicIdsAsync(connection, lessonId.Value, cancellationToken)
+            .ConfigureAwait(false);
+        if (subTopicIds.Count == 0)
+            return null;
+
+        var progress = await lessonProgress.GetForStepAsync(employeeId, learningPathStepId, cancellationToken)
+            .ConfigureAwait(false);
+        if (progress is not null && string.Equals(progress.Status, "completed", StringComparison.Ordinal))
+            return null;
+
+        var sectionsDone = progress?.SectionsDone ?? [];
+        var exercisesDone = progress?.ExercisesDone ?? [];
+        var sectionsRemaining = subTopicIds.Count(id => !sectionsDone.Contains(id, StringComparer.Ordinal));
+        var exercisesRemaining = subTopicIds.Count(id => !exercisesDone.Contains(id, StringComparer.Ordinal));
+
+        if (sectionsRemaining == 0 && exercisesRemaining == 0)
+            return null;
+
+        return
+            "You have not finished every section and exercise in this lesson. You can still mark this step done and request a retake when you are ready.";
+    }
+
+    private static async Task<(Guid StepId, Guid? LessonId, string Status)> LoadStepForEmployeeAsync(
+        NpgsqlConnection connection,
+        string employeeId,
+        Guid learningPathStepId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT s.id, s.lesson_id, s.status
+            FROM skill_bank.learning_path_step s
+            INNER JOIN skill_bank.learning_path p ON p.id = s.learning_path_id
+            WHERE s.id = $1 AND p.employee_id = $2
+            """,
+            connection);
+        command.Parameters.AddWithValue(learningPathStepId);
+        command.Parameters.AddWithValue(employeeId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException("Learning path step was not found for this employee.");
+        return (
+            reader.GetGuid(0),
+            reader.IsDBNull(1) ? null : reader.GetGuid(1),
+            reader.GetString(2));
+    }
+
+    private static async Task<IReadOnlyList<string>> LoadLessonSubTopicIdsAsync(
+        NpgsqlConnection connection,
+        Guid lessonId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            "SELECT content FROM skill_bank.lesson WHERE id = $1",
+            connection);
+        command.Parameters.AddWithValue(lessonId);
+        var content = (string)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
+        using var doc = JsonDocument.Parse(content);
+        var list = new List<string>();
+        foreach (var section in doc.RootElement.GetProperty("sub_topics").EnumerateArray())
+            list.Add(section.GetProperty("sub_topic_id").GetString() ?? "");
+        return list;
+    }
+}
