@@ -244,12 +244,33 @@ public sealed partial class PostgresJobRoles
             await ExecuteAsync(
                 connection,
                 transaction,
-                "UPDATE job_roles.role_variant SET active_version_id = NULL, status = 'Approved', effective_to = CURRENT_DATE WHERE variant_id = $1",
+                """
+                UPDATE job_roles.role_variant
+                SET active_version_id = NULL,
+                    status = 'Approved',
+                    effective_to = CASE
+                        WHEN effective_from IS NOT NULL AND effective_from >= CURRENT_DATE THEN effective_from + 1
+                        ELSE CURRENT_DATE
+                    END
+                WHERE variant_id = $1
+                """,
                 cancellationToken,
                 head.VariantId).ConfigureAwait(false);
         }
 
         await EventAsync(connection, transaction, head.FamilyId, head.VariantId, "retire", "Active", "Retired", actor, null, cancellationToken).ConfigureAwait(false);
+        await ExecuteAsync(
+            connection,
+            transaction,
+            """
+            UPDATE job_roles.employee_role_assignment
+            SET effective_to = CASE WHEN effective_from >= CURRENT_DATE THEN effective_from + 1 ELSE CURRENT_DATE END,
+                end_reason = 'role_retired',
+                is_provisional = false
+            WHERE variant_id = $1 AND effective_to IS NULL
+            """,
+            cancellationToken,
+            head.VariantId).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -650,17 +671,27 @@ public sealed partial class PostgresJobRoles
         CancellationToken cancellationToken)
     {
         var managers = new List<string>();
+        var codes = LevelCatalog.PracticeCodes.TryGetValue(competency, out var known) ? known : [];
         await using var command = new NpgsqlCommand(
             """
-            SELECT DISTINCT mr.manager_employee_id
-            FROM workforce.person_competency AS pc
-            JOIN skill_language.competency AS c ON c.competency_id = pc.competency_id
-            JOIN workforce.management_relationship AS mr ON mr.report_employee_id = pc.employee_id
-            WHERE c.display_name = $1
+            SELECT DISTINCT manager_employee_id FROM (
+                SELECT mr.manager_employee_id
+                FROM workforce.person_competency AS pc
+                JOIN skill_language.competency AS c ON c.competency_id = pc.competency_id
+                JOIN workforce.management_relationship AS mr ON mr.report_employee_id = pc.employee_id
+                WHERE c.display_name = $1
+                UNION
+                SELECT membership.manager_employee_id
+                FROM workforce.person_team_membership AS membership
+                JOIN workforce.person_competency AS pc ON pc.employee_id = membership.employee_id
+                JOIN taxonomy.competency AS tc ON tc.competency_id = pc.competency_id
+                WHERE membership.to_date IS NULL AND tc.code = ANY ($2)
+            ) AS managers
             """,
             connection,
             transaction);
         command.Parameters.AddWithValue(competency);
+        command.Parameters.AddWithValue(codes);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             managers.Add(reader.GetString(0));

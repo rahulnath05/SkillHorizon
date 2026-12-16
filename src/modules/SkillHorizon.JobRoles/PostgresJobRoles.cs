@@ -225,6 +225,9 @@ public sealed partial class PostgresJobRoles : IJobRoles
                 throw Missing("That person is not in the workforce.");
             if (!string.Equals(manager as string, actor, StringComparison.Ordinal))
                 throw Denied("Assign a job role only for a direct report.");
+            var profile = await ScalarAsync(connection, transaction, "SELECT status FROM job_roles.skill_profile WHERE employee_id = $1", cancellationToken, employeeId) as string;
+            if (!string.Equals(profile, "done", StringComparison.Ordinal))
+                throw Conflict("A skill profile has to be done before a role can be assigned.");
         }
         else if (await ScalarAsync(connection, transaction, "SELECT 1 FROM workforce.person WHERE employee_id = $1", cancellationToken, employeeId) is null)
         {
@@ -294,8 +297,9 @@ public sealed partial class PostgresJobRoles : IJobRoles
             """
             INSERT INTO job_roles.employee_role_assignment (
                 assignment_id, employee_id, variant_id, role_level_id, track_id, secondary_track_id,
-                assignment_type, effective_from, assigned_by)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                assignment_type, effective_from, assigned_by, is_provisional, seen_version_id)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, false,
+                (SELECT active_version_id FROM job_roles.role_variant WHERE variant_id = $3))
             """,
             cancellationToken,
             assignmentId,
@@ -1450,7 +1454,7 @@ public sealed partial class PostgresJobRoles : IJobRoles
                 StringComparer.Ordinal);
     }
 
-    private static ReadinessResult Score(
+    internal static ReadinessResult Score(
         string employeeId,
         DateOnly asOf,
         string role,

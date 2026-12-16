@@ -41,6 +41,25 @@ public static class ShellEndpoints
         app.MapPost("/api/team/profile-activations/{activationId:guid}/dismiss", (Delegate)DismissProfileActivation);
         app.MapGet("/api/team/profile-groups", (Delegate)TeamProfileGroups);
         app.MapGet("/api/team/commitments", (Delegate)TeamCommitments);
+        app.MapGet("/api/manager/overview", (Delegate)ManagerOverview);
+        app.MapGet("/api/manager/team", (Delegate)ManagerTeamList);
+        app.MapGet("/api/manager/team/{employeeId}", (Delegate)ManagerPerson);
+        app.MapGet("/api/manager/team/{employeeId}/preview", (Delegate)ManagerPreview);
+        app.MapGet("/api/manager/roles", (Delegate)ManagerRoles);
+        app.MapGet("/api/manager/roles/{variantId:guid}", (Delegate)ManagerRole);
+        app.MapGet("/api/manager/roles/{variantId:guid}/change", (Delegate)ManagerRoleChange);
+        app.MapGet("/api/manager/skill-gaps", (Delegate)ManagerGaps);
+        app.MapGet("/api/manager/notifications", (Delegate)ManagerNotices);
+        app.MapPost("/api/manager/team/{employeeId}/assign", (Delegate)ManagerAssign);
+        app.MapPost("/api/manager/team/{employeeId}/preselect", (Delegate)ManagerPreselect);
+        app.MapPost("/api/manager/team/{employeeId}/change", (Delegate)ManagerChangeAssignment);
+        app.MapPost("/api/manager/team/{employeeId}/remove", (Delegate)ManagerRemove);
+        app.MapPost("/api/manager/team/{employeeId}/remind", (Delegate)ManagerRemind);
+        app.MapPost("/api/manager/team/{employeeId}/skills/{skillId:guid}/confirm", (Delegate)ManagerConfirmSkill);
+        app.MapPost("/api/manager/team/{employeeId}/skills/{skillId:guid}/adjust", (Delegate)ManagerAdjustSkill);
+        app.MapPost("/api/manager/flags", (Delegate)ManagerFlag);
+        app.MapPost("/api/manager/notifications/{noticeId:guid}/read", (Delegate)ManagerNoticeRead);
+        app.MapPost("/api/manager/roles/{variantId:guid}/seen", (Delegate)ManagerSeen);
         app.MapPost("/api/team/commitments", (Delegate)CreateCommitment);
         app.MapGet("/api/standards", (Delegate)Standards);
         app.MapGet("/api/assessment", (Delegate)Assessment);
@@ -1191,6 +1210,57 @@ public static class ShellEndpoints
         var body = await ReadBody(http).ConfigureAwait(false);
         return await LearningUser(http, HttpMethod.Post, "paths/evidence", session!.Value.Bearer, "employee", body).ConfigureAwait(false);
     }
+
+    private static Task<IResult> ManagerOverview(HttpContext http) => ManagerRead(http, "manager/overview");
+
+    private static Task<IResult> ManagerTeamList(HttpContext http) => ManagerRead(http, "manager/team" + http.Request.QueryString.Value);
+
+    private static Task<IResult> ManagerPerson(HttpContext http, string employeeId) =>
+        ManagerRead(http, "manager/team/" + Uri.EscapeDataString(employeeId));
+
+    private static Task<IResult> ManagerPreview(HttpContext http, string employeeId) =>
+        ManagerRead(http, "manager/team/" + Uri.EscapeDataString(employeeId) + "/preview" + http.Request.QueryString.Value);
+
+    private static Task<IResult> ManagerRoles(HttpContext http) => ManagerRead(http, "manager/roles");
+
+    private static Task<IResult> ManagerRole(HttpContext http, Guid variantId) =>
+        ManagerRead(http, "manager/roles/" + variantId);
+
+    private static Task<IResult> ManagerRoleChange(HttpContext http, Guid variantId) =>
+        ManagerRead(http, "manager/roles/" + variantId + "/change");
+
+    private static Task<IResult> ManagerGaps(HttpContext http) => ManagerRead(http, "manager/skill-gaps" + http.Request.QueryString.Value);
+
+    private static Task<IResult> ManagerNotices(HttpContext http) => ManagerRead(http, "manager/notifications");
+
+    private static Task<IResult> ManagerAssign(HttpContext http, string employeeId) =>
+        ManagerPostPath(http, "manager/team/" + Uri.EscapeDataString(employeeId) + "/assign");
+
+    private static Task<IResult> ManagerPreselect(HttpContext http, string employeeId) =>
+        ManagerPostPath(http, "manager/team/" + Uri.EscapeDataString(employeeId) + "/preselect");
+
+    private static Task<IResult> ManagerChangeAssignment(HttpContext http, string employeeId) =>
+        ManagerPostPath(http, "manager/team/" + Uri.EscapeDataString(employeeId) + "/change");
+
+    private static Task<IResult> ManagerRemove(HttpContext http, string employeeId) =>
+        ManagerPostPath(http, "manager/team/" + Uri.EscapeDataString(employeeId) + "/remove");
+
+    private static Task<IResult> ManagerRemind(HttpContext http, string employeeId) =>
+        ManagerPostPath(http, "manager/team/" + Uri.EscapeDataString(employeeId) + "/remind");
+
+    private static Task<IResult> ManagerConfirmSkill(HttpContext http, string employeeId, Guid skillId) =>
+        ManagerPostPath(http, "manager/team/" + Uri.EscapeDataString(employeeId) + "/skills/" + skillId + "/confirm");
+
+    private static Task<IResult> ManagerAdjustSkill(HttpContext http, string employeeId, Guid skillId) =>
+        ManagerPostPath(http, "manager/team/" + Uri.EscapeDataString(employeeId) + "/skills/" + skillId + "/adjust");
+
+    private static Task<IResult> ManagerFlag(HttpContext http) => ManagerPostPath(http, "manager/flags");
+
+    private static Task<IResult> ManagerNoticeRead(HttpContext http, Guid noticeId) =>
+        ManagerPostPath(http, "manager/notifications/" + noticeId + "/read");
+
+    private static Task<IResult> ManagerSeen(HttpContext http, Guid variantId) =>
+        ManagerPostPath(http, "manager/roles/" + variantId + "/seen");
 
     private static Task<IResult> TeamSnapshot(HttpContext http) => ManagerRead(http, "workforce/team/snapshot");
 

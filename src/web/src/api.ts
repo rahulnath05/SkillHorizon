@@ -2256,6 +2256,193 @@ export async function signOut(): Promise<void> {
   requestToken = "";
 }
 
+export type ManagerAttention = {
+  yetToBeMapped: number;
+  profilesPending: number;
+  overdue: number;
+  rolesChanged: number;
+  unread: number;
+};
+
+export type ManagerOverview = {
+  attention: ManagerAttention;
+  newRoles: { noticeId: string; variantId: string | null; role: string; version: number; note: string; message: string; at: string }[];
+  summary: { teamSize: number; mapped: number; yetToBeMapped: number; profilesPending: number; averageReadiness: number };
+  recent: { kind: string; summary: string; at: string }[];
+};
+
+export type ManagerPerson = {
+  employeeId: string;
+  name: string;
+  designation: string;
+  addedOn: string;
+  daysOnTeam: number;
+  profileStatus: string;
+  profilePending: boolean;
+  roleRetired: boolean;
+  overdue: boolean;
+  provisional: boolean;
+  official: boolean;
+  suggestedLevel: string | null;
+  role: string | null;
+  variantId: string | null;
+  level: string | null;
+  track: string | null;
+  readiness: number | null;
+  changed: boolean;
+  versionLabel: string | null;
+  gaps: string[];
+};
+
+export type ManagerProfileSkill = {
+  skillId: string;
+  code: string;
+  name: string;
+  selfLevel: number;
+  managerLevel: number | null;
+  status: string;
+  reason: string | null;
+};
+
+export type ManagerFit = {
+  readinessPct: number;
+  skills: { skillId: string; name: string; target: number; current: number; gap: number; countsForReadiness: boolean; choiceGroup: string | null }[];
+  gaps: { name: string; target: number; current: number; gap: number }[];
+};
+
+export type ManagerPersonDetail = {
+  person: ManagerPerson;
+  tagged: boolean;
+  profileDone: boolean;
+  roleAssigned: boolean;
+  profileSkills: ManagerProfileSkill[];
+  roleFit: ManagerFit | null;
+  history: { role: string; level: string; track: string | null; type: string; from: string; to: string | null; provisional: boolean; endReason: string | null; reason: string | null }[];
+};
+
+export type ManagerRoleCard = {
+  variantId: string;
+  name: string;
+  version: number;
+  liveOn: string | null;
+  levels: string[];
+  tracks: string[];
+  holders: number;
+};
+
+export type ManagerRoleDetail = ManagerRoleCard & {
+  summary: string;
+  skills: { code: string; name: string; track: string | null; core: boolean; choiceGroup: string | null; targets: Record<string, number> }[];
+};
+
+export type ManagerRoleChange = {
+  variantId: string;
+  role: string;
+  version: number;
+  changes: string[];
+  people: { employeeId: string; name: string; readinessBefore: number | null; readinessAfter: number }[];
+};
+
+export type ManagerGaps = {
+  unconfirmed: number;
+  skills: { code: string; name: string; below: number; inRole: number; people: { employeeId: string; name: string; current: number; target: number }[] }[];
+};
+
+export type ManagerNotice = { id: string; type: string; message: string; at: string; unread: boolean };
+
+export type ManagerChoice = {
+  variantId: string;
+  level?: string | null;
+  track?: string | null;
+  growthVariantId?: string | null;
+  growthLevel?: string | null;
+  growthTrack?: string | null;
+};
+
+export function getManagerOverview(): Promise<ManagerOverview> {
+  return readJson<ManagerOverview>("/api/manager/overview");
+}
+
+export function getManagerTeam(mapped: boolean): Promise<ManagerPerson[]> {
+  return readJson<ManagerPerson[]>(`/api/manager/team?mapped=${mapped ? "true" : "false"}`);
+}
+
+export function getManagerPerson(employeeId: string): Promise<ManagerPersonDetail> {
+  return readJson<ManagerPersonDetail>(`/api/manager/team/${encodeURIComponent(employeeId)}`);
+}
+
+export function previewManagerRole(employeeId: string, variantId: string, level: string, track: string): Promise<ManagerFit> {
+  const query = new URLSearchParams({ variantId, level, track });
+  return readJson<ManagerFit>(`/api/manager/team/${encodeURIComponent(employeeId)}/preview?${query.toString()}`);
+}
+
+export function getManagerRoles(): Promise<ManagerRoleCard[]> {
+  return readJson<ManagerRoleCard[]>("/api/manager/roles");
+}
+
+export function getManagerRole(variantId: string): Promise<ManagerRoleDetail> {
+  return readJson<ManagerRoleDetail>(`/api/manager/roles/${variantId}`);
+}
+
+export function getManagerRoleChange(variantId: string): Promise<ManagerRoleChange> {
+  return readJson<ManagerRoleChange>(`/api/manager/roles/${variantId}/change`);
+}
+
+export function getManagerGaps(role?: string): Promise<ManagerGaps> {
+  return readJson<ManagerGaps>(role ? `/api/manager/skill-gaps?role=${encodeURIComponent(role)}` : "/api/manager/skill-gaps");
+}
+
+export function getManagerNotices(): Promise<ManagerNotice[]> {
+  return readJson<ManagerNotice[]>("/api/manager/notifications");
+}
+
+function managerPost(path: string, body: unknown) {
+  return postJson(path, body).then(async (response) => {
+    if (!response.ok) throw new Error(await readError(response));
+    return response.json() as Promise<unknown>;
+  });
+}
+
+export function assignManagerRole(employeeId: string, choice: ManagerChoice) {
+  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/assign`, choice);
+}
+
+export function preselectManagerRole(employeeId: string, choice: ManagerChoice) {
+  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/preselect`, choice);
+}
+
+export function changeManagerRole(employeeId: string, choice: ManagerChoice & { reason: string }) {
+  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/change`, choice);
+}
+
+export function removeManagerRole(employeeId: string) {
+  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/remove`, {});
+}
+
+export function remindManagerProfile(employeeId: string) {
+  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/remind`, {});
+}
+
+export function confirmManagerSkill(employeeId: string, skillId: string) {
+  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/skills/${skillId}/confirm`, {});
+}
+
+export function adjustManagerSkill(employeeId: string, skillId: string, level: number, reason: string) {
+  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/skills/${skillId}/adjust`, { level, reason });
+}
+
+export function flagMissingRole(employeeId: string | null, note: string) {
+  return managerPost("/api/manager/flags", { employeeId, note });
+}
+
+export function markManagerNoticeRead(noticeId: string) {
+  return managerPost(`/api/manager/notifications/${noticeId}/read`, {});
+}
+
+export function markManagerRoleSeen(variantId: string) {
+  return managerPost(`/api/manager/roles/${variantId}/seen`, {});
+}
+
 export function useShell() {
   const [shell, setShell] = useState<ShellState | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
