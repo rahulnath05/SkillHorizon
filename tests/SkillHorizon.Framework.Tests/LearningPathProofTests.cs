@@ -59,6 +59,49 @@ public sealed class LearningPathProofTests
     }
 
     [Fact]
+    public async Task Path_generation_splits_gap_into_open_level_steps()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        var generator = _infrastructure.Api.Services.GetRequiredService<ILearningPathGenerator>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+        await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+
+        const string gapSkill = "PRG-015";
+        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        {
+            await connection.OpenAsync();
+            await using var gapSample = new NpgsqlCommand(
+                """
+                UPDATE skill_bank.employee_skill_progress
+                SET verified_level = 1, target_level = 3, gap = 2, status = 'gap'
+                WHERE employee_id = $1 AND skill_id = $2
+                """,
+                connection);
+            gapSample.Parameters.AddWithValue(employeeId);
+            gapSample.Parameters.AddWithValue(gapSkill);
+            await gapSample.ExecuteNonQueryAsync();
+        }
+
+        var generated = await generator.GenerateRolePathAsync(employeeId, CancellationToken.None);
+
+        Assert.NotEqual(Guid.Empty, generated.LearningPathId);
+        Assert.Equal("role", generated.Kind);
+        var skillSteps = generated.Steps.Where(s => s.SkillCode == gapSkill).OrderBy(s => s.StepOrder).ToList();
+        Assert.Equal(2, skillSteps.Count);
+        Assert.Equal((1, 2), (skillSteps[0].FromLevel, skillSteps[0].ToLevel));
+        Assert.Equal((2, 3), (skillSteps[1].FromLevel, skillSteps[1].ToLevel));
+        Assert.All(generated.Steps, step => Assert.Equal(LearningPathStepPlanner.StepStatusOpen, step.Status));
+    }
+
+    [Fact]
     public async Task Gap_reader_returns_only_gap_rows_and_not_tested_prompts()
     {
         await EnsureSkillLanguageSeedAsync();

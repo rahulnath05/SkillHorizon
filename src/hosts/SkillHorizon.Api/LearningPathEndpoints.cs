@@ -9,7 +9,36 @@ public static class LearningPathEndpoints
     {
         app.MapGet("/learning-path/gap-snapshot", GapSnapshot);
         app.MapGet("/learning-path/prerequisites", Prerequisites);
+        app.MapPost("/learning-path/generate", GenerateRolePath);
         return app;
+    }
+
+    private static async Task<IResult> GenerateRolePath(
+        HttpContext context,
+        IGrantCheck grants,
+        ILearningPathGenerator generator,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        var result = await generator.GenerateRolePathAsync(employeeId, cancellationToken).ConfigureAwait(false);
+        if (result.Steps.Count == 0)
+        {
+            return Results.Json(
+                new { code = "no_gaps", message = "No gap skills to place on the path. Sync progress and complete assessments first." },
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        return Results.Ok(result);
     }
 
     private static async Task<IResult> Prerequisites(
