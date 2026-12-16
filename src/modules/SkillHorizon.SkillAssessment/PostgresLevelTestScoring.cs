@@ -2,7 +2,10 @@ using Npgsql;
 
 namespace SkillHorizon.SkillAssessment;
 
-public sealed class PostgresLevelTestScoring(NpgsqlDataSource dataSource, IL5JustificationGrader grader) : ILevelTestScoring
+public sealed class PostgresLevelTestScoring(
+    NpgsqlDataSource dataSource,
+    IL5JustificationGrader grader,
+    IAssessmentSessionResultWriter sessionResults) : ILevelTestScoring
 {
     public async Task<LevelTestSubmitResult> SubmitAsync(
         long sessionId,
@@ -139,6 +142,8 @@ public sealed class PostgresLevelTestScoring(NpgsqlDataSource dataSource, IL5Jus
             sessionStatus = "completed";
             nextLevel = null;
             await CompleteSessionAsync(connection, transaction, sessionId, sessionVerified, cancellationToken)
+                .ConfigureAwait(false);
+            await sessionResults.WriteCompletedSessionAsync(connection, transaction, sessionId, employeeId, cancellationToken)
                 .ConfigureAwait(false);
         }
         else
