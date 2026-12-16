@@ -376,19 +376,144 @@ public sealed class SkillAssessmentProofTests
         }
     }
 
+    [Fact]
+    public async Task Completed_sitting_stores_assessment_level_and_cooldown_on_fail_at_target()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        var sittings = _infrastructure.Api.Services.GetRequiredService<IAssessmentSitting>();
+        var draw = _infrastructure.Api.Services.GetRequiredService<ILevelTestDraw>();
+        var scoring = _infrastructure.Api.Services.GetRequiredService<ILevelTestScoring>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        const string skillCode = "PRG-015";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+        var synced = await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+        var target = synced.First(row => row.SkillCode == skillCode).TargetLevel;
+        await AbandonOpenSessionsAsync(employeeId);
+
+        var session = await sittings.StartInitialAsync(employeeId, skillCode, today, "primary", CancellationToken.None);
+        LevelTestSubmitResult? last = null;
+        var level = session.StartLevel;
+        for (var step = 0; step < 6; step++)
+        {
+            var drawn = await draw.DrawAsync(session.SessionId, employeeId, level, CancellationToken.None);
+            last = await scoring.SubmitAsync(
+                session.SessionId,
+                drawn.AttemptId,
+                employeeId,
+                await BuildWrongAnswersAsync(drawn.AttemptId),
+                CancellationToken.None);
+            if (string.Equals(last.SessionStatus, "completed", StringComparison.Ordinal))
+                break;
+            Assert.NotNull(last.NextLevel);
+            level = last.NextLevel.Value;
+        }
+
+        Assert.NotNull(last);
+        Assert.Equal("completed", last.SessionStatus);
+        Assert.Equal("l1_failed", last.StopReason);
+        Assert.Equal(0, last.SessionVerifiedLevel);
+
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using (var levelRow = new NpgsqlCommand(
+            """
+            SELECT p.current_level
+            FROM job_roles.person_skill_level p
+            JOIN skill_language.skill s ON s.skill_id = p.skill_id
+            WHERE p.employee_id = $1 AND s.public_code = $2 AND p.source = 'assessment'
+            ORDER BY p.assessed_on DESC, p.created_at DESC
+            LIMIT 1
+            """,
+            connection))
+        {
+            levelRow.Parameters.AddWithValue(employeeId);
+            levelRow.Parameters.AddWithValue(skillCode);
+            Assert.Equal(0, (short)(await levelRow.ExecuteScalarAsync())!);
+        }
+
+        await using (var progressRow = new NpgsqlCommand(
+            """
+            SELECT verified_level, gap, status, cooldown_until, last_session_id
+            FROM skill_bank.employee_skill_progress
+            WHERE employee_id = $1 AND skill_id = $2
+            """,
+            connection))
+        {
+            progressRow.Parameters.AddWithValue(employeeId);
+            progressRow.Parameters.AddWithValue(skillCode);
+            await using var reader = await progressRow.ExecuteReaderAsync();
+            Assert.True(await reader.ReadAsync());
+            Assert.Equal(0, reader.GetInt16(0));
+            Assert.Equal(target, reader.GetInt16(1));
+            Assert.Equal(ProgressStatus.Gap, reader.GetString(2));
+            Assert.False(reader.IsDBNull(3));
+            Assert.Equal(session.SessionId, reader.GetInt64(4));
+        }
+    }
+
+    private async Task<List<LevelTestAnswer>> BuildWrongAnswersAsync(long attemptId)
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT e.id, o.id
+            FROM skill_bank.question_exposure e
+            JOIN skill_bank.question_option o ON o.question_id = e.question_id AND NOT o.is_correct
+            WHERE e.attempt_id = $1
+            ORDER BY e.slot_no, o.label
+            """,
+            connection);
+        command.Parameters.AddWithValue(attemptId);
+        var answers = new List<LevelTestAnswer>();
+        await using var reader = await command.ExecuteReaderAsync();
+        long? exposureId = null;
+        while (await reader.ReadAsync())
+        {
+            var currentExposure = reader.GetInt64(0);
+            if (exposureId == currentExposure)
+                continue;
+            exposureId = currentExposure;
+            answers.Add(new LevelTestAnswer(currentExposure, [reader.GetString(1)], null));
+        }
+
+        return answers;
+    }
+
     private async Task AbandonOpenSessionsAsync(string employeeId)
     {
         await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
         await connection.OpenAsync();
-        await using var cleanup = new NpgsqlCommand(
+        await using (var cleanup = new NpgsqlCommand(
             """
             UPDATE skill_bank.assessment_session
             SET status = 'abandoned', ended_at = now()
             WHERE employee_id = $1 AND status = 'in_progress'
             """,
-            connection);
-        cleanup.Parameters.AddWithValue(employeeId);
-        await cleanup.ExecuteNonQueryAsync();
+            connection))
+        {
+            cleanup.Parameters.AddWithValue(employeeId);
+            await cleanup.ExecuteNonQueryAsync();
+        }
+
+        await using (var clearCooldown = new NpgsqlCommand(
+            """
+            UPDATE skill_bank.employee_skill_progress
+            SET cooldown_until = NULL
+            WHERE employee_id = $1 AND cooldown_until IS NOT NULL
+            """,
+            connection))
+        {
+            clearCooldown.Parameters.AddWithValue(employeeId);
+            await clearCooldown.ExecuteNonQueryAsync();
+        }
     }
 
     [Fact]
