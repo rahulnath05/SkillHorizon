@@ -13,6 +13,7 @@ public static class SkillAssessmentEndpoints
         app.MapPost("/assessment/skill-progress/sync", SyncSkillProgress);
         app.MapPost("/assessment/sessions", StartSession);
         app.MapPost("/assessment/sessions/{sessionId:long}/level-tests", DrawLevelTest);
+        app.MapPost("/assessment/sessions/{sessionId:long}/level-tests/{attemptId:long}/submit", SubmitLevelTest);
         return app;
     }
 
@@ -146,6 +147,40 @@ public static class SkillAssessmentEndpoints
     }
 
     private sealed record DrawLevelTestBody(int? Level);
+
+    private static async Task<IResult> SubmitLevelTest(
+        HttpContext context,
+        IGrantCheck grants,
+        ILevelTestScoring scoring,
+        long sessionId,
+        long attemptId,
+        SubmitLevelTestBody? body,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        try
+        {
+            var result = await scoring.SubmitAsync(sessionId, attemptId, employeeId, body?.Answers, cancellationToken)
+                .ConfigureAwait(false);
+            return Results.Ok(result);
+        }
+        catch (SkillAssessmentException error) when (error.Status is 404 or 409 or 422)
+        {
+            return Results.Json(new { code = error.Code, message = error.Message }, statusCode: error.Status);
+        }
+    }
+
+    private sealed record SubmitLevelTestBody(IReadOnlyList<LevelTestAnswer>? Answers);
 
     private static async Task<IResult> SyncSkillProgress(
         HttpContext context,
