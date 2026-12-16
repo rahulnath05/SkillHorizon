@@ -101,6 +101,43 @@ public sealed class SkillAssessmentProofTests
     }
 
     [Fact]
+    public async Task Sync_progress_matches_role_skills_and_marks_non_bank()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var targets = _infrastructure.Api.Services.GetRequiredService<IRoleSkillTargets>();
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+
+        var roleSkills = await targets.ListForEmployeeAsync(employeeId, today, "primary", CancellationToken.None);
+        var rows = await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+
+        Assert.Equal(roleSkills.Skills.Count, rows.Count);
+        Assert.Equal(
+            roleSkills.Skills.Select(skill => skill.SkillCode).OrderBy(code => code, StringComparer.Ordinal),
+            rows.Select(row => row.SkillCode).OrderBy(code => code, StringComparer.Ordinal));
+
+        var bankSkills = await AssessableSkillCodesAsync(roleSkills.Skills.Select(skill => skill.SkillCode).ToArray());
+        foreach (var row in rows)
+        {
+            if (bankSkills.Contains(row.SkillCode))
+                Assert.NotEqual(ProgressStatus.NotAssessable, row.Status);
+            else
+                Assert.Equal(ProgressStatus.NotAssessable, row.Status);
+        }
+
+        var dbCount = await CountAsync(
+            $"SELECT count(*) FROM skill_bank.employee_skill_progress WHERE employee_id = '{employeeId}'");
+        Assert.Equal(roleSkills.Skills.Count, dbCount);
+    }
+
+    [Fact]
     public async Task Role_skill_targets_match_readiness_for_seeded_assignment()
     {
         await EnsureSkillLanguageSeedAsync().ConfigureAwait(false);
@@ -226,6 +263,28 @@ public sealed class SkillAssessmentProofTests
         if (count > 0)
             return;
         SchemaMigrator.ApplyCatalogueSeed(_infrastructure.DomainConnection);
+    }
+
+    private async Task<HashSet<string>> AssessableSkillCodesAsync(string[] codes)
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT DISTINCT skill_id FROM skill_bank.question
+            WHERE skill_id = ANY($1) AND status = 'active' AND is_scored = true
+            """,
+            connection);
+        command.Parameters.Add(new NpgsqlParameter
+        {
+            NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Text,
+            Value = codes
+        });
+        var set = new HashSet<string>(StringComparer.Ordinal);
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+            set.Add(reader.GetString(0));
+        return set;
     }
 
     private async Task<long> CountAsync(string sql)
