@@ -20,6 +20,7 @@ public static class LearningPathModule
         services.AddSingleton<ILessonGenerator, PostgresLessonGenerator>();
         services.AddSingleton<ILessonProgress, PostgresLessonProgress>();
         services.AddSingleton<ILearningPathStepActions, PostgresLearningPathStepActions>();
+        services.AddSingleton<IAssessmentResultNoticeApplier, PostgresAssessmentResultNoticeApplier>();
         return services;
     }
 }

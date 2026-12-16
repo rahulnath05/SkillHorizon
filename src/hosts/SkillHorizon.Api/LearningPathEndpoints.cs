@@ -14,7 +14,29 @@ public static class LearningPathEndpoints
         app.MapPost("/learning-path/steps/{stepId:guid}/progress", RecordLessonProgress);
         app.MapPost("/learning-path/steps/{stepId:guid}/done", MarkStepDoneByEmployee);
         app.MapPost("/learning-path/steps/{stepId:guid}/retake", RequestStepRetake);
+        app.MapPost("/learning-path/results/sync", SyncAssessmentResults);
         return app;
+    }
+
+    private static async Task<IResult> SyncAssessmentResults(
+        HttpContext context,
+        IGrantCheck grants,
+        IAssessmentResultNoticeApplier applier,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        var applied = await applier.ApplyPendingForEmployeeAsync(employeeId, cancellationToken).ConfigureAwait(false);
+        return Results.Ok(new { applied });
     }
 
     private static async Task<IResult> RequestStepRetake(
