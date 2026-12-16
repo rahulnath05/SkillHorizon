@@ -6,6 +6,11 @@ public interface ILearningPathStepActions
         string employeeId,
         Guid learningPathStepId,
         CancellationToken cancellationToken);
+
+    Task<LearningPathRetakeRequestResult> RequestRetakeAsync(
+        string employeeId,
+        Guid learningPathStepId,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -15,3 +20,11 @@ public sealed record LearningPathStepDoneResult(
     Guid LearningPathStepId,
     string Status,
     string? Warning);
+
+public sealed record LearningPathRetakeRequestResult(
+    string Outcome,
+    Guid LearningPathStepId,
+    string Status,
+    long? SessionId,
+    DateTimeOffset? CooldownUntil,
+    string? BlockCode);

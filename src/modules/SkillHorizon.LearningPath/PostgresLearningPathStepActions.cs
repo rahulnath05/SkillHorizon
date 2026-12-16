@@ -1,12 +1,97 @@
 using System.Text.Json;
 using Npgsql;
+using SkillHorizon.SkillAssessment;
 
 namespace SkillHorizon.LearningPath;
 
 public sealed class PostgresLearningPathStepActions(
     NpgsqlDataSource dataSource,
-    ILessonProgress lessonProgress) : ILearningPathStepActions
+    ILessonProgress lessonProgress,
+    IAssessmentSitting assessmentSitting) : ILearningPathStepActions
 {
+    private static readonly HashSet<string> RetakeEligibleStatuses = new(StringComparer.Ordinal)
+    {
+        "done_by_employee",
+        "retake_waiting_cooldown",
+    };
+
+    public async Task<LearningPathRetakeRequestResult> RequestRetakeAsync(
+        string employeeId,
+        Guid learningPathStepId,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        var step = await LoadRetakeStepForEmployeeAsync(connection, employeeId, learningPathStepId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (string.Equals(step.Status, "passed", StringComparison.Ordinal))
+            throw new InvalidOperationException("This step is already passed.");
+
+        if (!RetakeEligibleStatuses.Contains(step.Status))
+        {
+            throw new InvalidOperationException(
+                "Mark this step done before requesting a retake assessment.");
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        try
+        {
+            var session = await assessmentSitting.StartRetakeAsync(
+                employeeId,
+                step.SkillCode,
+                learningPathStepId,
+                step.ToLevel,
+                today,
+                "primary",
+                cancellationToken).ConfigureAwait(false);
+
+            await using var update = new NpgsqlCommand(
+                """
+                UPDATE skill_bank.learning_path_step
+                SET status = 'retake_requested',
+                    retake_session_id = $2,
+                    retake_cooldown_until = NULL
+                WHERE id = $1
+                """,
+                connection);
+            update.Parameters.AddWithValue(learningPathStepId);
+            update.Parameters.AddWithValue(session.SessionId);
+            await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
+            return new LearningPathRetakeRequestResult(
+                "accepted",
+                learningPathStepId,
+                "retake_requested",
+                session.SessionId,
+                null,
+                null);
+        }
+        catch (SkillAssessmentException error) when (string.Equals(error.Code, "cool_down", StringComparison.Ordinal))
+        {
+            var cooldownUntil = error.CooldownUntil
+                ?? throw new InvalidOperationException("Cool-down block did not include a date.");
+
+            await using var update = new NpgsqlCommand(
+                """
+                UPDATE skill_bank.learning_path_step
+                SET status = 'retake_waiting_cooldown',
+                    retake_cooldown_until = $2
+                WHERE id = $1
+                """,
+                connection);
+            update.Parameters.AddWithValue(learningPathStepId);
+            update.Parameters.AddWithValue(cooldownUntil);
+            await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
+            return new LearningPathRetakeRequestResult(
+                "blocked",
+                learningPathStepId,
+                "retake_waiting_cooldown",
+                null,
+                cooldownUntil,
+                error.Code);
+        }
+    }
     public async Task<LearningPathStepDoneResult> MarkDoneByEmployeeAsync(
         string employeeId,
         Guid learningPathStepId,
@@ -76,6 +161,28 @@ public sealed class PostgresLearningPathStepActions(
 
         return
             "You have not finished every section and exercise in this lesson. You can still mark this step done and request a retake when you are ready.";
+    }
+
+    private static async Task<(string SkillCode, short ToLevel, string Status)> LoadRetakeStepForEmployeeAsync(
+        NpgsqlConnection connection,
+        string employeeId,
+        Guid learningPathStepId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT s.skill_id, s.to_level, s.status
+            FROM skill_bank.learning_path_step s
+            INNER JOIN skill_bank.learning_path p ON p.id = s.learning_path_id
+            WHERE s.id = $1 AND p.employee_id = $2
+            """,
+            connection);
+        command.Parameters.AddWithValue(learningPathStepId);
+        command.Parameters.AddWithValue(employeeId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException("Learning path step was not found for this employee.");
+        return (reader.GetString(0), reader.GetInt16(1), reader.GetString(2));
     }
 
     private static async Task<(Guid StepId, Guid? LessonId, string Status)> LoadStepForEmployeeAsync(

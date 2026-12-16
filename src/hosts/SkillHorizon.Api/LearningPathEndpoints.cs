@@ -13,7 +13,54 @@ public static class LearningPathEndpoints
         app.MapPost("/learning-path/lessons/generate", GenerateLesson);
         app.MapPost("/learning-path/steps/{stepId:guid}/progress", RecordLessonProgress);
         app.MapPost("/learning-path/steps/{stepId:guid}/done", MarkStepDoneByEmployee);
+        app.MapPost("/learning-path/steps/{stepId:guid}/retake", RequestStepRetake);
         return app;
+    }
+
+    private static async Task<IResult> RequestStepRetake(
+        Guid stepId,
+        HttpContext context,
+        IGrantCheck grants,
+        ILearningPathStepActions stepActions,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        try
+        {
+            var result = await stepActions.RequestRetakeAsync(employeeId, stepId, cancellationToken)
+                .ConfigureAwait(false);
+            return Results.Ok(new
+            {
+                outcome = result.Outcome,
+                learningPathStepId = result.LearningPathStepId,
+                status = result.Status,
+                sessionId = result.SessionId,
+                cooldownUntil = result.CooldownUntil,
+                blockCode = result.BlockCode,
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Json(
+                new { code = "retake_request_failed", message = ex.Message },
+                statusCode: StatusCodes.Status422UnprocessableEntity);
+        }
+        catch (SkillHorizon.SkillAssessment.SkillAssessmentException ex) when (ex.Status is 404 or 409 or 422)
+        {
+            return Results.Json(
+                new { code = ex.Code, message = ex.Message, cooldownUntil = ex.CooldownUntil },
+                statusCode: ex.Status);
+        }
     }
 
     private static async Task<IResult> MarkStepDoneByEmployee(
