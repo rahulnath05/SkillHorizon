@@ -1,6 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { NavLink, useParams, useSearchParams } from "react-router-dom";
-import { PageHead, PersonaFrame, type RailItem } from "./frame";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import { Link, NavLink, useParams, useSearchParams } from "react-router-dom";
+import { PersonaFrame, type RailItem } from "./frame";
 import {
   adjustManagerSkill,
   assignManagerRole,
@@ -8,7 +18,6 @@ import {
   confirmManagerSkill,
   flagMissingRole,
   getManagerGaps,
-  getManagerNotices,
   getManagerOverview,
   getManagerPerson,
   getManagerRole,
@@ -25,7 +34,6 @@ import {
   type ManagerChoice,
   type ManagerFit,
   type ManagerGaps,
-  type ManagerNotice,
   type ManagerOverview,
   type ManagerPerson,
   type ManagerPersonDetail,
@@ -59,94 +67,226 @@ function formatDay(value: string) {
 
 function daysLabel(days: number) {
   if (days <= 0) return "today";
-  return days === 1 ? "1 day ago" : `${days} days ago`;
+  return days === 1 ? "yesterday" : `${days} days ago`;
+}
+
+function relDay(value: string) {
+  const day = new Date(`${value.slice(0, 10)}T00:00:00`);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (Number.isNaN(day.getTime())) return value;
+  const diff = Math.round((today.getTime() - day.getTime()) / 86400000);
+  return daysLabel(diff);
+}
+
+function formatTodayLine() {
+  return new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+}
+
+function levelRange(levels: string[]) {
+  if (levels.length === 0) return "No levels";
+  if (levels.length === 1) return levels[0]!;
+  return `${levels[0]} → ${levels[levels.length - 1]} (${levels.length} levels)`;
+}
+
+type ManagerMeta = {
+  competency: string;
+  unread: number;
+  refreshMeta: () => Promise<void>;
+};
+
+const ManagerMetaContext = createContext<ManagerMeta | null>(null);
+
+function useManagerMeta() {
+  const meta = useContext(ManagerMetaContext);
+  if (!meta) throw new Error("Manager meta is missing.");
+  return meta;
+}
+
+const ATTENTION_TILES = [
+  { key: "yetToBeMapped" as const, label: "Yet to be mapped", go: "Yet to be mapped", to: "/workspace/unmapped" },
+  { key: "profilesPending" as const, label: "Profiles pending", go: "Yet to be mapped", to: "/workspace/unmapped?filter=pending" },
+  { key: "overdue" as const, label: "Overdue setup · over 30 days", go: "Yet to be mapped", to: "/workspace/unmapped?filter=overdue" },
+  { key: "rolesChanged" as const, label: "Roles changed · need a look", go: "My team", to: "/workspace/team?changed=1" },
+  { key: "unread" as const, label: "Unread notifications", go: "Available roles", to: "/workspace/roles" },
+];
+
+function ManagerTop({ title, sub, unread }: { title: ReactNode; sub: string; unread?: number }) {
+  const { shell } = useShell();
+  const { competency } = useManagerMeta();
+  const name = shell?.displayName?.trim() || "Signed in";
+  const count = unread ?? 0;
+  return (
+    <header className="mgr-top">
+      <div>
+        <div className="mgr-top-title">{title}</div>
+        <p className="mgr-sub">{sub}</p>
+      </div>
+      <div className="mgr-who">
+        <Link className="mgr-bell" to="/workspace/overview#notifications" aria-label={`Notifications, ${count} unread`}>
+          🔔
+          {count > 0 ? <span className="mgr-bdg">{count}</span> : null}
+        </Link>
+        <div className="mgr-usr">
+          <b>{name}</b> · People manager
+          <div className="mgr-usr-team">{competency || "Your"} competency team</div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function ReadinessBar({ pct }: { pct: number }) {
+  const value = Math.min(100, Math.max(0, pct));
+  return (
+    <div className="mgr-rb">
+      <div className="mgr-prog" aria-hidden="true">
+        <i style={{ width: `${value}%` }} />
+      </div>
+      <b>{value}%</b>
+    </div>
+  );
 }
 
 export function ManagerHome() {
   const { screen } = useParams();
   const current = screens.some((item) => item.id === screen) ? screen! : "overview";
   const page = screens.find((item) => item.id === current)?.label ?? "Overview";
+  const [competency, setCompetency] = useState("");
+  const [unread, setUnread] = useState(0);
+  const refreshMeta = useCallback(async () => {
+    const overview = await getManagerOverview();
+    setCompetency(overview.competencyName);
+    setUnread(overview.attention.unread);
+  }, []);
+  useEffect(() => {
+    void refreshMeta().catch(() => {
+      setCompetency("");
+      setUnread(0);
+    });
+  }, [refreshMeta]);
+  const meta = useMemo<ManagerMeta>(() => ({ competency, unread, refreshMeta }), [competency, unread, refreshMeta]);
   return (
-    <PersonaFrame label="People manager" navLabel="Your team" page={page} items={screens} currentId={current}>
-      {current === "unmapped" ? <UnmappedPage /> : null}
-      {current === "team" ? <TeamPage /> : null}
-      {current === "skills" ? <SkillsPage /> : null}
-      {current === "roles" ? <RolesPage /> : null}
-      {current === "overview" ? <OverviewPage /> : null}
-    </PersonaFrame>
+    <ManagerMetaContext.Provider value={meta}>
+      <PersonaFrame label="People manager" navLabel="SkillHorizon" page={page} items={screens} currentId={current}>
+        {current === "unmapped" ? <UnmappedPage /> : null}
+        {current === "team" ? <TeamPage /> : null}
+        {current === "skills" ? <SkillsPage /> : null}
+        {current === "roles" ? <RolesPage /> : null}
+        {current === "overview" ? <OverviewPage /> : null}
+      </PersonaFrame>
+    </ManagerMetaContext.Provider>
   );
 }
 
 function OverviewPage() {
   const { shell } = useShell();
-  const [search, setSearch] = useSearchParams();
+  const { competency, unread, refreshMeta } = useManagerMeta();
   const [overview, setOverview] = useState<ManagerOverview | null>(null);
-  const [notices, setNotices] = useState<ManagerNotice[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
-  const showNotices = search.get("notices") === "1";
   const title = greeting(shell?.displayName ?? "");
   useTitle(title);
   const load = useCallback(async () => {
-    const [next, notes] = await Promise.all([getManagerOverview(), getManagerNotices()]);
-    setOverview(next);
-    setNotices(notes);
+    setOverview(await getManagerOverview());
+    await refreshMeta();
     setProblem(null);
-  }, []);
+  }, [refreshMeta]);
   useEffect(() => {
     void load().catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The overview could not be loaded."));
   }, [load]);
+  useEffect(() => {
+    if (window.location.hash !== "#notifications") return;
+    const node = document.getElementById("notifications");
+    node?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [overview]);
   const attention = overview?.attention;
+  const sub = `${formatTodayLine()} · ${competency || overview?.competencyName || "Your competency"}`;
+  const dismissRole = (noticeId: string) => {
+    void markManagerNoticeRead(noticeId).then(load);
+  };
   return (
-    <section>
-      <PageHead eyebrow="People manager" title={title} lede="Your direct reports, and the roles active in your competency." />
+    <section className="mgr-screen" data-screen="overview">
+      <ManagerTop title={<span className="mgr-hello">{title}</span>} sub={sub} unread={unread} />
       {problem ? <Problem text={problem} onRetry={() => void load()} /> : null}
-      <h2 className="mgr-h">Needs your attention</h2>
-      <div className="stat-row">
-        <NavLink to="/workspace/unmapped"><span className="kicker">Yet to be mapped</span><strong>{attention?.yetToBeMapped ?? "—"}</strong><span className="hint">No role yet</span></NavLink>
-        <NavLink to="/workspace/unmapped?filter=pending"><span className="kicker">Profiles pending</span><strong>{attention?.profilesPending ?? "—"}</strong><span className="hint">Skill profile not done</span></NavLink>
-        <NavLink to="/workspace/unmapped?filter=overdue"><span className="kicker">Overdue</span><strong>{attention?.overdue ?? "—"}</strong><span className="hint">More than 30 days</span></NavLink>
-        <NavLink to="/workspace/team?changed=1"><span className="kicker">Roles changed</span><strong>{attention?.rolesChanged ?? "—"}</strong><span className="hint">A new version is live</span></NavLink>
-        <button type="button" className="stat-card" onClick={() => setSearch(showNotices ? {} : { notices: "1" })}>
-          <span className="kicker">Unread notifications</span><strong>{attention?.unread ?? "—"}</strong><span className="hint">Open the list</span>
-        </button>
+      <span className="mgr-label">Needs your attention</span>
+      <div className="mgr-counts">
+        {ATTENTION_TILES.map((tile) => {
+          const count = attention?.[tile.key] ?? 0;
+          return (
+            <NavLink key={tile.key} to={tile.to} className={`mgr-count mgr-card${count ? "" : " is-zero"}`}>
+              <b>{count}</b>
+              <span>{tile.label}</span>
+              <span className="mgr-go">{tile.go} →</span>
+            </NavLink>
+          );
+        })}
       </div>
-      {showNotices ? (
-        <div className="request-stack">
-          {notices.length === 0 ? <p className="empty-copy">No notifications.</p> : null}
-          {notices.map((notice) => (
-            <article key={notice.id} className="request-mini">
-              <strong>{notice.message}</strong>
-              <span>{formatDay(notice.at)}{notice.unread ? " · Unread" : ""}</span>
-              {notice.unread ? <button type="button" className="text-button" onClick={() => void markManagerNoticeRead(notice.id).then(load)}>Mark as read</button> : null}
-            </article>
+      <div className="mgr-card mgr-nts" id="notifications">
+        <span className="mgr-label">New roles available</span>
+        {(overview?.newRoles.length ?? 0) === 0 ? <p className="mgr-empty mgr-fs">Nothing new.</p> : null}
+        {overview?.newRoles.map((role) => (
+          <div key={role.noticeId} className="mgr-nt">
+            <div className="mgr-nt-body">
+              <b>{role.role}</b> v{role.version}{" "}
+              <span className={`mgr-tag ${role.version > 1 ? "mgr-tag-cyc" : "mgr-tag-ok"}`}>
+                {role.version > 1 ? "New version live" : "New role"}
+              </span>
+              <div className="mgr-fs mgr-muted">
+                Live {formatDay(role.at)} · from L&amp;D
+              </div>
+              {role.note ? <div className="mgr-fs" style={{ marginTop: 3 }}>“{role.note}”</div> : null}
+            </div>
+            <NavLink className="mgr-link" to={`/workspace/roles${role.variantId ? `?role=${role.variantId}` : ""}`}>
+              View in Available roles
+            </NavLink>
+            <button type="button" className="mgr-link" onClick={() => dismissRole(role.noticeId)} aria-label="Dismiss">
+              ✕
+            </button>
+          </div>
+        ))}
+        <div style={{ marginTop: 6 }}>
+          <NavLink className="mgr-link" to="/workspace/roles">See all available roles →</NavLink>
+        </div>
+      </div>
+      <div className="mgr-counts">
+        <div className="mgr-count mgr-card">
+          <b>{overview?.summary.teamSize ?? "—"}</b>
+          <span>Team size</span>
+        </div>
+        <div className="mgr-count mgr-card">
+          <b>{overview?.summary.mapped ?? "—"}</b>
+          <span>Mapped</span>
+        </div>
+        <div className="mgr-count mgr-card">
+          <b>{overview?.summary.yetToBeMapped ?? "—"}</b>
+          <span>Yet to be mapped</span>
+        </div>
+        <div className="mgr-count mgr-card">
+          <b>{overview?.summary.profilesPending ?? "—"}</b>
+          <span>Profiles pending</span>
+        </div>
+        <div className="mgr-count mgr-card">
+          <b>{overview ? `${overview.summary.averageReadiness}%` : "—"}</b>
+          <span>Average team readiness</span>
+          {overview ? (
+            <div className="mgr-prog" aria-hidden="true">
+              <i style={{ width: `${overview.summary.averageReadiness}%` }} />
+            </div>
+          ) : null}
+        </div>
+      </div>
+      <div className="mgr-card" style={{ padding: "12px 14px", marginTop: 10 }}>
+        <b className="mgr-h">Recent changes</b>
+        <div style={{ marginTop: 6 }}>
+          {(overview?.recent.length ?? 0) === 0 ? <p className="mgr-empty">Nothing new yet.</p> : null}
+          {overview?.recent.map((item, index) => (
+            <div key={`${item.at}-${index}`} className="mgr-act" data-kind={item.kind}>
+              <span className={`mgr-dot ${item.kind}`} aria-hidden="true" />
+              <span style={{ flex: "1 1 0", minWidth: 0 }}>{item.summary}</span>
+              <span className="mgr-when">{relDay(item.at)}</span>
+            </div>
           ))}
         </div>
-      ) : null}
-      <h2 className="mgr-h">New roles available</h2>
-      <div className="request-stack">
-        {(overview?.newRoles.length ?? 0) === 0 ? <p className="empty-copy">No new roles waiting.</p> : null}
-        {overview?.newRoles.map((role) => (
-          <article key={role.noticeId} className="request-mini">
-            <strong>{role.role} · v{role.version}</strong>
-            <span>{role.note || role.message}</span>
-            <button type="button" className="text-button" onClick={() => void markManagerNoticeRead(role.noticeId).then(load)}>Dismiss</button>
-          </article>
-        ))}
-      </div>
-      <h2 className="mgr-h">Team summary</h2>
-      <div className="stat-row">
-        <div className="stat-card"><span className="kicker">Team size</span><strong>{overview?.summary.teamSize ?? "—"}</strong></div>
-        <div className="stat-card"><span className="kicker">Mapped</span><strong>{overview?.summary.mapped ?? "—"}</strong></div>
-        <div className="stat-card"><span className="kicker">Yet to be mapped</span><strong>{overview?.summary.yetToBeMapped ?? "—"}</strong></div>
-        <div className="stat-card"><span className="kicker">Profiles pending</span><strong>{overview?.summary.profilesPending ?? "—"}</strong></div>
-        <div className="stat-card"><span className="kicker">Average readiness</span><strong>{overview ? `${overview.summary.averageReadiness}%` : "—"}</strong></div>
-      </div>
-      <h2 className="mgr-h">Recent changes</h2>
-      <div className="request-stack">
-        {(overview?.recent.length ?? 0) === 0 ? <p className="empty-copy">Nothing new yet.</p> : null}
-        {overview?.recent.map((item, index) => (
-          <p key={`${item.at}-${index}`} className="request-mini"><strong>{item.summary}</strong><span>{formatDay(item.at)}</span></p>
-        ))}
       </div>
     </section>
   );
@@ -156,10 +296,11 @@ const unmappedFilters = [
   { id: "all", label: "All" },
   { id: "retired", label: "Role retired" },
   { id: "pending", label: "Profile pending" },
-  { id: "overdue", label: "Overdue" },
+  { id: "overdue", label: "Overdue > 30 days" },
 ];
 
 function UnmappedPage() {
+  const { competency, unread } = useManagerMeta();
   const [search, setSearch] = useSearchParams();
   const filter = unmappedFilters.some((item) => item.id === search.get("filter")) ? search.get("filter")! : "all";
   const [people, setPeople] = useState<ManagerPerson[]>([]);
@@ -167,6 +308,7 @@ function UnmappedPage() {
   const [problem, setProblem] = useState<string | null>(null);
   const [choice, setChoice] = useState<{ person: ManagerPerson; mode: "assign" | "preselect" } | null>(null);
   const [flagFor, setFlagFor] = useState<ManagerPerson | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   useTitle("Yet to be mapped");
   const load = useCallback(async () => {
     const [next, roleList] = await Promise.all([getManagerTeam(false), getManagerRoles()]);
@@ -183,99 +325,212 @@ function UnmappedPage() {
     if (filter === "overdue") return person.overdue;
     return true;
   });
+  const sub = `${competency} · ${people.length} ${people.length === 1 ? "person" : "people"} without a role`;
   return (
-    <section>
-      <PageHead eyebrow="People manager" title="Yet to be mapped" lede="People on your team who do not have a role yet." />
+    <section className="mgr-screen" data-screen="unmapped">
+      <ManagerTop title="Yet to be mapped" sub={sub} unread={unread} />
       {problem ? <Problem text={problem} onRetry={() => void load()} /> : null}
-      <div className="filter-row" role="toolbar" aria-label="Filters">
+      <div className="mgr-frow" role="toolbar" aria-label="Filters">
         {unmappedFilters.map((item) => (
-          <button key={item.id} type="button" className={filter === item.id ? "is-on" : ""} aria-pressed={filter === item.id} onClick={() => setSearch(item.id === "all" ? {} : { filter: item.id })}>{item.label}</button>
+          <button
+            key={item.id}
+            type="button"
+            className={`mgr-chip${filter === item.id ? " is-on" : ""}`}
+            aria-pressed={filter === item.id}
+            onClick={() => setSearch(item.id === "all" ? {} : { filter: item.id })}
+          >
+            {item.label}
+          </button>
         ))}
       </div>
-      <div className="request-stack">
-        {shown.length === 0 ? <p className="empty-copy">No one in this list.</p> : null}
-        {shown.map((person) => (
-          <article key={person.employeeId} className="request-mini">
-            <strong>{person.name}</strong>
-            <span>{person.designation || "No designation"} · Added to your team on {formatDay(person.addedOn)} · {daysLabel(person.daysOnTeam)}</span>
-            <span className="pill-row">
-              {person.roleRetired ? <em className="pill amber">Role retired</em> : null}
-              {person.profilePending ? <em className="pill grey">Profile pending</em> : null}
-              {person.overdue ? <em className="pill coral">Overdue</em> : null}
-              {person.provisional ? <em className="pill mint">Pre-selected · {person.role} {person.level}</em> : null}
-            </span>
-            <ol className="mgr-steps">
-              <li className="is-done">Tagged to your team</li>
-              <li className={person.profilePending ? "" : "is-done"}>Skill profile done</li>
-              <li>Role assigned</li>
-            </ol>
-            <div className="dialog-actions">
-              {person.profilePending ? <button type="button" onClick={() => void remindManagerProfile(person.employeeId).then(load)}>Send reminder</button> : null}
-              {person.profilePending ? <button type="button" onClick={() => setChoice({ person, mode: "preselect" })}>Pre-select role</button> : null}
-              {!person.profilePending ? <button type="button" onClick={() => setChoice({ person, mode: "assign" })}>Assign role</button> : null}
-              <button type="button" onClick={() => setFlagFor(person)}>Flag missing role</button>
+      <div className="mgr-card mgr-card-flush">
+        <div className="mgr-ch">
+          <b>Yet to be mapped</b>
+          <span className="mgr-muted mgr-fs">
+            {shown.length}
+            {shown.length !== people.length ? ` of ${people.length}` : ""} · everyone without a role
+          </span>
+        </div>
+        {shown.length === 0 ? (
+          <p className="mgr-empty">{people.length ? "No one matches this filter." : "Everyone on your team has a role."}</p>
+        ) : null}
+        {shown.map((person) => {
+          const done = !person.profilePending;
+          const steps = done ? ["done", "done", "cur"] : ["done", "cur", "todo"];
+          return (
+            <div key={person.employeeId} className="mgr-um">
+              <div className="mgr-um-main">
+                <button type="button" className="mgr-link nm mgr-open" onClick={() => setOpenId(person.employeeId)}>
+                  {person.name}
+                </button>{" "}
+                <span className="mgr-muted mgr-fs">{person.designation || "No designation"}</span>{" "}
+                {person.roleRetired ? <span className="mgr-tag mgr-tag-rs">Role retired</span> : null}
+                {person.profilePending ? <span className="mgr-tag mgr-tag-warn">Profile pending</span> : null}
+                {person.overdue ? <span className="mgr-tag mgr-tag-bad">Overdue · {person.daysOnTeam} days</span> : null}
+                <div className="mgr-fs mgr-muted" style={{ marginTop: 2 }}>
+                  Added to your team on {formatDay(person.addedOn)} · {person.daysOnTeam} days on your team
+                </div>
+                <div className="mgr-trk" aria-label="Progress">
+                  {["Tagged to your team", "Skill profile done", "Role assigned"].map((label, index) => (
+                    <span key={label}>
+                      {index > 0 ? <span className="ar" aria-hidden="true"> → </span> : null}
+                      <span className={`st ${steps[index]}`}>
+                        {steps[index] === "done" ? "✓ " : ""}
+                        {label}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+                {person.provisional && person.role ? (
+                  <div className="mgr-prov">
+                    Provisional: <b>{person.role} · {person.level}</b> · becomes official when the profile is done
+                  </div>
+                ) : null}
+              </div>
+              <div className="mgr-acts">
+                {done ? (
+                  <button type="button" className="mgr-btn p sm" onClick={() => setChoice({ person, mode: "assign" })}>
+                    Assign role
+                  </button>
+                ) : (
+                  <>
+                    <button type="button" className="mgr-btn sm" onClick={() => void remindManagerProfile(person.employeeId).then(load)}>
+                      Send reminder
+                    </button>
+                    <button type="button" className="mgr-btn sm" onClick={() => setChoice({ person, mode: "preselect" })}>
+                      {person.provisional ? "Edit pre-selection" : "Pre-select role"}
+                    </button>
+                  </>
+                )}
+                <button type="button" className="mgr-link" onClick={() => setFlagFor(person)}>
+                  Flag missing role
+                </button>
+              </div>
             </div>
-          </article>
-        ))}
+          );
+        })}
       </div>
       {choice ? <AssignDialog person={choice.person} mode={choice.mode} roles={roles} onClose={() => setChoice(null)} onSaved={() => { setChoice(null); void load(); }} /> : null}
       {flagFor ? <FlagDialog employeeId={flagFor.employeeId} onClose={() => setFlagFor(null)} /> : null}
+      {openId ? <PersonPanel employeeId={openId} onClose={() => setOpenId(null)} onChanged={() => void load()} /> : null}
     </section>
   );
 }
 
 function TeamPage() {
+  const { competency, unread } = useManagerMeta();
   const [search] = useSearchParams();
   const [people, setPeople] = useState<ManagerPerson[]>([]);
+  const [roleCards, setRoleCards] = useState<ManagerRoleCard[]>([]);
   const [query, setQuery] = useState("");
-  const [role, setRole] = useState(search.get("changed") === "1" ? "changed" : "all");
+  const [role, setRole] = useState("all");
+  const [changedOnly, setChangedOnly] = useState(search.get("changed") === "1");
   const [problem, setProblem] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [change, setChange] = useState<ManagerRoleChange | null>(null);
   useTitle("My team");
   const load = useCallback(async () => {
-    setPeople(await getManagerTeam(true));
+    const [next, roles] = await Promise.all([getManagerTeam(true), getManagerRoles()]);
+    setPeople(next);
+    setRoleCards(roles);
     setProblem(null);
   }, []);
   useEffect(() => {
     void load().catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The team could not be loaded."));
   }, [load]);
-  const roles = useMemo(() => [...new Set(people.map((person) => person.role).filter((name): name is string => !!name))], [people]);
+  const versionByVariant = useMemo(() => new Map(roleCards.map((card) => [card.variantId, card.version])), [roleCards]);
+  const roleNames = useMemo(() => [...new Set(people.map((person) => person.role).filter((name): name is string => !!name))], [people]);
+  const changedCount = people.filter((person) => person.changed).length;
   const shown = people.filter((person) => {
-    const haystack = `${person.name} ${person.designation} ${person.role ?? ""}`.toLowerCase();
+    const haystack = `${person.name} ${person.designation} ${person.role ?? ""} ${person.level ?? ""}`.toLowerCase();
     if (query && !haystack.includes(query.trim().toLowerCase())) return false;
-    if (role === "changed") return person.changed;
+    if (changedOnly) return person.changed;
     if (role !== "all") return person.role === role;
     return true;
   });
+  const sub = `${competency} · ${people.length} mapped`;
   return (
-    <section>
-      <PageHead eyebrow="People manager" title="My team" lede="People who already have a role." />
+    <section className="mgr-screen" data-screen="team">
+      <ManagerTop title="My team" sub={sub} unread={unread} />
       {problem ? <Problem text={problem} onRetry={() => void load()} /> : null}
-      <div className="bar">
-        <input className="in" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name" aria-label="Search the team" />
-        <select aria-label="Filter by role" value={role} onChange={(event) => setRole(event.target.value)}>
-          <option value="all">All roles</option>
-          <option value="changed">Changed</option>
-          {roles.map((name) => <option key={name} value={name}>{name}</option>)}
-        </select>
-      </div>
-      <div className="request-stack">
-        {shown.length === 0 ? <p className="empty-copy">No one matches.</p> : null}
-        {shown.map((person) => (
-          <article key={person.employeeId} className="request-mini">
-            <button type="button" className="mgr-open" onClick={() => setOpenId(person.employeeId)}>
-              <strong>{person.name}</strong>
-              <span>{person.designation || "No designation"} · {person.role} · {person.level}{person.track ? ` · ${person.track}` : ""}</span>
+      <div className="mgr-card mgr-card-flush">
+        <div className="mgr-ch">
+          <b>Team</b>
+          <span className="mgr-muted mgr-fs">
+            {shown.length}
+            {shown.length !== people.length ? ` of ${people.length}` : ""} mapped
+          </span>
+        </div>
+        <div style={{ padding: "10px 14px 4px" }}>
+          <input
+            className="mgr-in"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search name, designation or role…"
+            aria-label="Search team"
+          />
+          <div className="mgr-frow" style={{ marginTop: 8 }}>
+            <span className="mgr-fl">Role</span>
+            <button type="button" className={`mgr-chip${role === "all" && !changedOnly ? " is-on" : ""}`} onClick={() => { setRole("all"); setChangedOnly(false); }}>
+              All
             </button>
-            <div className="meter" aria-hidden="true"><i data-full={person.readiness === 100 ? "true" : undefined} style={{ width: `${Math.min(100, person.readiness ?? 0)}%` }} /></div>
-            <span className="meter-label"><span>Readiness</span><span>{person.readiness ?? 0}%</span></span>
-            <span>{person.gaps.length ? `Gaps: ${person.gaps.join(", ")}` : "No gaps in the top skills"}</span>
-            {person.changed && person.variantId ? (
-              <button type="button" className="pill amber" onClick={() => void getManagerRoleChange(person.variantId!).then(setChange)}>{person.versionLabel ?? "Changed"}</button>
-            ) : null}
-          </article>
-        ))}
+            {roleNames.map((name) => (
+              <button
+                key={name}
+                type="button"
+                className={`mgr-chip${role === name && !changedOnly ? " is-on" : ""}`}
+                onClick={() => { setRole(name); setChangedOnly(false); }}
+              >
+                {name}
+              </button>
+            ))}
+            <button
+              type="button"
+              className={`mgr-chip${changedOnly ? " is-on" : ""}`}
+              style={{ marginLeft: 8 }}
+              onClick={() => { setChangedOnly((value) => !value); setRole("all"); }}
+            >
+              Changed — need a look · {changedCount}
+            </button>
+          </div>
+        </div>
+        {shown.length === 0 ? <p className="mgr-empty">No one matches.</p> : null}
+        {shown.map((person) => {
+          const version = person.variantId ? versionByVariant.get(person.variantId) : null;
+          const assignment = [person.role, person.level].filter(Boolean).join(" · ") + (person.track ? ` · ${person.track}` : "");
+          return (
+            <div key={person.employeeId} className="mgr-tm">
+              <div className="c1">
+                <button type="button" className="mgr-link nm mgr-open" onClick={() => setOpenId(person.employeeId)}>
+                  {person.name}
+                </button>
+                <div className="mgr-fs mgr-muted">{person.designation || "No designation"}</div>
+              </div>
+              <div className="c2">
+                {assignment}
+                <div className="mgr-fs mgr-muted">v{version ?? "—"}</div>
+                {person.changed && person.variantId ? (
+                  <button
+                    type="button"
+                    className="mgr-tag mgr-tag-cyc mgr-tag-click"
+                    onClick={() => void getManagerRoleChange(person.variantId!).then(setChange)}
+                  >
+                    Changed: v{version} live
+                  </button>
+                ) : null}
+              </div>
+              <div className="c3">
+                <ReadinessBar pct={person.readiness ?? 0} />
+              </div>
+              <div className="c4">
+                {person.gaps.length === 0 ? <span className="mgr-tag mgr-tag-ok">No gaps</span> : null}
+                {person.gaps.map((gap) => (
+                  <span key={gap} className="mgr-tag mgr-tag-sug">{gap}</span>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
       {openId ? <PersonPanel employeeId={openId} onClose={() => setOpenId(null)} onChanged={() => void load()} /> : null}
       {change ? <ChangePanel change={change} onClose={() => setChange(null)} onSeen={() => { setChange(null); void load(); }} /> : null}
@@ -284,60 +539,99 @@ function TeamPage() {
 }
 
 function SkillsPage() {
+  const { competency, unread } = useManagerMeta();
   const [gaps, setGaps] = useState<ManagerGaps | null>(null);
   const [roles, setRoles] = useState<ManagerRoleCard[]>([]);
-  const [role, setRole] = useState("");
+  const [mappedCount, setMappedCount] = useState(0);
+  const [roleFilter, setRoleFilter] = useState("All");
   const [open, setOpen] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const variantId = roleFilter === "All" ? undefined : roles.find((card) => card.name === roleFilter)?.variantId;
   useTitle("Team skills");
   const load = useCallback(async () => {
-    const [next, roleList] = await Promise.all([getManagerGaps(role || undefined), getManagerRoles()]);
+    const [next, roleList, team] = await Promise.all([
+      getManagerGaps(variantId),
+      getManagerRoles(),
+      getManagerTeam(true),
+    ]);
     setGaps(next);
     setRoles(roleList);
+    setMappedCount(team.length);
     setProblem(null);
-  }, [role]);
+  }, [variantId]);
   useEffect(() => {
     void load().catch((error: unknown) => setProblem(error instanceof Error ? error.message : "Team skills could not be loaded."));
   }, [load]);
+  const roleNames = roles.map((card) => card.name);
+  const sub = `${competency} · ${mappedCount} mapped people`;
   return (
-    <section>
-      <PageHead eyebrow="People manager" title="Team skills" lede="Skills ranked by how many people are below the target." action={<span className="pill grey">{gaps?.unconfirmed ?? 0} skills not confirmed</span>} />
+    <section className="mgr-screen" data-screen="skills">
+      <ManagerTop title="Team skills" sub={sub} unread={unread} />
       {problem ? <Problem text={problem} onRetry={() => void load()} /> : null}
-      <div className="bar">
-      <select aria-label="Filter by role" value={role} onChange={(event) => setRole(event.target.value)}>
-        <option value="">All roles</option>
-        {roles.map((item) => <option key={item.variantId} value={item.variantId}>{item.name}</option>)}
-      </select>
-      </div>
-      <div className="request-stack">
-        {(gaps?.skills.length ?? 0) === 0 ? <p className="empty-copy">No role skills to compare yet.</p> : null}
-        {gaps?.skills.map((skill) => (
-          <div key={skill.code}>
-            <button type="button" className="request-mini mgr-open" aria-expanded={open === skill.code} onClick={() => setOpen(skill.code === open ? null : skill.code)}>
-              <strong>{skill.name}</strong>
-              <span>{skill.below} of {skill.inRole} below target</span>
-              <span className="meter" aria-hidden="true"><i style={{ width: `${skill.inRole === 0 ? 0 : Math.round((100 * skill.below) / skill.inRole)}%` }} /></span>
-            </button>
-            {open === skill.code ? (
-              <div className="mgr-skill-people">
-                {skill.people.length === 0 ? <p className="empty-copy">Everyone is at the target.</p> : null}
-                {skill.people.map((person) => (
-                  <p key={person.employeeId}><strong>{person.name}</strong><span>Current {person.current} · Target {person.target}</span></p>
-                ))}
-              </div>
-            ) : null}
-          </div>
+      <div className="mgr-frow">
+        <span className="mgr-fl">Role</span>
+        <button type="button" className={`mgr-chip${roleFilter === "All" ? " is-on" : ""}`} onClick={() => { setRoleFilter("All"); setOpen(null); }}>
+          All roles
+        </button>
+        {roleNames.map((name) => (
+          <button
+            key={name}
+            type="button"
+            className={`mgr-chip${roleFilter === name ? " is-on" : ""}`}
+            onClick={() => { setRoleFilter(name); setOpen(null); }}
+          >
+            {name}
+          </button>
         ))}
+      </div>
+      <div className="mgr-card mgr-unconf">
+        <b>{gaps?.unconfirmed ?? 0}</b>
+        <span>skills not confirmed by you yet</span>
+      </div>
+      <div className="mgr-card mgr-card-flush">
+        <div className="mgr-ch">
+          <b>Skills below target</b>
+          <span className="mgr-muted mgr-fs">{gaps?.skills.length ?? 0} skills · ranked by people below target</span>
+        </div>
+        {(gaps?.skills.length ?? 0) === 0 ? <p className="mgr-empty">No one is below target.</p> : null}
+        {gaps?.skills.map((skill) => {
+          const expanded = open === skill.code;
+          const bar = skill.inRole === 0 ? 0 : Math.round((100 * skill.below) / skill.inRole);
+          return (
+            <div key={skill.code}>
+              <button type="button" className="mgr-sgh" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : skill.code)}>
+                <span className="n">{skill.name}</span>
+                <span className="mgr-prog" aria-hidden="true">
+                  <i style={{ width: `${bar}%` }} />
+                </span>
+                <span className="c">{skill.below} of {skill.inRole} below</span>
+                <span className="mgr-muted" aria-hidden="true">{expanded ? "▴" : "▾"}</span>
+              </button>
+              {expanded ? (
+                <div className="mgr-sgl">
+                  {skill.people.map((person) => (
+                    <div key={person.employeeId} className="mgr-sgr">
+                      <NavLink className="mgr-link" to={`/workspace/team`}>{person.name}</NavLink>
+                      <span className="mgr-fs mgr-muted">L{person.current} → L{person.target}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
       </div>
     </section>
   );
 }
 
 function RolesPage() {
+  const { competency, unread } = useManagerMeta();
+  const [search] = useSearchParams();
   const [roles, setRoles] = useState<ManagerRoleCard[]>([]);
   const [detail, setDetail] = useState<ManagerRoleDetail | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  useTitle("Available roles");
+  useTitle(detail ? detail.name : "Available roles");
   const load = useCallback(async () => {
     setRoles(await getManagerRoles());
     setProblem(null);
@@ -345,37 +639,85 @@ function RolesPage() {
   useEffect(() => {
     void load().catch((error: unknown) => setProblem(error instanceof Error ? error.message : "Roles could not be loaded."));
   }, [load]);
+  useEffect(() => {
+    const roleId = search.get("role");
+    if (!roleId) return;
+    void getManagerRole(roleId).then(setDetail).catch(() => setDetail(null));
+  }, [search]);
+  const sub = detail
+    ? `v${detail.version}${detail.liveOn ? ` · live ${formatDay(detail.liveOn)}` : ""} · ${competency}`
+    : `${competency} · ${roles.length} active roles · read-only`;
   return (
-    <section>
-      <PageHead eyebrow="People manager" title="Available roles" lede="Active roles in your competency. Assigning someone starts from Yet to be mapped." action={<NavLink to="/workspace/unmapped">Assign to someone</NavLink>} />
+    <section className="mgr-screen" data-screen="roles">
+      <ManagerTop title={detail ? detail.name : "Available roles"} sub={sub} unread={unread} />
       {problem ? <Problem text={problem} onRetry={() => void load()} /> : null}
-      <div className="request-stack">
-        {roles.length === 0 ? <p className="empty-copy">No active roles in your competency.</p> : null}
-        {roles.map((role) => (
-          <button key={role.variantId} type="button" className="request-mini mgr-open" onClick={() => void getManagerRole(role.variantId).then(setDetail)}>
-            <strong>{role.name}</strong>
-            <span>v{role.version}{role.liveOn ? ` · Live ${formatDay(role.liveOn)}` : ""} · {role.holders} on your team</span>
-            <span>{role.levels.join(", ") || "No levels"}{role.tracks.length ? ` · ${role.tracks.join(", ")}` : ""}</span>
-          </button>
-        ))}
-      </div>
       {detail ? (
-        <article className="request-mini">
-          <h2 className="mgr-h">{detail.name}</h2>
-          <p>{detail.summary}</p>
+        <>
+          <div className="mgr-frow">
+            <button type="button" className="mgr-btn sm" onClick={() => setDetail(null)}>← All roles</button>
+            <NavLink className="mgr-btn p sm" to="/workspace/unmapped">Assign to someone</NavLink>
+          </div>
+          <div className="mgr-card" style={{ padding: 12 }}>
+            <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5 }}>{detail.summary}</p>
+            <div className="mgr-fs mgr-muted" style={{ marginTop: 8 }}>
+              Levels: {levelRange(detail.levels)}
+              {detail.tracks.length ? ` · Tracks: ${detail.tracks.join(", ")}` : " · No tracks"}
+              {" · "}
+              {detail.holders} on your team
+            </div>
+          </div>
+          <span className="mgr-label">Levels × skills · targets</span>
           {detail.levels.map((level) => (
-            <section key={level}>
-              <h3>{level}</h3>
-              <ul>
+            <div key={level} className="mgr-card" style={{ padding: "10px 12px", marginBottom: 8 }}>
+              <b className="mgr-h">{level}</b>
+              <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 12 }}>
                 {detail.skills.filter((skill) => (skill.targets[level] ?? 0) > 0).map((skill) => (
-                  <li key={`${level}-${skill.code}`}>{skill.name} · target {skill.targets[level]}{skill.choiceGroup ? ` · pick any 1: ${skill.choiceGroup}` : ""}{skill.track ? ` · ${skill.track}` : ""}</li>
+                  <li key={`${level}-${skill.code}`}>
+                    {skill.name} · L{skill.targets[level]}
+                    {skill.choiceGroup ? ` · pick any 1: ${skill.choiceGroup}` : ""}
+                    {skill.track ? ` · ${skill.track}` : ""}
+                  </li>
                 ))}
               </ul>
-            </section>
+            </div>
           ))}
-          <button type="button" onClick={() => setDetail(null)}>Close</button>
-        </article>
-      ) : null}
+        </>
+      ) : (
+        <div className="mgr-card mgr-card-flush">
+          <div className="mgr-ch">
+            <b>Active roles</b>
+            <span className="mgr-muted mgr-fs">only versions that are live for {competency}</span>
+          </div>
+          {roles.length === 0 ? <p className="mgr-empty">No active roles in your competency.</p> : null}
+          {roles.map((role) => (
+            <div key={role.variantId} className="mgr-rl">
+              <div className="c1">
+                <button type="button" className="mgr-link nm mgr-open" onClick={() => void getManagerRole(role.variantId).then(setDetail)}>
+                  {role.name}
+                </button>
+                <div className="mgr-fs mgr-muted">{role.code}</div>
+              </div>
+              <div className="c2">
+                v{role.version}
+                <div className="mgr-fs mgr-muted">{role.liveOn ? `Live ${formatDay(role.liveOn)}` : ""}</div>
+              </div>
+              <div className="c3">
+                {levelRange(role.levels)}
+                <div className="mgr-fs mgr-muted">{role.levels.length} levels</div>
+              </div>
+              <div className="c4">
+                {role.tracks.length === 0 ? <span className="mgr-fs mgr-muted">No tracks</span> : null}
+                {role.tracks.map((track) => (
+                  <span key={track} className="mgr-tag">{track}</span>
+                ))}
+              </div>
+              <div className="c5">
+                <b>{role.holders}</b> <span className="mgr-fs mgr-muted">on your team</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -580,8 +922,11 @@ function useDialog(open: boolean) {
 
 function Problem({ text, onRetry }: { text: string; onRetry: () => void }) {
   return (
-    <p role="alert" className="request-mini">
-      {text} <button type="button" onClick={onRetry}>Try again</button>
+    <p role="alert" className="mgr-problem">
+      {text}{" "}
+      <button type="button" className="mgr-link" onClick={onRetry}>
+        Try again
+      </button>
     </p>
   );
 }

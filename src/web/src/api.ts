@@ -2269,6 +2269,7 @@ export type ManagerOverview = {
   newRoles: { noticeId: string; variantId: string | null; role: string; version: number; note: string; message: string; at: string }[];
   summary: { teamSize: number; mapped: number; yetToBeMapped: number; profilesPending: number; averageReadiness: number };
   recent: { kind: string; summary: string; at: string }[];
+  competencyName: string;
 };
 
 export type ManagerPerson = {
@@ -2323,6 +2324,7 @@ export type ManagerPersonDetail = {
 export type ManagerRoleCard = {
   variantId: string;
   name: string;
+  code: string;
   version: number;
   liveOn: string | null;
   levels: string[];
