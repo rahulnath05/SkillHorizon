@@ -59,6 +59,40 @@ public sealed class LearningPathProofTests
     }
 
     [Fact]
+    public async Task Lesson_table_allows_one_live_lesson_per_skill_and_level()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+
+        const string skill = "PRG-015";
+        const short level = 3;
+        const string descriptorId = "PRG-015-L3";
+        var minimalContent = """{"schema_version":"lesson-1.0","sections":[]}""";
+
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+
+        await InsertLessonAsync(connection, skill, level, descriptorId, "live", minimalContent);
+
+        await using var draft = new NpgsqlCommand(
+            """
+            INSERT INTO skill_bank.lesson (
+                skill_id, level, descriptor_id, intro_text, content, status, ai_skill_version_id)
+            VALUES ($1, $2, $3, 'Draft copy', $4::jsonb, 'draft', 'lesson-writer@1.0.0')
+            """,
+            connection);
+        draft.Parameters.AddWithValue(skill);
+        draft.Parameters.AddWithValue(level);
+        draft.Parameters.AddWithValue(descriptorId);
+        draft.Parameters.AddWithValue(minimalContent);
+        await draft.ExecuteNonQueryAsync();
+
+        var duplicate = () => InsertLessonAsync(connection, skill, level, descriptorId, "live", minimalContent);
+        var ex = await Assert.ThrowsAsync<PostgresException>(duplicate);
+        Assert.Equal("23505", ex.SqlState);
+    }
+
+    [Fact]
     public async Task Path_generation_splits_gap_into_open_level_steps()
     {
         await EnsureSkillLanguageSeedAsync();
@@ -249,6 +283,29 @@ public sealed class LearningPathProofTests
             insert.Parameters.AddWithValue(versionId is Guid activeVersion ? activeVersion : DBNull.Value);
             await insert.ExecuteNonQueryAsync();
         }
+    }
+
+    private static async Task InsertLessonAsync(
+        NpgsqlConnection connection,
+        string skill,
+        short level,
+        string descriptorId,
+        string status,
+        string contentJson)
+    {
+        await using var insert = new NpgsqlCommand(
+            """
+            INSERT INTO skill_bank.lesson (
+                skill_id, level, descriptor_id, intro_text, content, status, ai_skill_version_id)
+            VALUES ($1, $2, $3, 'Intro', $4::jsonb, $5, 'lesson-writer@1.0.0')
+            """,
+            connection);
+        insert.Parameters.AddWithValue(skill);
+        insert.Parameters.AddWithValue(level);
+        insert.Parameters.AddWithValue(descriptorId);
+        insert.Parameters.AddWithValue(contentJson);
+        insert.Parameters.AddWithValue(status);
+        await insert.ExecuteNonQueryAsync();
     }
 
     private static async Task<bool> ColumnExistsAsync(NpgsqlConnection connection, string tableName, string columnName)
