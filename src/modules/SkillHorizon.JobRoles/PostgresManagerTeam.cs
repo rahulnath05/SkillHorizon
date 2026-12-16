@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Npgsql;
+using NpgsqlTypes;
 
 namespace SkillHorizon.JobRoles;
 
@@ -12,6 +13,7 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await PromoteAsync(connection, managerId, cancellationToken).ConfigureAwait(false);
+        var competency = await CompetencyAsync(connection, managerId, cancellationToken).ConfigureAwait(false);
         var people = await LoadPeopleAsync(connection, managerId, cancellationToken).ConfigureAwait(false);
         var scored = await WithReadinessAsync(connection, people.Where(person => person.Official).ToList(), cancellationToken).ConfigureAwait(false);
         var byId = scored.ToDictionary(person => person.EmployeeId, StringComparer.Ordinal);
@@ -29,7 +31,8 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
             attention,
             await NewRolesAsync(connection, managerId, cancellationToken).ConfigureAwait(false),
             new ManagerSummary(rows.Count, mapped.Count, rows.Count - mapped.Count, pending, average),
-            await FeedAsync(connection, managerId, await CompetencyIdOrNullAsync(connection, managerId, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false));
+            await FeedAsync(connection, managerId, competency.Id, cancellationToken).ConfigureAwait(false),
+            competency.Name);
     }
 
     public async Task<IReadOnlyList<ManagerPerson>> TeamAsync(string managerId, bool mapped, CancellationToken cancellationToken)
@@ -135,7 +138,7 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
         var cards = new List<ManagerRoleCard>();
         await using var command = new NpgsqlCommand(
             """
-            SELECT v.variant_id, f.name, COALESCE(vv.version_number, v.version), COALESCE(vv.effective_date, v.effective_from),
+            SELECT v.variant_id, f.name, f.code, COALESCE(vv.version_number, v.version), COALESCE(vv.effective_date, v.effective_from),
                    (SELECT count(*)::int FROM job_roles.employee_role_assignment a
                     JOIN workforce.person_team_membership m ON m.employee_id = a.employee_id AND m.to_date IS NULL AND m.manager_employee_id = $2
                     WHERE a.variant_id = v.variant_id AND a.assignment_type = 'primary' AND a.effective_to IS NULL AND NOT a.is_provisional)
@@ -151,15 +154,16 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
         command.Parameters.AddWithValue(competency.Id);
         command.Parameters.AddWithValue(managerId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        var heads = new List<(Guid Id, string Name, int Version, DateOnly? Live, int Holders)>();
+        var heads = new List<(Guid Id, string Name, string Code, int Version, DateOnly? Live, int Holders)>();
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
             heads.Add((
                 reader.GetGuid(0),
                 reader.GetString(1),
-                reader.GetInt32(2),
-                reader.IsDBNull(3) ? null : reader.GetFieldValue<DateOnly>(3),
-                reader.GetInt32(4)));
+                reader.GetString(2),
+                reader.GetInt32(3),
+                reader.IsDBNull(4) ? null : reader.GetFieldValue<DateOnly>(4),
+                reader.GetInt32(5)));
         }
 
         await reader.DisposeAsync().ConfigureAwait(false);
@@ -167,7 +171,7 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
         {
             var levels = await LevelsAsync(connection, head.Id, cancellationToken).ConfigureAwait(false);
             var tracks = await TracksAsync(connection, head.Id, enabledOnly: true, cancellationToken).ConfigureAwait(false);
-            cards.Add(new ManagerRoleCard(head.Id, head.Name, head.Version, head.Live, levels, tracks, head.Holders));
+            cards.Add(new ManagerRoleCard(head.Id, head.Name, head.Code, head.Version, head.Live, levels, tracks, head.Holders));
         }
 
         return cards;
@@ -662,7 +666,7 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
             }
 
             var fit = await ScoreAssignmentAsync(connection, person.EmployeeId, variantId, person.Level, person.Track, cancellationToken).ConfigureAwait(false);
-            var gaps = fit.Gaps.Take(2).Select(gap => gap.Name).ToList();
+            var gaps = fit.Gaps.Take(2).Select(gap => $"{gap.Name} L{gap.Current}—L{gap.Target}").ToList();
             scored.Add(person with { Readiness = fit.ReadinessPct, Gaps = gaps });
         }
 

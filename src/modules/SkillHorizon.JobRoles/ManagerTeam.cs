@@ -51,7 +51,8 @@ public sealed record ManagerOverview(
     ManagerAttention Attention,
     IReadOnlyList<ManagerRoleNotice> NewRoles,
     ManagerSummary Summary,
-    IReadOnlyList<ManagerFeedItem> Recent);
+    IReadOnlyList<ManagerFeedItem> Recent,
+    string CompetencyName);
 
 public sealed record ManagerAttention(int YetToBeMapped, int ProfilesPending, int Overdue, int RolesChanged, int Unread);
 
@@ -117,6 +118,7 @@ public sealed record ManagerAssignmentHistory(
 public sealed record ManagerRoleCard(
     Guid VariantId,
     string Name,
+    string Code,
     int Version,
     DateOnly? LiveOn,
     IReadOnlyList<string> Levels,
