@@ -119,6 +119,55 @@ public sealed class LearningPathProofTests
     }
 
     [Fact]
+    public async Task Finishing_lesson_sections_updates_step_progress()
+    {
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        await EnsureLessonCheckerAiSkillAsync();
+        await ClearLessonsAsync("PRG-015", 3);
+
+        const string employeeId = "person-single";
+        var (stepId, subTopicIds) = await SeedStepWithLiveLessonAsync(employeeId);
+        var progress = _infrastructure.Api.Services.GetRequiredService<ILessonProgress>();
+
+        var first = await progress.RecordSectionAsync(
+            employeeId,
+            stepId,
+            subTopicIds[0],
+            exerciseCompleted: true,
+            CancellationToken.None);
+        Assert.Equal("in_progress", first.Status);
+        Assert.Contains(subTopicIds[0], first.SectionsDone);
+
+        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        {
+            await connection.OpenAsync();
+            await using var stepStatus = new NpgsqlCommand(
+                "SELECT status FROM skill_bank.learning_path_step WHERE id = $1",
+                connection);
+            stepStatus.Parameters.AddWithValue(stepId);
+            Assert.Equal("in_progress", (string)(await stepStatus.ExecuteScalarAsync())!);
+        }
+
+        LessonProgressSnapshot? latest = first;
+        foreach (var subTopicId in subTopicIds.Skip(1))
+        {
+            latest = await progress.RecordSectionAsync(
+                employeeId,
+                stepId,
+                subTopicId,
+                exerciseCompleted: true,
+                CancellationToken.None);
+        }
+
+        Assert.NotNull(latest);
+        Assert.Equal("completed", latest!.Status);
+        Assert.NotNull(latest.CompletedAt);
+        Assert.Equal(subTopicIds.Count, latest.SectionsDone.Count);
+    }
+
+    [Fact]
     public async Task Lesson_cache_reuses_live_lesson_without_second_generation()
     {
         await EnsureSkillLanguageSeedAsync();
@@ -377,12 +426,82 @@ public sealed class LearningPathProofTests
         }
     }
 
+    private async Task<(Guid StepId, IReadOnlyList<string> SubTopicIds)> SeedStepWithLiveLessonAsync(string employeeId)
+    {
+        var generator = _infrastructure.Api.Services.GetRequiredService<ILessonGenerator>();
+        using var lesson = await generator.GenerateDraftAsync("PRG-015", 3, null, CancellationToken.None);
+
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+
+        Guid pathId;
+        await using (var path = new NpgsqlCommand(
+            """
+            INSERT INTO skill_bank.learning_path (employee_id, kind, status)
+            VALUES ($1, 'role', 'active')
+            RETURNING id
+            """,
+            connection))
+        {
+            path.Parameters.AddWithValue(employeeId);
+            pathId = (Guid)(await path.ExecuteScalarAsync())!;
+        }
+
+        Guid stepId;
+        await using (var step = new NpgsqlCommand(
+            """
+            INSERT INTO skill_bank.learning_path_step (
+                learning_path_id, skill_id, from_level, to_level, step_order, lesson_id, status)
+            VALUES ($1, 'PRG-015', 2, 3, 1, $2, 'open')
+            RETURNING id
+            """,
+            connection))
+        {
+            step.Parameters.AddWithValue(pathId);
+            step.Parameters.AddWithValue(lesson.LessonId);
+            stepId = (Guid)(await step.ExecuteScalarAsync())!;
+        }
+
+        var subTopicIds = lesson.Content.RootElement
+            .GetProperty("sub_topics")
+            .EnumerateArray()
+            .Select(section => section.GetProperty("sub_topic_id").GetString()!)
+            .ToList();
+        return (stepId, subTopicIds);
+    }
+
     private async Task ClearLessonsAsync(string skill, short level)
     {
         await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
         await connection.OpenAsync();
+        const string filter = "skill_id = $1 AND level = $2";
+        await using (var progress = new NpgsqlCommand(
+            $"""
+            DELETE FROM skill_bank.lesson_progress
+            WHERE lesson_id IN (SELECT id FROM skill_bank.lesson WHERE {filter})
+            """,
+            connection))
+        {
+            progress.Parameters.AddWithValue(skill);
+            progress.Parameters.AddWithValue(level);
+            await progress.ExecuteNonQueryAsync();
+        }
+
+        await using (var steps = new NpgsqlCommand(
+            $"""
+            UPDATE skill_bank.learning_path_step
+            SET lesson_id = NULL
+            WHERE lesson_id IN (SELECT id FROM skill_bank.lesson WHERE {filter})
+            """,
+            connection))
+        {
+            steps.Parameters.AddWithValue(skill);
+            steps.Parameters.AddWithValue(level);
+            await steps.ExecuteNonQueryAsync();
+        }
+
         await using var command = new NpgsqlCommand(
-            "DELETE FROM skill_bank.lesson WHERE skill_id = $1 AND level = $2",
+            $"DELETE FROM skill_bank.lesson WHERE {filter}",
             connection);
         command.Parameters.AddWithValue(skill);
         command.Parameters.AddWithValue(level);

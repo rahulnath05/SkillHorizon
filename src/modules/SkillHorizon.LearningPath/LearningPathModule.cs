@@ -18,6 +18,7 @@ public static class LearningPathModule
         services.AddSingleton<ILearningPathAiCompletion, FileBackedLearningPathAiCompletion>();
         services.AddSingleton<ILessonChecker, DeterministicLessonChecker>();
         services.AddSingleton<ILessonGenerator, PostgresLessonGenerator>();
+        services.AddSingleton<ILessonProgress, PostgresLessonProgress>();
         return services;
     }
 }
