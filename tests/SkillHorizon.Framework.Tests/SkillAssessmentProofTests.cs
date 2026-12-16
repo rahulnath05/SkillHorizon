@@ -58,6 +58,41 @@ public sealed class SkillAssessmentProofTests
     }
 
     [Fact]
+    public void Adaptive_sitting_moves_levels_and_stops_on_plan_rules()
+    {
+        Assert.Equal(4, AdaptiveSittingRules.NextLevelAfter(3, passed: true));
+        Assert.Equal(2, AdaptiveSittingRules.NextLevelAfter(3, passed: false));
+        Assert.Null(AdaptiveSittingRules.NextLevelAfter(5, passed: true));
+        Assert.Null(AdaptiveSittingRules.NextLevelAfter(1, passed: false));
+
+        var boundary = new List<LevelTestResult>
+        {
+            new(3, true),
+            new(4, false),
+        };
+        var (stopBoundary, reasonBoundary) = AdaptiveSittingRules.ShouldStop(boundary);
+        Assert.True(stopBoundary);
+        Assert.Equal("boundary", reasonBoundary);
+
+        var l5Pass = new List<LevelTestResult> { new(5, true) };
+        Assert.Equal(("l5_passed", true), (AdaptiveSittingRules.ShouldStop(l5Pass).Reason, AdaptiveSittingRules.ShouldStop(l5Pass).Stop));
+
+        var l1Fail = new List<LevelTestResult> { new(1, false) };
+        Assert.Equal("l1_failed", AdaptiveSittingRules.ShouldStop(l1Fail).Reason);
+
+        var threeTests = new List<LevelTestResult>
+        {
+            new(3, true),
+            new(4, true),
+            new(5, false),
+        };
+        Assert.Equal("max_tests", AdaptiveSittingRules.ShouldStop(threeTests).Reason);
+
+        var keepsGoing = new List<LevelTestResult> { new(3, false) };
+        Assert.False(AdaptiveSittingRules.ShouldStop(keepsGoing).Stop);
+    }
+
+    [Fact]
     public void Verified_level_is_highest_passed_or_keeps_prior_on_failed_retake()
     {
         Assert.Equal(3, VerifiedLevelRules.Compute(
@@ -323,6 +358,11 @@ public sealed class SkillAssessmentProofTests
         Assert.Equal("passed", submitted.Outcome);
         Assert.Equal(100m, submitted.ScorePercent);
         Assert.Equal(70, submitted.PassMarkPercent);
+        Assert.Equal("in_progress", submitted.SessionStatus);
+        Assert.Equal(1, submitted.LevelTestsCount);
+        Assert.Equal(2, submitted.NextLevel);
+        Assert.Null(submitted.StopReason);
+        Assert.Equal(1, submitted.SessionVerifiedLevel);
 
         await using (var attempt = new NpgsqlCommand(
             "SELECT outcome, score_percent FROM skill_bank.assessment_attempt WHERE id = $1",
