@@ -18,6 +18,24 @@ public sealed class LearningPathProofTests
     }
 
     [Fact]
+    public async Task Skill_prerequisites_load_seeded_pairs()
+    {
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var prerequisites = _infrastructure.Api.Services.GetRequiredService<ISkillPrerequisites>();
+        var rows = await prerequisites.ListAllAsync(CancellationToken.None);
+
+        Assert.Contains(
+            rows,
+            row => row.SkillCode == "DBS-043"
+                && row.PrerequisiteSkillCode == "PRG-015"
+                && row.Note.Contains("SQL", StringComparison.Ordinal));
+        Assert.Contains(
+            rows,
+            row => row.SkillCode == "DBS-043" && row.PrerequisiteSkillCode == "DBS-041");
+        Assert.True(rows.Count >= 2);
+    }
+
+    [Fact]
     public async Task Gap_reader_returns_only_gap_rows_and_not_tested_prompts()
     {
         await EnsureSkillLanguageSeedAsync();
