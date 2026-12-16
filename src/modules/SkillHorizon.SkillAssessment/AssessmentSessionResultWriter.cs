@@ -4,7 +4,7 @@ namespace SkillHorizon.SkillAssessment;
 
 public interface IAssessmentSessionResultWriter
 {
-    Task WriteCompletedSessionAsync(
+    Task<AssessmentResultNotice?> WriteCompletedSessionAsync(
         NpgsqlConnection connection,
         NpgsqlTransaction transaction,
         long sessionId,

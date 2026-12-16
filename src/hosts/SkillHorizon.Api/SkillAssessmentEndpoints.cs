@@ -13,6 +13,7 @@ public static class SkillAssessmentEndpoints
         app.MapGet("/assessment/gaps", EmployeeGaps);
         app.MapPost("/assessment/skill-progress/sync", SyncSkillProgress);
         app.MapPost("/assessment/sessions", StartSession);
+        app.MapPost("/assessment/retakes", StartRetake);
         app.MapPost("/assessment/sessions/{sessionId:long}/level-tests", DrawLevelTest);
         app.MapPost("/assessment/sessions/{sessionId:long}/level-tests/{attemptId:long}/submit", SubmitLevelTest);
         return app;
@@ -106,11 +107,59 @@ public static class SkillAssessmentEndpoints
         }
         catch (SkillAssessmentException error) when (error.Status is 404 or 409 or 422)
         {
-            return Results.Json(new { code = error.Code, message = error.Message }, statusCode: error.Status);
+            return AssessmentError(error);
+        }
+    }
+
+    private static async Task<IResult> StartRetake(
+        HttpContext context,
+        IGrantCheck grants,
+        IAssessmentSitting sittings,
+        StartRetakeBody? body,
+        string? type,
+        DateOnly? asOf,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        if (body?.SkillCode is null || body.SkillCode.Trim().Length == 0)
+            return Results.Json(new { code = "validation", message = "skillCode is required." }, statusCode: StatusCodes.Status422UnprocessableEntity);
+        if (body.LevelToTest is not int levelToTest || levelToTest is < 1 or > 5)
+            return Results.Json(new { code = "validation", message = "levelToTest must be between 1 and 5." }, statusCode: StatusCodes.Status422UnprocessableEntity);
+        if (body.LearningPathStepId is not Guid learningPathStepId || learningPathStepId == Guid.Empty)
+            return Results.Json(new { code = "validation", message = "learningPathStepId is required." }, statusCode: StatusCodes.Status422UnprocessableEntity);
+
+        var on = asOf ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        try
+        {
+            var session = await sittings.StartRetakeAsync(
+                employeeId,
+                body.SkillCode.Trim(),
+                learningPathStepId,
+                levelToTest,
+                on,
+                body.AssignmentType ?? type ?? "primary",
+                cancellationToken).ConfigureAwait(false);
+            return Results.Created($"/assessment/sessions/{session.SessionId}", session);
+        }
+        catch (SkillAssessmentException error) when (error.Status is 404 or 409 or 422)
+        {
+            return AssessmentError(error);
         }
     }
 
     private sealed record StartSessionBody(string? SkillCode, string? AssignmentType);
+
+    private sealed record StartRetakeBody(string? SkillCode, Guid? LearningPathStepId, int? LevelToTest, string? AssignmentType);
 
     private static async Task<IResult> DrawLevelTest(
         HttpContext context,
@@ -141,7 +190,7 @@ public static class SkillAssessmentEndpoints
         }
         catch (SkillAssessmentException error) when (error.Status is 404 or 409 or 422)
         {
-            return Results.Json(new { code = error.Code, message = error.Message }, statusCode: error.Status);
+            return AssessmentError(error);
         }
     }
 
@@ -198,11 +247,23 @@ public static class SkillAssessmentEndpoints
         }
         catch (SkillAssessmentException error) when (error.Status is 404 or 409 or 422)
         {
-            return Results.Json(new { code = error.Code, message = error.Message }, statusCode: error.Status);
+            return AssessmentError(error);
         }
     }
 
     private sealed record SubmitLevelTestBody(IReadOnlyList<LevelTestAnswer>? Answers);
+
+    private static IResult AssessmentError(SkillAssessmentException error)
+    {
+        if (error.CooldownUntil is DateTimeOffset cooldownUntil)
+        {
+            return Results.Json(
+                new { code = error.Code, message = error.Message, cooldownUntil },
+                statusCode: error.Status);
+        }
+
+        return Results.Json(new { code = error.Code, message = error.Message }, statusCode: error.Status);
+    }
 
     private static async Task<IResult> SyncSkillProgress(
         HttpContext context,

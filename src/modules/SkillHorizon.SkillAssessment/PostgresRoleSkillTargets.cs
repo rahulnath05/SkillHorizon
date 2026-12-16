@@ -73,14 +73,17 @@ public sealed class PostgresRoleSkillTargets(NpgsqlDataSource dataSource, IJobRo
 
 public sealed class SkillAssessmentException : Exception
 {
-    public SkillAssessmentException(int status, string code, string message)
+    public SkillAssessmentException(int status, string code, string message, DateTimeOffset? cooldownUntil = null)
         : base(message)
     {
         Status = status;
         Code = code;
+        CooldownUntil = cooldownUntil;
     }
 
     public int Status { get; }
 
     public string Code { get; }
+
+    public DateTimeOffset? CooldownUntil { get; }
 }

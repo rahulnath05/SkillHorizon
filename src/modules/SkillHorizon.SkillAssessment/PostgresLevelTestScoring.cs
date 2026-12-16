@@ -135,16 +135,27 @@ public sealed class PostgresLevelTestScoring(
             cancellationToken).ConfigureAwait(false);
         var sessionVerified = AdaptiveSittingRules.PreviewVerifiedLevel(levelTests, sessionKind, previousVerified);
         var (stop, stopReason) = AdaptiveSittingRules.ShouldStop(levelTests);
+        if (sessionKind == SessionKind.Retake && levelTests.Count >= 1)
+        {
+            stop = true;
+            stopReason = passed ? "retake_passed" : "retake_failed";
+        }
+
         string sessionStatus;
         int? nextLevel;
+        AssessmentResultNotice? resultNotice = null;
         if (stop)
         {
             sessionStatus = "completed";
             nextLevel = null;
             await CompleteSessionAsync(connection, transaction, sessionId, sessionVerified, cancellationToken)
                 .ConfigureAwait(false);
-            await sessionResults.WriteCompletedSessionAsync(connection, transaction, sessionId, employeeId, cancellationToken)
-                .ConfigureAwait(false);
+            resultNotice = await sessionResults.WriteCompletedSessionAsync(
+                connection,
+                transaction,
+                sessionId,
+                employeeId,
+                cancellationToken).ConfigureAwait(false);
         }
         else
         {
@@ -169,7 +180,8 @@ public sealed class PostgresLevelTestScoring(
             levelTestsCount,
             nextLevel,
             stopReason,
-            sessionVerified);
+            sessionVerified,
+            resultNotice);
     }
 
     private sealed record SessionContextRow(string SkillId, string Kind, string Status);

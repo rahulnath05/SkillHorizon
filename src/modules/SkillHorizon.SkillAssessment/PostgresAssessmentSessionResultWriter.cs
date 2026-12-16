@@ -6,7 +6,7 @@ public sealed class PostgresAssessmentSessionResultWriter : IAssessmentSessionRe
 {
     public const int CooldownDaysAfterFailAtTarget = 14;
 
-    public async Task WriteCompletedSessionAsync(
+    public async Task<AssessmentResultNotice?> WriteCompletedSessionAsync(
         NpgsqlConnection connection,
         NpgsqlTransaction transaction,
         long sessionId,
@@ -16,7 +16,7 @@ public sealed class PostgresAssessmentSessionResultWriter : IAssessmentSessionRe
         var session = await LoadCompletedSessionAsync(connection, transaction, sessionId, employeeId, cancellationToken)
             .ConfigureAwait(false);
         if (session is null)
-            return;
+            return null;
 
         var skillUuid = await LoadSkillUuidAsync(connection, transaction, session.SkillCode, cancellationToken)
             .ConfigureAwait(false);
@@ -27,6 +27,10 @@ public sealed class PostgresAssessmentSessionResultWriter : IAssessmentSessionRe
             .ConfigureAwait(false);
         var failedAtTarget = await FailedAtLevelAsync(connection, transaction, sessionId, targetLevel, cancellationToken)
             .ConfigureAwait(false);
+        var retakeFailed = string.Equals(session.Kind, "retake", StringComparison.Ordinal)
+            && await AnyFailedAttemptAsync(connection, transaction, sessionId, cancellationToken).ConfigureAwait(false);
+        var retakePassed = string.Equals(session.Kind, "retake", StringComparison.Ordinal)
+            && await LastAttemptPassedAsync(connection, transaction, sessionId, cancellationToken).ConfigureAwait(false);
 
         var assessedOn = DateOnly.FromDateTime(DateTime.UtcNow);
         await InsertPersonSkillLevelAsync(
@@ -39,8 +43,10 @@ public sealed class PostgresAssessmentSessionResultWriter : IAssessmentSessionRe
             cancellationToken).ConfigureAwait(false);
 
         DateTimeOffset? cooldown = progress?.CooldownUntil;
-        if (failedAtTarget)
+        if (failedAtTarget || retakeFailed)
             cooldown = DateTimeOffset.UtcNow.AddDays(CooldownDaysAfterFailAtTarget);
+        else if (retakePassed)
+            cooldown = null;
 
         var (status, gap) = ComputeStatus(
             assessable: true,
@@ -60,11 +66,24 @@ public sealed class PostgresAssessmentSessionResultWriter : IAssessmentSessionRe
             missedSubTopics,
             cooldown,
             cancellationToken).ConfigureAwait(false);
+
+        bool? noticePassed = string.Equals(session.Kind, "retake", StringComparison.Ordinal) ? retakePassed : null;
+        return await InsertResultNoticeAsync(
+            connection,
+            transaction,
+            sessionId,
+            employeeId,
+            session,
+            missedSubTopics,
+            noticePassed,
+            cancellationToken).ConfigureAwait(false);
     }
 
     private sealed record CompletedSessionRow(
         string SkillCode,
         Guid? AssignmentId,
+        string Kind,
+        Guid? LearningPathStepId,
         short StartLevel,
         short VerifiedLevel,
         bool IsCore,
@@ -81,7 +100,8 @@ public sealed class PostgresAssessmentSessionResultWriter : IAssessmentSessionRe
     {
         await using var command = new NpgsqlCommand(
             """
-            SELECT s.skill_id, s.assignment_id, s.start_level, s.verified_level,
+            SELECT s.skill_id, s.assignment_id, s.kind, s.learning_path_step_id,
+                   s.start_level, s.verified_level,
                    COALESCE(p.is_core, true), p.choice_group_label
             FROM skill_bank.assessment_session s
             LEFT JOIN skill_bank.employee_skill_progress p
@@ -98,10 +118,12 @@ public sealed class PostgresAssessmentSessionResultWriter : IAssessmentSessionRe
         return new CompletedSessionRow(
             reader.GetString(0),
             reader.IsDBNull(1) ? null : reader.GetGuid(1),
-            reader.GetInt16(2),
-            reader.GetInt16(3),
-            reader.GetBoolean(4),
-            reader.IsDBNull(5) ? null : reader.GetString(5));
+            reader.GetString(2),
+            reader.IsDBNull(3) ? null : reader.GetGuid(3),
+            reader.GetInt16(4),
+            reader.GetInt16(5),
+            reader.GetBoolean(6),
+            reader.IsDBNull(7) ? null : reader.GetString(7));
     }
 
     private static async Task<Guid> LoadSkillUuidAsync(
@@ -171,6 +193,87 @@ public sealed class PostgresAssessmentSessionResultWriter : IAssessmentSessionRe
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             list.Add(reader.GetString(0));
         return list.ToArray();
+    }
+
+    private static async Task<bool> AnyFailedAttemptAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        long sessionId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT EXISTS (
+              SELECT 1 FROM skill_bank.assessment_attempt
+              WHERE session_id = $1 AND outcome = 'failed')
+            """,
+            connection,
+            transaction);
+        command.Parameters.AddWithValue(sessionId);
+        return (bool)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
+    }
+
+    private static async Task<bool> LastAttemptPassedAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        long sessionId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT outcome
+            FROM skill_bank.assessment_attempt
+            WHERE session_id = $1 AND outcome IN ('passed', 'failed')
+            ORDER BY submitted_at DESC NULLS LAST, id DESC
+            LIMIT 1
+            """,
+            connection,
+            transaction);
+        command.Parameters.AddWithValue(sessionId);
+        var outcome = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) as string;
+        return string.Equals(outcome, "passed", StringComparison.Ordinal);
+    }
+
+    private static async Task<AssessmentResultNotice> InsertResultNoticeAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        long sessionId,
+        string employeeId,
+        CompletedSessionRow session,
+        string[] missedSubTopics,
+        bool? passed,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            INSERT INTO skill_bank.assessment_result_notice (
+                employee_id, skill_id, session_id, learning_path_step_id,
+                verified_level, passed, missed_sub_topic_ids)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
+            RETURNING id, created_at
+            """,
+            connection,
+            transaction);
+        command.Parameters.AddWithValue(employeeId);
+        command.Parameters.AddWithValue(session.SkillCode);
+        command.Parameters.AddWithValue(sessionId);
+        command.Parameters.AddWithValue(session.LearningPathStepId is Guid step ? step : DBNull.Value);
+        command.Parameters.AddWithValue(session.VerifiedLevel);
+        command.Parameters.AddWithValue(passed.HasValue ? passed.Value : DBNull.Value);
+        command.Parameters.AddWithValue(missedSubTopics);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            throw new SkillAssessmentException(500, "notice_failed", "The result notice could not be saved.");
+        return new AssessmentResultNotice(
+            reader.GetInt64(0),
+            employeeId,
+            session.SkillCode,
+            sessionId,
+            session.LearningPathStepId,
+            session.VerifiedLevel,
+            passed,
+            missedSubTopics,
+            reader.GetFieldValue<DateTimeOffset>(1));
     }
 
     private static async Task<bool> FailedAtLevelAsync(
