@@ -49,10 +49,16 @@ public sealed record LessonGenerationResult(
     string CheckResult,
     int GenerationAttempts,
     bool UsedFallback,
+    bool FromCache,
     JsonDocument Content,
     string AiSkillVersionId) : IDisposable
 {
     public void Dispose() => Content.Dispose();
+}
+
+public sealed class LessonWriterInvocationCounter
+{
+    public int Count;
 }
 
 public sealed record LessonWriterMaterial(

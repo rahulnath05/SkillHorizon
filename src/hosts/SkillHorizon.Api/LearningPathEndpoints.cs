@@ -51,6 +51,7 @@ public static class LearningPathEndpoints
                 generated.CheckResult,
                 generated.GenerationAttempts,
                 generated.UsedFallback,
+                generated.FromCache,
                 generated.AiSkillVersionId,
             });
         }

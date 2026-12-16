@@ -3,7 +3,9 @@ using Microsoft.Extensions.Options;
 
 namespace SkillHorizon.LearningPath;
 
-public sealed class FileBackedLearningPathAiCompletion(IOptions<LearningPathOptions> options) : ILearningPathAiCompletion
+public sealed class FileBackedLearningPathAiCompletion(
+    IOptions<LearningPathOptions> options,
+    LessonWriterInvocationCounter writerInvocations) : ILearningPathAiCompletion
 {
     private const string WriterFileName = "learning-path-lesson-writer.md";
     private const string ExampleFileName = "learning-path-lesson-example-sql-L3.json";
@@ -15,6 +17,7 @@ public sealed class FileBackedLearningPathAiCompletion(IOptions<LearningPathOpti
     {
         _ = cancellationToken;
         _ = rewrite;
+        writerInvocations.Count++;
         var packRoot = SkillPackPathResolver.Resolve(options.Value.SkillPackDirectory);
         var writerPath = Path.Combine(packRoot, WriterFileName);
         if (!File.Exists(writerPath))

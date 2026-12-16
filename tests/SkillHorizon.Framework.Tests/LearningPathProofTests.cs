@@ -71,12 +71,14 @@ public sealed class LearningPathProofTests
 
         const string skill = "PRG-015";
         const short level = 3;
+        await ClearLessonsAsync(skill, level);
         var material = await loader.LoadAsync(skill, level, null, CancellationToken.None);
         using var generated = await generator.GenerateDraftAsync(skill, level, null, CancellationToken.None);
 
         Assert.NotEqual(Guid.Empty, generated.LessonId);
-        Assert.Equal("draft", generated.Status);
+        Assert.Equal("live", generated.Status);
         Assert.False(generated.UsedFallback);
+        Assert.False(generated.FromCache);
         var root = generated.Content.RootElement;
         Assert.True(root.TryGetProperty("intro", out _));
         var sections = root.GetProperty("sub_topics");
@@ -91,6 +93,7 @@ public sealed class LearningPathProofTests
         SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
         SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
         await EnsureLessonCheckerAiSkillAsync();
+        await ClearLessonsAsync("PRG-015", 3);
         var overrides = _infrastructure.Api.Services.GetRequiredService<LessonCheckTestOverrides>();
         var generator = _infrastructure.Api.Services.GetRequiredService<ILessonGenerator>();
         overrides.ForcedFailuresRemaining = 3;
@@ -113,6 +116,38 @@ public sealed class LearningPathProofTests
         Assert.Contains(
             _infrastructure.Logs.Messages,
             message => message.Contains("Lesson fallback stored", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Lesson_cache_reuses_live_lesson_without_second_generation()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        await EnsureLessonCheckerAiSkillAsync();
+        var generator = _infrastructure.Api.Services.GetRequiredService<ILessonGenerator>();
+        var writerCalls = _infrastructure.Api.Services.GetRequiredService<LessonWriterInvocationCounter>();
+
+        const string skill = "PRG-015";
+        const short level = 3;
+        await ClearLessonsAsync(skill, level);
+        using var first = await generator.GenerateDraftAsync(skill, level, null, CancellationToken.None);
+        var callsAfterFirst = writerCalls.Count;
+
+        using var second = await generator.GenerateDraftAsync(skill, level, null, CancellationToken.None);
+
+        Assert.Equal(first.LessonId, second.LessonId);
+        Assert.True(second.FromCache);
+        Assert.Equal(callsAfterFirst, writerCalls.Count);
+
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using var count = new NpgsqlCommand(
+            "SELECT count(*) FROM skill_bank.lesson WHERE skill_id = $1 AND level = $2 AND status = 'live'",
+            connection);
+        count.Parameters.AddWithValue(skill);
+        count.Parameters.AddWithValue(level);
+        Assert.Equal(1L, await count.ExecuteScalarAsync());
     }
 
     [Fact]
@@ -340,6 +375,18 @@ public sealed class LearningPathProofTests
             insert.Parameters.AddWithValue(versionId is Guid activeVersion ? activeVersion : DBNull.Value);
             await insert.ExecuteNonQueryAsync();
         }
+    }
+
+    private async Task ClearLessonsAsync(string skill, short level)
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "DELETE FROM skill_bank.lesson WHERE skill_id = $1 AND level = $2",
+            connection);
+        command.Parameters.AddWithValue(skill);
+        command.Parameters.AddWithValue(level);
+        await command.ExecuteNonQueryAsync();
     }
 
     private async Task EnsureLessonCheckerAiSkillAsync()
