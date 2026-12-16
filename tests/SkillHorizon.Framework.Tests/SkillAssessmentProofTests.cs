@@ -38,6 +38,69 @@ public sealed class SkillAssessmentProofTests
     }
 
     [Fact]
+    public async Task Runtime_schema_links_session_attempt_and_progress()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using (var exists = new NpgsqlCommand(
+            """
+            SELECT EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'skill_bank' AND table_name = 'assessment_attempt' AND column_name = 'session_id')
+            """,
+            connection))
+        {
+            Assert.True((bool)(await exists.ExecuteScalarAsync())!);
+        }
+
+        await using var setup = new NpgsqlCommand(
+            """
+            INSERT INTO skill_bank.assessment_session (employee_id, skill_id, kind, start_level, status)
+            VALUES ('person-single', 'PRG-015', 'initial', 3, 'in_progress')
+            RETURNING id
+            """,
+            connection);
+        var sessionId = (long)(await setup.ExecuteScalarAsync())!;
+
+        await using var attempt = new NpgsqlCommand(
+            """
+            INSERT INTO skill_bank.assessment_attempt (employee_id, skill_id, blueprint_id, level_tested, session_id, outcome)
+            VALUES ('person-single', 'PRG-015', 'PRG-015-L3-BP1', 3, $1, 'in_progress')
+            RETURNING id
+            """,
+            connection);
+        attempt.Parameters.AddWithValue(sessionId);
+        var attemptId = (long)(await attempt.ExecuteScalarAsync())!;
+
+        await using var progress = new NpgsqlCommand(
+            """
+            INSERT INTO skill_bank.employee_skill_progress (employee_id, skill_id, target_level, status)
+            VALUES ('person-single', 'PRG-015', 4, 'not_tested')
+            ON CONFLICT (employee_id, skill_id) DO UPDATE SET target_level = EXCLUDED.target_level
+            """,
+            connection);
+        await progress.ExecuteNonQueryAsync();
+
+        await using var exposure = new NpgsqlCommand(
+            """
+            INSERT INTO skill_bank.question_exposure (attempt_id, employee_id, question_id, is_scored, grading_status)
+            VALUES ($1, 'person-single', 'PRG-015-L5-Q01', true, 'pending')
+            """,
+            connection);
+        exposure.Parameters.AddWithValue(attemptId);
+        await exposure.ExecuteNonQueryAsync();
+
+        await using var check = new NpgsqlCommand(
+            "SELECT session_id FROM skill_bank.assessment_attempt WHERE id = $1",
+            connection);
+        check.Parameters.AddWithValue(attemptId);
+        Assert.Equal(sessionId, (long)(await check.ExecuteScalarAsync())!);
+    }
+
+    [Fact]
     public async Task Role_skill_targets_match_readiness_for_seeded_assignment()
     {
         await EnsureSkillLanguageSeedAsync().ConfigureAwait(false);
