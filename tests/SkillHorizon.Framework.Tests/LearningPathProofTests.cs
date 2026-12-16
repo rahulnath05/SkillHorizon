@@ -321,6 +321,140 @@ public sealed class LearningPathProofTests
     }
 
     [Fact]
+    public async Task Retake_pass_notice_marks_learning_path_step_passed()
+    {
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        var stepActions = _infrastructure.Api.Services.GetRequiredService<ILearningPathStepActions>();
+        var draw = _infrastructure.Api.Services.GetRequiredService<ILevelTestDraw>();
+        var scoring = _infrastructure.Api.Services.GetRequiredService<ILevelTestScoring>();
+        var applier = _infrastructure.Api.Services.GetRequiredService<IAssessmentResultNoticeApplier>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        const string skill = "PRG-015";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+        await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+        await AbandonOpenSessionsAsync(employeeId);
+
+        var stepId = await SeedDoneStepAsync(employeeId, skill, fromLevel: 2, toLevel: 3);
+        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        {
+            await connection.OpenAsync();
+            await using var clear = new NpgsqlCommand(
+                """
+                UPDATE skill_bank.employee_skill_progress
+                SET cooldown_until = NULL, verified_level = 2, gap = target_level - 2, status = 'gap'
+                WHERE employee_id = $1 AND skill_id = $2
+                """,
+                connection);
+            clear.Parameters.AddWithValue(employeeId);
+            clear.Parameters.AddWithValue(skill);
+            await clear.ExecuteNonQueryAsync();
+        }
+
+        var retake = await stepActions.RequestRetakeAsync(employeeId, stepId, CancellationToken.None);
+        Assert.Equal("accepted", retake.Outcome);
+        var drawn = await draw.DrawAsync(retake.SessionId!.Value, employeeId, 3, CancellationToken.None);
+        var submitted = await scoring.SubmitAsync(
+            retake.SessionId!.Value,
+            drawn.AttemptId,
+            employeeId,
+            await BuildCorrectAnswersAsync(drawn.AttemptId),
+            CancellationToken.None);
+        Assert.True(submitted.ResultNotice?.Passed);
+
+        var applied = await applier.ApplyPendingForEmployeeAsync(employeeId, CancellationToken.None);
+        Assert.Single(applied);
+        Assert.True(applied[0].Passed);
+        Assert.Equal("passed", applied[0].StepStatus);
+        Assert.Equal(stepId, applied[0].LearningPathStepId);
+
+        await using var verify = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await verify.OpenAsync();
+        await using var stepRow = new NpgsqlCommand(
+            "SELECT status FROM skill_bank.learning_path_step WHERE id = $1",
+            verify);
+        stepRow.Parameters.AddWithValue(stepId);
+        Assert.Equal("passed", (string)(await stepRow.ExecuteScalarAsync())!);
+    }
+
+    [Fact]
+    public async Task Retake_fail_notice_reopens_step_with_missed_sub_topics_first()
+    {
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        var stepActions = _infrastructure.Api.Services.GetRequiredService<ILearningPathStepActions>();
+        var draw = _infrastructure.Api.Services.GetRequiredService<ILevelTestDraw>();
+        var scoring = _infrastructure.Api.Services.GetRequiredService<ILevelTestScoring>();
+        var applier = _infrastructure.Api.Services.GetRequiredService<IAssessmentResultNoticeApplier>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        const string skill = "PRG-015";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+        await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+        await AbandonOpenSessionsAsync(employeeId);
+
+        var stepId = await SeedDoneStepAsync(employeeId, skill, fromLevel: 2, toLevel: 3);
+        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        {
+            await connection.OpenAsync();
+            await using var clear = new NpgsqlCommand(
+                """
+                UPDATE skill_bank.employee_skill_progress
+                SET cooldown_until = NULL, verified_level = 2, gap = target_level - 2, status = 'gap'
+                WHERE employee_id = $1 AND skill_id = $2
+                """,
+                connection);
+            clear.Parameters.AddWithValue(employeeId);
+            clear.Parameters.AddWithValue(skill);
+            await clear.ExecuteNonQueryAsync();
+        }
+
+        var retake = await stepActions.RequestRetakeAsync(employeeId, stepId, CancellationToken.None);
+        var drawn = await draw.DrawAsync(retake.SessionId!.Value, employeeId, 3, CancellationToken.None);
+        var submitted = await scoring.SubmitAsync(
+            retake.SessionId!.Value,
+            drawn.AttemptId,
+            employeeId,
+            await BuildWrongAnswersAsync(drawn.AttemptId),
+            CancellationToken.None);
+        Assert.NotNull(submitted.ResultNotice);
+        Assert.False(submitted.ResultNotice!.Passed);
+        Assert.NotEmpty(submitted.ResultNotice.MissedSubTopicIds);
+
+        var applied = await applier.ApplyPendingForEmployeeAsync(employeeId, CancellationToken.None);
+        Assert.Single(applied);
+        Assert.False(applied[0].Passed);
+        Assert.Equal("open", applied[0].StepStatus);
+        Assert.Equal(submitted.ResultNotice.MissedSubTopicIds, applied[0].FocusSubTopicIds);
+
+        await using var verify = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await verify.OpenAsync();
+        await using var stepRow = new NpgsqlCommand(
+            "SELECT status, focus_sub_topic_ids FROM skill_bank.learning_path_step WHERE id = $1",
+            verify);
+        stepRow.Parameters.AddWithValue(stepId);
+        await using var reader = await stepRow.ExecuteReaderAsync();
+        Assert.True(await reader.ReadAsync());
+        Assert.Equal("open", reader.GetString(0));
+        Assert.Equal(
+            submitted.ResultNotice.MissedSubTopicIds.ToArray(),
+            reader.GetFieldValue<string[]>(1));
+    }
+
+    [Fact]
     public async Task Lesson_cache_reuses_live_lesson_without_second_generation()
     {
         await EnsureSkillLanguageSeedAsync();
@@ -756,6 +890,64 @@ public sealed class LearningPathProofTests
         insert.Parameters.AddWithValue(contentJson);
         insert.Parameters.AddWithValue(status);
         await insert.ExecuteNonQueryAsync();
+    }
+
+    private async Task<List<LevelTestAnswer>> BuildCorrectAnswersAsync(long attemptId)
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT e.id, o.id
+            FROM skill_bank.question_exposure e
+            JOIN skill_bank.question_option o ON o.question_id = e.question_id AND o.is_correct
+            WHERE e.attempt_id = $1
+            ORDER BY e.slot_no, o.label
+            """,
+            connection);
+        command.Parameters.AddWithValue(attemptId);
+        var answers = new List<LevelTestAnswer>();
+        await using var reader = await command.ExecuteReaderAsync();
+        long? exposureId = null;
+        while (await reader.ReadAsync())
+        {
+            var currentExposure = reader.GetInt64(0);
+            if (exposureId == currentExposure)
+                continue;
+            exposureId = currentExposure;
+            answers.Add(new LevelTestAnswer(currentExposure, [reader.GetString(1)], null));
+        }
+
+        return answers;
+    }
+
+    private async Task<List<LevelTestAnswer>> BuildWrongAnswersAsync(long attemptId)
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT e.id, o.id
+            FROM skill_bank.question_exposure e
+            JOIN skill_bank.question_option o ON o.question_id = e.question_id AND NOT o.is_correct
+            WHERE e.attempt_id = $1
+            ORDER BY e.slot_no, o.label
+            """,
+            connection);
+        command.Parameters.AddWithValue(attemptId);
+        var answers = new List<LevelTestAnswer>();
+        await using var reader = await command.ExecuteReaderAsync();
+        long? exposureId = null;
+        while (await reader.ReadAsync())
+        {
+            var currentExposure = reader.GetInt64(0);
+            if (exposureId == currentExposure)
+                continue;
+            exposureId = currentExposure;
+            answers.Add(new LevelTestAnswer(currentExposure, [reader.GetString(1)], null));
+        }
+
+        return answers;
     }
 
     private static async Task<bool> ColumnExistsAsync(NpgsqlConnection connection, string tableName, string columnName)
