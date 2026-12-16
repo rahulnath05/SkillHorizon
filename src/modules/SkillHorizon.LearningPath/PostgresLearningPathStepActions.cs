@@ -7,7 +7,8 @@ namespace SkillHorizon.LearningPath;
 public sealed class PostgresLearningPathStepActions(
     NpgsqlDataSource dataSource,
     ILessonProgress lessonProgress,
-    IAssessmentSitting assessmentSitting) : ILearningPathStepActions
+    IAssessmentSitting assessmentSitting,
+    ILearningPathEventLog eventLog) : ILearningPathStepActions
 {
     private static readonly HashSet<string> RetakeEligibleStatuses = new(StringComparer.Ordinal)
     {
@@ -23,6 +24,7 @@ public sealed class PostgresLearningPathStepActions(
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         var step = await LoadRetakeStepForEmployeeAsync(connection, employeeId, learningPathStepId, cancellationToken)
             .ConfigureAwait(false);
+        var pathId = step.PathId;
 
         if (string.Equals(step.Status, "passed", StringComparison.Ordinal))
             throw new InvalidOperationException("This step is already passed.");
@@ -58,6 +60,15 @@ public sealed class PostgresLearningPathStepActions(
             update.Parameters.AddWithValue(session.SessionId);
             await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
 
+            await eventLog.AppendAsync(
+                new LearningPathEventWrite(
+                    employeeId,
+                    pathId,
+                    learningPathStepId,
+                    LearningPathEventTypes.RetakeRequested,
+                    new Dictionary<string, object?> { ["sessionId"] = session.SessionId }),
+                cancellationToken).ConfigureAwait(false);
+
             return new LearningPathRetakeRequestResult(
                 "accepted",
                 learningPathStepId,
@@ -82,6 +93,15 @@ public sealed class PostgresLearningPathStepActions(
             update.Parameters.AddWithValue(learningPathStepId);
             update.Parameters.AddWithValue(cooldownUntil);
             await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
+            await eventLog.AppendAsync(
+                new LearningPathEventWrite(
+                    employeeId,
+                    pathId,
+                    learningPathStepId,
+                    LearningPathEventTypes.RetakeBlocked,
+                    new Dictionary<string, object?> { ["cooldownUntil"] = cooldownUntil }),
+                cancellationToken).ConfigureAwait(false);
 
             return new LearningPathRetakeRequestResult(
                 "blocked",
@@ -126,6 +146,26 @@ public sealed class PostgresLearningPathStepActions(
                 throw new InvalidOperationException("Step could not be marked done.");
         }
 
+        await eventLog.AppendAsync(
+            new LearningPathEventWrite(
+                employeeId,
+                step.PathId,
+                learningPathStepId,
+                LearningPathEventTypes.StepDone,
+                null),
+            cancellationToken).ConfigureAwait(false);
+        if (!string.IsNullOrWhiteSpace(warning))
+        {
+            await eventLog.AppendAsync(
+                new LearningPathEventWrite(
+                    employeeId,
+                    step.PathId,
+                    learningPathStepId,
+                    LearningPathEventTypes.WarningShown,
+                    new Dictionary<string, object?> { ["message"] = warning }),
+                cancellationToken).ConfigureAwait(false);
+        }
+
         return new LearningPathStepDoneResult(learningPathStepId, "done_by_employee", warning);
     }
 
@@ -163,7 +203,7 @@ public sealed class PostgresLearningPathStepActions(
             "You have not finished every section and exercise in this lesson. You can still mark this step done and request a retake when you are ready.";
     }
 
-    private static async Task<(string SkillCode, short ToLevel, string Status)> LoadRetakeStepForEmployeeAsync(
+    private static async Task<(Guid PathId, string SkillCode, short ToLevel, string Status)> LoadRetakeStepForEmployeeAsync(
         NpgsqlConnection connection,
         string employeeId,
         Guid learningPathStepId,
@@ -171,7 +211,7 @@ public sealed class PostgresLearningPathStepActions(
     {
         await using var command = new NpgsqlCommand(
             """
-            SELECT s.skill_id, s.to_level, s.status
+            SELECT s.learning_path_id, s.skill_id, s.to_level, s.status
             FROM skill_bank.learning_path_step s
             INNER JOIN skill_bank.learning_path p ON p.id = s.learning_path_id
             WHERE s.id = $1 AND p.employee_id = $2
@@ -182,10 +222,10 @@ public sealed class PostgresLearningPathStepActions(
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException("Learning path step was not found for this employee.");
-        return (reader.GetString(0), reader.GetInt16(1), reader.GetString(2));
+        return (reader.GetGuid(0), reader.GetString(1), reader.GetInt16(2), reader.GetString(3));
     }
 
-    private static async Task<(Guid StepId, Guid? LessonId, string Status)> LoadStepForEmployeeAsync(
+    private static async Task<(Guid StepId, Guid PathId, Guid? LessonId, string Status)> LoadStepForEmployeeAsync(
         NpgsqlConnection connection,
         string employeeId,
         Guid learningPathStepId,
@@ -193,7 +233,7 @@ public sealed class PostgresLearningPathStepActions(
     {
         await using var command = new NpgsqlCommand(
             """
-            SELECT s.id, s.lesson_id, s.status
+            SELECT s.id, s.learning_path_id, s.lesson_id, s.status
             FROM skill_bank.learning_path_step s
             INNER JOIN skill_bank.learning_path p ON p.id = s.learning_path_id
             WHERE s.id = $1 AND p.employee_id = $2
@@ -206,8 +246,9 @@ public sealed class PostgresLearningPathStepActions(
             throw new InvalidOperationException("Learning path step was not found for this employee.");
         return (
             reader.GetGuid(0),
-            reader.IsDBNull(1) ? null : reader.GetGuid(1),
-            reader.GetString(2));
+            reader.GetGuid(1),
+            reader.IsDBNull(2) ? null : reader.GetGuid(2),
+            reader.GetString(3));
     }
 
     private static async Task<IReadOnlyList<string>> LoadLessonSubTopicIdsAsync(

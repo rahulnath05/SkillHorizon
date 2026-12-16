@@ -2,7 +2,9 @@ using Npgsql;
 
 namespace SkillHorizon.LearningPath;
 
-public sealed class PostgresAssessmentResultNoticeApplier(NpgsqlDataSource dataSource) : IAssessmentResultNoticeApplier
+public sealed class PostgresAssessmentResultNoticeApplier(
+    NpgsqlDataSource dataSource,
+    ILearningPathEventLog eventLog) : IAssessmentResultNoticeApplier
 {
     public async Task<IReadOnlyList<LearningPathStepResultApplication>> ApplyPendingForEmployeeAsync(
         string employeeId,
@@ -56,7 +58,7 @@ public sealed class PostgresAssessmentResultNoticeApplier(NpgsqlDataSource dataS
         return ids;
     }
 
-    private static async Task<LearningPathStepResultApplication?> ApplyNoticeCoreAsync(
+    private async Task<LearningPathStepResultApplication?> ApplyNoticeCoreAsync(
         NpgsqlConnection connection,
         NpgsqlTransaction transaction,
         string employeeId,
@@ -65,7 +67,7 @@ public sealed class PostgresAssessmentResultNoticeApplier(NpgsqlDataSource dataS
     {
         await using var load = new NpgsqlCommand(
             """
-            SELECT n.learning_path_step_id, n.passed, n.missed_sub_topic_ids
+            SELECT n.learning_path_step_id, n.passed, n.missed_sub_topic_ids, s.learning_path_id
             FROM skill_bank.assessment_result_notice n
             INNER JOIN skill_bank.learning_path_step s ON s.id = n.learning_path_step_id
             INNER JOIN skill_bank.learning_path p ON p.id = s.learning_path_id
@@ -87,6 +89,7 @@ public sealed class PostgresAssessmentResultNoticeApplier(NpgsqlDataSource dataS
         var stepId = reader.GetGuid(0);
         var passed = reader.GetBoolean(1);
         var missedSubTopics = reader.GetFieldValue<string[]>(2);
+        var pathId = reader.GetGuid(3);
         await reader.CloseAsync().ConfigureAwait(false);
 
         string stepStatus;
@@ -138,6 +141,31 @@ public sealed class PostgresAssessmentResultNoticeApplier(NpgsqlDataSource dataS
             transaction);
         mark.Parameters.AddWithValue(noticeId);
         await mark.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
+        var eventType = passed ? LearningPathEventTypes.RetakePassed : LearningPathEventTypes.RetakeFailed;
+        await eventLog.AppendInTransactionAsync(
+            connection,
+            transaction,
+            new LearningPathEventWrite(
+                employeeId,
+                pathId,
+                stepId,
+                eventType,
+                new Dictionary<string, object?> { ["noticeId"] = noticeId }),
+            cancellationToken).ConfigureAwait(false);
+        if (!passed)
+        {
+            await eventLog.AppendInTransactionAsync(
+                connection,
+                transaction,
+                new LearningPathEventWrite(
+                    employeeId,
+                    pathId,
+                    stepId,
+                    LearningPathEventTypes.Regenerated,
+                    new Dictionary<string, object?> { ["focusSubTopicIds"] = focusSubTopics }),
+                cancellationToken).ConfigureAwait(false);
+        }
 
         return new LearningPathStepResultApplication(
             noticeId,
