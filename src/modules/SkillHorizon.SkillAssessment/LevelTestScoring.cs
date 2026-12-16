@@ -23,7 +23,12 @@ public sealed record LevelTestSubmitResult(
     int PassMarkPercent,
     bool Passed,
     string Outcome,
-    IReadOnlyList<ScoredExposureRow> Exposures);
+    IReadOnlyList<ScoredExposureRow> Exposures,
+    string SessionStatus,
+    int LevelTestsCount,
+    int? NextLevel,
+    string? StopReason,
+    int SessionVerifiedLevel);
 
 public sealed record ScoredExposureRow(
     long ExposureId,

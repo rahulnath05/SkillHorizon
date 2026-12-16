@@ -14,6 +14,11 @@ public sealed class PostgresLevelTestScoring(NpgsqlDataSource dataSource, IL5Jus
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 
+        var session = await LoadSessionAsync(connection, transaction, sessionId, employeeId, cancellationToken)
+            .ConfigureAwait(false);
+        if (!string.Equals(session.Status, "in_progress", StringComparison.Ordinal))
+            throw new SkillAssessmentException(409, "session_closed", "That sitting is no longer open.");
+
         var attempt = await LoadAttemptAsync(connection, transaction, attemptId, sessionId, employeeId, cancellationToken)
             .ConfigureAwait(false);
         if (attempt.Outcome != "in_progress")
@@ -113,6 +118,37 @@ public sealed class PostgresLevelTestScoring(NpgsqlDataSource dataSource, IL5Jus
             outcome,
             cancellationToken).ConfigureAwait(false);
 
+        await IncrementSessionLevelTestsAsync(connection, transaction, sessionId, cancellationToken).ConfigureAwait(false);
+        var levelTests = await LoadSessionLevelTestsAsync(connection, transaction, sessionId, cancellationToken)
+            .ConfigureAwait(false);
+        var sessionKind = string.Equals(session.Kind, "retake", StringComparison.Ordinal)
+            ? SessionKind.Retake
+            : SessionKind.Initial;
+        var previousVerified = await LoadProgressVerifiedAsync(
+            connection,
+            transaction,
+            employeeId,
+            session.SkillId,
+            cancellationToken).ConfigureAwait(false);
+        var sessionVerified = AdaptiveSittingRules.PreviewVerifiedLevel(levelTests, sessionKind, previousVerified);
+        var (stop, stopReason) = AdaptiveSittingRules.ShouldStop(levelTests);
+        string sessionStatus;
+        int? nextLevel;
+        if (stop)
+        {
+            sessionStatus = "completed";
+            nextLevel = null;
+            await CompleteSessionAsync(connection, transaction, sessionId, sessionVerified, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        else
+        {
+            sessionStatus = "in_progress";
+            nextLevel = AdaptiveSittingRules.NextLevelAfter(attempt.LevelTested, passed);
+        }
+
+        var levelTestsCount = levelTests.Count;
+
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         return new LevelTestSubmitResult(
@@ -123,8 +159,15 @@ public sealed class PostgresLevelTestScoring(NpgsqlDataSource dataSource, IL5Jus
             weights.PassMarkPercent,
             passed,
             outcome,
-            scoredRows);
+            scoredRows,
+            sessionStatus,
+            levelTestsCount,
+            nextLevel,
+            stopReason,
+            sessionVerified);
     }
+
+    private sealed record SessionContextRow(string SkillId, string Kind, string Status);
 
     private sealed record AttemptRow(long AttemptId, string BlueprintId, short LevelTested, string Outcome);
 
@@ -138,6 +181,29 @@ public sealed class PostgresLevelTestScoring(NpgsqlDataSource dataSource, IL5Jus
         string? JustificationText);
 
     private sealed record BlueprintWeights(int PassMarkPercent, decimal ChoiceWeight, decimal RubricWeight);
+
+    private static async Task<SessionContextRow> LoadSessionAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        long sessionId,
+        string employeeId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT skill_id, kind, status
+            FROM skill_bank.assessment_session
+            WHERE id = $1 AND employee_id = $2
+            """,
+            connection,
+            transaction);
+        command.Parameters.AddWithValue(sessionId);
+        command.Parameters.AddWithValue(employeeId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            throw new SkillAssessmentException(404, "session_not_found", "That sitting was not found.");
+        return new SessionContextRow(reader.GetString(0), reader.GetString(1), reader.GetString(2));
+    }
 
     private static async Task<AttemptRow> LoadAttemptAsync(
         NpgsqlConnection connection,
@@ -322,6 +388,94 @@ public sealed class PostgresLevelTestScoring(NpgsqlDataSource dataSource, IL5Jus
         command.Parameters.AddWithValue(attemptId);
         command.Parameters.AddWithValue(scorePercent);
         command.Parameters.AddWithValue(outcome);
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task IncrementSessionLevelTestsAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        long sessionId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            UPDATE skill_bank.assessment_session
+            SET level_tests_count = level_tests_count + 1
+            WHERE id = $1
+            """,
+            connection,
+            transaction);
+        command.Parameters.AddWithValue(sessionId);
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<List<LevelTestResult>> LoadSessionLevelTestsAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        long sessionId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT level_tested, outcome
+            FROM skill_bank.assessment_attempt
+            WHERE session_id = $1 AND outcome IN ('passed', 'failed')
+            ORDER BY started_at, id
+            """,
+            connection,
+            transaction);
+        command.Parameters.AddWithValue(sessionId);
+        var tests = new List<LevelTestResult>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var level = reader.GetInt16(0);
+            var outcome = reader.GetString(1);
+            tests.Add(new LevelTestResult(level, string.Equals(outcome, "passed", StringComparison.Ordinal)));
+        }
+
+        return tests;
+    }
+
+    private static async Task<int> LoadProgressVerifiedAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        string employeeId,
+        string skillId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT verified_level FROM skill_bank.employee_skill_progress
+            WHERE employee_id = $1 AND skill_id = $2
+            """,
+            connection,
+            transaction);
+        command.Parameters.AddWithValue(employeeId);
+        command.Parameters.AddWithValue(skillId);
+        var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        return value is short level ? level : 0;
+    }
+
+    private static async Task CompleteSessionAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        long sessionId,
+        int verifiedLevel,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            UPDATE skill_bank.assessment_session
+            SET status = 'completed',
+                ended_at = now(),
+                verified_level = $2
+            WHERE id = $1
+            """,
+            connection,
+            transaction);
+        command.Parameters.AddWithValue(sessionId);
+        command.Parameters.AddWithValue((short)verifiedLevel);
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 }
