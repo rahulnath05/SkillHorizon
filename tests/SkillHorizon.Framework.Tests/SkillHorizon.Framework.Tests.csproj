@@ -43,6 +43,7 @@
     <ProjectReference Include="..\..\src\modules\SkillHorizon.Activation\SkillHorizon.Activation.csproj" />
     <ProjectReference Include="..\..\src\modules\SkillHorizon.Readiness\SkillHorizon.Readiness.csproj" />
     <ProjectReference Include="..\..\src\modules\SkillHorizon.JobRoles\SkillHorizon.JobRoles.csproj" />
+    <ProjectReference Include="..\..\src\modules\SkillHorizon.SkillAssessment\SkillHorizon.SkillAssessment.csproj" />
     <ProjectReference Include="..\..\src\modules\SkillHorizon.Audit\SkillHorizon.Audit.csproj" />
   </ItemGroup>
 

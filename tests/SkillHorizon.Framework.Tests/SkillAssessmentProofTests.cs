@@ -1,0 +1,175 @@
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using SkillHorizon.Database;
+using SkillHorizon.JobRoles;
+using SkillHorizon.SkillAssessment;
+
+namespace SkillHorizon.Framework.Tests;
+
+[Collection(FrameworkCollection.Name)]
+public sealed class SkillAssessmentProofTests
+{
+    private readonly FrameworkInfrastructure _infrastructure;
+
+    public SkillAssessmentProofTests(FrameworkInfrastructure infrastructure)
+    {
+        _infrastructure = infrastructure;
+    }
+
+    [Fact]
+    public void Verified_level_is_highest_passed_or_keeps_prior_on_failed_retake()
+    {
+        Assert.Equal(3, VerifiedLevelRules.Compute(
+            [new LevelTestResult(3, true), new LevelTestResult(4, false)],
+            0,
+            SessionKind.Initial));
+        Assert.Equal(0, VerifiedLevelRules.Compute(
+            [new LevelTestResult(2, false)],
+            0,
+            SessionKind.Initial));
+        Assert.Equal(3, VerifiedLevelRules.Compute(
+            [new LevelTestResult(4, false)],
+            3,
+            SessionKind.Retake));
+        Assert.Equal(4, VerifiedLevelRules.Compute(
+            [new LevelTestResult(4, true)],
+            3,
+            SessionKind.Retake));
+    }
+
+    [Fact]
+    public async Task Role_skill_targets_match_readiness_for_seeded_assignment()
+    {
+        await EnsureSkillLanguageSeedAsync().ConfigureAwait(false);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var targets = _infrastructure.Api.Services.GetRequiredService<IRoleSkillTargets>();
+        await EnsureCompetencyAsync().ConfigureAwait(false);
+        await roles.SeedAsync(CancellationToken.None).ConfigureAwait(false);
+
+        const string employeeId = "person-single";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var assignment = await EnsureActiveAssignmentAsync(employeeId, today).ConfigureAwait(false);
+
+        var detail = await roles.GetAsync(assignment.FamilyId, CancellationToken.None).ConfigureAwait(false);
+        var variant = detail.Variants.Single(v => v.Id == assignment.VariantId);
+
+        var targetView = await targets.ListForEmployeeAsync(employeeId, today, "primary", CancellationToken.None).ConfigureAwait(false);
+        var readiness = await roles.ReadinessAsync(employeeId, today, "primary", "person-ld", "learning_and_development", CancellationToken.None).ConfigureAwait(false);
+
+        Assert.Equal(readiness.Role, targetView.RoleName);
+        Assert.Equal(readiness.Level, targetView.LevelCode);
+        var expected = readiness.Skills
+            .OrderBy(skill => skill.SkillId, StringComparer.Ordinal)
+            .Select(skill => (skill.SkillId, skill.Target))
+            .ToList();
+        var actual = targetView.Skills
+            .OrderBy(skill => skill.SkillCode, StringComparer.Ordinal)
+            .Select(skill => (skill.SkillCode, skill.TargetLevel))
+            .ToList();
+        Assert.Equal(expected, actual);
+    }
+
+    private async Task<(Guid FamilyId, Guid VariantId, string LevelCode)> EnsureActiveAssignmentAsync(string employeeId, DateOnly effective)
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync().ConfigureAwait(false);
+
+        Guid familyId;
+        Guid variantId;
+        Guid levelId;
+        string levelCode;
+        Guid? trackId;
+        Guid? versionId;
+
+        await using (var pick = new NpgsqlCommand(
+            """
+            SELECT v.variant_id, v.role_family_id, lv.role_level_id, lv.level_code,
+                   (SELECT role_track_id FROM job_roles.role_track tr
+                    WHERE tr.role_family_id = v.role_family_id ORDER BY tr.sort_order LIMIT 1),
+                   v.active_version_id
+            FROM job_roles.role_variant v
+            JOIN skill_language.competency c ON c.competency_id = v.competency_id
+            JOIN job_roles.role_level lv ON lv.role_family_id = v.role_family_id
+            WHERE c.display_name = 'Data & Analytics'
+            ORDER BY lv.rank
+            LIMIT 1
+            """,
+            connection))
+        {
+            await using var reader = await pick.ExecuteReaderAsync().ConfigureAwait(false);
+            Assert.True(await reader.ReadAsync().ConfigureAwait(false));
+            variantId = reader.GetGuid(0);
+            familyId = reader.GetGuid(1);
+            levelId = reader.GetGuid(2);
+            levelCode = reader.GetString(3);
+            trackId = reader.IsDBNull(4) ? null : reader.GetGuid(4);
+            versionId = reader.IsDBNull(5) ? null : reader.GetGuid(5);
+        }
+
+        if (versionId is Guid version)
+        {
+            await using var promote = new NpgsqlCommand(
+                """
+                UPDATE job_roles.variant_version
+                SET status = 'active', activated_at = now(), effective_from = $2
+                WHERE variant_version_id = $1
+                """,
+                connection);
+            promote.Parameters.AddWithValue(version);
+            promote.Parameters.AddWithValue(effective);
+            await promote.ExecuteNonQueryAsync().ConfigureAwait(false);
+        }
+
+        await using (var insert = new NpgsqlCommand(
+            """
+            INSERT INTO job_roles.employee_role_assignment (
+                assignment_id, employee_id, variant_id, role_level_id, track_id, assignment_type, effective_from, assigned_by, is_provisional, seen_version_id)
+            SELECT gen_random_uuid(), $1, $2, $3, $4, 'primary', $5, 'skill-assessment-proof', false, $6
+            WHERE NOT EXISTS (
+                SELECT 1 FROM job_roles.employee_role_assignment a
+                WHERE a.employee_id = $1 AND a.assignment_type = 'primary' AND a.effective_to IS NULL)
+            """,
+            connection))
+        {
+            insert.Parameters.AddWithValue(employeeId);
+            insert.Parameters.AddWithValue(variantId);
+            insert.Parameters.AddWithValue(levelId);
+            insert.Parameters.AddWithValue(trackId is Guid track ? track : DBNull.Value);
+            insert.Parameters.AddWithValue(effective);
+            insert.Parameters.AddWithValue(versionId is Guid activeVersion ? activeVersion : DBNull.Value);
+            await insert.ExecuteNonQueryAsync().ConfigureAwait(false);
+        }
+
+        return (familyId, variantId, levelCode);
+    }
+
+    private async Task EnsureCompetencyAsync()
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync().ConfigureAwait(false);
+        await using var command = new NpgsqlCommand(
+            """
+            INSERT INTO skill_language.competency (competency_id, display_name)
+            VALUES ('e8bf1aa1-b71d-5b53-9a9e-ebe1cac714c7', 'Data & Analytics')
+            ON CONFLICT DO NOTHING
+            """,
+            connection);
+        await command.ExecuteNonQueryAsync().ConfigureAwait(false);
+    }
+
+    private async Task EnsureSkillLanguageSeedAsync()
+    {
+        var count = await CountAsync("SELECT count(*) FROM skill_language.skill WHERE public_code = 'PRG-015'").ConfigureAwait(false);
+        if (count > 0)
+            return;
+        SchemaMigrator.ApplyCatalogueSeed(_infrastructure.DomainConnection);
+    }
+
+    private async Task<long> CountAsync(string sql)
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync().ConfigureAwait(false);
+        await using var command = new NpgsqlCommand(sql, connection);
+        return (long)(await command.ExecuteScalarAsync().ConfigureAwait(false))!;
+    }
+}

@@ -1466,62 +1466,33 @@ public sealed partial class PostgresJobRoles : IJobRoles
         VariantView variant,
         Dictionary<string, int> currentByCode)
     {
-        var resolved = new List<(string Code, string Name, bool Core, string? Choice, int Target, bool Secondary)>();
-        void Add(string code, string name, bool core, string? choice, string? skillTrack, int target)
-        {
-            if (target <= 0)
-                return;
-            if (skillTrack is not null && skillTrack != track && skillTrack != secondary)
-                return;
-            resolved.Add((code, name, core, choice, target, skillTrack is not null && skillTrack == secondary));
-        }
-
-        foreach (var skill in detail.RoleSkills)
-        {
-            if (variant.ExcludedSkills.Contains(skill.SkillId, StringComparer.Ordinal))
-                continue;
-            if (skill.Track is not null && !variant.EnabledTracks.Contains(skill.Track, StringComparer.Ordinal))
-                continue;
-            var target = skill.Targets.GetValueOrDefault(level);
-            var over = variant.Overrides.FirstOrDefault(item => item.SkillId == skill.SkillId && item.Level == level);
-            if (over is not null)
-                target = over.Target;
-            Add(skill.SkillId, skill.Name, skill.IsCore, skill.ChoiceGroup, skill.Track, target);
-        }
-
-        foreach (var extra in variant.ExtraSkills)
-        {
-            if (extra.Track is not null && !variant.EnabledTracks.Contains(extra.Track, StringComparer.Ordinal))
-                continue;
-            Add(extra.SkillId, extra.Name, extra.IsCore, null, extra.Track, extra.Targets.GetValueOrDefault(level));
-        }
-
+        var resolved = RoleSkillResolution.ResolveTargets(level, track, secondary, detail, variant);
         var scored = resolved.Select(row =>
         {
-            var current = currentByCode.GetValueOrDefault(row.Code);
-            return (row.Code, row.Name, row.Core, row.Choice, row.Target, Current: current, Gap: Math.Max(0, row.Target - current), row.Secondary);
+            var current = currentByCode.GetValueOrDefault(row.SkillCode);
+            return (row.SkillCode, row.Name, row.IsCore, row.ChoiceGroupLabel, row.TargetLevel, Current: current, Gap: Math.Max(0, row.TargetLevel - current), row.IsSecondaryTrack);
         }).ToList();
         var counted = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var row in scored.Where(row => row.Core && !row.Secondary && row.Choice is null))
-            counted.Add(row.Code);
-        foreach (var group in scored.Where(row => row.Core && !row.Secondary && row.Choice is not null).GroupBy(row => row.Choice))
+        foreach (var row in scored.Where(row => row.IsCore && !row.IsSecondaryTrack && row.ChoiceGroupLabel is null))
+            counted.Add(row.SkillCode);
+        foreach (var group in scored.Where(row => row.IsCore && !row.IsSecondaryTrack && row.ChoiceGroupLabel is not null).GroupBy(row => row.ChoiceGroupLabel))
         {
             var best = group
-                .OrderByDescending(row => Math.Min(row.Current, row.Target))
-                .ThenBy(row => row.Target)
-                .ThenBy(row => row.Code, StringComparer.Ordinal)
+                .OrderByDescending(row => Math.Min(row.Current, row.TargetLevel))
+                .ThenBy(row => row.TargetLevel)
+                .ThenBy(row => row.SkillCode, StringComparer.Ordinal)
                 .First();
-            counted.Add(best.Code);
+            counted.Add(best.SkillCode);
         }
 
-        var achieved = scored.Where(row => counted.Contains(row.Code)).Sum(row => Math.Min(row.Current, row.Target));
-        var points = scored.Where(row => counted.Contains(row.Code)).Sum(row => row.Target);
+        var achieved = scored.Where(row => counted.Contains(row.SkillCode)).Sum(row => Math.Min(row.Current, row.TargetLevel));
+        var points = scored.Where(row => counted.Contains(row.SkillCode)).Sum(row => row.TargetLevel);
         var pct = points == 0 ? 0m : Math.Round(100m * achieved / points, 1);
-        var skills = scored.Select(row => new ReadinessSkill(row.Code, row.Name, row.Core, row.Choice, row.Target, row.Current, row.Gap, counted.Contains(row.Code))).ToList();
-        var gaps = scored.Where(row => row.Gap > 0 && (row.Choice is null || counted.Contains(row.Code)))
+        var skills = scored.Select(row => new ReadinessSkill(row.SkillCode, row.Name, row.IsCore, row.ChoiceGroupLabel, row.TargetLevel, row.Current, row.Gap, counted.Contains(row.SkillCode))).ToList();
+        var gaps = scored.Where(row => row.Gap > 0 && (row.ChoiceGroupLabel is null || counted.Contains(row.SkillCode)))
             .OrderByDescending(row => row.Gap)
             .ThenBy(row => row.Name, StringComparer.Ordinal)
-            .Select(row => new ReadinessGap(row.Code, row.Name, row.Target, row.Current, row.Gap))
+            .Select(row => new ReadinessGap(row.SkillCode, row.Name, row.TargetLevel, row.Current, row.Gap))
             .ToList();
         return new ReadinessResult(employeeId, asOf, role, competency, level, track, pct, achieved, points, skills, gaps);
     }
