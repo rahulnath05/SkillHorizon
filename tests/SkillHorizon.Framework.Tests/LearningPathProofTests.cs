@@ -35,7 +35,7 @@ public sealed class LearningPathProofTests
         var stepColumns = new[]
         {
             "id", "learning_path_id", "skill_id", "from_level", "to_level", "step_order", "lesson_id", "status",
-            "retake_session_id", "focus_sub_topic_ids",
+            "retake_session_id", "retake_cooldown_until", "focus_sub_topic_ids",
         };
         foreach (var column in stepColumns)
             Assert.True(await ColumnExistsAsync(connection, "learning_path_step", column));
@@ -200,6 +200,124 @@ public sealed class LearningPathProofTests
             connection);
         stepStatus.Parameters.AddWithValue(stepId);
         Assert.Equal("done_by_employee", (string)(await stepStatus.ExecuteScalarAsync())!);
+    }
+
+    [Fact]
+    public async Task Retake_request_blocked_by_cooldown_stores_date_on_step()
+    {
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        var stepActions = _infrastructure.Api.Services.GetRequiredService<ILearningPathStepActions>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        const string skill = "PRG-015";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+        await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+        await AbandonOpenSessionsAsync(employeeId);
+
+        var stepId = await SeedDoneStepAsync(employeeId, skill, fromLevel: 2, toLevel: 3);
+
+        DateTimeOffset expectedCooldown;
+        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        {
+            await connection.OpenAsync();
+            await using var cooldown = new NpgsqlCommand(
+                """
+                UPDATE skill_bank.employee_skill_progress
+                SET cooldown_until = now() + interval '14 days', status = 'gap'
+                WHERE employee_id = $1 AND skill_id = $2
+                RETURNING cooldown_until
+                """,
+                connection);
+            cooldown.Parameters.AddWithValue(employeeId);
+            cooldown.Parameters.AddWithValue(skill);
+            var rawCooldown = await cooldown.ExecuteScalarAsync();
+            expectedCooldown = rawCooldown switch
+            {
+                DateTimeOffset dto => dto,
+                DateTime dt => new DateTimeOffset(DateTime.SpecifyKind(dt, DateTimeKind.Utc)),
+                _ => throw new InvalidOperationException("Expected cooldown_until from progress seed."),
+            };
+        }
+
+        var result = await stepActions.RequestRetakeAsync(employeeId, stepId, CancellationToken.None);
+        Assert.Equal("blocked", result.Outcome);
+        Assert.Equal("retake_waiting_cooldown", result.Status);
+        Assert.Equal("cool_down", result.BlockCode);
+        Assert.NotNull(result.CooldownUntil);
+        Assert.True(result.CooldownUntil >= expectedCooldown.AddMinutes(-1));
+
+        await using var verify = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await verify.OpenAsync();
+        await using var stepRow = new NpgsqlCommand(
+            "SELECT status, retake_cooldown_until FROM skill_bank.learning_path_step WHERE id = $1",
+            verify);
+        stepRow.Parameters.AddWithValue(stepId);
+        await using var reader = await stepRow.ExecuteReaderAsync();
+        Assert.True(await reader.ReadAsync());
+        Assert.Equal("retake_waiting_cooldown", reader.GetString(0));
+        Assert.False(reader.IsDBNull(1));
+        Assert.Equal(result.CooldownUntil, reader.GetFieldValue<DateTimeOffset>(1));
+    }
+
+    [Fact]
+    public async Task Retake_request_accepted_starts_session_and_updates_step()
+    {
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        var stepActions = _infrastructure.Api.Services.GetRequiredService<ILearningPathStepActions>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        const string skill = "PRG-015";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+        await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+        await AbandonOpenSessionsAsync(employeeId);
+
+        var stepId = await SeedDoneStepAsync(employeeId, skill, fromLevel: 2, toLevel: 3);
+        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        {
+            await connection.OpenAsync();
+            await using var clear = new NpgsqlCommand(
+                """
+                UPDATE skill_bank.employee_skill_progress
+                SET cooldown_until = NULL, verified_level = 2, gap = target_level - 2, status = 'gap'
+                WHERE employee_id = $1 AND skill_id = $2
+                """,
+                connection);
+            clear.Parameters.AddWithValue(employeeId);
+            clear.Parameters.AddWithValue(skill);
+            await clear.ExecuteNonQueryAsync();
+        }
+
+        var result = await stepActions.RequestRetakeAsync(employeeId, stepId, CancellationToken.None);
+        Assert.Equal("accepted", result.Outcome);
+        Assert.Equal("retake_requested", result.Status);
+        Assert.NotNull(result.SessionId);
+        Assert.Null(result.CooldownUntil);
+
+        await using var verify = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await verify.OpenAsync();
+        await using var stepRow = new NpgsqlCommand(
+            "SELECT status, retake_session_id, retake_cooldown_until FROM skill_bank.learning_path_step WHERE id = $1",
+            verify);
+        stepRow.Parameters.AddWithValue(stepId);
+        await using var reader = await stepRow.ExecuteReaderAsync();
+        Assert.True(await reader.ReadAsync());
+        Assert.Equal("retake_requested", reader.GetString(0));
+        Assert.Equal(result.SessionId!.Value, reader.GetInt64(1));
+        Assert.True(reader.IsDBNull(2));
     }
 
     [Fact]
@@ -459,6 +577,58 @@ public sealed class LearningPathProofTests
             insert.Parameters.AddWithValue(versionId is Guid activeVersion ? activeVersion : DBNull.Value);
             await insert.ExecuteNonQueryAsync();
         }
+    }
+
+    private async Task<Guid> SeedDoneStepAsync(
+        string employeeId,
+        string skillCode,
+        short fromLevel,
+        short toLevel)
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+
+        Guid pathId;
+        await using (var path = new NpgsqlCommand(
+            """
+            INSERT INTO skill_bank.learning_path (employee_id, kind, status)
+            VALUES ($1, 'role', 'active')
+            RETURNING id
+            """,
+            connection))
+        {
+            path.Parameters.AddWithValue(employeeId);
+            pathId = (Guid)(await path.ExecuteScalarAsync())!;
+        }
+
+        await using var step = new NpgsqlCommand(
+            """
+            INSERT INTO skill_bank.learning_path_step (
+                learning_path_id, skill_id, from_level, to_level, step_order, status)
+            VALUES ($1, $2, $3, $4, 1, 'done_by_employee')
+            RETURNING id
+            """,
+            connection);
+        step.Parameters.AddWithValue(pathId);
+        step.Parameters.AddWithValue(skillCode);
+        step.Parameters.AddWithValue(fromLevel);
+        step.Parameters.AddWithValue(toLevel);
+        return (Guid)(await step.ExecuteScalarAsync())!;
+    }
+
+    private async Task AbandonOpenSessionsAsync(string employeeId)
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            """
+            UPDATE skill_bank.assessment_session
+            SET status = 'abandoned', ended_at = now()
+            WHERE employee_id = $1 AND status = 'in_progress'
+            """,
+            connection);
+        command.Parameters.AddWithValue(employeeId);
+        await command.ExecuteNonQueryAsync();
     }
 
     private async Task<(Guid StepId, IReadOnlyList<string> SubTopicIds)> SeedStepWithLiveLessonAsync(string employeeId)
