@@ -1,0 +1,50 @@
+using SkillHorizon.Access;
+using SkillHorizon.LearningPath;
+
+namespace SkillHorizon.Api;
+
+public static class LearningPathEndpoints
+{
+    public static WebApplication MapLearningPath(this WebApplication app)
+    {
+        app.MapGet("/learning-path/gap-snapshot", GapSnapshot);
+        return app;
+    }
+
+    private static async Task<IResult> GapSnapshot(
+        HttpContext context,
+        IGrantCheck grants,
+        ILearningPathGapReader gaps,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        var snapshot = await gaps.ReadForEmployeeAsync(employeeId, cancellationToken).ConfigureAwait(false);
+        return Results.Ok(snapshot);
+    }
+
+    private static async Task<IResult?> EmployeeWorkspaceOnly(
+        IGrantCheck grants,
+        string subjectId,
+        CancellationToken cancellationToken)
+    {
+        if (await grants.HasGrantAsync(subjectId, "employee", cancellationToken).ConfigureAwait(false))
+            return null;
+        return Results.Json(
+            new { code = "workspace", message = "This route is for the employee workspace." },
+            statusCode: StatusCodes.Status403Forbidden);
+    }
+
+    private static string Subject(HttpContext context) => context.User.FindFirst("sub")?.Value ?? "";
+
+    private static string EmployeeId(HttpContext context) => context.User.FindFirst("employee_id")?.Value ?? "";
+}

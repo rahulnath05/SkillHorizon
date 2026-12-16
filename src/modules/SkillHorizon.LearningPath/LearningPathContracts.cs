@@ -1,0 +1,36 @@
+namespace SkillHorizon.LearningPath;
+
+public interface ILearningPathGapReader
+{
+    Task<LearningPathGapSnapshot> ReadForEmployeeAsync(string employeeId, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Gaps that become learning path steps (status <c>gap</c> only) plus prompts for skills not yet assessed.
+/// </summary>
+public sealed record LearningPathGapSnapshot(
+    IReadOnlyList<LearningPathGapRow> Gaps,
+    IReadOnlyList<LearningPathAssessmentPrompt> AssessmentPrompts);
+
+public sealed record LearningPathGapRow(
+    string SkillCode,
+    string Name,
+    int TargetLevel,
+    int VerifiedLevel,
+    int Gap,
+    bool IsCore,
+    string? ChoiceGroupLabel,
+    IReadOnlyList<string> MissedSubTopicIds,
+    DateTimeOffset? CooldownUntil,
+    long? LastSessionId,
+    DateTimeOffset UpdatedAt);
+
+/// <summary>
+/// Role skill with status <c>not_tested</c> — suggest taking the assessment; not a path step.
+/// </summary>
+public sealed record LearningPathAssessmentPrompt(
+    string SkillCode,
+    string Name,
+    int TargetLevel,
+    bool IsCore,
+    string Message);

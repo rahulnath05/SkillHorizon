@@ -1,0 +1,169 @@
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using SkillHorizon.Database;
+using SkillHorizon.JobRoles;
+using SkillHorizon.LearningPath;
+using SkillHorizon.SkillAssessment;
+
+namespace SkillHorizon.Framework.Tests;
+
+[Collection(FrameworkCollection.Name)]
+public sealed class LearningPathProofTests
+{
+    private readonly FrameworkInfrastructure _infrastructure;
+
+    public LearningPathProofTests(FrameworkInfrastructure infrastructure)
+    {
+        _infrastructure = infrastructure;
+    }
+
+    [Fact]
+    public async Task Gap_reader_returns_only_gap_rows_and_not_tested_prompts()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        var reader = _infrastructure.Api.Services.GetRequiredService<ILearningPathGapReader>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+        var synced = await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+
+        const string gapSkill = "PRG-015";
+        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        {
+            await connection.OpenAsync();
+            await using var gapSample = new NpgsqlCommand(
+                """
+                UPDATE skill_bank.employee_skill_progress
+                SET verified_level = 1, gap = target_level - 1, status = 'gap'
+                WHERE employee_id = $1 AND skill_id = $2
+                """,
+                connection);
+            gapSample.Parameters.AddWithValue(employeeId);
+            gapSample.Parameters.AddWithValue(gapSkill);
+            await gapSample.ExecuteNonQueryAsync();
+        }
+
+        var snapshot = await reader.ReadForEmployeeAsync(employeeId, CancellationToken.None);
+
+        var expectedPrompts = synced
+            .Where(row => row.Status == ProgressStatus.NotTested && !string.Equals(row.SkillCode, gapSkill, StringComparison.Ordinal))
+            .Select(row => row.SkillCode)
+            .ToHashSet(StringComparer.Ordinal);
+
+        Assert.Contains(gapSkill, snapshot.Gaps.Select(row => row.SkillCode));
+        Assert.Equal(expectedPrompts, snapshot.AssessmentPrompts.Select(row => row.SkillCode).ToHashSet(StringComparer.Ordinal));
+        Assert.NotEmpty(snapshot.AssessmentPrompts);
+        Assert.All(snapshot.Gaps, row => Assert.True(row.Gap > 0));
+        Assert.All(snapshot.AssessmentPrompts, row =>
+            Assert.Equal(PostgresLearningPathGapReader.TakeAssessmentMessage, row.Message));
+
+        Assert.DoesNotContain(
+            synced.Where(row => row.Status == ProgressStatus.NotAssessable).Select(row => row.SkillCode),
+            code => snapshot.Gaps.Any(row => row.SkillCode == code)
+                || snapshot.AssessmentPrompts.Any(row => row.SkillCode == code));
+    }
+
+    private async Task EnsureCompetencyAsync()
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            """
+            INSERT INTO skill_language.competency (competency_id, display_name)
+            VALUES ('e8bf1aa1-b71d-5b53-9a9e-ebe1cac714c7', 'Data & Analytics')
+            ON CONFLICT DO NOTHING
+            """,
+            connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    private async Task EnsureSkillLanguageSeedAsync()
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using var count = new NpgsqlCommand(
+            "SELECT count(*) FROM skill_language.skill WHERE public_code = 'PRG-015'",
+            connection);
+        if ((long)(await count.ExecuteScalarAsync())! > 0)
+            return;
+        SchemaMigrator.ApplyCatalogueSeed(_infrastructure.DomainConnection);
+    }
+
+    private async Task EnsureActiveAssignmentAsync(string employeeId, DateOnly effective)
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+
+        Guid familyId;
+        Guid variantId;
+        Guid levelId;
+        string levelCode;
+        Guid? trackId;
+        Guid? versionId;
+
+        await using (var pick = new NpgsqlCommand(
+            """
+            SELECT v.variant_id, v.role_family_id, lv.role_level_id, lv.level_code,
+                   (SELECT role_track_id FROM job_roles.role_track tr
+                    WHERE tr.role_family_id = v.role_family_id ORDER BY tr.sort_order LIMIT 1),
+                   v.active_version_id
+            FROM job_roles.role_variant v
+            JOIN skill_language.competency c ON c.competency_id = v.competency_id
+            JOIN job_roles.role_level lv ON lv.role_family_id = v.role_family_id
+            WHERE c.display_name = 'Data & Analytics'
+            ORDER BY lv.rank
+            LIMIT 1
+            """,
+            connection))
+        {
+            await using var reader = await pick.ExecuteReaderAsync();
+            Assert.True(await reader.ReadAsync());
+            variantId = reader.GetGuid(0);
+            familyId = reader.GetGuid(1);
+            levelId = reader.GetGuid(2);
+            levelCode = reader.GetString(3);
+            trackId = reader.IsDBNull(4) ? null : reader.GetGuid(4);
+            versionId = reader.IsDBNull(5) ? null : reader.GetGuid(5);
+        }
+
+        if (versionId is Guid version)
+        {
+            await using var promote = new NpgsqlCommand(
+                """
+                UPDATE job_roles.variant_version
+                SET status = 'active', activated_at = now(), effective_from = $2
+                WHERE variant_version_id = $1
+                """,
+                connection);
+            promote.Parameters.AddWithValue(version);
+            promote.Parameters.AddWithValue(effective);
+            await promote.ExecuteNonQueryAsync();
+        }
+
+        await using (var insert = new NpgsqlCommand(
+            """
+            INSERT INTO job_roles.employee_role_assignment (
+                assignment_id, employee_id, variant_id, role_level_id, track_id, assignment_type, effective_from, assigned_by, is_provisional, seen_version_id)
+            SELECT gen_random_uuid(), $1, $2, $3, $4, 'primary', $5, 'learning-path-proof', false, $6
+            WHERE NOT EXISTS (
+                SELECT 1 FROM job_roles.employee_role_assignment a
+                WHERE a.employee_id = $1 AND a.assignment_type = 'primary' AND a.effective_to IS NULL)
+            """,
+            connection))
+        {
+            insert.Parameters.AddWithValue(employeeId);
+            insert.Parameters.AddWithValue(variantId);
+            insert.Parameters.AddWithValue(levelId);
+            insert.Parameters.AddWithValue(trackId is Guid track ? track : DBNull.Value);
+            insert.Parameters.AddWithValue(effective);
+            insert.Parameters.AddWithValue(versionId is Guid activeVersion ? activeVersion : DBNull.Value);
+            await insert.ExecuteNonQueryAsync();
+        }
+    }
+}
