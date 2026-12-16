@@ -12,7 +12,7 @@ The application must look like the HTML in `docs/reference/persona-htmls`.
 
 Cloud agents build `.cursor/Dockerfile` first. That image has the .NET 10 SDK, Node.js 22, and Docker. `dotnet restore SkillHorizon.slnx` is the install step. When `src/web/package.json` exists, the same step installs its npm dependencies. Keep service startup out of that script.
 
-Docker must be running before the app starts. `docker compose up --build` starts Postgres, Redis, the API, the worker, learning, and the web shell. The compose project name is `skillhorizon-v2` (containers are prefixed `skillhorizon-v2-`) so the legacy stack can keep the `skillhorizon` project name. The first boot migrates the domain, assessment, and progress databases and seeds workforce data for zone `local`.
+Docker must be running before the app starts. `docker compose up --build` starts Postgres, Redis, the API, the worker, learning, and the web shell. The compose project name is `skillhorizon-v3` (containers are prefixed `skillhorizon-v3-`) so the legacy stack can keep the `skillhorizon` project name. The first boot migrates the domain, assessment, and progress databases and seeds workforce data for zone `local`.
 
 - Web shell: http://localhost:8080/signin
 - API health: http://localhost:8081/health
