@@ -64,7 +64,17 @@ async function sendJson(method: string, path: string, body: unknown): Promise<Re
 
 async function readError(response: Response): Promise<string> {
   try {
-    const body = (await response.json()) as { error?: string; detail?: string };
+    const body = (await response.json()) as {
+      error?: string;
+      detail?: string;
+      message?: string;
+      cooldownUntil?: string;
+    };
+    if (body.cooldownUntil) {
+      const day = body.cooldownUntil.slice(0, 10);
+      return `You can retake this skill from ${day}.`;
+    }
+    if (body.message) return body.message;
     if (body.error) return body.error;
     if (body.detail) return body.detail;
   } catch {
@@ -357,8 +367,63 @@ export function getMySkillHistory(skillCode: string): Promise<{ history: Employe
   return readJson(`/api/my-skills/${encodeURIComponent(skillCode)}/history`);
 }
 
+export type AssessmentIntroLevel = {
+  level: number;
+  questionCount: number;
+  minutes: number;
+  startsHere: boolean;
+};
+
+export type AssessmentIntro = {
+  displayName: string;
+  roleTitle: string | null;
+  mode: "assessment" | "retake";
+  skill: {
+    skillCode: string;
+    name: string;
+    targetLevel: number;
+    verifiedLevel: number | null;
+    status: string;
+    lastAssessedAt: string | null;
+    cooldownUntil: string | null;
+  };
+  startLevel: number;
+  passMarkPercent: number;
+  cooldownDays: number;
+  maxLevelsPerSitting: number;
+  likelyLevels: AssessmentIntroLevel[];
+  totalMinutes: number;
+  maxMinutesIfL5: number;
+  block: {
+    kind: "none" | "cooldown" | "not_assessable" | "open_session";
+    cooldownUntil: string | null;
+    openSessionId: number | null;
+    message: string | null;
+  };
+};
+
+export function getAssessmentIntro(skillCode: string, stepId?: string): Promise<AssessmentIntro> {
+  const query = stepId ? `?step=${encodeURIComponent(stepId)}` : "";
+  return readJson<AssessmentIntro>(`/api/assessment/skills/${encodeURIComponent(skillCode)}/intro${query}`);
+}
+
 export async function startSkillAssessment(skillCode: string): Promise<{ sessionId: number }> {
   const response = await postJson("/api/assessment/sessions", { skillCode });
+  if (!response.ok) throw new Error(await readError(response));
+  const body = (await response.json()) as { sessionId: number };
+  return body;
+}
+
+export async function startSkillRetake(body: {
+  skillCode: string;
+  learningPathStepId: string;
+  levelToTest: number;
+}): Promise<{ sessionId: number }> {
+  const response = await postJson("/api/assessment/retakes", {
+    skillCode: body.skillCode,
+    learningPathStepId: body.learningPathStepId,
+    levelToTest: body.levelToTest,
+  });
   if (!response.ok) throw new Error(await readError(response));
   return (await response.json()) as { sessionId: number };
 }

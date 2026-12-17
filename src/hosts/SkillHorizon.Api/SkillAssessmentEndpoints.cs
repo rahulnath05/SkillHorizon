@@ -13,6 +13,7 @@ public static class SkillAssessmentEndpoints
         app.MapGet("/assessment/gaps", EmployeeGaps);
         app.MapGet("/assessment/my-skills", EmployeeMySkills);
         app.MapGet("/assessment/skills/{skillCode}/history", EmployeeSkillHistory);
+        app.MapGet("/assessment/skills/{skillCode}/intro", AssessmentIntro);
         app.MapPost("/assessment/skill-progress/sync", SyncSkillProgress);
         app.MapPost("/assessment/sessions", StartSession);
         app.MapPost("/assessment/retakes", StartRetake);
@@ -43,6 +44,43 @@ public static class SkillAssessmentEndpoints
         var on = asOf ?? DateOnly.FromDateTime(DateTime.UtcNow);
         var view = await mySkills.LoadAsync(employeeId, on, type ?? "primary", cancellationToken).ConfigureAwait(false);
         return Results.Ok(view);
+    }
+
+    private static async Task<IResult> AssessmentIntro(
+        HttpContext context,
+        IGrantCheck grants,
+        IAssessmentIntro intro,
+        string skillCode,
+        string? type,
+        DateOnly? asOf,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        if (string.IsNullOrWhiteSpace(skillCode))
+            return Results.Json(new { code = "validation", message = "skillCode is required." }, statusCode: StatusCodes.Status422UnprocessableEntity);
+
+        Guid? stepId = Guid.TryParse(context.Request.Query["step"], out var parsed) && parsed != Guid.Empty ? parsed : null;
+        var on = asOf ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        try
+        {
+            var view = await intro.LoadAsync(employeeId, skillCode.Trim(), stepId, on, type ?? "primary", cancellationToken)
+                .ConfigureAwait(false);
+            return Results.Ok(view);
+        }
+        catch (SkillAssessmentException error) when (error.Status is 404 or 409 or 422)
+        {
+            return AssessmentError(error);
+        }
     }
 
     private static async Task<IResult> EmployeeSkillHistory(

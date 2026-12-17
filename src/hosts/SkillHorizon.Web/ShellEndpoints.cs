@@ -70,6 +70,8 @@ public static class ShellEndpoints
         app.MapGet("/api/my-skills", (Delegate)MySkills);
         app.MapGet("/api/my-skills/{skillCode}/history", (Delegate)MySkillHistory);
         app.MapPost("/api/assessment/sessions", (Delegate)StartAssessmentSession);
+        app.MapGet("/api/assessment/skills/{skillCode}/intro", (Delegate)AssessmentIntro);
+        app.MapPost("/api/assessment/retakes", (Delegate)StartAssessmentRetake);
         app.MapGet("/api/skill-catalog", (Delegate)SkillCatalog);
         app.MapPost("/api/declared-skills", (Delegate)SaveDeclaredSkill);
         app.MapDelete("/api/declared-skills/{skillCode}", (Delegate)RemoveDeclaredSkill);
@@ -1077,6 +1079,17 @@ public static class ShellEndpoints
             return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
         var body = await ReadBody(http).ConfigureAwait(false);
         return await EmployeeProxy(http, HttpMethod.Post, "assessment/sessions" + http.Request.QueryString.Value, body).ConfigureAwait(false);
+    }
+
+    private static Task<IResult> AssessmentIntro(HttpContext http, string skillCode) =>
+        EmployeeProxy(http, HttpMethod.Get, "assessment/skills/" + Uri.EscapeDataString(skillCode) + "/intro" + http.Request.QueryString.Value, null);
+
+    private static async Task<IResult> StartAssessmentRetake(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await EmployeeProxy(http, HttpMethod.Post, "assessment/retakes" + http.Request.QueryString.Value, body).ConfigureAwait(false);
     }
 
     private static Task<IResult> SkillCatalog(HttpContext http) =>

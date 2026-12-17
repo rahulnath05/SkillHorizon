@@ -18,6 +18,7 @@ import {
 } from "./api";
 import { MySkillsPage } from "./employee/my-skills";
 import { EmployeePlaceholderPage } from "./employee/placeholder";
+import { StartAssessmentPage } from "./employee/start-assessment";
 import { PageHead, PersonaFrame, type RailItem } from "./frame";
 import { AssistantPage } from "./assistant";
 import { DevelopmentPathPanel } from "./path";
@@ -68,10 +69,13 @@ export function EmployeeHome() {
     );
   }
   if (screen === "start-assessment") {
+    return <StartAssessmentPage />;
+  }
+  if (screen === "skill-test") {
     return (
       <EmployeePlaceholderPage
-        title="Start assessment"
-        detail="Screen 2 will open here. The skill you chose is passed in the URL."
+        title="Skill test"
+        detail="Screen 3 (the live test) is the next slice. Your session id is in the URL."
       />
     );
   }
