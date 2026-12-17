@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
+  getEmployeeRoleMappingPending,
   getMySkillHistory,
   getMySkills,
   type EmployeeMySkillRow,
@@ -8,6 +9,7 @@ import {
   type EmployeeSkillSittingHistory,
 } from "../api";
 import { EmployeeScreenShell } from "./employee-screen-shell";
+import { RoleAssignmentPendingCard } from "./role-assignment-pending";
 import { useTitle } from "../ui";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -153,14 +155,16 @@ function SkillHistory({ skill }: { skill: EmployeeMySkillRow }) {
   );
 }
 
-function SkillRow({ skill }: { skill: EmployeeMySkillRow }) {
+function SkillRow({ skill, roleLocked }: { skill: EmployeeMySkillRow; roleLocked?: boolean }) {
   const navigate = useNavigate();
   const na = skill.status === "not_assessable";
   const cool = cooldownActive(skill.cooldownUntil);
 
   let action: ReactNode = null;
   if (!na) {
-    if (cool && skill.cooldownUntil) {
+    if (roleLocked) {
+      action = <span className="employee-cool">Approve your assigned role first</span>;
+    } else if (cool && skill.cooldownUntil) {
       action = <span className="employee-cool">Retake available on {shortDate(skill.cooldownUntil)}</span>;
     } else if (skill.status === "gap") {
       action = (
@@ -263,7 +267,17 @@ function BenchmarkCard({ data }: { data: EmployeeMySkills }) {
   );
 }
 
-function SkillTable({ title, other, rows }: { title: string; other?: boolean; rows: EmployeeMySkillRow[] }) {
+function SkillTable({
+  title,
+  other,
+  rows,
+  roleLocked,
+}: {
+  title: string;
+  other?: boolean;
+  rows: EmployeeMySkillRow[];
+  roleLocked?: boolean;
+}) {
   if (rows.length === 0) return null;
   return (
     <section className={`employee-sec${other ? " is-other" : ""}`}>
@@ -284,7 +298,7 @@ function SkillTable({ title, other, rows }: { title: string; other?: boolean; ro
           <div />
         </div>
         {rows.map((skill) => (
-          <SkillRow key={skill.skillCode} skill={skill} />
+          <SkillRow key={skill.skillCode} skill={skill} roleLocked={roleLocked} />
         ))}
       </div>
     </section>
@@ -294,7 +308,14 @@ function SkillTable({ title, other, rows }: { title: string; other?: boolean; ro
 export function MySkillsPage() {
   const [data, setData] = useState<EmployeeMySkills | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [roleLocked, setRoleLocked] = useState(false);
   useTitle("My skills");
+
+  const syncRolePending = useCallback(() => {
+    void getEmployeeRoleMappingPending()
+      .then((row) => setRoleLocked(row !== null))
+      .catch(() => setRoleLocked(false));
+  }, []);
 
   const reload = useCallback(() => {
     void getMySkills()
@@ -305,7 +326,8 @@ export function MySkillsPage() {
       .catch((error: unknown) => {
         setProblem(error instanceof Error ? error.message : "My skills could not be loaded.");
       });
-  }, []);
+    syncRolePending();
+  }, [syncRolePending]);
 
   useEffect(() => {
     reload();
@@ -351,12 +373,25 @@ export function MySkillsPage() {
 
       {data ? (
         <>
+          <RoleAssignmentPendingCard
+            onResolved={() => {
+              syncRolePending();
+              void getMySkills()
+                .then((next) => {
+                  setData(next);
+                  setProblem(null);
+                })
+                .catch((error: unknown) => {
+                  setProblem(error instanceof Error ? error.message : "My skills could not be loaded.");
+                });
+            }}
+          />
           <BenchmarkCard data={data} />
           {data.roleSkills.length === 0 && data.addedSkills.length === 0 ? (
             <p className="employee-screen-summary">No skills are on your record yet.</p>
           ) : null}
-          <SkillTable title="Role skills" rows={data.roleSkills} />
-          <SkillTable title="Other skills I added" other rows={data.addedSkills} />
+          <SkillTable title="Role skills" rows={data.roleSkills} roleLocked={roleLocked} />
+          <SkillTable title="Other skills I added" other rows={data.addedSkills} roleLocked={roleLocked} />
         </>
       ) : null}
     </EmployeeScreenShell>

@@ -106,6 +106,7 @@ export function StartAssessmentPage() {
   }
 
   if (loadError) {
+    const roleGate = loadError.toLowerCase().includes("role proposal");
     return (
       <EmployeeScreenShell activeSection="assessments">
         <Link className="employee-start-back" to="/workspace/skills">
@@ -114,6 +115,11 @@ export function StartAssessmentPage() {
         <p className="employee-start-error" role="alert">
           {loadError}
         </p>
+        {roleGate ? (
+          <Link className="employee-screen-btn-primary" to="/workspace/skills#role-proposal" style={{ marginTop: "1rem", display: "inline-block" }}>
+            Review assigned role
+          </Link>
+        ) : null}
       </EmployeeScreenShell>
     );
   }

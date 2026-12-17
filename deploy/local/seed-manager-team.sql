@@ -79,3 +79,31 @@ FROM (
     ORDER BY lv.rank
     LIMIT 1
 ) AS picked;
+
+INSERT INTO access.workspace_grant (grant_id, subject_id, workspace, granted_at)
+SELECT gen_random_uuid(), 'pm-ready', 'employee', now()
+WHERE NOT EXISTS (
+    SELECT 1 FROM access.workspace_grant WHERE subject_id = 'pm-ready' AND workspace = 'employee');
+
+DELETE FROM job_roles.employee_role_assignment
+WHERE employee_id = 'pm-ready' AND assignment_type = 'primary';
+
+INSERT INTO job_roles.employee_role_assignment (
+    assignment_id, employee_id, variant_id, role_level_id, track_id, assignment_type, effective_from, assigned_by, is_provisional, seen_version_id,
+    decision_status, manager_comment, proposed_at)
+SELECT gen_random_uuid(), 'pm-ready', picked.variant_id, picked.role_level_id, picked.track_id, 'primary', CURRENT_DATE, 'person-multi', false, picked.active_version_id,
+       'pending_employee', 'This Mid-level Data Engineer track fits your current project work—please confirm.', now() - interval '2 days'
+FROM (
+    SELECT v.variant_id, lv.role_level_id, tr.role_track_id AS track_id, v.active_version_id
+    FROM job_roles.role_variant AS v
+    JOIN skill_language.competency AS c ON c.competency_id = v.competency_id
+    JOIN job_roles.role_family AS f ON f.role_family_id = v.role_family_id
+    JOIN job_roles.role_level AS lv ON lv.role_family_id = v.role_family_id AND lv.level_code = 'Mid'
+    LEFT JOIN job_roles.variant_version AS vv ON vv.variant_version_id = v.active_version_id
+    LEFT JOIN job_roles.variant_track AS vt ON vt.variant_id = v.variant_id AND vt.is_enabled
+    LEFT JOIN job_roles.role_track AS tr ON tr.role_track_id = vt.track_id
+    WHERE c.display_name = 'Data & Analytics'
+      AND f.code = 'RF-DE'
+      AND (v.status = 'Active' OR vv.status = 'active')
+    LIMIT 1
+) AS picked;

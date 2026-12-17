@@ -119,12 +119,14 @@ public sealed class PostgresRoleMappingFlow(NpgsqlDataSource dataSource) : IRole
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var command = new NpgsqlCommand(
             """
-            SELECT a.assignment_id, f.name, lv.level_code, tr.name, a.manager_comment, a.proposed_at
+            SELECT a.assignment_id, f.name, lv.level_code, tr.name, a.manager_comment, a.proposed_at,
+                   COALESCE(mgr.display_name, 'Your manager')
             FROM job_roles.employee_role_assignment a
             JOIN job_roles.role_variant v ON v.variant_id = a.variant_id
             JOIN job_roles.role_family f ON f.role_family_id = v.role_family_id
             JOIN job_roles.role_level lv ON lv.role_level_id = a.role_level_id
             LEFT JOIN job_roles.role_track tr ON tr.role_track_id = a.track_id
+            LEFT JOIN workforce.person mgr ON mgr.employee_id = a.assigned_by
             WHERE a.employee_id = $1 AND a.assignment_type = 'primary' AND a.decision_status = 'pending_employee'
             ORDER BY a.proposed_at DESC
             LIMIT 1
@@ -140,7 +142,8 @@ public sealed class PostgresRoleMappingFlow(NpgsqlDataSource dataSource) : IRole
             reader.GetString(2),
             reader.IsDBNull(3) ? null : reader.GetString(3),
             reader.IsDBNull(4) ? null : reader.GetString(4),
-            ReadTimestamp(reader, 5));
+            ReadTimestamp(reader, 5),
+            reader.GetString(6));
     }
 
     public async Task ApproveAssignmentAsync(string employeeId, Guid assignmentId, CancellationToken cancellationToken)

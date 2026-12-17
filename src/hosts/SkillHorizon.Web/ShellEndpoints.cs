@@ -103,6 +103,11 @@ public static class ShellEndpoints
         app.MapPost("/api/profile-assignment/{assignmentId:guid}/accept", (Delegate)AcceptProfileAssignment);
         app.MapPost("/api/profile-assignment/{assignmentId:guid}/reject", (Delegate)RejectProfileAssignment);
         app.MapPost("/api/profile-assignment/{assignmentId:guid}/change-request", (Delegate)EmployeeChangeRequest);
+        app.MapGet("/api/employee/role-mapping/pending", (Delegate)EmployeeRoleMappingPending);
+        app.MapPost("/api/employee/role-mapping/assignments/{assignmentId:guid}/approve", (Delegate)EmployeeRoleMappingApprove);
+        app.MapPost("/api/employee/role-mapping/assignments/{assignmentId:guid}/reject", (Delegate)EmployeeRoleMappingReject);
+        app.MapGet("/api/employee/notifications", (Delegate)EmployeeRoleMappingNotifications);
+        app.MapPost("/api/employee/notifications/{noticeId:guid}/read", (Delegate)EmployeeRoleMappingNoticeRead);
         app.MapGet("/api/documents", (Delegate)Documents);
         app.MapGet("/api/assessment/result", (Delegate)LatestResult);
         app.MapGet("/api/documents/{evidenceId:guid}", (Delegate)DocumentFile);
@@ -1498,6 +1503,34 @@ public static class ShellEndpoints
             return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
         var body = await ReadBody(http).ConfigureAwait(false);
         return await EmployeeProxy(http, HttpMethod.Post, $"employee/profile-assignment/{assignmentId}/change-request", body).ConfigureAwait(false);
+    }
+
+    private static Task<IResult> EmployeeRoleMappingPending(HttpContext http) =>
+        EmployeeProxy(http, HttpMethod.Get, "employee/role-mapping/pending", null);
+
+    private static async Task<IResult> EmployeeRoleMappingApprove(HttpContext http, Guid assignmentId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await EmployeeProxy(http, HttpMethod.Post, $"employee/role-mapping/assignments/{assignmentId}/approve", null).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> EmployeeRoleMappingReject(HttpContext http, Guid assignmentId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await EmployeeProxy(http, HttpMethod.Post, $"employee/role-mapping/assignments/{assignmentId}/reject", body).ConfigureAwait(false);
+    }
+
+    private static Task<IResult> EmployeeRoleMappingNotifications(HttpContext http) =>
+        EmployeeProxy(http, HttpMethod.Get, "employee/notifications", null);
+
+    private static async Task<IResult> EmployeeRoleMappingNoticeRead(HttpContext http, Guid noticeId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await EmployeeProxy(http, HttpMethod.Post, $"employee/notifications/{noticeId}/read", null).ConfigureAwait(false);
     }
 
     private static async Task<IResult> OpenWave(HttpContext http)

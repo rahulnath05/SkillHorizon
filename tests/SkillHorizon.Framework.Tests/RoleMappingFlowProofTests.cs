@@ -64,6 +64,31 @@ public sealed class RoleMappingFlowProofTests
     }
 
     [Fact]
+    public async Task Second_approve_on_decided_assignment_is_refused()
+    {
+        var (manager, employee, variantId) = await PrepareReadyEmployeeAsync();
+        using var api = _infrastructure.Api.CreateClient();
+        await Send(api, HttpMethod.Post, $"/manager/role-mapping/team/{employee}/assign", manager, "people_manager", AssignmentBody(variantId));
+        var assignmentId = await PendingIdAsync(employee);
+        Assert.Equal(HttpStatusCode.OK, (await Send(api, HttpMethod.Post, $"/employee/role-mapping/assignments/{assignmentId}/approve", employee, "employee", null)).StatusCode);
+        var again = await Send(api, HttpMethod.Post, $"/employee/role-mapping/assignments/{assignmentId}/approve", employee, "employee", null);
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+    }
+
+    [Fact]
+    public async Task Second_reject_on_decided_assignment_is_refused()
+    {
+        var (manager, employee, variantId) = await PrepareReadyEmployeeAsync();
+        using var api = _infrastructure.Api.CreateClient();
+        await Send(api, HttpMethod.Post, $"/manager/role-mapping/team/{employee}/assign", manager, "people_manager", AssignmentBody(variantId));
+        var assignmentId = await PendingIdAsync(employee);
+        var reason = "I need more time before taking this role.";
+        Assert.Equal(HttpStatusCode.OK, (await Send(api, HttpMethod.Post, $"/employee/role-mapping/assignments/{assignmentId}/reject", employee, "employee", new { reason })).StatusCode);
+        var again = await Send(api, HttpMethod.Post, $"/employee/role-mapping/assignments/{assignmentId}/reject", employee, "employee", new { reason });
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+    }
+
+    [Fact]
     public async Task Approve_sets_approved_and_decided_at()
     {
         var (manager, employee, variantId) = await PrepareReadyEmployeeAsync();
@@ -210,6 +235,23 @@ public sealed class RoleMappingFlowProofTests
         Assert.False(await SkillProfileReadiness.HasCompleteProfileAsync(connection, bare, CancellationToken.None));
         Assert.False(await SkillProfileReadiness.HasCompleteProfileAsync(connection, doneNoSkills, CancellationToken.None));
         Assert.True(await SkillProfileReadiness.HasCompleteProfileAsync(connection, complete, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Assessment_start_and_intro_blocked_while_role_pending_employee()
+    {
+        var (manager, employee, variantId) = await PrepareReadyEmployeeAsync();
+        using var api = _infrastructure.Api.CreateClient();
+        await Send(api, HttpMethod.Post, $"/manager/role-mapping/team/{employee}/assign", manager, "people_manager", AssignmentBody(variantId));
+        var skillCode = await Text("SELECT public_code FROM skill_language.skill ORDER BY public_code LIMIT 1");
+        var session = await Send(api, HttpMethod.Post, "/assessment/sessions", employee, "employee", new { skillCode });
+        Assert.Equal(HttpStatusCode.Conflict, session.StatusCode);
+        var sessionBody = JsonSerializer.Deserialize<JsonElement>(await session.Content.ReadAsStringAsync());
+        Assert.Equal("role_approval_pending", sessionBody.GetProperty("code").GetString());
+        var intro = await Send(api, HttpMethod.Get, $"/assessment/skills/{skillCode}/intro", employee, "employee", null);
+        Assert.Equal(HttpStatusCode.Conflict, intro.StatusCode);
+        var introBody = JsonSerializer.Deserialize<JsonElement>(await intro.Content.ReadAsStringAsync());
+        Assert.Equal("role_approval_pending", introBody.GetProperty("code").GetString());
     }
 
     [Fact]

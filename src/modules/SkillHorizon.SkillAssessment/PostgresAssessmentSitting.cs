@@ -61,6 +61,9 @@ public sealed class PostgresAssessmentSitting(
         if (string.IsNullOrWhiteSpace(skillCode))
             throw new SkillAssessmentException(422, "validation", "A skill code is required.");
 
+        if (await RoleApprovalPendingGate.HasPendingAsync(dataSource, employeeId, cancellationToken).ConfigureAwait(false))
+            RoleApprovalPendingGate.Refuse();
+
         var normalizedSkill = skillCode.Trim();
         var progressRows = await employeeSkillProgress.SyncFromCurrentRoleAsync(employeeId, asOf, assignmentType, cancellationToken)
             .ConfigureAwait(false);
