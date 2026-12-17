@@ -207,6 +207,12 @@ button { cursor: pointer; }
   background: var(--paper);
 }
 
+.workspace:has(.employee-screen, .emp-lp, .emp-test) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .workspace-in {
   width: 100%;
   max-width: 640px;

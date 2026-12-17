@@ -66,6 +66,7 @@ public sealed class FrameworkInfrastructure : IAsyncLifetime
         AssessmentConnection = await EnsureDatabase("skillhorizon_assessment");
         ProgressConnection = await EnsureDatabase("skillhorizon_progress");
         Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Test");
+        Environment.SetEnvironmentVariable("GEMINI_API_KEY", "");
         ApplyProcessConfiguration();
 
         Api = new ApiFactory(this);
@@ -180,6 +181,7 @@ public sealed class FrameworkInfrastructure : IAsyncLifetime
 
     private void ApplyProcessConfiguration()
     {
+        Environment.SetEnvironmentVariable("GEMINI_API_KEY", "");
         Environment.SetEnvironmentVariable("SkillHorizon__ZoneId", "local");
         Environment.SetEnvironmentVariable("SkillHorizon__DomainConnectionString", DomainConnection);
         Environment.SetEnvironmentVariable("SkillHorizon__Redis", RedisConnection);

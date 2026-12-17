@@ -1,3 +1,22 @@
+/* Employee journey shells live in the Platform grid row below the global top bar. */
+.employee-screen,
+.emp-lp,
+.emp-test {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+}
+
+.employee-screen-side,
+.emp-lp-side,
+.emp-test-side {
+  min-height: 100%;
+  align-self: stretch;
+}
+
 .emp-journey-menu {
   display: flex;
   flex-direction: column;
@@ -58,6 +77,27 @@
     flex-direction: row;
     flex-wrap: wrap;
     gap: 8px;
+  }
+}
+
+@media (max-width: 700px) {
+  .employee-screen-side,
+  .emp-lp-side,
+  .emp-test-side {
+    padding: 10px 12px;
+    gap: 8px 10px;
+  }
+
+  .employee-screen-brand,
+  .emp-lp-brand,
+  .emp-test-brand {
+    font-size: 14px;
+    margin-bottom: 0;
+  }
+
+  .emp-journey-nav {
+    padding: 7px 10px;
+    font-size: 13px;
   }
 }
 

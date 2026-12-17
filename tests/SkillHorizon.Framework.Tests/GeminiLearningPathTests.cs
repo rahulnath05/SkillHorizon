@@ -75,6 +75,12 @@ public sealed class GeminiLearningPathTests
     [Fact]
     public async Task Adaptive_completion_uses_file_backed_when_no_api_key()
     {
+        var priorEnv = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+        var priorKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+        Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Test");
+        Environment.SetEnvironmentVariable("GEMINI_API_KEY", "");
+        try
+        {
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection()
             .Build();
@@ -105,6 +111,12 @@ public sealed class GeminiLearningPathTests
         using var doc = await adaptive.RunLessonWriterAsync(material, null, CancellationToken.None);
         Assert.Equal("lesson-1.0", doc.RootElement.GetProperty("schema_version").GetString());
         Assert.True(counters.Count > 0);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", priorEnv);
+            Environment.SetEnvironmentVariable("GEMINI_API_KEY", priorKey);
+        }
     }
 
     private sealed class StubHttpHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
