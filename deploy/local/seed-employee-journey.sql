@@ -12,6 +12,7 @@ DECLARE
     v_path_id uuid;
     v_step_id uuid;
     v_family_id uuid;
+    v_demo_sess bigint;
 BEGIN
     INSERT INTO skill_bank.ai_skill_version (id, ai_skill_code, version, name, purpose, skill_md_path, released_on, is_current)
     VALUES (
@@ -175,4 +176,62 @@ BEGIN
     UPDATE skill_bank.assessment_session
        SET status = 'abandoned', ended_at = COALESCE(ended_at, now())
      WHERE employee_id = v_employee AND status = 'in_progress';
+
+    -- Demo result screen: Spark sitting with L1 pass and L2 fail (levels in "What happened in this sitting").
+    SELECT id INTO v_demo_sess
+    FROM skill_bank.assessment_session
+    WHERE employee_id = v_employee
+      AND skill_id = 'DNG-043'
+      AND status = 'completed'
+    ORDER BY ended_at DESC
+    LIMIT 1;
+
+    IF v_demo_sess IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM skill_bank.assessment_attempt WHERE session_id = v_demo_sess)
+    THEN
+        INSERT INTO skill_bank.assessment_attempt (
+            employee_id, skill_id, assignment_id, blueprint_id, level_tested, session_id,
+            started_at, submitted_at, score_percent, outcome)
+        VALUES (
+            v_employee,
+            'DNG-043',
+            v_assignment_id,
+            (SELECT id FROM skill_bank.test_blueprint WHERE skill_id = 'DNG-043' AND level = 1 AND is_active LIMIT 1),
+            1,
+            v_demo_sess,
+            timestamptz '2026-12-08 09:00:00+00',
+            timestamptz '2026-12-08 09:12:00+00',
+            84.00,
+            'passed');
+
+        INSERT INTO skill_bank.assessment_attempt (
+            employee_id, skill_id, assignment_id, blueprint_id, level_tested, session_id,
+            started_at, submitted_at, score_percent, outcome)
+        VALUES (
+            v_employee,
+            'DNG-043',
+            v_assignment_id,
+            (SELECT id FROM skill_bank.test_blueprint WHERE skill_id = 'DNG-043' AND level = 2 AND is_active LIMIT 1),
+            2,
+            v_demo_sess,
+            timestamptz '2026-12-08 09:15:00+00',
+            timestamptz '2026-12-08 09:28:00+00',
+            52.00,
+            'failed');
+    END IF;
+
+    UPDATE skill_bank.employee_skill_progress esp
+       SET last_assessed_at = COALESCE(
+               esp.last_assessed_at,
+               (SELECT MAX(s.ended_at)
+                FROM skill_bank.assessment_session s
+                WHERE s.employee_id = v_employee AND s.skill_id = esp.skill_id AND s.status = 'completed')),
+           last_session_id = COALESCE(
+               esp.last_session_id,
+               (SELECT s.id
+                FROM skill_bank.assessment_session s
+                WHERE s.employee_id = v_employee AND s.skill_id = esp.skill_id AND s.status = 'completed'
+                ORDER BY s.ended_at DESC
+                LIMIT 1))
+     WHERE esp.employee_id = v_employee;
 END $$;

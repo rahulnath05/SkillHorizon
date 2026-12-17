@@ -67,8 +67,9 @@ public sealed class GeminiLearningPathTests
 
         using var doc = await client.GenerateJsonAsync("test-key", "system", "{}", 512, CancellationToken.None);
         Assert.Equal("Hello", doc.RootElement.GetProperty("answer").GetString());
-        Assert.True(handler.LastRequestHeaders?.TryGetValue("x-goog-api-key", out var keys) == true);
-        Assert.Equal("test-key", keys!.First());
+        Assert.NotNull(handler.LastRequestHeaders);
+        Assert.True(handler.LastRequestHeaders.TryGetValue("x-goog-api-key", out var keys));
+        Assert.Equal("test-key", keys.First());
     }
 
     [Fact]

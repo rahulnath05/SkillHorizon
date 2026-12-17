@@ -276,8 +276,9 @@ button { cursor: pointer; }
 
 .workspace:has(.emp-lp) a.emp-lp-nav,
 .workspace:has(.emp-test) a.emp-test-nav,
-.workspace:has(.employee-screen) a.employee-screen-nav {
-  color: #f6f1e4;
+.workspace:has(.employee-screen) a.employee-screen-nav,
+.workspace:has(.employee-screen, .emp-lp, .emp-test) a.emp-journey-nav {
+  color: #f6f1e4 !important;
   font-weight: 500;
 }
 

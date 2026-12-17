@@ -730,15 +730,7 @@ function SectionBody(props: {
           {paragraphs(topic.explanation).map((p) => (
             <p key={p.slice(0, 24)}>{p}</p>
           ))}
-          {topic.worked_example ? (
-            <>
-              <h3>Worked example</h3>
-              <p>{topic.worked_example.scenario}</p>
-              <p className="emp-lsn-setup">{topic.worked_example.setup}</p>
-              <CodeBlock language={topic.worked_example.language} code={topic.worked_example.code} />
-              <p>{topic.worked_example.walkthrough}</p>
-            </>
-          ) : null}
+          {topic.worked_example ? <WorkedExampleBlock example={topic.worked_example} /> : null}
           {topic.exercise ? (
             <div className="emp-lsn-exercise">
               <h3>Exercise</h3>
@@ -800,7 +792,32 @@ function SectionBody(props: {
   );
 }
 
+function hasLessonText(value?: string | null) {
+  return Boolean(value?.trim());
+}
+
+function WorkedExampleBlock({ example }: { example: NonNullable<LessonSubTopic["worked_example"]> }) {
+  const hasScenario = hasLessonText(example.scenario);
+  const hasSetup = hasLessonText(example.setup);
+  const hasCode = hasLessonText(example.code);
+  const hasWalkthrough = hasLessonText(example.walkthrough);
+  if (!hasScenario && !hasSetup && !hasCode && !hasWalkthrough) return null;
+
+  return (
+    <>
+      <h3>Worked example</h3>
+      {hasScenario ? <p>{example.scenario}</p> : null}
+      {hasSetup ? <p className="emp-lsn-setup">{example.setup}</p> : null}
+      {hasCode ? (
+        <CodeBlock language={hasLessonText(example.language) ? example.language! : "text"} code={example.code!} />
+      ) : null}
+      {hasWalkthrough ? <p>{example.walkthrough}</p> : null}
+    </>
+  );
+}
+
 function CodeBlock({ language, code }: { language: string; code: string }) {
+  if (!hasLessonText(code)) return null;
   return (
     <pre className="emp-lsn-pre">
       <div className="emp-lsn-codehead">

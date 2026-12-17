@@ -94,7 +94,7 @@ export function StartAssessmentPage() {
 
   if (!skillCode) {
     return (
-      <EmployeeScreenShell>
+      <EmployeeScreenShell activeSection="assessments">
         <p className="employee-start-error" role="alert">
           {loadError}
         </p>
@@ -107,7 +107,7 @@ export function StartAssessmentPage() {
 
   if (loadError) {
     return (
-      <EmployeeScreenShell>
+      <EmployeeScreenShell activeSection="assessments">
         <Link className="employee-start-back" to="/workspace/skills">
           ← Back to My skills
         </Link>
@@ -120,7 +120,7 @@ export function StartAssessmentPage() {
 
   if (!intro) {
     return (
-      <EmployeeScreenShell>
+      <EmployeeScreenShell activeSection="assessments">
         <p className="employee-placeholder">Loading…</p>
       </EmployeeScreenShell>
     );
@@ -147,7 +147,7 @@ export function StartAssessmentPage() {
     pending || blocked || (!openSessionId && !ready) || (isRetake && !stepId);
 
   return (
-    <EmployeeScreenShell>
+    <EmployeeScreenShell activeSection="assessments">
       <Link className="employee-start-back" to="/workspace/skills">
         ← Back to My skills
       </Link>

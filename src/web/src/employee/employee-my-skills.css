@@ -39,6 +39,7 @@
   margin-bottom: 32px;
 }
 
+/* Legacy single-item nav (replaced by emp-journey-nav in employee-journey-shell.css). */
 .employee-screen-nav {
   display: block;
   width: 100%;
@@ -51,12 +52,6 @@
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
-}
-
-.employee-screen-nav:hover,
-.employee-screen-nav:visited,
-.employee-screen-nav.is-active {
-  color: #f6f1e4 !important;
 }
 
 .employee-screen-main {
@@ -510,7 +505,7 @@
     margin: 0;
   }
 
-  .employee-screen-nav {
+  .employee-screen-side .emp-journey-nav {
     width: auto;
   }
 

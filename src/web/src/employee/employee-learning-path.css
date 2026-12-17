@@ -38,19 +38,7 @@
   margin-bottom: 32px;
 }
 
-.emp-lp-nav {
-  display: block;
-  width: 100%;
-  text-align: left;
-  border: 0;
-  border-radius: 8px;
-  padding: 10px 12px;
-  background: var(--emp-green2);
-  color: #f6f1e4;
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-}
+/* Nav items live in emp-journey-nav (employee-journey-shell.css). */
 
 .emp-lp-main {
   flex: 1 1 auto;
@@ -564,7 +552,7 @@
     margin: 0;
   }
 
-  .emp-lp-nav {
+  .emp-lp-side .emp-journey-nav {
     width: auto;
   }
 

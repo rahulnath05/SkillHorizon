@@ -100,6 +100,15 @@ function SkillHistory({ skill }: { skill: EmployeeMySkillRow }) {
   }
 
   if (!skill.lastAssessedAt) {
+    if (skill.verifiedLevel !== null && skill.status !== "not_tested") {
+      const summary = `${levelLabel(skill.verifiedLevel)} verified · ${STATUS_LABEL[skill.status]}`;
+      return (
+        <div className="employee-hist">
+          <span className="none">{summary}</span>
+        </div>
+      );
+    }
+
     return (
       <div className="employee-hist">
         <span className="none">Not assessed yet</span>

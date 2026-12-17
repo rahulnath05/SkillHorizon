@@ -24,6 +24,7 @@ public sealed class PostgresEmployeeSkillProgress(
 
         var assessable = await LoadAssessableSkillsAsync(connection, transaction, codes, cancellationToken).ConfigureAwait(false);
         var verifiedByCode = await LoadVerifiedLevelsAsync(connection, transaction, employeeId, cancellationToken).ConfigureAwait(false);
+        var assessedOnByCode = await LoadVerifiedAssessedOnAsync(connection, transaction, employeeId, cancellationToken).ConfigureAwait(false);
         var assessedSkills = await LoadAssessedSkillCodesAsync(connection, transaction, employeeId, cancellationToken).ConfigureAwait(false);
         var existing = await LoadExistingProgressAsync(connection, transaction, employeeId, cancellationToken).ConfigureAwait(false);
 
@@ -70,7 +71,9 @@ public sealed class PostgresEmployeeSkillProgress(
                     status = EXCLUDED.status,
                     missed_sub_topic_ids = skill_bank.employee_skill_progress.missed_sub_topic_ids,
                     last_session_id = skill_bank.employee_skill_progress.last_session_id,
-                    last_assessed_at = skill_bank.employee_skill_progress.last_assessed_at,
+                    last_assessed_at = COALESCE(
+                        skill_bank.employee_skill_progress.last_assessed_at,
+                        EXCLUDED.last_assessed_at),
                     cooldown_until = skill_bank.employee_skill_progress.cooldown_until,
                     updated_at = now()
                 """,
@@ -87,7 +90,15 @@ public sealed class PostgresEmployeeSkillProgress(
             upsert.Parameters.AddWithValue(status);
             upsert.Parameters.AddWithValue(prior?.MissedSubTopicIds ?? Array.Empty<string>());
             upsert.Parameters.AddWithValue(prior?.LastSessionId is long sessionId ? sessionId : DBNull.Value);
-            upsert.Parameters.AddWithValue(prior?.LastAssessedAt is DateTimeOffset assessed ? assessed : DBNull.Value);
+            var lastAssessed = prior?.LastAssessedAt;
+            if (lastAssessed is null
+                && assessedSkills.Contains(skill.SkillCode)
+                && assessedOnByCode.TryGetValue(skill.SkillCode, out var assessedOn))
+            {
+                lastAssessed = new DateTimeOffset(assessedOn.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+            }
+
+            upsert.Parameters.AddWithValue(lastAssessed is DateTimeOffset assessedAt ? assessedAt : DBNull.Value);
             upsert.Parameters.AddWithValue(prior?.CooldownUntil is DateTimeOffset cooldown ? cooldown : DBNull.Value);
             await upsert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
 
@@ -101,7 +112,7 @@ public sealed class PostgresEmployeeSkillProgress(
                 skill.ChoiceGroupLabel,
                 status,
                 prior?.CooldownUntil,
-                prior?.LastAssessedAt,
+                lastAssessed,
                 prior?.LastSessionId));
         }
 
@@ -163,6 +174,30 @@ public sealed class PostgresEmployeeSkillProgress(
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             map[reader.GetString(0)] = reader.GetInt16(1);
+        return map;
+    }
+
+    private static async Task<Dictionary<string, DateOnly>> LoadVerifiedAssessedOnAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        string employeeId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT DISTINCT ON (s.public_code) s.public_code, p.assessed_on
+            FROM job_roles.person_skill_level p
+            JOIN skill_language.skill s ON s.skill_id = p.skill_id
+            WHERE p.employee_id = $1 AND p.source = 'assessment'
+            ORDER BY s.public_code, p.assessed_on DESC, p.created_at DESC
+            """,
+            connection,
+            transaction);
+        command.Parameters.AddWithValue(employeeId);
+        var map = new Dictionary<string, DateOnly>(StringComparer.Ordinal);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            map[reader.GetString(0)] = reader.GetFieldValue<DateOnly>(1);
         return map;
     }
 
