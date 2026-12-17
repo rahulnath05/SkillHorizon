@@ -51,6 +51,7 @@ app.MapHealthChecks("/health");
 app.MapWorkforce();
 app.MapManager();
 app.MapManagerTeam();
+app.MapRoleMapping();
 app.MapStandards();
 app.MapCatalogue();
 app.MapSkillLanguage();

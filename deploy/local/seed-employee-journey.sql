@@ -4,8 +4,8 @@
 DO $$
 DECLARE
     v_employee text := 'person-single';
-    v_variant_id uuid := '445b6e34-c88c-41d5-8d6b-65a3dd734f6f';
-    v_version_id uuid := '5c49e47d-7070-453b-b81b-c45aa01a96d2';
+    v_variant_id uuid;
+    v_version_id uuid;
     v_level_id uuid;
     v_track_id uuid;
     v_assignment_id uuid;
@@ -26,10 +26,29 @@ BEGIN
         true)
     ON CONFLICT (id) DO NOTHING;
 
-    SELECT rf.role_family_id INTO v_family_id
-    FROM job_roles.role_variant rv
-    JOIN job_roles.role_family rf ON rf.role_family_id = rv.role_family_id
-    WHERE rv.variant_id = v_variant_id;
+    SELECT rf.role_family_id, v.variant_id, COALESCE(v.active_version_id, vv.variant_version_id)
+    INTO v_family_id, v_variant_id, v_version_id
+    FROM job_roles.role_family rf
+    JOIN job_roles.role_variant v ON v.role_family_id = rf.role_family_id
+    JOIN skill_language.competency c ON c.competency_id = v.competency_id
+    LEFT JOIN job_roles.variant_version vv
+      ON vv.variant_id = v.variant_id AND vv.status IN ('active', 'approved')
+    WHERE rf.code = 'RF-DE'
+      AND c.display_name = 'Data & Analytics'
+    ORDER BY (v.status = 'Active') DESC, vv.version_number DESC NULLS LAST
+    LIMIT 1;
+
+    IF v_variant_id IS NULL THEN
+        RAISE EXCEPTION 'seed-employee-journey needs Data Engineer (RF-DE) from the job role catalog seed';
+    END IF;
+
+    IF v_version_id IS NULL THEN
+        SELECT variant_version_id INTO v_version_id
+        FROM job_roles.variant_version
+        WHERE variant_id = v_variant_id
+        ORDER BY version_number DESC
+        LIMIT 1;
+    END IF;
 
     SELECT lv.role_level_id INTO v_level_id
     FROM job_roles.role_level lv
@@ -37,10 +56,15 @@ BEGIN
     LIMIT 1;
 
     SELECT tr.role_track_id INTO v_track_id
-    FROM job_roles.role_track tr
-    WHERE tr.role_family_id = v_family_id
+    FROM job_roles.variant_track vt
+    JOIN job_roles.role_track tr ON tr.role_track_id = vt.track_id
+    WHERE vt.variant_id = v_variant_id AND vt.is_enabled
     ORDER BY tr.sort_order
     LIMIT 1;
+
+    IF v_level_id IS NULL THEN
+        RAISE EXCEPTION 'seed-employee-journey needs Mid level on RF-DE';
+    END IF;
 
     UPDATE job_roles.variant_version
        SET status = 'active',
@@ -70,18 +94,22 @@ BEGIN
     SELECT v_employee, competency_id FROM taxonomy.competency WHERE code = 'data-analytics'
     ON CONFLICT DO NOTHING;
 
+    DELETE FROM job_roles.employee_role_assignment
+    WHERE employee_id = v_employee AND assignment_type = 'primary';
+
     INSERT INTO job_roles.employee_role_assignment (
         assignment_id, employee_id, variant_id, role_level_id, track_id,
-        assignment_type, effective_from, assigned_by, is_provisional, seen_version_id)
-    SELECT gen_random_uuid(), v_employee, v_variant_id, v_level_id, v_track_id,
-           'primary', CURRENT_DATE - 45, 'local-seed', false, v_version_id
-    WHERE NOT EXISTS (
-        SELECT 1 FROM job_roles.employee_role_assignment a
-        WHERE a.employee_id = v_employee AND a.assignment_type = 'primary' AND a.effective_to IS NULL);
+        assignment_type, effective_from, assigned_by, is_provisional, seen_version_id,
+        decision_status, proposed_at, decided_at)
+    VALUES (
+        gen_random_uuid(), v_employee, v_variant_id, v_level_id, v_track_id,
+        'primary', CURRENT_DATE - 45, 'local-seed', false, v_version_id,
+        'approved', now() - interval '45 days', now() - interval '45 days');
 
     SELECT assignment_id INTO v_assignment_id
     FROM job_roles.employee_role_assignment
-    WHERE employee_id = v_employee AND assignment_type = 'primary' AND effective_to IS NULL
+    WHERE employee_id = v_employee AND assignment_type = 'primary'
+      AND decision_status = 'approved' AND effective_to IS NULL
     LIMIT 1;
 
     -- Verified levels (assessment source) used when progress sync runs.

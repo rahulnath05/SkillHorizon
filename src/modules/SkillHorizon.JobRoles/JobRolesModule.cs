@@ -8,6 +8,7 @@ public static class JobRolesModule
     {
         services.AddSingleton<IJobRoles, PostgresJobRoles>();
         services.AddSingleton<IManagerTeam, PostgresManagerTeam>();
+        services.AddSingleton<IRoleMappingFlow, PostgresRoleMappingFlow>();
         return services;
     }
 }
