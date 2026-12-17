@@ -101,30 +101,121 @@
 }
 
 .emp-lp-overview-main {
-  padding: 20px 22px;
+  padding: 22px 24px;
   border-radius: 14px;
   border: 1px solid var(--emp-line);
-  background: linear-gradient(145deg, var(--emp-card) 0%, #f8f4eb 100%);
+  border-left: 4px solid var(--emp-green2);
+  background: linear-gradient(145deg, var(--emp-green-soft) 0%, var(--emp-card) 42%, #f8f4eb 100%);
   box-shadow: 0 1px 0 rgba(31, 59, 45, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
-.emp-lp-stats {
+.emp-lp-overview-hero {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 20px 24px;
+  align-items: center;
 }
 
-.emp-lp-stat {
+.emp-lp-overview-ring {
+  --ring-pct: 0;
+  position: relative;
+  flex-shrink: 0;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--emp-green2) calc(var(--ring-pct) * 360deg),
+    var(--emp-track) calc(var(--ring-pct) * 360deg)
+  );
+  box-shadow: inset 0 0 0 1px rgba(31, 59, 45, 0.06);
+}
+
+.emp-lp-overview-ring-inner {
+  position: absolute;
+  inset: 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 253, 248, 0.96);
+  border: 1px solid var(--emp-line2);
+}
+
+.emp-lp-overview-ring-pct {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--emp-green);
+  letter-spacing: -0.03em;
+}
+
+.emp-lp-overview-ring-lbl {
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--emp-muted);
+}
+
+.emp-lp-overview-eyebrow {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--emp-green2);
+}
+
+.emp-lp-overview-lead {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--emp-ink);
+  letter-spacing: -0.01em;
+}
+
+.emp-lp-overview-sub {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--emp-muted);
+}
+
+.emp-lp-overview-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.emp-lp-overview-chip {
+  flex: 1 1 7rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   padding: 12px 14px;
   border-radius: 12px;
   border: 1px solid var(--emp-line);
-  background: rgba(255, 253, 248, 0.9);
-  text-align: center;
+  background: rgba(255, 253, 248, 0.92);
 }
 
-.emp-lp-stat-val {
-  display: block;
-  font-size: 26px;
+.emp-lp-overview-chip.is-primary {
+  border-color: color-mix(in srgb, var(--emp-green2) 45%, var(--emp-line));
+  background: var(--emp-green-soft);
+}
+
+.emp-lp-overview-chip-val {
+  font-size: 24px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
@@ -132,9 +223,11 @@
   letter-spacing: -0.02em;
 }
 
-.emp-lp-stat-lbl {
-  display: block;
-  margin-top: 5px;
+.emp-lp-overview-chip.is-primary .emp-lp-overview-chip-val {
+  color: var(--emp-green2);
+}
+
+.emp-lp-overview-chip-lbl {
   font-size: 11px;
   font-weight: 500;
   color: var(--emp-muted);
@@ -142,9 +235,7 @@
 }
 
 .emp-lp-path-progress {
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--emp-line2);
+  padding-top: 4px;
 }
 
 .emp-lp-path-progress-meta {
@@ -152,30 +243,46 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 8px;
-  font-size: 13px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--emp-muted);
 }
 
 .emp-lp-path-progress-pct {
+  font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--emp-green2);
+  color: var(--emp-ink);
 }
 
 .emp-lp-path-progress-bar {
-  height: 10px;
+  height: 12px;
   border-radius: 999px;
   background: var(--emp-track);
   overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(31, 59, 45, 0.08);
 }
 
 .emp-lp-path-progress-bar > i {
   display: block;
   height: 100%;
+  min-width: 0;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--emp-green2) 0%, var(--emp-green) 100%);
   transition: width 0.35s ease;
+}
+
+.emp-lp-path-progress-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--emp-muted);
+  opacity: 0.85;
 }
 
 .emp-lp-weekly {
@@ -735,20 +842,22 @@
     font-size: 23px;
   }
 
-  .emp-lp-stats {
+  .emp-lp-overview-hero {
     grid-template-columns: 1fr;
+    justify-items: start;
   }
 
-  .emp-lp-stat {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    text-align: left;
+  .emp-lp-overview-ring {
+    width: 80px;
+    height: 80px;
   }
 
-  .emp-lp-stat-lbl {
-    margin-top: 0;
-    font-size: 12px;
+  .emp-lp-overview-ring-inner {
+    inset: 8px;
+  }
+
+  .emp-lp-overview-chip {
+    flex: 1 1 calc(50% - 10px);
   }
 
   .emp-lp-step-cols {
