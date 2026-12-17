@@ -56,6 +56,7 @@ services:
       # trying sittings again and again. compose.scale.yaml raises this for the load test.
       SkillHorizon__LoadTestPeople: "40"
       LearningPath__SkillPackDirectory: /app/skill-pack
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
