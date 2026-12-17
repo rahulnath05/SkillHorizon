@@ -632,6 +632,156 @@ export async function requestLearningPathStepRetake(stepId: string): Promise<{
   return payload;
 }
 
+export type LessonSubTopic = {
+  sub_topic_id: string;
+  title: string;
+  explanation: string;
+  estimated_minutes?: number;
+  worked_example?: {
+    scenario: string;
+    setup: string;
+    language: string;
+    code: string;
+    walkthrough: string;
+  };
+  exercise?: {
+    task: string;
+    expected_outcome: string;
+    model_answer?: { language: string; code: string; explanation: string };
+    solution_hints?: string[];
+  };
+  common_mistakes?: string[];
+};
+
+export type LessonJson = {
+  title?: string;
+  estimated_minutes?: number;
+  intro: {
+    what_you_will_be_able_to_do: string;
+    why_it_matters_at_work: string;
+  };
+  sub_topics: LessonSubTopic[];
+  recap: string[];
+};
+
+export type LessonReaderSection = {
+  sectionId: string;
+  title: string;
+  kind: string;
+  isFocus: boolean;
+  isRead: boolean;
+};
+
+export type LessonPracticeItem = {
+  id: string;
+  sortOrder: number;
+  prompt: string;
+  options: { id: string; label: string; optionText: string; isCorrect: boolean }[];
+};
+
+export type LessonReaderScreen = {
+  status: "preparing" | "live";
+  stepId: string;
+  displayName: string;
+  skillCode: string;
+  skillName: string;
+  tagLabel: string;
+  fromLevel: number;
+  toLevel: number;
+  verifiedLevel: number;
+  stepStatus: string;
+  lessonId: string | null;
+  lesson: LessonJson | null;
+  estimatedMinutes: number;
+  percentRead: number;
+  remainingMinutes: number;
+  resumeSectionId: string | null;
+  sections: LessonReaderSection[];
+  sectionsDone: string[];
+  exercisesDone: string[];
+  retake: LearningPathStepDetailScreen["retake"];
+  practice: { total: number; done: number; items: LessonPracticeItem[] } | null;
+};
+
+export function getLessonReaderScreen(stepId: string): Promise<LessonReaderScreen> {
+  return readJson<LessonReaderScreen>(`/api/learning-path/steps/${stepId}/lesson`);
+}
+
+export async function recordLessonProgress(
+  stepId: string,
+  body: { sectionId: string; markSectionRead?: boolean; exerciseCompleted?: boolean },
+): Promise<{ percentRead: number; remainingMinutes: number; sectionsDone: string[]; exercisesDone: string[] }> {
+  const response = await postJson(`/api/learning-path/steps/${stepId}/progress`, {
+    sectionId: body.sectionId,
+    markSectionRead: body.markSectionRead ?? true,
+    exerciseCompleted: body.exerciseCompleted ?? false,
+  });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as {
+    percentRead: number;
+    remainingMinutes: number;
+    sectionsDone: string[];
+    exercisesDone: string[];
+  };
+}
+
+export async function completeLessonPracticeItem(
+  stepId: string,
+  practiceItemId: string,
+): Promise<{ practiceDone: number }> {
+  const response = await postJson(`/api/learning-path/steps/${stepId}/practice/${practiceItemId}/complete`, {});
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { practiceDone: number };
+}
+
+export async function getLessonExtra(
+  stepId: string,
+  sectionId: string,
+  extraType: string,
+): Promise<{ available: boolean; message?: string; extra?: unknown }> {
+  const response = await fetch(
+    `/api/learning-path/steps/${stepId}/sections/${encodeURIComponent(sectionId)}/extras/${encodeURIComponent(extraType)}`,
+    { credentials: "same-origin" },
+  );
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { available: boolean; message?: string; extra?: unknown };
+}
+
+export async function askLessonSectionQuestion(
+  stepId: string,
+  sectionId: string,
+  question: string,
+): Promise<{ answered: boolean; limitReached?: boolean; message?: string; answer?: unknown }> {
+  const response = await postJson(
+    `/api/learning-path/steps/${stepId}/sections/${encodeURIComponent(sectionId)}/questions`,
+    { question },
+  );
+  if (response.status === 429) {
+    const body = (await response.json()) as { message?: string };
+    return { answered: false, limitReached: true, message: body.message };
+  }
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { answered: boolean; message?: string; answer?: unknown };
+}
+
+export async function getLessonWhereNext(
+  stepId: string,
+): Promise<{ available: boolean; whereNext?: { topics?: string[]; docs?: string[] } }> {
+  const response = await fetch(`/api/learning-path/steps/${stepId}/where-next`, { credentials: "same-origin" });
+  if (!response.ok) throw new Error(await readError(response));
+  const body = (await response.json()) as { available: boolean; whereNext?: { topics?: string[]; docs?: string[] } };
+  return body;
+}
+
+export async function getLearningPreferences(): Promise<{ lessonReferenceNoteDismissed: boolean }> {
+  return readJson(`/api/learning-path/preferences`);
+}
+
+export async function dismissLessonReferenceNote(dismissed: boolean): Promise<void> {
+  const response = await putJson(`/api/learning-path/preferences/lesson-reference-note`, { dismissed });
+  if (!response.ok) throw new Error(await readError(response));
+}
+
 export async function drawLevelTest(sessionId: number, level?: number): Promise<void> {
   const response = await postJson(
     `/api/assessment/sessions/${sessionId}/level-tests`,
