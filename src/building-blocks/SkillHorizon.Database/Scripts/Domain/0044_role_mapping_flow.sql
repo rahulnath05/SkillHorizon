@@ -1,10 +1,18 @@
 -- People manager ↔ employee role mapping (step 1): assignment decision lifecycle, profile nudges.
+-- Legacy assignment rows are not preserved; demo seeds repopulate person-single and manager team data.
 
 ALTER TABLE job_roles.skill_profile
     ADD COLUMN IF NOT EXISTS reminder_count integer NOT NULL DEFAULT 0;
 
-ALTER TABLE job_roles.skill_profile
-    RENAME COLUMN last_reminder_at TO last_reminded_at;
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'job_roles' AND table_name = 'skill_profile' AND column_name = 'last_reminder_at')
+    THEN
+        ALTER TABLE job_roles.skill_profile RENAME COLUMN last_reminder_at TO last_reminded_at;
+    END IF;
+END $$;
 
 ALTER TABLE job_roles.employee_role_assignment
     ADD COLUMN IF NOT EXISTS decision_status text NOT NULL DEFAULT 'approved',
@@ -14,22 +22,11 @@ ALTER TABLE job_roles.employee_role_assignment
     ADD COLUMN IF NOT EXISTS decided_at timestamptz,
     ADD COLUMN IF NOT EXISTS replaces_assignment_id uuid REFERENCES job_roles.employee_role_assignment (assignment_id) ON DELETE SET NULL;
 
-UPDATE job_roles.employee_role_assignment
-SET proposed_at = created_at
-WHERE proposed_at IS DISTINCT FROM created_at;
+DELETE FROM job_roles.employee_role_assignment;
 
-UPDATE job_roles.employee_role_assignment
-SET decision_status = 'pending_employee'
-WHERE effective_to IS NULL AND is_provisional;
-
-UPDATE job_roles.employee_role_assignment
-SET decision_status = 'approved',
-    decided_at = COALESCE(decided_at, created_at)
-WHERE effective_to IS NULL AND NOT is_provisional;
-
-UPDATE job_roles.employee_role_assignment
-SET decision_status = 'superseded'
-WHERE effective_to IS NOT NULL;
+UPDATE job_roles.skill_profile
+SET reminder_count = 0,
+    last_reminded_at = NULL;
 
 ALTER TABLE job_roles.employee_role_assignment
     DROP CONSTRAINT IF EXISTS assignment_decision_status_known;
@@ -46,15 +43,12 @@ ALTER TABLE job_roles.employee_role_assignment
         decision_status <> 'rejected'
         OR (rejection_reason IS NOT NULL AND length(btrim(rejection_reason)) >= 10));
 
-COMMENT ON COLUMN job_roles.employee_role_assignment.decision_status IS
-    'New column; no prior status field. Legacy is_provisional=true → pending_employee; open non-provisional → approved; closed rows → superseded.';
-
 DROP INDEX IF EXISTS job_roles.assignment_open_per_type;
 
-CREATE UNIQUE INDEX assignment_one_approved_primary
+CREATE UNIQUE INDEX IF NOT EXISTS assignment_one_approved_primary
     ON job_roles.employee_role_assignment (employee_id, assignment_type)
     WHERE effective_to IS NULL AND decision_status = 'approved';
 
-CREATE UNIQUE INDEX assignment_one_pending_primary
+CREATE UNIQUE INDEX IF NOT EXISTS assignment_one_pending_primary
     ON job_roles.employee_role_assignment (employee_id)
     WHERE assignment_type = 'primary' AND decision_status = 'pending_employee';

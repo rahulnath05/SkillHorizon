@@ -360,7 +360,11 @@ public sealed class PostgresRoleMappingFlow(NpgsqlDataSource dataSource) : IRole
             """
             UPDATE job_roles.employee_role_assignment
             SET decision_status = 'superseded',
-                effective_to = CASE WHEN effective_to IS NULL THEN CURRENT_DATE ELSE effective_to END
+                effective_to = CASE
+                    WHEN effective_to IS NOT NULL THEN effective_to
+                    WHEN effective_from >= CURRENT_DATE THEN effective_from + 1
+                    ELSE CURRENT_DATE
+                END
             WHERE assignment_id = $1
             """,
             cancellationToken,

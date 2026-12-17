@@ -70,18 +70,22 @@ BEGIN
     SELECT v_employee, competency_id FROM taxonomy.competency WHERE code = 'data-analytics'
     ON CONFLICT DO NOTHING;
 
+    DELETE FROM job_roles.employee_role_assignment
+    WHERE employee_id = v_employee AND assignment_type = 'primary';
+
     INSERT INTO job_roles.employee_role_assignment (
         assignment_id, employee_id, variant_id, role_level_id, track_id,
-        assignment_type, effective_from, assigned_by, is_provisional, seen_version_id)
-    SELECT gen_random_uuid(), v_employee, v_variant_id, v_level_id, v_track_id,
-           'primary', CURRENT_DATE - 45, 'local-seed', false, v_version_id
-    WHERE NOT EXISTS (
-        SELECT 1 FROM job_roles.employee_role_assignment a
-        WHERE a.employee_id = v_employee AND a.assignment_type = 'primary' AND a.effective_to IS NULL);
+        assignment_type, effective_from, assigned_by, is_provisional, seen_version_id,
+        decision_status, proposed_at, decided_at)
+    VALUES (
+        gen_random_uuid(), v_employee, v_variant_id, v_level_id, v_track_id,
+        'primary', CURRENT_DATE - 45, 'local-seed', false, v_version_id,
+        'approved', now() - interval '45 days', now() - interval '45 days');
 
     SELECT assignment_id INTO v_assignment_id
     FROM job_roles.employee_role_assignment
-    WHERE employee_id = v_employee AND assignment_type = 'primary' AND effective_to IS NULL
+    WHERE employee_id = v_employee AND assignment_type = 'primary'
+      AND decision_status = 'approved' AND effective_to IS NULL
     LIMIT 1;
 
     -- Verified levels (assessment source) used when progress sync runs.

@@ -54,9 +54,14 @@ JOIN LATERAL (
 ) AS skill ON true
 ON CONFLICT DO NOTHING;
 
+DELETE FROM job_roles.employee_role_assignment
+WHERE employee_id = 'pm-mapped' AND assignment_type = 'primary';
+
 INSERT INTO job_roles.employee_role_assignment (
-    assignment_id, employee_id, variant_id, role_level_id, track_id, assignment_type, effective_from, assigned_by, is_provisional, seen_version_id)
-SELECT gen_random_uuid(), 'pm-mapped', picked.variant_id, picked.role_level_id, picked.track_id, 'primary', CURRENT_DATE - 10, 'person-multi', false, picked.active_version_id
+    assignment_id, employee_id, variant_id, role_level_id, track_id, assignment_type, effective_from, assigned_by, is_provisional, seen_version_id,
+    decision_status, proposed_at, decided_at)
+SELECT gen_random_uuid(), 'pm-mapped', picked.variant_id, picked.role_level_id, picked.track_id, 'primary', CURRENT_DATE - 10, 'person-multi', false, picked.active_version_id,
+       'approved', now() - interval '10 days', now() - interval '10 days'
 FROM (
     SELECT v.variant_id, lv.role_level_id, tr.role_track_id AS track_id, v.active_version_id
     FROM job_roles.role_variant AS v
@@ -69,7 +74,4 @@ FROM (
       AND (v.status = 'Active' OR vv.status = 'active')
     ORDER BY lv.rank
     LIMIT 1
-) AS picked
-WHERE NOT EXISTS (
-    SELECT 1 FROM job_roles.employee_role_assignment AS assignment
-    WHERE assignment.employee_id = 'pm-mapped' AND assignment.effective_to IS NULL AND assignment.assignment_type = 'primary');
+) AS picked;
