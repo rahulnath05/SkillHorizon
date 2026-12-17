@@ -19,7 +19,7 @@ import {
 import { MySkillsPage } from "./employee/my-skills";
 import { LearningPathPage } from "./employee/learning-path";
 import { StepDetailPage } from "./employee/step-detail";
-import { LessonReaderPlaceholderPage } from "./employee/lesson";
+import { LessonViewPage } from "./employee/lesson";
 import { StartAssessmentPage } from "./employee/start-assessment";
 import { SkillTestPage } from "./employee/skill-test";
 import { AssessmentResultPage } from "./employee/assessment-result";
@@ -71,7 +71,7 @@ export function EmployeeHome() {
     return <LearningPathPage />;
   }
   if (screen === "lesson") {
-    return <LessonReaderPlaceholderPage />;
+    return <LessonViewPage />;
   }
   if (screen === "start-assessment") {
     return <StartAssessmentPage />;
