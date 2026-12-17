@@ -94,7 +94,11 @@ public sealed class PostgresLearningPathStepDetailView(
         {
             var items = await practiceReader.ListForLessonAsync(practiceLessonId, cancellationToken).ConfigureAwait(false);
             if (items.Count > 0)
-                practice = new LearningPathStepPracticeCard(items.Count, 0);
+            {
+                var prog = await lessonProgress.GetForStepAsync(employeeId, stepId, cancellationToken).ConfigureAwait(false);
+                var done = LessonNavigation.PracticeDoneCount(prog?.PracticeMask ?? 0, items.Count);
+                practice = new LearningPathStepPracticeCard(items.Count, done);
+            }
         }
 
         var markedDone = string.Equals(step.Status, "done_by_employee", StringComparison.Ordinal)
@@ -177,33 +181,28 @@ public sealed class PostgresLearningPathStepDetailView(
             }
         }
 
-        var ordered = OrderSections(topics, focusSet);
+        var ordered = LessonNavigation.OrderSectionsForDisplay(topics, focusSet);
         var subTopicIds = topics.Select(t => t.Id).ToList();
+        var navigableIds = ordered.Select(o => o.SectionId).ToList();
 
         var progress = await lessonProgress.GetForStepAsync(employeeId, stepId, cancellationToken).ConfigureAwait(false);
         var sectionsDone = progress?.SectionsDone ?? [];
         var doneSet = sectionsDone.ToHashSet(StringComparer.Ordinal);
 
-        var percent = 0;
-        if (subTopicIds.Count > 0)
-        {
-            var doneCount = subTopicIds.Count(id => doneSet.Contains(id));
-            percent = (int)Math.Round(doneCount * 100m / subTopicIds.Count, MidpointRounding.AwayFromZero);
-            if (string.Equals(progress?.Status, "completed", StringComparison.Ordinal))
-                percent = 100;
-        }
+        var percent = LessonNavigation.PercentRead(sectionsDone, navigableIds);
+        if (string.Equals(progress?.Status, "completed", StringComparison.Ordinal))
+            percent = 100;
 
         var hasProgress = sectionsDone.Count > 0;
-        var resumeTopic = hasProgress ? subTopicIds.FirstOrDefault(id => !doneSet.Contains(id)) : null;
-        var resumeSection = resumeTopic ?? IntroSectionId;
+        var resumeSection = navigableIds.FirstOrDefault(id => !doneSet.Contains(id)) ?? IntroSectionId;
 
         var sectionRows = new List<LearningPathLessonSectionRow>();
         foreach (var row in ordered)
         {
             var state = "unread";
-            if (row.Kind == "topic" && doneSet.Contains(row.SectionId))
+            if (doneSet.Contains(row.SectionId))
                 state = "read";
-            else if (hasProgress && row.SectionId == resumeTopic && resumeTopic is not null)
+            else if (hasProgress && row.SectionId == resumeSection && !doneSet.Contains(resumeSection))
                 state = "partial";
 
             sectionRows.Add(new LearningPathLessonSectionRow(
@@ -227,24 +226,6 @@ public sealed class PostgresLearningPathStepDetailView(
             Math.Clamp(percent, 0, 100),
             resumeSection,
             sectionRows);
-    }
-
-    private static List<(string SectionId, string Title, string Kind)> OrderSections(
-        List<(string Id, string Title, int Sort)> topics,
-        HashSet<string> focusSet)
-    {
-        var focus = topics.Where(t => focusSet.Contains(t.Id)).OrderBy(t => t.Sort).ToList();
-        var rest = topics.Where(t => !focusSet.Contains(t.Id)).OrderBy(t => t.Sort).ToList();
-        var list = new List<(string, string, string)>
-        {
-            (IntroSectionId, "Introduction", "intro"),
-        };
-        foreach (var topic in focus)
-            list.Add((topic.Id, topic.Title, "topic"));
-        foreach (var topic in rest)
-            list.Add((topic.Id, topic.Title, "topic"));
-        list.Add((RecapSectionId, "Recap", "recap"));
-        return list;
     }
 
     private static async Task<LearningPathStepRetakeCard?> BuildRetakeCardAsync(

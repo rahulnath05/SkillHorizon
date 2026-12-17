@@ -2,11 +2,18 @@ namespace SkillHorizon.LearningPath;
 
 public interface ILessonProgress
 {
-    Task<LessonProgressSnapshot> RecordSectionAsync(
+    Task<LessonProgressUpdateResult> RecordSectionAsync(
         string employeeId,
         Guid learningPathStepId,
-        string subTopicId,
+        string sectionId,
+        bool markSectionRead,
         bool exerciseCompleted,
+        CancellationToken cancellationToken);
+
+    Task<LessonProgressUpdateResult> RecordPracticeItemAsync(
+        string employeeId,
+        Guid learningPathStepId,
+        Guid practiceItemId,
         CancellationToken cancellationToken);
 
     Task<LessonProgressSnapshot?> GetForStepAsync(
@@ -22,4 +29,11 @@ public sealed record LessonProgressSnapshot(
     string Status,
     IReadOnlyList<string> SectionsDone,
     IReadOnlyList<string> ExercisesDone,
+    short PracticeMask,
     DateTimeOffset? CompletedAt);
+
+public sealed record LessonProgressUpdateResult(
+    LessonProgressSnapshot Snapshot,
+    int PercentRead,
+    int RemainingMinutes,
+    int PracticeDone);

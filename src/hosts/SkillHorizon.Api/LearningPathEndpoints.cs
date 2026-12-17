@@ -9,12 +9,14 @@ public static class LearningPathEndpoints
     {
         app.MapGet("/learning-path/me", MyLearningPathScreen);
         app.MapGet("/learning-path/steps/{stepId:guid}", LearningPathStepDetail);
+        app.MapGet("/learning-path/steps/{stepId:guid}/lesson", LessonReaderScreen);
         app.MapPut("/learning-path/{pathId:guid}/weekly-plan", SaveWeeklyPlan);
         app.MapGet("/learning-path/gap-snapshot", GapSnapshot);
         app.MapGet("/learning-path/prerequisites", Prerequisites);
         app.MapPost("/learning-path/generate", GenerateRolePath);
         app.MapPost("/learning-path/lessons/generate", GenerateLesson);
         app.MapPost("/learning-path/steps/{stepId:guid}/progress", RecordLessonProgress);
+        app.MapPost("/learning-path/steps/{stepId:guid}/practice/{practiceItemId:guid}/complete", RecordLessonPracticeComplete);
         app.MapPost("/learning-path/steps/{stepId:guid}/done", MarkStepDoneByEmployee);
         app.MapPost("/learning-path/steps/{stepId:guid}/retake", RequestStepRetake);
         app.MapPost("/learning-path/results/sync", SyncAssessmentResults);
@@ -76,6 +78,67 @@ public static class LearningPathEndpoints
         {
             return Results.Json(
                 new { code = "step_not_found", message = ex.Message },
+                statusCode: StatusCodes.Status404NotFound);
+        }
+    }
+
+    private static async Task<IResult> LessonReaderScreen(
+        Guid stepId,
+        HttpContext context,
+        IGrantCheck grants,
+        ILessonReaderView reader,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        try
+        {
+            var screen = await reader.LoadAsync(employeeId, stepId, cancellationToken).ConfigureAwait(false);
+            return Results.Ok(new
+            {
+                status = screen.Status,
+                stepId = screen.StepId,
+                displayName = screen.DisplayName,
+                skillCode = screen.SkillCode,
+                skillName = screen.SkillName,
+                tagLabel = screen.TagLabel,
+                fromLevel = screen.FromLevel,
+                toLevel = screen.ToLevel,
+                verifiedLevel = screen.VerifiedLevel,
+                stepStatus = screen.StepStatus,
+                lessonId = screen.LessonId,
+                lesson = screen.Lesson,
+                estimatedMinutes = screen.EstimatedMinutes,
+                percentRead = screen.PercentRead,
+                remainingMinutes = screen.RemainingMinutes,
+                resumeSectionId = screen.ResumeSectionId,
+                sections = screen.Sections,
+                sectionsDone = screen.SectionsDone,
+                exercisesDone = screen.ExercisesDone,
+                retake = screen.Retake,
+                practice = screen.Practice is null
+                    ? null
+                    : new
+                    {
+                        total = screen.Practice.Total,
+                        done = screen.Practice.Done,
+                        items = screen.Practice.Items,
+                    },
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Json(
+                new { code = "lesson_not_found", message = ex.Message },
                 statusCode: StatusCodes.Status404NotFound);
         }
     }
@@ -314,18 +377,29 @@ public static class LearningPathEndpoints
         if (refused is not null)
             return refused;
 
-        if (string.IsNullOrWhiteSpace(body.SubTopicId))
-            return Results.BadRequest(new { code = "invalid_request", message = "subTopicId is required." });
+        var sectionId = (body.SectionId ?? body.SubTopicId)?.Trim();
+        if (string.IsNullOrWhiteSpace(sectionId))
+            return Results.BadRequest(new { code = "invalid_request", message = "sectionId is required." });
 
         try
         {
-            var snapshot = await progress.RecordSectionAsync(
+            var markRead = body.MarkSectionRead ?? true;
+            var result = await progress.RecordSectionAsync(
                 employeeId,
                 stepId,
-                body.SubTopicId.Trim(),
+                sectionId,
+                markRead,
                 body.ExerciseCompleted,
                 cancellationToken).ConfigureAwait(false);
-            return Results.Ok(snapshot);
+            return Results.Ok(new
+            {
+                status = result.Snapshot.Status,
+                sectionsDone = result.Snapshot.SectionsDone,
+                exercisesDone = result.Snapshot.ExercisesDone,
+                practiceDone = result.PracticeDone,
+                percentRead = result.PercentRead,
+                remainingMinutes = result.RemainingMinutes,
+            });
         }
         catch (InvalidOperationException ex)
         {
@@ -333,7 +407,50 @@ public static class LearningPathEndpoints
         }
     }
 
-    private sealed record RecordLessonProgressRequest(string SubTopicId, bool ExerciseCompleted);
+    private sealed record RecordLessonProgressRequest(
+        string? SectionId,
+        string? SubTopicId,
+        bool ExerciseCompleted,
+        bool? MarkSectionRead);
+
+    private static async Task<IResult> RecordLessonPracticeComplete(
+        Guid stepId,
+        Guid practiceItemId,
+        HttpContext context,
+        IGrantCheck grants,
+        ILessonProgress progress,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        try
+        {
+            var result = await progress.RecordPracticeItemAsync(
+                employeeId,
+                stepId,
+                practiceItemId,
+                cancellationToken).ConfigureAwait(false);
+            return Results.Ok(new
+            {
+                practiceDone = result.PracticeDone,
+                percentRead = result.PercentRead,
+                remainingMinutes = result.RemainingMinutes,
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Json(new { code = "practice_failed", message = ex.Message }, statusCode: StatusCodes.Status422UnprocessableEntity);
+        }
+    }
 
     private static async Task<IResult> GenerateLesson(
         HttpContext context,

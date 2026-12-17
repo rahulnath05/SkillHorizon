@@ -222,12 +222,13 @@ public sealed class LearningPathProofTests
         var (stepId, subTopicIds) = await SeedStepWithLiveLessonAsync(employeeId);
         var progress = _infrastructure.Api.Services.GetRequiredService<ILessonProgress>();
 
-        var first = await progress.RecordSectionAsync(
+        var first = (await progress.RecordSectionAsync(
             employeeId,
             stepId,
             subTopicIds[0],
+            markSectionRead: true,
             exerciseCompleted: true,
-            CancellationToken.None);
+            CancellationToken.None)).Snapshot;
         Assert.Equal("in_progress", first.Status);
         Assert.Contains(subTopicIds[0], first.SectionsDone);
 
@@ -244,12 +245,13 @@ public sealed class LearningPathProofTests
         LessonProgressSnapshot? latest = first;
         foreach (var subTopicId in subTopicIds.Skip(1))
         {
-            latest = await progress.RecordSectionAsync(
+            latest = (await progress.RecordSectionAsync(
                 employeeId,
                 stepId,
                 subTopicId,
+                markSectionRead: true,
                 exerciseCompleted: true,
-                CancellationToken.None);
+                CancellationToken.None)).Snapshot;
         }
 
         Assert.NotNull(latest);
@@ -276,6 +278,7 @@ public sealed class LearningPathProofTests
             employeeId,
             stepId,
             subTopicIds[0],
+            markSectionRead: true,
             exerciseCompleted: false,
             CancellationToken.None);
 
