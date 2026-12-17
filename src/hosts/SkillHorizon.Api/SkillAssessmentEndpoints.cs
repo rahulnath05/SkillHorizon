@@ -17,8 +17,11 @@ public static class SkillAssessmentEndpoints
         app.MapPost("/assessment/skill-progress/sync", SyncSkillProgress);
         app.MapPost("/assessment/sessions", StartSession);
         app.MapPost("/assessment/retakes", StartRetake);
+        app.MapGet("/assessment/sessions/{sessionId:long}/level-test", LoadLevelTestScreen);
         app.MapPost("/assessment/sessions/{sessionId:long}/level-tests", DrawLevelTest);
         app.MapPost("/assessment/sessions/{sessionId:long}/level-tests/{attemptId:long}/submit", SubmitLevelTest);
+        app.MapPatch("/assessment/sessions/{sessionId:long}/exposures/{exposureId:long}/answer", SaveLevelTestAnswer);
+        app.MapPost("/assessment/sessions/{sessionId:long}/abandon", AbandonSession);
         return app;
     }
 
@@ -250,6 +253,96 @@ public static class SkillAssessmentEndpoints
 
     private sealed record StartRetakeBody(string? SkillCode, Guid? LearningPathStepId, int? LevelToTest, string? AssignmentType);
 
+    private static async Task<IResult> LoadLevelTestScreen(
+        HttpContext context,
+        IGrantCheck grants,
+        ILevelTestPlayer player,
+        long sessionId,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        try
+        {
+            var view = await player.LoadAsync(sessionId, employeeId, cancellationToken).ConfigureAwait(false);
+            return Results.Ok(view);
+        }
+        catch (SkillAssessmentException error) when (error.Status is 404 or 409 or 422)
+        {
+            return AssessmentError(error);
+        }
+    }
+
+    private static async Task<IResult> SaveLevelTestAnswer(
+        HttpContext context,
+        IGrantCheck grants,
+        ILevelTestPlayer player,
+        long sessionId,
+        long exposureId,
+        SaveLevelTestAnswerBody? body,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        try
+        {
+            await player.SaveAnswerAsync(sessionId, exposureId, employeeId, body ?? new SaveLevelTestAnswerBody(null, null), cancellationToken)
+                .ConfigureAwait(false);
+            return Results.NoContent();
+        }
+        catch (SkillAssessmentException error) when (error.Status is 404 or 409 or 422)
+        {
+            return AssessmentError(error);
+        }
+    }
+
+    private static async Task<IResult> AbandonSession(
+        HttpContext context,
+        IGrantCheck grants,
+        ILevelTestPlayer player,
+        long sessionId,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        try
+        {
+            await player.AbandonSessionAsync(sessionId, employeeId, cancellationToken).ConfigureAwait(false);
+            return Results.NoContent();
+        }
+        catch (SkillAssessmentException error) when (error.Status is 404 or 409 or 422)
+        {
+            return AssessmentError(error);
+        }
+    }
+
     private static async Task<IResult> DrawLevelTest(
         HttpContext context,
         IGrantCheck grants,
@@ -332,7 +425,14 @@ public static class SkillAssessmentEndpoints
         {
             var result = await scoring.SubmitAsync(sessionId, attemptId, employeeId, body?.Answers, cancellationToken)
                 .ConfigureAwait(false);
-            return Results.Ok(result);
+            return Results.Ok(new EmployeeLevelTestSubmitView(
+                result.SessionId,
+                result.Level,
+                result.SessionStatus,
+                result.LevelTestsCount,
+                result.NextLevel,
+                result.NextLevelPreview,
+                result.SessionVerifiedLevel));
         }
         catch (SkillAssessmentException error) when (error.Status is 404 or 409 or 422)
         {
@@ -341,6 +441,15 @@ public static class SkillAssessmentEndpoints
     }
 
     private sealed record SubmitLevelTestBody(IReadOnlyList<LevelTestAnswer>? Answers);
+
+    private sealed record EmployeeLevelTestSubmitView(
+        long SessionId,
+        int SubmittedLevel,
+        string SessionStatus,
+        int LevelTestsCount,
+        int? NextLevel,
+        LevelTestNextLevelPreview? NextLevelPreview,
+        int SessionVerifiedLevel);
 
     private static IResult AssessmentError(SkillAssessmentException error)
     {

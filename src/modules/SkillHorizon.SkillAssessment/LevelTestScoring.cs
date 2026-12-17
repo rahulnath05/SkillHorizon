@@ -29,7 +29,10 @@ public sealed record LevelTestSubmitResult(
     int? NextLevel,
     string? StopReason,
     int SessionVerifiedLevel,
-    AssessmentResultNotice? ResultNotice);
+    AssessmentResultNotice? ResultNotice,
+    LevelTestNextLevelPreview? NextLevelPreview = null);
+
+public sealed record LevelTestNextLevelPreview(int Level, int QuestionCount, int Minutes);
 
 public sealed record ScoredExposureRow(
     long ExposureId,

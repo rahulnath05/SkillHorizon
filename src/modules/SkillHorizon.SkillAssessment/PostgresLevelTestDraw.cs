@@ -17,6 +17,16 @@ public sealed class PostgresLevelTestDraw(NpgsqlDataSource dataSource) : ILevelT
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 
         var session = await LoadSessionAsync(connection, transaction, sessionId, employeeId, cancellationToken).ConfigureAwait(false);
+        var openAttempt = await LoadOpenAttemptAsync(connection, transaction, sessionId, cancellationToken).ConfigureAwait(false);
+        if (openAttempt is not null)
+        {
+            if (openAttempt.LevelTested != level)
+                throw new SkillAssessmentException(409, "attempt_open", "A level test is already open for this sitting.");
+            await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
+            return await ReloadDrawResultAsync(connection, openAttempt.AttemptId, sessionId, openAttempt.LevelTested, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         var blueprint = await LoadBlueprintAsync(connection, transaction, session.SkillId, level, cancellationToken).ConfigureAwait(false);
         var slots = await LoadSlotsAsync(connection, transaction, blueprint.Id, cancellationToken).ConfigureAwait(false);
 
@@ -388,5 +398,61 @@ public sealed class PostgresLevelTestDraw(NpgsqlDataSource dataSource) : ILevelT
         command.Parameters.AddWithValue(slotNo);
         command.Parameters.AddWithValue(grading);
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private sealed record OpenAttemptRow(long AttemptId, short LevelTested, string BlueprintId, bool LimitedPool);
+
+    private static async Task<OpenAttemptRow?> LoadOpenAttemptAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        long sessionId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT a.id, a.level_tested, a.blueprint_id, COALESCE(s.limited_pool, false)
+            FROM skill_bank.assessment_attempt a
+            INNER JOIN skill_bank.assessment_session s ON s.id = a.session_id
+            WHERE a.session_id = $1 AND a.outcome = 'in_progress'
+            ORDER BY a.started_at DESC
+            LIMIT 1
+            """,
+            connection,
+            transaction);
+        command.Parameters.AddWithValue(sessionId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            return null;
+        return new OpenAttemptRow(reader.GetInt64(0), reader.GetInt16(1), reader.GetString(2), reader.GetBoolean(3));
+    }
+
+    private async Task<LevelTestDrawResult> ReloadDrawResultAsync(
+        NpgsqlConnection connection,
+        long attemptId,
+        long sessionId,
+        int level,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT e.slot_no, e.question_id, q.response_format
+            FROM skill_bank.question_exposure e
+            JOIN skill_bank.question q ON q.id = e.question_id
+            WHERE e.attempt_id = $1 AND e.slot_no IS NOT NULL
+            ORDER BY e.slot_no
+            """,
+            connection);
+        command.Parameters.AddWithValue(attemptId);
+        var slots = new List<DrawnQuestionSlot>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            slots.Add(new DrawnQuestionSlot(reader.GetInt16(0), reader.GetString(1), "", reader.GetString(2)));
+        }
+
+        await using var blueprint = new NpgsqlCommand("SELECT blueprint_id FROM skill_bank.assessment_attempt WHERE id = $1", connection);
+        blueprint.Parameters.AddWithValue(attemptId);
+        var blueprintId = (string)(await blueprint.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
+        return new LevelTestDrawResult(attemptId, sessionId, blueprintId, level, false, slots);
     }
 }

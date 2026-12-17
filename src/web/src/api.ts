@@ -428,6 +428,91 @@ export async function startSkillRetake(body: {
   return (await response.json()) as { sessionId: number };
 }
 
+export type LevelTestQuestion = {
+  exposureId: number;
+  slotIndex: number;
+  questionId: string;
+  responseFormat: string;
+  stem: string;
+  codeSnippet: string | null;
+  options: { optionId: string; label: string; text: string }[];
+  selectedOptionIds: string[];
+  justificationText: string | null;
+  answered: boolean;
+};
+
+export type LevelTestActiveAttempt = {
+  attemptId: number;
+  level: number;
+  levelNumberInSitting: number;
+  questionCount: number;
+  timeLimitSeconds: number;
+  secondsLeft: number;
+  questions: LevelTestQuestion[];
+};
+
+export type LevelTestBetweenLevels = {
+  submittedLevel: number;
+  nextLevel: number;
+  nextQuestionCount: number;
+  nextMinutes: number;
+  skillName: string;
+  levelNumberInSitting: number;
+};
+
+export type LevelTestScreen = {
+  sessionId: number;
+  skillCode: string;
+  skillName: string;
+  sessionStatus: string;
+  maxLevelsPerSitting: number;
+  sessionVerifiedLevel: number | null;
+  activeAttempt: LevelTestActiveAttempt | null;
+  betweenLevels: LevelTestBetweenLevels | null;
+};
+
+export function getLevelTestScreen(sessionId: number): Promise<LevelTestScreen> {
+  return readJson<LevelTestScreen>(`/api/assessment/sessions/${sessionId}/level-test`);
+}
+
+export async function drawLevelTest(sessionId: number, level?: number): Promise<void> {
+  const response = await postJson(
+    `/api/assessment/sessions/${sessionId}/level-tests`,
+    level !== undefined ? { level } : {},
+  );
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function saveLevelTestAnswer(
+  sessionId: number,
+  exposureId: number,
+  body: { selectedOptionIds?: string[]; justificationText?: string | null },
+): Promise<void> {
+  const response = await patchJson(`/api/assessment/sessions/${sessionId}/exposures/${exposureId}/answer`, body);
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export type LevelTestSubmitResult = {
+  sessionId: number;
+  submittedLevel: number;
+  sessionStatus: string;
+  levelTestsCount: number;
+  nextLevel: number | null;
+  nextLevelPreview: { level: number; questionCount: number; minutes: number } | null;
+  sessionVerifiedLevel: number;
+};
+
+export async function submitLevelTest(sessionId: number, attemptId: number): Promise<LevelTestSubmitResult> {
+  const response = await postJson(`/api/assessment/sessions/${sessionId}/level-tests/${attemptId}/submit`, {});
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as LevelTestSubmitResult;
+}
+
+export async function abandonLevelTestSession(sessionId: number): Promise<void> {
+  const response = await postJson(`/api/assessment/sessions/${sessionId}/abandon`, {});
+  if (!response.ok) throw new Error(await readError(response));
+}
+
 export function getSkillCatalog(): Promise<SkillCatalog> {
   return readJson<SkillCatalog>("/api/skill-catalog");
 }
