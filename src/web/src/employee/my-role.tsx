@@ -118,9 +118,13 @@ export function MyRolePage() {
                 <div className="employee-cols" aria-hidden="true">
                   <div>Skill</div>
                   <div>Benchmark</div>
-                  <div>Verified</div>
-                  <div>Level</div>
-                  <div>Status</div>
+                  {page.lifecycle === "pending" ? null : (
+                    <>
+                      <div>Verified</div>
+                      <div>Level</div>
+                      <div>Status</div>
+                    </>
+                  )}
                   <div />
                 </div>
                 {section.skills.map((skill) => (
