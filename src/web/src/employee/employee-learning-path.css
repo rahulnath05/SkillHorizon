@@ -435,6 +435,44 @@
   background: var(--emp-green2);
 }
 
+.emp-lp-btn {
+  font-size: 14px;
+  padding: 9px 18px;
+  border-radius: 9px;
+  border: 1px solid #cfc6b0;
+  background: var(--emp-card);
+  color: var(--emp-green);
+  white-space: nowrap;
+  text-decoration: none;
+  display: inline-block;
+  text-align: center;
+  cursor: pointer;
+  font: inherit;
+}
+
+.emp-lp-btn:hover {
+  border-color: var(--emp-green2);
+  background: #f3eee0;
+}
+
+.emp-lp-btn.primary {
+  background: var(--emp-green);
+  border-color: var(--emp-green);
+  color: #fffdf8;
+}
+
+.emp-lp-btn.primary:hover {
+  background: var(--emp-green2);
+}
+
+.emp-lp-btn:disabled,
+.emp-lp-btn.primary:disabled {
+  background: #efe9da;
+  border-color: #efe9da;
+  color: var(--emp-faint);
+  cursor: not-allowed;
+}
+
 .emp-lp-prompt {
   display: flex;
   align-items: center;

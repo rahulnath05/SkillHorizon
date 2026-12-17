@@ -571,6 +571,67 @@ export async function saveLearningPathWeeklyPlan(pathId: string, hoursPerWeek: n
   if (!response.ok) throw new Error(await readError(response));
 }
 
+export type LearningPathLessonSectionRow = {
+  sectionId: string;
+  title: string;
+  kind: string;
+  progressState: string;
+  isFocus: boolean;
+};
+
+export type LearningPathStepDetailScreen = {
+  stepId: string;
+  skillCode: string;
+  skillName: string;
+  tagLabel: string;
+  fromLevel: number;
+  toLevel: number;
+  verifiedLevel: number;
+  targetLevel: number;
+  status: string;
+  passedOn: string | null;
+  lessonPreparing: boolean;
+  lesson: {
+    lessonId: string;
+    title: string;
+    estimatedMinutes: number;
+    percentRead: number;
+    resumeSectionId: string | null;
+    sections: LearningPathLessonSectionRow[];
+  } | null;
+  focusSubTopicIds: string[];
+  retake: {
+    level: number;
+    questionCount: number;
+    minutes: number;
+    available: boolean;
+    cooldownUntil: string | null;
+    cooldownEndedOn: string | null;
+  } | null;
+  practice: { total: number; done: number } | null;
+  markedDoneByEmployee: boolean;
+};
+
+export function getLearningPathStepDetail(stepId: string): Promise<LearningPathStepDetailScreen> {
+  return readJson<LearningPathStepDetailScreen>(`/api/learning-path/steps/${stepId}`);
+}
+
+export async function markLearningPathStepDone(stepId: string): Promise<{ status: string; warning: string | null }> {
+  const response = await postJson(`/api/learning-path/steps/${stepId}/done`, {});
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { status: string; warning: string | null };
+}
+
+export async function requestLearningPathStepRetake(stepId: string): Promise<{
+  outcome: string;
+  sessionId: number | null;
+}> {
+  const response = await postJson(`/api/learning-path/steps/${stepId}/retake`, {});
+  if (!response.ok) throw new Error(await readError(response));
+  const payload = (await response.json()) as { outcome: string; sessionId: number | null };
+  return payload;
+}
+
 export async function drawLevelTest(sessionId: number, level?: number): Promise<void> {
   const response = await postJson(
     `/api/assessment/sessions/${sessionId}/level-tests`,

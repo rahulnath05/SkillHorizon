@@ -670,6 +670,28 @@ public sealed class LearningPathProofTests
     }
 
     [Fact]
+    public async Task Learning_path_step_detail_loads()
+    {
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        await EnsureLessonCheckerAiSkillAsync();
+        await ClearLessonsAsync("PRG-015", 3);
+        var detailView = _infrastructure.Api.Services.GetRequiredService<ILearningPathStepDetailView>();
+
+        const string employeeId = "person-single";
+        var (stepId, subTopicIds) = await SeedStepWithLiveLessonAsync(employeeId);
+
+        var screen = await detailView.LoadAsync(employeeId, stepId, CancellationToken.None);
+        Assert.Equal(stepId, screen.StepId);
+        Assert.Equal("PRG-015", screen.SkillCode);
+        Assert.NotNull(screen.Lesson);
+        Assert.True(screen.Lesson!.Sections.Count >= subTopicIds.Count + 2);
+        Assert.NotNull(screen.Retake);
+        Assert.Equal(3, screen.Retake!.Level);
+    }
+
+    [Fact]
     public async Task Learning_path_screen_loads_role_steps_and_summary()
     {
         await EnsureSkillLanguageSeedAsync();
