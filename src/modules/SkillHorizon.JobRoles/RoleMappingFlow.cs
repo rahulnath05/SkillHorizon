@@ -37,6 +37,7 @@ public sealed record RoleMappingReportee(
     string Name,
     string ProfileStatus,
     bool HasCompleteProfile,
+    DateTimeOffset? LastRemindedAt,
     RoleMappingAssignmentSummary? LatestAssignment);
 
 public sealed record RoleMappingAssignmentSummary(

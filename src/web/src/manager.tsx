@@ -24,11 +24,13 @@ import {
   getManagerRoleChange,
   getManagerRoles,
   getManagerTeam,
+  getManagerRoleMappingReportees,
   markManagerNoticeRead,
   markManagerRoleSeen,
   preselectManagerRole,
   previewManagerRole,
   remindManagerProfile,
+  nudgeManagerProfile,
   removeManagerRole,
   useShell,
   type ManagerChoice,
@@ -40,6 +42,7 @@ import {
   type ManagerRoleCard,
   type ManagerRoleChange,
   type ManagerRoleDetail,
+  type RoleMappingReportee,
 } from "./api";
 import { useTitle } from "./ui";
 
@@ -77,6 +80,24 @@ function relDay(value: string) {
   if (Number.isNaN(day.getTime())) return value;
   const diff = Math.round((today.getTime() - day.getTime()) / 86400000);
   return daysLabel(diff);
+}
+
+const PROFILE_NUDGE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+function profileNudgeDay(value: string) {
+  const at = new Date(value);
+  if (Number.isNaN(at.getTime())) return formatDay(value);
+  return at.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function skillProfileState(reportee: RoleMappingReportee | undefined) {
+  const built = reportee?.hasCompleteProfile === true;
+  const lastRemindedAt = reportee?.lastRemindedAt ?? null;
+  if (built) {
+    return { built: true as const, label: "Built", lastRemindedAt };
+  }
+  const label = lastRemindedAt ? `Not built · Nudged on ${profileNudgeDay(lastRemindedAt)}` : "Not built";
+  return { built: false as const, label, lastRemindedAt };
 }
 
 function formatTodayLine() {
@@ -308,12 +329,19 @@ function UnmappedPage() {
   const [problem, setProblem] = useState<string | null>(null);
   const [choice, setChoice] = useState<{ person: ManagerPerson; mode: "assign" | "preselect" } | null>(null);
   const [flagFor, setFlagFor] = useState<ManagerPerson | null>(null);
+  const [profiles, setProfiles] = useState<Record<string, RoleMappingReportee>>({});
+  const [nudgeHints, setNudgeHints] = useState<Record<string, string>>({});
   const [openId, setOpenId] = useState<string | null>(null);
   useTitle("Yet to be mapped");
   const load = useCallback(async () => {
-    const [next, roleList] = await Promise.all([getManagerTeam(false), getManagerRoles()]);
+    const [next, roleList, reportees] = await Promise.all([
+      getManagerTeam(false),
+      getManagerRoles(),
+      getManagerRoleMappingReportees(),
+    ]);
     setPeople(next);
     setRoles(roleList);
+    setProfiles(Object.fromEntries(reportees.map((row) => [row.employeeId, row])));
     setProblem(null);
   }, []);
   useEffect(() => {
@@ -357,6 +385,8 @@ function UnmappedPage() {
         {shown.map((person) => {
           const done = !person.profilePending;
           const steps = done ? ["done", "done", "cur"] : ["done", "cur", "todo"];
+          const profile = skillProfileState(profiles[person.employeeId]);
+          const nudgeHint = nudgeHints[person.employeeId];
           return (
             <div key={person.employeeId} className="mgr-um">
               <div className="mgr-um-main">
@@ -387,6 +417,11 @@ function UnmappedPage() {
                   </div>
                 ) : null}
               </div>
+              <div className="mgr-prof" aria-label="Skill profile status">
+                <span className="mgr-prof-lbl">Skill profile</span>
+                <span className={`mgr-prof-st${profile.built ? " is-built" : ""}`}>{profile.label}</span>
+                {nudgeHint ? <p className="mgr-prof-quiet">{nudgeHint}</p> : null}
+              </div>
               <div className="mgr-acts">
                 {done ? (
                   <button type="button" className="mgr-btn p sm" onClick={() => setChoice({ person, mode: "assign" })}>
@@ -394,6 +429,38 @@ function UnmappedPage() {
                   </button>
                 ) : (
                   <>
+                    {!profile.built ? (
+                      <button
+                        type="button"
+                        className="mgr-btn p sm"
+                        onClick={() => {
+                          const last = profile.lastRemindedAt;
+                          if (last && Date.now() - new Date(last).getTime() < PROFILE_NUDGE_COOLDOWN_MS) {
+                            setNudgeHints((prev) => ({
+                              ...prev,
+                              [person.employeeId]: `Already nudged on ${profileNudgeDay(last)}. You can nudge again after 24 hours.`,
+                            }));
+                            return;
+                          }
+                          void nudgeManagerProfile(person.employeeId)
+                            .then(() => {
+                              setNudgeHints((prev) => {
+                                const next = { ...prev };
+                                delete next[person.employeeId];
+                                return next;
+                              });
+                              return load();
+                            })
+                            .catch((error: unknown) => {
+                              const message =
+                                error instanceof Error ? error.message : "The nudge could not be sent.";
+                              setNudgeHints((prev) => ({ ...prev, [person.employeeId]: message }));
+                            });
+                        }}
+                      >
+                        Nudge
+                      </button>
+                    ) : null}
                     <button type="button" className="mgr-btn sm" onClick={() => void remindManagerProfile(person.employeeId).then(load)}>
                       Send reminder
                     </button>

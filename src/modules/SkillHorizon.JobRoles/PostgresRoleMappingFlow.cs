@@ -16,6 +16,7 @@ public sealed class PostgresRoleMappingFlow(NpgsqlDataSource dataSource) : IRole
             SELECT p.employee_id, p.display_name, COALESCE(sp.status, 'not_started'),
                    (sp.status = 'done' AND EXISTS (
                        SELECT 1 FROM job_roles.employee_skill es WHERE es.employee_id = p.employee_id)),
+                   sp.last_reminded_at,
                    a.assignment_id, a.decision_status, f.name, lv.level_code, tr.name,
                    a.manager_comment, a.rejection_reason, a.proposed_at, a.decided_at, a.replaces_assignment_id
             FROM workforce.person_team_membership m
@@ -45,23 +46,24 @@ public sealed class PostgresRoleMappingFlow(NpgsqlDataSource dataSource) : IRole
             var name = reader.GetString(1);
             var profileStatus = reader.GetString(2);
             var complete = reader.GetBoolean(3);
+            DateTimeOffset? lastReminded = reader.IsDBNull(4) ? null : ReadTimestamp(reader, 4);
             RoleMappingAssignmentSummary? assignment = null;
-            if (!reader.IsDBNull(4))
+            if (!reader.IsDBNull(5))
             {
                 assignment = new RoleMappingAssignmentSummary(
-                    reader.GetGuid(4),
-                    reader.GetString(5),
-                    reader.IsDBNull(6) ? null : reader.GetString(6),
+                    reader.GetGuid(5),
+                    reader.GetString(6),
                     reader.IsDBNull(7) ? null : reader.GetString(7),
                     reader.IsDBNull(8) ? null : reader.GetString(8),
                     reader.IsDBNull(9) ? null : reader.GetString(9),
                     reader.IsDBNull(10) ? null : reader.GetString(10),
-                    ReadTimestamp(reader, 11),
-                    reader.IsDBNull(12) ? null : ReadTimestamp(reader, 12),
-                    reader.IsDBNull(13) ? null : reader.GetGuid(13));
+                    reader.IsDBNull(11) ? null : reader.GetString(11),
+                    ReadTimestamp(reader, 12),
+                    reader.IsDBNull(13) ? null : ReadTimestamp(reader, 13),
+                    reader.IsDBNull(14) ? null : reader.GetGuid(14));
             }
 
-            rows.Add(new RoleMappingReportee(employeeId, name, profileStatus, complete, assignment));
+            rows.Add(new RoleMappingReportee(employeeId, name, profileStatus, complete, lastReminded, assignment));
         }
 
         return rows;

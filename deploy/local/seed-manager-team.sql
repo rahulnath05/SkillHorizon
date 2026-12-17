@@ -31,13 +31,17 @@ WHERE NOT EXISTS (
     SELECT 1 FROM workforce.person_team_membership AS membership
     WHERE membership.employee_id = seed.employee_id AND membership.to_date IS NULL);
 
-INSERT INTO job_roles.skill_profile (employee_id, status, completed_at)
+INSERT INTO job_roles.skill_profile (employee_id, status, completed_at, reminder_count, last_reminded_at)
 VALUES
-    ('pm-overdue', 'not_started', NULL),
-    ('pm-pending', 'in_progress', NULL),
-    ('pm-ready', 'done', now()),
-    ('pm-mapped', 'done', now())
-ON CONFLICT (employee_id) DO NOTHING;
+    ('pm-overdue', 'not_started', NULL, 0, NULL),
+    ('pm-pending', 'in_progress', NULL, 1, now() - interval '3 hours'),
+    ('pm-ready', 'done', now(), 0, NULL),
+    ('pm-mapped', 'done', now(), 0, NULL)
+ON CONFLICT (employee_id) DO UPDATE SET
+    status = EXCLUDED.status,
+    completed_at = EXCLUDED.completed_at,
+    reminder_count = EXCLUDED.reminder_count,
+    last_reminded_at = EXCLUDED.last_reminded_at;
 
 INSERT INTO job_roles.employee_skill (employee_id, skill_id, self_level, status)
 SELECT seed.employee_id, skill.skill_id, seed.self_level, 'pending'
