@@ -64,6 +64,31 @@ public sealed class RoleMappingFlowProofTests
     }
 
     [Fact]
+    public async Task Second_approve_on_decided_assignment_is_refused()
+    {
+        var (manager, employee, variantId) = await PrepareReadyEmployeeAsync();
+        using var api = _infrastructure.Api.CreateClient();
+        await Send(api, HttpMethod.Post, $"/manager/role-mapping/team/{employee}/assign", manager, "people_manager", AssignmentBody(variantId));
+        var assignmentId = await PendingIdAsync(employee);
+        Assert.Equal(HttpStatusCode.OK, (await Send(api, HttpMethod.Post, $"/employee/role-mapping/assignments/{assignmentId}/approve", employee, "employee", null)).StatusCode);
+        var again = await Send(api, HttpMethod.Post, $"/employee/role-mapping/assignments/{assignmentId}/approve", employee, "employee", null);
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+    }
+
+    [Fact]
+    public async Task Second_reject_on_decided_assignment_is_refused()
+    {
+        var (manager, employee, variantId) = await PrepareReadyEmployeeAsync();
+        using var api = _infrastructure.Api.CreateClient();
+        await Send(api, HttpMethod.Post, $"/manager/role-mapping/team/{employee}/assign", manager, "people_manager", AssignmentBody(variantId));
+        var assignmentId = await PendingIdAsync(employee);
+        var reason = "I need more time before taking this role.";
+        Assert.Equal(HttpStatusCode.OK, (await Send(api, HttpMethod.Post, $"/employee/role-mapping/assignments/{assignmentId}/reject", employee, "employee", new { reason })).StatusCode);
+        var again = await Send(api, HttpMethod.Post, $"/employee/role-mapping/assignments/{assignmentId}/reject", employee, "employee", new { reason });
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+    }
+
+    [Fact]
     public async Task Approve_sets_approved_and_decided_at()
     {
         var (manager, employee, variantId) = await PrepareReadyEmployeeAsync();

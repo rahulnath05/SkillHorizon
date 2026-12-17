@@ -8,6 +8,7 @@ import {
   type EmployeeSkillSittingHistory,
 } from "../api";
 import { EmployeeScreenShell } from "./employee-screen-shell";
+import { RoleAssignmentPendingCard } from "./role-assignment-pending";
 import { useTitle } from "../ui";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -351,6 +352,7 @@ export function MySkillsPage() {
 
       {data ? (
         <>
+          <RoleAssignmentPendingCard onResolved={reload} />
           <BenchmarkCard data={data} />
           {data.roleSkills.length === 0 && data.addedSkills.length === 0 ? (
             <p className="employee-screen-summary">No skills are on your record yet.</p>

@@ -2956,6 +2956,35 @@ export function assignRoleMappingRole(
   return managerPost(`/api/manager/role-mapping/team/${encodeURIComponent(employeeId)}/assign`, body);
 }
 
+export type RoleMappingPendingAssignment = {
+  assignmentId: string;
+  roleName: string;
+  level: string;
+  track: string | null;
+  managerComment: string | null;
+  proposedAt: string;
+  managerDisplayName: string;
+};
+
+function employeePost(path: string, body: unknown) {
+  return postJson(path, body).then(async (response) => {
+    if (!response.ok) throw new Error(await readError(response));
+    return response.json() as Promise<unknown>;
+  });
+}
+
+export function getEmployeeRoleMappingPending(): Promise<RoleMappingPendingAssignment | null> {
+  return readJson<RoleMappingPendingAssignment | null>("/api/employee/role-mapping/pending");
+}
+
+export function approveEmployeeRoleMapping(assignmentId: string) {
+  return employeePost(`/api/employee/role-mapping/assignments/${assignmentId}/approve`, {});
+}
+
+export function rejectEmployeeRoleMapping(assignmentId: string, reason: string) {
+  return employeePost(`/api/employee/role-mapping/assignments/${assignmentId}/reject`, { reason });
+}
+
 export function confirmManagerSkill(employeeId: string, skillId: string) {
   return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/skills/${skillId}/confirm`, {});
 }

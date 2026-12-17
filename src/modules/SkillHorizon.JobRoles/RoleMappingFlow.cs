@@ -60,6 +60,7 @@ public sealed record RoleMappingPendingAssignment(
     string Level,
     string? Track,
     string? ManagerComment,
-    DateTimeOffset ProposedAt);
+    DateTimeOffset ProposedAt,
+    string ManagerDisplayName);
 
 public sealed record InAppNotification(Guid Id, string Type, string Message, DateTimeOffset CreatedAt, bool Unread);
