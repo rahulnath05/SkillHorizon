@@ -670,6 +670,50 @@ public sealed class LearningPathProofTests
     }
 
     [Fact]
+    public async Task Learning_path_screen_loads_role_steps_and_summary()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        var screenView = _infrastructure.Api.Services.GetRequiredService<ILearningPathScreenView>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+        await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+
+        const string gapSkill = "PRG-015";
+        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        {
+            await connection.OpenAsync();
+            await using var gapSample = new NpgsqlCommand(
+                """
+                UPDATE skill_bank.employee_skill_progress
+                SET verified_level = 1, target_level = 3, gap = 2, status = 'gap'
+                WHERE employee_id = $1 AND skill_id = $2
+                """,
+                connection);
+            gapSample.Parameters.AddWithValue(employeeId);
+            gapSample.Parameters.AddWithValue(gapSkill);
+            await gapSample.ExecuteNonQueryAsync();
+        }
+
+        var screen = await screenView.LoadAsync(employeeId, CancellationToken.None);
+        Assert.False(string.IsNullOrWhiteSpace(screen.DisplayName));
+        Assert.NotNull(screen.RolePathId);
+        Assert.NotEmpty(screen.RoleSkillGroups);
+        Assert.True(screen.StepsToGo > 0);
+        Assert.All(screen.RoleSkillGroups, group =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(group.SkillName));
+            Assert.NotEmpty(group.Steps);
+        });
+    }
+
+    [Fact]
     public async Task Gap_reader_returns_only_gap_rows_and_not_tested_prompts()
     {
         await EnsureSkillLanguageSeedAsync();

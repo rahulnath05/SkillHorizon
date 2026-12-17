@@ -520,6 +520,57 @@ export function getAssessmentSessionResult(sessionId: number): Promise<Assessmen
   return readJson<AssessmentSessionResult>(`/api/assessment/sessions/${sessionId}/result`);
 }
 
+export type LearningPathStepCard = {
+  stepId: string;
+  fromLevel: number;
+  toLevel: number;
+  status: string;
+  lessonPercent: number;
+  remainingMinutes: number;
+  cooldownUntil: string | null;
+  focusAreaNames: string[];
+};
+
+export type LearningPathSkillGroup = {
+  skillCode: string;
+  skillName: string;
+  source: string;
+  tagLabel: string;
+  verifiedLevel: number;
+  targetLevel: number;
+  suggestedOrder: number;
+  steps: LearningPathStepCard[];
+};
+
+export type LearningPathScreen = {
+  displayName: string;
+  roleTitle: string | null;
+  stepsToGo: number;
+  readingHoursLeft: number;
+  rolePathId: string | null;
+  weeklyPlan: { hoursPerWeek: number; expectedFinishDate: string } | null;
+  roleSkillGroups: LearningPathSkillGroup[];
+  otherSkillGroups: LearningPathSkillGroup[];
+  notTestedSkills: { skillCode: string; skillName: string }[];
+  completedSteps: {
+    stepId: string;
+    skillCode: string;
+    skillName: string;
+    fromLevel: number;
+    toLevel: number;
+    passedOn: string | null;
+  }[];
+};
+
+export function getLearningPathScreen(): Promise<LearningPathScreen> {
+  return readJson<LearningPathScreen>("/api/learning-path/me");
+}
+
+export async function saveLearningPathWeeklyPlan(pathId: string, hoursPerWeek: number): Promise<void> {
+  const response = await putJson(`/api/learning-path/${pathId}/weekly-plan`, { hoursPerWeek });
+  if (!response.ok) throw new Error(await readError(response));
+}
+
 export async function drawLevelTest(sessionId: number, level?: number): Promise<void> {
   const response = await postJson(
     `/api/assessment/sessions/${sessionId}/level-tests`,

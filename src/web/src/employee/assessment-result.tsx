@@ -66,6 +66,9 @@ function learningPathHref(r: AssessmentSessionResult, level: number) {
     level: String(level),
   });
   if (r.learningPathStepId) params.set("step", r.learningPathStepId);
+  if (r.learningPathStepId) {
+    return `/workspace/learning-path-step?step=${encodeURIComponent(r.learningPathStepId)}`;
+  }
   return `/workspace/learning-path?${params}`;
 }
 

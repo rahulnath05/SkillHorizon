@@ -78,6 +78,8 @@ public static class ShellEndpoints
         app.MapPost("/api/assessment/sessions/{sessionId:long}/level-tests/{attemptId:long}/submit", (Delegate)SubmitLevelTest);
         app.MapPatch("/api/assessment/sessions/{sessionId:long}/exposures/{exposureId:long}/answer", (Delegate)SaveLevelTestAnswer);
         app.MapPost("/api/assessment/sessions/{sessionId:long}/abandon", (Delegate)AbandonLevelTestSession);
+        app.MapGet("/api/learning-path/me", (Delegate)LearningPathMe);
+        app.MapPut("/api/learning-path/{pathId:guid}/weekly-plan", (Delegate)LearningPathWeeklyPlan);
         app.MapGet("/api/skill-catalog", (Delegate)SkillCatalog);
         app.MapPost("/api/declared-skills", (Delegate)SaveDeclaredSkill);
         app.MapDelete("/api/declared-skills/{skillCode}", (Delegate)RemoveDeclaredSkill);
@@ -1133,6 +1135,17 @@ public static class ShellEndpoints
         if (!await IsValidForm(http).ConfigureAwait(false))
             return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
         return await EmployeeProxy(http, HttpMethod.Post, $"assessment/sessions/{sessionId}/abandon", null).ConfigureAwait(false);
+    }
+
+    private static Task<IResult> LearningPathMe(HttpContext http) =>
+        EmployeeProxy(http, HttpMethod.Get, "learning-path/me", null);
+
+    private static async Task<IResult> LearningPathWeeklyPlan(HttpContext http, Guid pathId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await EmployeeProxy(http, HttpMethod.Put, $"learning-path/{pathId}/weekly-plan", body).ConfigureAwait(false);
     }
 
     private static Task<IResult> SkillCatalog(HttpContext http) =>
