@@ -30,6 +30,30 @@ public sealed class RoleMappingFlowProofTests
     }
 
     [Fact]
+    public async Task Pending_assignment_is_not_counted_as_mapped_on_manager_team()
+    {
+        var (manager, employee, variantId) = await PrepareReadyEmployeeAsync();
+        using var api = _infrastructure.Api.CreateClient();
+        await Send(api, HttpMethod.Post, $"/manager/role-mapping/team/{employee}/assign", manager, "people_manager", AssignmentBody(variantId));
+        var team = await Send(api, HttpMethod.Get, "/manager/team?mapped=false", manager, "people_manager", null);
+        Assert.Equal(HttpStatusCode.OK, team.StatusCode);
+        var rows = JsonSerializer.Deserialize<JsonElement>(await team.Content.ReadAsStringAsync());
+        Assert.Contains(rows.EnumerateArray(), row => row.GetProperty("employeeId").GetString() == employee);
+        var mapped = await Send(api, HttpMethod.Get, "/manager/team?mapped=true", manager, "people_manager", null);
+        var mappedRows = JsonSerializer.Deserialize<JsonElement>(await mapped.Content.ReadAsStringAsync());
+        Assert.DoesNotContain(mappedRows.EnumerateArray(), row => row.GetProperty("employeeId").GetString() == employee);
+    }
+
+    [Fact]
+    public async Task Assign_refused_when_skill_profile_is_not_complete()
+    {
+        var (manager, employee, variantId) = await PrepareReadyEmployeeAsync(profileOnly: true);
+        using var api = _infrastructure.Api.CreateClient();
+        var response = await Send(api, HttpMethod.Post, $"/manager/role-mapping/team/{employee}/assign", manager, "people_manager", AssignmentBody(variantId));
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Second_pending_assignment_for_same_employee_is_refused()
     {
         var (manager, employee, variantId) = await PrepareReadyEmployeeAsync();

@@ -2919,13 +2919,26 @@ export function removeManagerRole(employeeId: string) {
   return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/remove`, {});
 }
 
+export type RoleMappingAssignmentSummary = {
+  assignmentId: string;
+  decisionStatus: string;
+  roleName: string | null;
+  level: string | null;
+  track: string | null;
+  managerComment: string | null;
+  rejectionReason: string | null;
+  proposedAt: string;
+  decidedAt: string | null;
+  replacesAssignmentId: string | null;
+};
+
 export type RoleMappingReportee = {
   employeeId: string;
   name: string;
   profileStatus: string;
   hasCompleteProfile: boolean;
   lastRemindedAt: string | null;
-  latestAssignment: unknown | null;
+  latestAssignment: RoleMappingAssignmentSummary | null;
 };
 
 export function getManagerRoleMappingReportees(): Promise<RoleMappingReportee[]> {
@@ -2934,6 +2947,13 @@ export function getManagerRoleMappingReportees(): Promise<RoleMappingReportee[]>
 
 export function nudgeManagerProfile(employeeId: string) {
   return managerPost(`/api/manager/role-mapping/team/${encodeURIComponent(employeeId)}/nudge`, {});
+}
+
+export function assignRoleMappingRole(
+  employeeId: string,
+  body: { variantId: string; level: string; track: string | null; managerComment: string | null },
+) {
+  return managerPost(`/api/manager/role-mapping/team/${encodeURIComponent(employeeId)}/assign`, body);
 }
 
 export function confirmManagerSkill(employeeId: string, skillId: string) {

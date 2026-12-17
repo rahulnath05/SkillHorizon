@@ -73,6 +73,7 @@ public sealed record ManagerPerson(
     bool RoleRetired,
     bool Overdue,
     bool Provisional,
+    bool AwaitingEmployeeApproval,
     string? SuggestedLevel,
     string? Role,
     Guid? VariantId,
@@ -83,7 +84,7 @@ public sealed record ManagerPerson(
     string? VersionLabel,
     IReadOnlyList<string> Gaps)
 {
-    public bool Official => VariantId is not null && !Provisional;
+    public bool Official => VariantId is not null && !Provisional && !AwaitingEmployeeApproval;
 }
 
 public sealed record ManagerPersonDetail(
