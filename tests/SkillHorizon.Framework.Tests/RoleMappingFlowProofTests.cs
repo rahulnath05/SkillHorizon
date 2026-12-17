@@ -121,6 +121,36 @@ public sealed class RoleMappingFlowProofTests
     }
 
     [Fact]
+    public async Task Reportees_list_marks_built_profile_and_last_reminded_at()
+    {
+        var (manager, incomplete, _) = await PrepareReadyEmployeeAsync(profileOnly: true);
+        var complete = "rm-complete-" + _suffix;
+        await Execute(
+            "INSERT INTO workforce.person (employee_id, legal_entity_id, country_code, manager_employee_id, employment_status, personal_learning_assigned, display_name, projected_at, email, designation_code) VALUES ($1, 'LE-LOCAL', 'IN', $2, 'active', true, 'Complete', now(), $1 || '@local', 'associate')",
+            complete,
+            manager);
+        await Execute(
+            "INSERT INTO workforce.person_team_membership (membership_id, employee_id, manager_employee_id, from_date) VALUES (gen_random_uuid(), $1, $2, CURRENT_DATE)",
+            complete,
+            manager);
+        await Execute("INSERT INTO job_roles.skill_profile (employee_id, status, completed_at) VALUES ($1, 'done', now())", complete);
+        await Execute(
+            "INSERT INTO job_roles.employee_skill (employee_id, skill_id, self_level, status) SELECT $1, skill_id, 2, 'pending' FROM skill_language.skill LIMIT 1",
+            complete);
+        using var api = _infrastructure.Api.CreateClient();
+        await Send(api, HttpMethod.Post, $"/manager/role-mapping/team/{incomplete}/nudge", manager, "people_manager", null);
+        var response = await Send(api, HttpMethod.Get, "/manager/role-mapping/reportees", manager, "people_manager", null);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var rows = JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync());
+        var incompleteRow = rows.EnumerateArray().Single(row => row.GetProperty("employeeId").GetString() == incomplete);
+        var completeRow = rows.EnumerateArray().Single(row => row.GetProperty("employeeId").GetString() == complete);
+        Assert.False(incompleteRow.GetProperty("hasCompleteProfile").GetBoolean());
+        Assert.NotEqual(JsonValueKind.Null, incompleteRow.GetProperty("lastRemindedAt").ValueKind);
+        Assert.True(completeRow.GetProperty("hasCompleteProfile").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, completeRow.GetProperty("lastRemindedAt").ValueKind);
+    }
+
+    [Fact]
     public async Task Nudge_is_refused_when_skill_profile_is_complete()
     {
         var (manager, employee, _) = await PrepareReadyEmployeeAsync();

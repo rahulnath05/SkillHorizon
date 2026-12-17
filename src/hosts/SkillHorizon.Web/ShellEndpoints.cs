@@ -54,7 +54,8 @@ public static class ShellEndpoints
         app.MapPost("/api/manager/team/{employeeId}/preselect", (Delegate)ManagerPreselect);
         app.MapPost("/api/manager/team/{employeeId}/change", (Delegate)ManagerChangeAssignment);
         app.MapPost("/api/manager/team/{employeeId}/remove", (Delegate)ManagerRemove);
-        app.MapPost("/api/manager/team/{employeeId}/remind", (Delegate)ManagerRemind);
+        app.MapGet("/api/manager/role-mapping/reportees", (Delegate)ManagerRoleMappingReportees);
+        app.MapPost("/api/manager/role-mapping/team/{employeeId}/nudge", (Delegate)ManagerRoleMappingNudge);
         app.MapPost("/api/manager/team/{employeeId}/skills/{skillId:guid}/confirm", (Delegate)ManagerConfirmSkill);
         app.MapPost("/api/manager/team/{employeeId}/skills/{skillId:guid}/adjust", (Delegate)ManagerAdjustSkill);
         app.MapPost("/api/manager/flags", (Delegate)ManagerFlag);
@@ -1406,8 +1407,11 @@ public static class ShellEndpoints
     private static Task<IResult> ManagerRemove(HttpContext http, string employeeId) =>
         ManagerPostPath(http, "manager/team/" + Uri.EscapeDataString(employeeId) + "/remove");
 
-    private static Task<IResult> ManagerRemind(HttpContext http, string employeeId) =>
-        ManagerPostPath(http, "manager/team/" + Uri.EscapeDataString(employeeId) + "/remind");
+    private static Task<IResult> ManagerRoleMappingReportees(HttpContext http) =>
+        ManagerRead(http, "manager/role-mapping/reportees");
+
+    private static Task<IResult> ManagerRoleMappingNudge(HttpContext http, string employeeId) =>
+        ManagerPostPath(http, "manager/role-mapping/team/" + Uri.EscapeDataString(employeeId) + "/nudge");
 
     private static Task<IResult> ManagerConfirmSkill(HttpContext http, string employeeId, Guid skillId) =>
         ManagerPostPath(http, "manager/team/" + Uri.EscapeDataString(employeeId) + "/skills/" + skillId + "/confirm");

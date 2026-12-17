@@ -2943,6 +2943,36 @@ button.mgr-count { width: auto; font: inherit; text-align: left; }
 
 .mgr-um:last-child { border-bottom: 0; }
 .mgr-um .mgr-um-main { flex: 1 1 380px; min-width: 0; }
+.mgr-um .mgr-prof {
+  flex: 0 1 170px;
+  min-width: 140px;
+  padding-top: 2px;
+}
+.mgr-prof-lbl {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mgr-muted);
+}
+.mgr-prof-st {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ink);
+  line-height: 1.35;
+}
+.mgr-prof-st.is-built {
+  color: var(--mgr-green);
+  font-weight: 600;
+}
+.mgr-prof-quiet {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--mgr-muted);
+}
 .mgr-um .mgr-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
 .mgr-trk {
