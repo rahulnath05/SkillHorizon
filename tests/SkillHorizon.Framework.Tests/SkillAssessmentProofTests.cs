@@ -827,6 +827,61 @@ public sealed class SkillAssessmentProofTests
     }
 
     [Fact]
+    public async Task Session_result_loads_after_completed_sitting()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        var sittings = _infrastructure.Api.Services.GetRequiredService<IAssessmentSitting>();
+        var draw = _infrastructure.Api.Services.GetRequiredService<ILevelTestDraw>();
+        var scoring = _infrastructure.Api.Services.GetRequiredService<ILevelTestScoring>();
+        var results = _infrastructure.Api.Services.GetRequiredService<IAssessmentSessionResultView>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        const string skillCode = "PRG-015";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+        await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+        await AbandonOpenSessionsAsync(employeeId);
+
+        var session = await sittings.StartInitialAsync(employeeId, skillCode, today, "primary", CancellationToken.None);
+        LevelTestSubmitResult? last = null;
+        var level = session.StartLevel;
+        for (var step = 0; step < 6; step++)
+        {
+            var drawn = await draw.DrawAsync(session.SessionId, employeeId, level, CancellationToken.None);
+            last = await scoring.SubmitAsync(
+                session.SessionId,
+                drawn.AttemptId,
+                employeeId,
+                await BuildWrongAnswersAsync(drawn.AttemptId),
+                CancellationToken.None);
+            if (string.Equals(last.SessionStatus, "completed", StringComparison.Ordinal))
+                break;
+            Assert.NotNull(last.NextLevel);
+            level = last.NextLevel.Value;
+        }
+
+        Assert.NotNull(last);
+        Assert.Equal("completed", last.SessionStatus);
+
+        var screen = await results.LoadAsync(session.SessionId, employeeId, CancellationToken.None);
+        Assert.Equal(session.SessionId, screen.SessionId);
+        Assert.Equal(skillCode, screen.SkillCode);
+        Assert.False(string.IsNullOrWhiteSpace(screen.SkillName));
+        Assert.NotEmpty(screen.Levels);
+        Assert.False(screen.L5PendingGrading);
+        Assert.True(screen.ResultSaved);
+        Assert.All(screen.Levels, row => Assert.True(row.QuestionCount > 0));
+
+        await Assert.ThrowsAsync<SkillAssessmentException>(() =>
+            results.LoadAsync(session.SessionId, "person-other", CancellationToken.None));
+    }
+
+    [Fact]
     public async Task Level_test_screen_loads_drawn_questions_without_scoring_fields()
     {
         await EnsureSkillLanguageSeedAsync();

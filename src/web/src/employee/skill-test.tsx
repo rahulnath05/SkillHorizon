@@ -89,7 +89,7 @@ export function SkillTestPage() {
       setDlgSubmit(false);
       submitLock.current = false;
       if (result.sessionStatus === "completed") {
-        navigate(`/workspace/assessment-result?session=${sessionId}&verified=${result.sessionVerifiedLevel}`, { replace: true });
+        navigate(`/workspace/assessment-result?session=${sessionId}`, { replace: true });
         return;
       }
       if (result.nextLevel !== null && result.nextLevelPreview) {
