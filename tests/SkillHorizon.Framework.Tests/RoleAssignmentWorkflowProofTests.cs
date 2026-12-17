@@ -1,3 +1,7 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using SkillHorizon.Database;
@@ -138,6 +142,45 @@ public sealed class RoleAssignmentWorkflowProofTests
     }
 
     [Fact]
+    public async Task Employee_can_read_pending_role_assignment_and_reject_it()
+    {
+        var manager = "mgr-ra-" + _suffix;
+        var employee = "emp-ra-" + _suffix;
+        await SeedReport(manager, employee);
+        await Execute(
+            "INSERT INTO access.workspace_grant (grant_id, subject_id, workspace, granted_at) VALUES (gen_random_uuid(), $1, 'employee', now())",
+            employee);
+        var (variantId, levelId) = await SeedMinimalVariantAsync();
+        var assignmentId = Guid.NewGuid();
+        await Execute(
+            """
+            INSERT INTO job_roles.employee_role_assignment (
+                assignment_id, employee_id, variant_id, role_level_id, assignment_type, effective_from,
+                assigned_by, workflow_status, proposed_at, manager_comment, is_provisional)
+            VALUES ($1, $2, $3, $4, 'primary', CURRENT_DATE, $5, 'pending_employee', now(), 'Please confirm this role.', false)
+            """,
+            assignmentId,
+            employee,
+            variantId,
+            levelId,
+            manager);
+
+        using var api = _infrastructure.Api.CreateClient();
+        var read = await SendAsync(api, HttpMethod.Get, "/employee/role-assignment", employee, null);
+        Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+        var body = JsonSerializer.Deserialize<JsonElement>(await read.Content.ReadAsStringAsync());
+        Assert.Equal(assignmentId.ToString(), body.GetProperty("assignment").GetProperty("assignmentId").GetString());
+
+        var reject = await SendAsync(api, HttpMethod.Post, "/employee/role-assignment/" + assignmentId + "/reject", employee, new { reason = "I expect a different level." });
+        Assert.Equal(HttpStatusCode.OK, reject.StatusCode);
+        Assert.Equal(1, await CountAsync("SELECT count(*) FROM job_roles.notification WHERE recipient_id = $1 AND notification_type = 'role_rejected'", manager));
+
+        var empty = await SendAsync(api, HttpMethod.Get, "/employee/role-assignment", employee, null);
+        var after = JsonSerializer.Deserialize<JsonElement>(await empty.Content.ReadAsStringAsync());
+        Assert.True(after.GetProperty("assignment").ValueKind == JsonValueKind.Null);
+    }
+
+    [Fact]
     public async Task Notifications_accept_payload_and_linked_assignment()
     {
         var recipient = "note-" + _suffix;
@@ -246,6 +289,17 @@ public sealed class RoleAssignmentWorkflowProofTests
             Guid.Parse("e8bf1aa1-b71d-5b53-9a1f-ebe1cac714c7"),
             "data-analytics-wf-" + _suffix,
             name);
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(HttpClient client, HttpMethod method, string path, string subjectId, object? body)
+    {
+        var bearer = await _infrastructure.IssueTokenAsync(subjectId, "LE-LOCAL");
+        using var request = new HttpRequestMessage(method, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
+        request.Headers.Add("X-Active-Workspace", "employee");
+        if (body is not null)
+            request.Content = JsonContent.Create(body);
+        return await client.SendAsync(request);
     }
 
     private async Task<NpgsqlConnection> OpenAsync()

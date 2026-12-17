@@ -816,6 +816,16 @@ function PersonPanel({ employeeId, onClose, onChanged }: { employeeId: string; o
     <dialog ref={ref} className="mgr-dialog mgr-sheet" onClose={onClose}>
       <h2>{person?.name ?? "Person"}</h2>
       {problem ? <p role="alert">{problem}</p> : null}
+      {detail?.lastRejectionReason ? (
+        <div className="mgr-prov" role="status">
+          <b>Last rejection</b>
+          <p>{detail.lastRejectionReason}</p>
+          {detail.lastRejectedAt ? <p className="mgr-fs mgr-muted">Rejected {formatDay(detail.lastRejectedAt)}</p> : null}
+        </div>
+      ) : null}
+      {person?.provisional && person.role ? (
+        <p className="mgr-fs mgr-muted">Awaiting {person.name.split(" ")[0]}&apos;s approval for {person.role} · {person.level}.</p>
+      ) : null}
       <h3>Profile skills</h3>
       <ul>
         {detail?.profileSkills.map((skill) => (
@@ -848,7 +858,11 @@ function PersonPanel({ employeeId, onClose, onChanged }: { employeeId: string; o
       <h3>Assignment history</h3>
       <ul>
         {detail?.history.map((row, index) => (
-          <li key={`${row.from}-${index}`}>{row.role} · {row.level}{row.track ? ` · ${row.track}` : ""} · {formatDay(row.from)}{row.to ? ` to ${formatDay(row.to)}` : ""}{row.reason ? ` · ${row.reason}` : ""}{row.endReason ? ` · ${row.endReason}` : ""}</li>
+          <li key={`${row.from}-${index}`}>
+            {row.role} · {row.level}{row.track ? ` · ${row.track}` : ""}
+            {row.provisional ? " · pending employee approval" : ""}
+            {" · "}{formatDay(row.from)}{row.to ? ` to ${formatDay(row.to)}` : ""}{row.reason ? ` · ${row.reason}` : ""}{row.endReason ? ` · ${row.endReason}` : ""}
+          </li>
         ))}
       </ul>
       <div className="dialog-actions">

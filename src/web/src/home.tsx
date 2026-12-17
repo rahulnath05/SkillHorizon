@@ -7,10 +7,12 @@ import {
   getTasks,
   getEmployeeSkillRequest,
   getProfileAssignment,
+  getEmployeeRoleAssignment,
   acceptProfileAssignment,
   completeSkillRequest,
   type ProfileAssignmentView,
   type SkillRequestView,
+  type EmployeeRoleAssignmentPending,
   type EmployeeHome as HomeFigures,
   type EvidenceDocument,
   type PersonSkill,
@@ -28,6 +30,7 @@ import { AssistantPage } from "./assistant";
 import { DevelopmentPathPanel } from "./path";
 import { Sitting } from "./sitting";
 import { TaskPage, TasksPage } from "./tasks";
+import { RoleAssignmentCard } from "./employee/role-assignment-card";
 import { formatAsOf, gapText, levelLabel, useTitle } from "./ui";
 
 const screens: RailItem[] = [
@@ -115,18 +118,20 @@ function DashboardPage() {
   const [skillsPayload, setSkillsPayload] = useState<PersonSkillsPayload | null>(null);
   const [skillRequest, setSkillRequest] = useState<SkillRequestView | null>(null);
   const [assignment, setAssignment] = useState<ProfileAssignmentView | null>(null);
+  const [roleAssignment, setRoleAssignment] = useState<EmployeeRoleAssignmentPending | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useTitle("Dashboard");
 
   useEffect(() => {
     let live = true;
-    void Promise.all([getHome(), getSkills(), getEmployeeSkillRequest(), getProfileAssignment()])
-      .then(([nextHome, nextSkills, nextRequest, nextAssignment]) => {
+    void Promise.all([getHome(), getSkills(), getEmployeeSkillRequest(), getProfileAssignment(), getEmployeeRoleAssignment()])
+      .then(([nextHome, nextSkills, nextRequest, nextAssignment, nextRoleAssignment]) => {
         if (!live) return;
         setHome(nextHome);
         setSkillsPayload(nextSkills);
         setSkillRequest(nextRequest);
         setAssignment(nextAssignment);
+        setRoleAssignment(nextRoleAssignment);
         setProblem(null);
       })
       .catch((error: unknown) => {
@@ -147,6 +152,16 @@ function DashboardPage() {
         lede="Skills against the benchmark in force, open path steps, and whether a sitting is still open."
       />
       {problem ? <Problem text={problem} onRetry={() => window.location.reload()} /> : null}
+      {roleAssignment ? (
+        <RoleAssignmentCard
+          assignment={roleAssignment}
+          onResolved={() => {
+            setRoleAssignment(null);
+            window.dispatchEvent(new Event("skillhorizon-tasks"));
+          }}
+          onError={(message) => setProblem(message)}
+        />
+      ) : null}
       {skillRequest ? (
         <article className="act-card" role="status">
           <h2>Update your skills</h2>
@@ -230,6 +245,10 @@ function DashboardPage() {
             </div>
           </header>
           <ul className="gap-list">
+            <li>
+              <b>Role proposal</b>
+              <span className={roleAssignment ? "chip amber" : "chip quiet"}>{roleAssignment ? "Needs your answer" : "None waiting"}</span>
+            </li>
             <li>
               <b>Assessment</b>
               <span className={home?.sittingOpen ? "chip amber" : "chip quiet"}>{home?.sittingOpen ? "Sitting open" : "No sitting"}</span>

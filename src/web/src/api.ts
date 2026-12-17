@@ -2814,6 +2814,8 @@ export type ManagerPersonDetail = {
   tagged: boolean;
   profileDone: boolean;
   roleAssigned: boolean;
+  lastRejectionReason: string | null;
+  lastRejectedAt: string | null;
   profileSkills: ManagerProfileSkill[];
   roleFit: ManagerFit | null;
   history: { role: string; level: string; track: string | null; type: string; from: string; to: string | null; provisional: boolean; endReason: string | null; reason: string | null }[];
@@ -2921,16 +2923,16 @@ export type EmployeeRoleAssignmentPending = {
   isReassignment: boolean;
 };
 
-export function getEmployeeRoleAssignment(): Promise<{ assignment: EmployeeRoleAssignmentPending | null }> {
-  return readJson("/api/role-assignment");
+export function getEmployeeRoleAssignment(): Promise<EmployeeRoleAssignmentPending | null> {
+  return readJson<{ assignment?: EmployeeRoleAssignmentPending | null }>("/api/role-assignment").then((body) => body.assignment ?? null);
 }
 
-export function approveEmployeeRoleAssignment(assignmentId: string) {
-  return postJson(`/api/role-assignment/${assignmentId}/approve`, {});
+export function approveEmployeeRoleAssignment(assignmentId: string): Promise<void> {
+  return postOk(`/api/role-assignment/${assignmentId}/approve`, {});
 }
 
-export function rejectEmployeeRoleAssignment(assignmentId: string, reason: string) {
-  return postJson(`/api/role-assignment/${assignmentId}/reject`, { reason });
+export function rejectEmployeeRoleAssignment(assignmentId: string, reason: string): Promise<void> {
+  return postOk(`/api/role-assignment/${assignmentId}/reject`, { reason });
 }
 
 export function removeManagerRole(employeeId: string) {
