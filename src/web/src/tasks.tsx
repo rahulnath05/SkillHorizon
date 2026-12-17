@@ -1,16 +1,35 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { closeTask, getTask, getTasks, type EmployeeTask } from "./api";
+import {
+  closeTask,
+  getEmployeeRoleAssignment,
+  getEmployeeSkillRequest,
+  getTask,
+  getTasks,
+  ROLE_ASSIGNMENT_TASK_ID,
+  type EmployeeRoleAssignmentPending,
+  type EmployeeTask,
+  type SkillRequestView,
+} from "./api";
 import { PageHead } from "./frame";
 import { useTitle } from "./ui";
 
 export function TasksPage() {
   const [tasks, setTasks] = useState<EmployeeTask[] | null>(null);
+  const [roleAssignment, setRoleAssignment] = useState<EmployeeRoleAssignmentPending | null>(null);
+  const [skillRequest, setSkillRequest] = useState<SkillRequestView | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useTitle("My tasks");
   const load = useCallback(async () => {
     try {
-      setTasks(await getTasks());
+      const [pathTasks, role, request] = await Promise.all([
+        getTasks(),
+        getEmployeeRoleAssignment(),
+        getEmployeeSkillRequest(),
+      ]);
+      setTasks(pathTasks);
+      setRoleAssignment(role);
+      setSkillRequest(request);
       setProblem(null);
     } catch (error) {
       setProblem(error instanceof Error ? error.message : "The tasks could not be loaded.");
@@ -18,7 +37,8 @@ export function TasksPage() {
   }, []);
   useEffect(() => { void load(); }, [load]);
   const overdue = tasks?.filter((task) => owed(task.dueOn) === "Overdue").length ?? 0;
-  const open = tasks?.length ?? 0;
+  const extra = (roleAssignment ? 1 : 0) + (skillRequest ? 1 : 0);
+  const open = (tasks?.length ?? 0) + extra;
   return (
     <section data-screen="tasks">
       <PageHead
@@ -47,7 +67,35 @@ export function TasksPage() {
           </div>
           <Link to="/workspace/path">Open my path</Link>
         </header>
-        {tasks && tasks.length === 0 ? <p className="empty-note">Nothing is owed.</p> : null}
+        {tasks && tasks.length === 0 && !roleAssignment && !skillRequest ? <p className="empty-note">Nothing is owed.</p> : null}
+        {roleAssignment ? (
+          <Link key={ROLE_ASSIGNMENT_TASK_ID} className="task-row" to={`/workspace/tasks/${ROLE_ASSIGNMENT_TASK_ID}`}>
+            <span className="task-kind">Role</span>
+            <span className="task-main">
+              <b>Review proposed role</b>
+              <span>{[roleAssignment.roleName, roleAssignment.level, roleAssignment.track].filter(Boolean).join(" · ")}</span>
+            </span>
+            <span className="task-due">
+              <b>Now</b>
+              <span>needs you</span>
+            </span>
+            <span className="chip amber">Action</span>
+          </Link>
+        ) : null}
+        {skillRequest ? (
+          <Link className="task-row" to="/workspace/dashboard">
+            <span className="task-kind">Skills</span>
+            <span className="task-main">
+              <b>Update declared skills</b>
+              <span>{skillRequest.managerDisplayName} asked for a refresh</span>
+            </span>
+            <span className="task-due">
+              <b>Now</b>
+              <span>needs you</span>
+            </span>
+            <span className="chip amber">Action</span>
+          </Link>
+        ) : null}
         {tasks?.map((task) => {
           const state = owed(task.dueOn);
           return (

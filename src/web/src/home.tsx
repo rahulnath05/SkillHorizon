@@ -4,7 +4,8 @@ import {
   getDocuments,
   getHome,
   getSkills,
-  getTasks,
+  getOpenEmployeeTaskCount,
+  ROLE_ASSIGNMENT_TASK_ID,
   getEmployeeSkillRequest,
   getProfileAssignment,
   getEmployeeRoleAssignment,
@@ -31,6 +32,7 @@ import { DevelopmentPathPanel } from "./path";
 import { Sitting } from "./sitting";
 import { TaskPage, TasksPage } from "./tasks";
 import { RoleAssignmentCard } from "./employee/role-assignment-card";
+import { RoleAssignmentTaskPage } from "./employee/role-assignment-task";
 import { formatAsOf, gapText, levelLabel, useTitle } from "./ui";
 
 const screens: RailItem[] = [
@@ -51,9 +53,9 @@ export function EmployeeHome() {
   useEffect(() => {
     let live = true;
     const refresh = () => {
-      void getTasks()
-        .then((tasks) => {
-          if (live) setOpenTasks(tasks.length);
+      void getOpenEmployeeTaskCount()
+        .then((count) => {
+          if (live) setOpenTasks(count);
         })
         .catch(() => {
           if (live) setOpenTasks(undefined);
@@ -103,7 +105,8 @@ export function EmployeeHome() {
       currentId={current}
     >
       {current === "path" ? <DevelopmentPathPanel /> : null}
-      {current === "tasks" && stepId ? <TaskPage /> : null}
+      {current === "tasks" && stepId === ROLE_ASSIGNMENT_TASK_ID ? <RoleAssignmentTaskPage /> : null}
+      {current === "tasks" && stepId && stepId !== ROLE_ASSIGNMENT_TASK_ID ? <TaskPage /> : null}
       {current === "tasks" && !stepId ? <TasksPage /> : null}
       {current === "assessment" ? <Sitting /> : null}
       {current === "documents" ? <DocumentsPage /> : null}
@@ -181,7 +184,7 @@ function DashboardPage() {
           </button>
         </article>
       ) : null}
-      {assignment ? (
+      {assignment && !roleAssignment ? (
         <article className="act-card" role="status">
           <h2>Review your job profile</h2>
           <p>{assignment.managerDisplayName} proposed <strong>{assignment.profileName}</strong> ({assignment.profileBand}).</p>

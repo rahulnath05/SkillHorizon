@@ -18,6 +18,7 @@ import {
   confirmManagerSkill,
   flagMissingRole,
   getManagerGaps,
+  getManagerNotices,
   getManagerOverview,
   getManagerPerson,
   getManagerRole,
@@ -33,6 +34,7 @@ import {
   type ManagerChoice,
   type ManagerFit,
   type ManagerGaps,
+  type ManagerNotice,
   type ManagerOverview,
   type ManagerPerson,
   type ManagerPersonDetail,
@@ -182,11 +184,14 @@ function OverviewPage() {
   const { shell } = useShell();
   const { competency, unread, refreshMeta } = useManagerMeta();
   const [overview, setOverview] = useState<ManagerOverview | null>(null);
+  const [inbox, setInbox] = useState<ManagerNotice[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const title = greeting(shell?.displayName ?? "");
   useTitle(title);
   const load = useCallback(async () => {
-    setOverview(await getManagerOverview());
+    const [nextOverview, notices] = await Promise.all([getManagerOverview(), getManagerNotices()]);
+    setOverview(nextOverview);
+    setInbox(notices.filter((notice) => notice.unread));
     await refreshMeta();
     setProblem(null);
   }, [refreshMeta]);
@@ -221,7 +226,21 @@ function OverviewPage() {
         })}
       </div>
       <div className="mgr-card mgr-nts" id="notifications">
-        <span className="mgr-label">New roles available</span>
+        <span className="mgr-label">Inbox</span>
+        {inbox.length === 0 ? <p className="mgr-empty mgr-fs">No unread messages.</p> : null}
+        {inbox.map((notice) => (
+          <div key={notice.id} className={`mgr-nt${notice.type === "role_rejected" ? " mgr-nt-warn" : ""}`}>
+            <div className="mgr-nt-body">
+              <span className={`mgr-tag ${notice.type === "role_rejected" ? "mgr-tag-cyc" : "mgr-tag-ok"}`}>{notice.type.replaceAll("_", " ")}</span>
+              <div className="mgr-fs" style={{ marginTop: 4 }}>{notice.message}</div>
+              <div className="mgr-fs mgr-muted">{relDay(notice.at)}</div>
+            </div>
+            <button type="button" className="mgr-link" onClick={() => void markManagerNoticeRead(notice.id).then(() => void load())} aria-label="Mark read">
+              Mark read
+            </button>
+          </div>
+        ))}
+        <span className="mgr-label" style={{ marginTop: 12 }}>New roles available</span>
         {(overview?.newRoles.length ?? 0) === 0 ? <p className="mgr-empty mgr-fs">Nothing new.</p> : null}
         {overview?.newRoles.map((role) => (
           <div key={role.noticeId} className="mgr-nt">

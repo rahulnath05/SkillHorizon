@@ -2789,6 +2789,7 @@ button.mgr-count { width: auto; font: inherit; text-align: left; }
 
 .mgr-nt:first-child { border-top: 0; }
 .mgr-nt .mgr-nt-body { flex: 1 1 0; min-width: 0; }
+.mgr-nt-warn { border-radius: 10px; padding: 6px 8px; background: rgba(139, 85, 46, 0.08); }
 
 .mgr-tag {
   display: inline-block;

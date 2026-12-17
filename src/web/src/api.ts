@@ -849,6 +849,8 @@ export async function removeDeclaredSkill(skillCode: string): Promise<void> {
   if (!response.ok) throw new Error(await readError(response));
 }
 
+export const ROLE_ASSIGNMENT_TASK_ID = "role-assignment";
+
 export type EmployeeTask = {
   stepId: string;
   title: string;
@@ -860,6 +862,16 @@ export type EmployeeTask = {
 
 export function getTasks(): Promise<EmployeeTask[]> {
   return readJson<{ tasks?: EmployeeTask[] }>("/api/tasks").then((body) => body.tasks ?? []);
+}
+
+/** Path steps plus actionable items that behave like tasks (role proposal, skill request). */
+export async function getOpenEmployeeTaskCount(): Promise<number> {
+  const [tasks, role, skillRequest] = await Promise.all([
+    getTasks(),
+    getEmployeeRoleAssignment(),
+    getEmployeeSkillRequest(),
+  ]);
+  return tasks.length + (role ? 1 : 0) + (skillRequest ? 1 : 0);
 }
 
 export function getTask(stepId: string): Promise<EmployeeTask> {

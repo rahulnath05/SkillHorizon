@@ -142,6 +142,32 @@ public sealed class RoleAssignmentWorkflowProofTests
     }
 
     [Fact]
+    public async Task Catalogue_primary_assign_requires_a_built_skill_profile()
+    {
+        var employee = "ld-assign-" + _suffix;
+        await Execute(
+            """
+            INSERT INTO workforce.person (employee_id, legal_entity_id, country_code, employment_status, personal_learning_assigned, display_name, projected_at, email, designation_code)
+            VALUES ($1, 'LE-LOCAL', 'IN', 'active', true, 'LD assign proof', now(), $1 || '@local', 'associate')
+            """,
+            employee);
+        var (variantId, _) = await SeedMinimalVariantAsync();
+        await Execute("INSERT INTO job_roles.skill_profile (employee_id, status) VALUES ($1, 'done')", employee);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var write = new AssignmentWrite(employee, variantId, "Junior", null, null, "primary", DateOnly.FromDateTime(DateTime.UtcNow));
+        var conflict = await Assert.ThrowsAsync<JobRoleException>(() => roles.AssignAsync(write, "person-ld", learningAndDevelopment: true, CancellationToken.None));
+        Assert.Equal(409, conflict.Status);
+
+        var skillId = await TextAsync("SELECT skill_id::text FROM skill_language.skill LIMIT 1");
+        await Execute(
+            "INSERT INTO job_roles.employee_skill (employee_id, skill_id, self_level, status) VALUES ($1, $2, 1, 'pending')",
+            employee,
+            Guid.Parse(skillId));
+        var result = await roles.AssignAsync(write, "person-ld", learningAndDevelopment: true, CancellationToken.None);
+        Assert.Equal(employee, result.EmployeeId);
+    }
+
+    [Fact]
     public async Task Employee_can_read_pending_role_assignment_and_reject_it()
     {
         var manager = "mgr-ra-" + _suffix;

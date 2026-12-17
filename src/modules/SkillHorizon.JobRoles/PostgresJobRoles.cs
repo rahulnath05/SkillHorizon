@@ -6,10 +6,12 @@ namespace SkillHorizon.JobRoles;
 public sealed partial class PostgresJobRoles : IJobRoles
 {
     private readonly NpgsqlDataSource _dataSource;
+    private readonly ISkillProfileBuild _skillProfileBuild;
 
-    public PostgresJobRoles(NpgsqlDataSource dataSource)
+    public PostgresJobRoles(NpgsqlDataSource dataSource, ISkillProfileBuild skillProfileBuild)
     {
         _dataSource = dataSource;
+        _skillProfileBuild = skillProfileBuild;
     }
 
     public async Task<RoleList> ListAsync(string? status, string? competency, string? query, CancellationToken cancellationToken)
@@ -225,13 +227,17 @@ public sealed partial class PostgresJobRoles : IJobRoles
                 throw Missing("That person is not in the workforce.");
             if (!string.Equals(manager as string, actor, StringComparison.Ordinal))
                 throw Denied("Assign a job role only for a direct report.");
-            var profile = await ScalarAsync(connection, transaction, "SELECT status FROM job_roles.skill_profile WHERE employee_id = $1", cancellationToken, employeeId) as string;
-            if (!string.Equals(profile, "done", StringComparison.Ordinal))
-                throw Conflict("A skill profile has to be done before a role can be assigned.");
         }
         else if (await ScalarAsync(connection, transaction, "SELECT 1 FROM workforce.person WHERE employee_id = $1", cancellationToken, employeeId) is null)
         {
             throw Missing("That person is not in the workforce.");
+        }
+
+        if (type == "primary")
+        {
+            var build = await _skillProfileBuild.GetAsync(employeeId, cancellationToken).ConfigureAwait(false);
+            if (!build.IsBuilt)
+                throw Conflict("A built skill profile is required before a primary role can be assigned.");
         }
 
         var variant = await VariantHeadAsync(connection, transaction, write.VariantId, cancellationToken).ConfigureAwait(false);
