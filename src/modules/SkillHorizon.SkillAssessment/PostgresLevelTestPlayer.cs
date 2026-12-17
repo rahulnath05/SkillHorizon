@@ -129,8 +129,9 @@ public sealed class PostgresLevelTestPlayer(NpgsqlDataSource dataSource) : ILeve
             transaction);
         command.Parameters.AddWithValue(exposureId);
         command.Parameters.AddWithValue(selected.ToArray());
-        command.Parameters.Add(new NpgsqlParameter("justification", NpgsqlTypes.NpgsqlDbType.Text)
+        command.Parameters.Add(new NpgsqlParameter
         {
+            NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Text,
             Value = string.IsNullOrWhiteSpace(body.JustificationText) ? DBNull.Value : body.JustificationText.Trim(),
         });
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);

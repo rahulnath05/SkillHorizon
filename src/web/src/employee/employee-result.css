@@ -319,6 +319,12 @@
   gap: 12px;
 }
 
+.employee-screen a.emp-result-primary,
+.employee-screen a.emp-result-primary:visited {
+  color: #fffdf8;
+  font-weight: 500;
+}
+
 .emp-result-primary {
   background: var(--emp-green);
   color: #fffdf8;

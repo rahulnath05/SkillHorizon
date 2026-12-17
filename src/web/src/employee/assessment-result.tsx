@@ -61,14 +61,13 @@ function resolveUiMode(r: AssessmentSessionResult): UiMode {
 }
 
 function learningPathHref(r: AssessmentSessionResult, level: number) {
+  if (r.learningPathStepId) {
+    return `/workspace/learning-path-step?step=${encodeURIComponent(r.learningPathStepId)}`;
+  }
   const params = new URLSearchParams({
     skill: r.skillCode,
     level: String(level),
   });
-  if (r.learningPathStepId) params.set("step", r.learningPathStepId);
-  if (r.learningPathStepId) {
-    return `/workspace/learning-path-step?step=${encodeURIComponent(r.learningPathStepId)}`;
-  }
   return `/workspace/learning-path?${params}`;
 }
 

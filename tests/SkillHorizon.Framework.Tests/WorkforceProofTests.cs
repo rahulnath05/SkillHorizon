@@ -66,7 +66,7 @@ public sealed class WorkforceProofTests
         Assert.Null(await ReadPerson("kept-id"));
         var single = await ReadPerson(FixtureHrFeed.Single);
         Assert.Equal("active", single!.Status);
-        Assert.Equal(FixtureHrFeed.Single, single.DisplayName);
+        Assert.Equal(FixtureHrFeed.SingleDisplayName, single.DisplayName);
         Assert.Null(single.ManagerEmployeeId);
         Assert.True(single.PersonalLearning);
         Assert.Equal(

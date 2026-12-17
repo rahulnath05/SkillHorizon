@@ -4,6 +4,7 @@ public sealed class FixtureHrFeed : IHrFeed
 {
     public const string Multi = "person-multi";
     public const string Single = "person-single";
+    public const string SingleDisplayName = "Priya Sharma";
     public const string NoGrant = "person-nogrant";
     public const string Learning = "person-ld";
     public const string Asha = "asha-rao";
@@ -14,7 +15,7 @@ public sealed class FixtureHrFeed : IHrFeed
 
     private static readonly IReadOnlyList<HrRecord> People =
     [
-        new(Single, "LE-LOCAL", "IN", null, "active", true, Single),
+        new(Single, "LE-LOCAL", "IN", null, "active", true, SingleDisplayName),
         new(Multi, "LE-LOCAL", "IN", null, "active", true, Multi),
         new(Asha, "LE-LOCAL", "IN", Multi, "active", true, "Asha Rao"),
         new(Dev, "LE-LOCAL", "IN", Multi, "active", false, "Dev Kapoor"),

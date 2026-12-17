@@ -134,7 +134,12 @@ export function StartAssessmentPage() {
   let blockMsg = msg;
   if (!blockMsg && intro.block.kind === "cooldown" && intro.block.cooldownUntil) {
     blockMsg = formatCooldownMessage(intro.block.cooldownUntil);
-  } else if (!blockMsg && intro.block.message && intro.block.kind !== "none") {
+  } else if (
+    !blockMsg
+    && intro.block.message
+    && intro.block.kind !== "none"
+    && intro.block.kind !== "open_session"
+  ) {
     blockMsg = intro.block.message;
   }
 

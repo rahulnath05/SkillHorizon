@@ -204,8 +204,9 @@ public sealed class PostgresLearningPathScreenView(
 
         var (subTopicIds, estimatedMinutes) = await LoadLessonShapeAsync(connection, step.LessonId.Value, cancellationToken)
             .ConfigureAwait(false);
+        var navigableIds = LessonNavigation.BuildNavigableSectionIds(subTopicIds);
         var totalMinutes = estimatedMinutes > 0 ? estimatedMinutes : Math.Max(20, subTopicIds.Count * 10);
-        if (subTopicIds.Count == 0)
+        if (navigableIds.Count == 0)
             return (0, totalMinutes, totalMinutes);
 
         await using var command = new NpgsqlCommand(
@@ -222,8 +223,10 @@ public sealed class PostgresLearningPathScreenView(
             return (0, totalMinutes, totalMinutes);
 
         var sectionsDone = reader.GetFieldValue<string[]>(0);
-        var doneCount = sectionsDone.Count(id => subTopicIds.Contains(id, StringComparer.Ordinal));
-        var percent = (int)Math.Round(doneCount * 100m / subTopicIds.Count, MidpointRounding.AwayFromZero);
+        if (string.Equals(reader.GetString(1), "completed", StringComparison.Ordinal))
+            return (100, 0, totalMinutes);
+
+        var percent = LessonNavigation.PercentRead(sectionsDone, navigableIds);
         percent = Math.Clamp(percent, 0, 100);
         var remaining = (int)Math.Round(totalMinutes * (100 - percent) / 100m, MidpointRounding.AwayFromZero);
         return (percent, remaining, totalMinutes);
