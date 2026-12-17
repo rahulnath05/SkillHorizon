@@ -45,6 +45,11 @@ public sealed record SkillPrerequisite(string SkillCode, string PrerequisiteSkil
 public interface ILearningPathGenerator
 {
     Task<LearningPathGenerationResult> GenerateRolePathAsync(string employeeId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Ensures the active role path exists and has open steps for current gaps without removing existing steps.
+    /// </summary>
+    Task<LearningPathGenerationResult> SyncRolePathFromGapsAsync(string employeeId, CancellationToken cancellationToken);
 }
 
 public sealed record LearningPathGenerationResult(

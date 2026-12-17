@@ -142,9 +142,14 @@ export function AssessmentsHubPage() {
     [assessable, roleLocked],
   );
 
+  const gapCount = useMemo(
+    () => assessable.filter((skill) => skill.status === "gap").length,
+    [assessable],
+  );
+
   return (
     <EmployeeScreenShell>
-      <header className="employee-screen-head">
+      <header className="employee-screen-head emp-assess-head">
         <div>
           <h1>Assessments</h1>
           {data ? (
@@ -156,14 +161,26 @@ export function AssessmentsHubPage() {
             <p className="employee-screen-who">Choose a skill to start a sitting or reassess.</p>
           )}
         </div>
+        <Link className="employee-btn-sm emp-assess-path-link" to="/workspace/learning-path">
+          My learning path
+        </Link>
       </header>
 
       {data && assessable.length > 0 ? (
         <p className="employee-screen-summary emp-assess-lede">
+          Assessments update your verified level. Skills below your benchmark become lessons on{" "}
+          <Link to="/workspace/learning-path">My learning path</Link>.{" "}
           {readyCount} skill{readyCount === 1 ? "" : "s"} ready now
           {assessable.length > readyCount
             ? ` · ${assessable.length - readyCount} waiting on cooldown or role approval`
             : null}
+        </p>
+      ) : null}
+
+      {data && gapCount > 0 && !roleLocked ? (
+        <p className="emp-assess-gap-nudge" role="status">
+          You have {gapCount} skill{gapCount === 1 ? "" : "s"} with a gap to close. Open{" "}
+          <Link to="/workspace/learning-path">My learning path</Link> to start or continue lessons.
         </p>
       ) : null}
 

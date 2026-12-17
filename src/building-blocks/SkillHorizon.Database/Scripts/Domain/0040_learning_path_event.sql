@@ -18,6 +18,7 @@ CREATE TABLE skill_bank.learning_path_event (
         'retake_passed',
         'retake_failed',
         'regenerated',
+        'steps_synced',
         'benchmark_changed'))
 );
 CREATE INDEX ix_learning_path_event_path_created ON skill_bank.learning_path_event (learning_path_id, created_at DESC);

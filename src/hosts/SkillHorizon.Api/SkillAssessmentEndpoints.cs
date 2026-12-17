@@ -1,6 +1,7 @@
 using Npgsql;
 using SkillHorizon.Access;
 using SkillHorizon.Hosting;
+using SkillHorizon.LearningPath;
 using SkillHorizon.SkillAssessment;
 
 namespace SkillHorizon.Api;
@@ -258,6 +259,7 @@ public static class SkillAssessmentEndpoints
         HttpContext context,
         IGrantCheck grants,
         IAssessmentSessionResultView results,
+        ILearningPathGenerator pathGenerator,
         long sessionId,
         CancellationToken cancellationToken)
     {
@@ -274,6 +276,7 @@ public static class SkillAssessmentEndpoints
 
         try
         {
+            await pathGenerator.SyncRolePathFromGapsAsync(employeeId, cancellationToken).ConfigureAwait(false);
             var view = await results.LoadAsync(sessionId, employeeId, cancellationToken).ConfigureAwait(false);
             return Results.Ok(view);
         }
