@@ -660,7 +660,7 @@ CREATE TABLE missing_role_flag (
 Rules:
 
 - **Roles a manager can use.** Only ACTIVE variants of the person's competency (`person.competency_id`).
-- **Profile first.** A non-provisional assignment needs `skill_profile.status = 'done'`; enforce it in the service layer. Before that, the manager can only pre-select (`is_provisional = true`). The pre-selection becomes official when the profile is done.
+- **Profile first.** Manager assign needs a built skill profile (`skill_profile.status = 'done'` and at least one `employee_skill` row); until then, only profile reminders. Primary assignments start in `workflow_status = 'pending_employee'` and become official after the employee approves (`approved`). Growth assignments skip employee approval and insert as `approved`.
 - **Current level.** For readiness, the current level is `employee_skill.manager_level` when the manager has confirmed or adjusted it, otherwise `self_level`. Each confirm or adjust also writes a `person_skill_level` row (source `manager`), so history is kept. An adjustment needs a reason, which the employee can see.
 - **Level suggestion.** The level is suggested from the designation through the designation bands in the Levels table (sample: Associate Consultant → Junior, Consultant → Mid, Senior Consultant → Senior, Lead Consultant → Lead, Principal Consultant → Principal). When the role does not use that level, the nearest level is offered.
 - **New versions.** Activation moves open assignments to the new variant (4.3). The page shows "Changed: vN live" while `seen_variant_id` is older than the live variant, and "Got it" updates it.
