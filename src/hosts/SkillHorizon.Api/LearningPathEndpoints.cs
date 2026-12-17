@@ -20,6 +20,11 @@ public static class LearningPathEndpoints
         app.MapPost("/learning-path/results/sync", SyncAssessmentResults);
         app.MapGet("/learning-path/lessons/{lessonId:guid}/practice", ListLessonPractice);
         app.MapGet("/learning-path/{pathId:guid}/weekly-plan", GetWeeklyPlan);
+        app.MapGet("/learning-path/steps/{stepId:guid}/sections/{sectionId}/extras/{extraType}", GetLessonExtra);
+        app.MapPost("/learning-path/steps/{stepId:guid}/sections/{sectionId}/questions", AskLessonQuestion);
+        app.MapGet("/learning-path/steps/{stepId:guid}/where-next", GetLessonWhereNext);
+        app.MapGet("/learning-path/preferences", GetLearningPreferences);
+        app.MapPut("/learning-path/preferences/lesson-reference-note", DismissLessonReferenceNote);
         return app;
     }
 
@@ -447,6 +452,166 @@ public static class LearningPathEndpoints
         var snapshot = await gaps.ReadForEmployeeAsync(employeeId, cancellationToken).ConfigureAwait(false);
         return Results.Ok(snapshot);
     }
+
+    private static async Task<IResult> GetLessonExtra(
+        Guid stepId,
+        string sectionId,
+        string extraType,
+        HttpContext context,
+        IGrantCheck grants,
+        ILessonExtraService extras,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        try
+        {
+            using var result = await extras.GetOrGenerateAsync(employeeId, stepId, sectionId, extraType, cancellationToken)
+                .ConfigureAwait(false);
+            if (!result.Available)
+                return Results.Ok(new { available = false, message = result.Message });
+
+            return Results.Ok(new
+            {
+                available = true,
+                extra = System.Text.Json.JsonSerializer.Deserialize<object>(result.Extra!.RootElement.GetRawText()),
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Json(
+                new { code = "extra_failed", message = ex.Message },
+                statusCode: StatusCodes.Status422UnprocessableEntity);
+        }
+    }
+
+    private static async Task<IResult> AskLessonQuestion(
+        Guid stepId,
+        string sectionId,
+        HttpContext context,
+        IGrantCheck grants,
+        ILessonQuestionService questions,
+        AskLessonQuestionRequest body,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        try
+        {
+            using var result = await questions.AskAsync(employeeId, stepId, sectionId, body.Question ?? "", cancellationToken)
+                .ConfigureAwait(false);
+            if (result.LimitReached)
+                return Results.Json(new { answered = false, limitReached = true, message = result.Message }, statusCode: StatusCodes.Status429TooManyRequests);
+            if (!result.Answered)
+                return Results.Ok(new { answered = false, message = result.Message });
+
+            return Results.Ok(new
+            {
+                answered = true,
+                answer = System.Text.Json.JsonSerializer.Deserialize<object>(result.Answer!.RootElement.GetRawText()),
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Json(
+                new { code = "question_failed", message = ex.Message },
+                statusCode: StatusCodes.Status422UnprocessableEntity);
+        }
+    }
+
+    private sealed record AskLessonQuestionRequest(string? Question);
+
+    private static async Task<IResult> GetLessonWhereNext(
+        Guid stepId,
+        HttpContext context,
+        IGrantCheck grants,
+        ILessonWhereNextService whereNext,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        using var result = await whereNext.GetAsync(employeeId, stepId, cancellationToken).ConfigureAwait(false);
+        if (!result.Available)
+            return Results.Ok(new { available = false });
+
+        return Results.Ok(new
+        {
+            available = true,
+            whereNext = System.Text.Json.JsonSerializer.Deserialize<object>(result.WhereNext!.RootElement.GetRawText()),
+        });
+    }
+
+    private static async Task<IResult> GetLearningPreferences(
+        HttpContext context,
+        IGrantCheck grants,
+        IEmployeeLearningPreferenceStore preferences,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        var prefs = await preferences.GetAsync(employeeId, cancellationToken).ConfigureAwait(false);
+        return Results.Ok(new { lessonReferenceNoteDismissed = prefs.LessonReferenceNoteDismissed });
+    }
+
+    private static async Task<IResult> DismissLessonReferenceNote(
+        HttpContext context,
+        IGrantCheck grants,
+        IEmployeeLearningPreferenceStore preferences,
+        LessonReferenceNotePreferenceRequest body,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        await preferences.SetLessonReferenceNoteDismissedAsync(employeeId, body.Dismissed, cancellationToken).ConfigureAwait(false);
+        return Results.Ok(new { lessonReferenceNoteDismissed = body.Dismissed });
+    }
+
+    private sealed record LessonReferenceNotePreferenceRequest(bool Dismissed);
 
     private static async Task<IResult?> EmployeeWorkspaceOnly(
         IGrantCheck grants,

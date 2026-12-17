@@ -7,7 +7,7 @@ public sealed class FileBackedLearningPathAiCompletion(
     IOptions<LearningPathOptions> options,
     LessonWriterInvocationCounter writerInvocations) : ILearningPathAiCompletion
 {
-    private const string WriterFileName = "learning-path-lesson-writer.md";
+    private const string WriterFileName = LearningPathSkillPack.WriterFileName;
     private const string ExampleFileName = "learning-path-lesson-example-sql-L3.json";
 
     public Task<JsonDocument> RunLessonWriterAsync(

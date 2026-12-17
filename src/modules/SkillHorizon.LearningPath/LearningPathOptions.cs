@@ -8,6 +8,10 @@ public sealed class LearningPathOptions
     public string SkillPackDirectory { get; set; } = "docs/plans/learning-path";
 
     public int MaxLessonGenerationAttempts { get; set; } = 3;
+
+    public int MaxLessonExtraGenerationAttempts { get; set; } = 3;
+
+    public int MaxLessonQuestionsPerDay { get; set; } = 20;
 }
 
 /// <summary>Mutable test hook (always zero in production requests).</summary>

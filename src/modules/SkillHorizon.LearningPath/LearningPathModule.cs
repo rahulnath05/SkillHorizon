@@ -14,6 +14,7 @@ public static class LearningPathModule
         services.AddSingleton<PostgresLessonMaterialLoader>();
         services.AddSingleton<PostgresLessonCache>();
         services.AddSingleton<LessonWriterInvocationCounter>();
+        services.AddSingleton<LessonExtenderInvocationCounter>();
         services.AddSingleton<LessonCheckTestOverrides>();
         services.AddSingleton<ILearningPathAiCompletion, FileBackedLearningPathAiCompletion>();
         services.AddSingleton<ILessonChecker, DeterministicLessonChecker>();
@@ -27,6 +28,13 @@ public static class LearningPathModule
         services.AddSingleton<IWeeklyPlanWriter, PostgresWeeklyPlanWriter>();
         services.AddSingleton<ILearningPathScreenView, PostgresLearningPathScreenView>();
         services.AddSingleton<ILearningPathStepDetailView, PostgresLearningPathStepDetailView>();
+        services.AddSingleton<PostgresLessonExtenderStepResolver>();
+        services.AddSingleton<ILessonExtenderStepResolver>(sp => sp.GetRequiredService<PostgresLessonExtenderStepResolver>());
+        services.AddSingleton<ILessonExtenderAiCompletion, FileBackedLessonExtenderAiCompletion>();
+        services.AddSingleton<ILessonExtraService, PostgresLessonExtraService>();
+        services.AddSingleton<ILessonQuestionService, PostgresLessonQuestionService>();
+        services.AddSingleton<ILessonWhereNextService, PostgresLessonWhereNextService>();
+        services.AddSingleton<IEmployeeLearningPreferenceStore, PostgresEmployeeLearningPreferenceStore>();
         return services;
     }
 }

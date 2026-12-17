@@ -19,6 +19,14 @@ public interface ILessonChecker
         LessonWriterMaterial material,
         int attempt,
         CancellationToken cancellationToken);
+
+    Task<LessonCheckOutcome> CheckExtraAsync(
+        JsonElement extra,
+        LessonWriterMaterial material,
+        string extraType,
+        string sectionId,
+        int attempt,
+        CancellationToken cancellationToken);
 }
 
 public sealed record LessonCheckOutcome(
