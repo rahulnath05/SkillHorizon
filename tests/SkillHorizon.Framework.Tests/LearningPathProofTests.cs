@@ -687,9 +687,8 @@ public sealed class LearningPathProofTests
         await EnsureCompetencyAsync();
         await roles.SeedAsync(CancellationToken.None);
 
-        const string employeeId = "person-single";
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        await EnsureActiveAssignmentAsync(employeeId, today);
+        var employeeId = await PrepareIsolatedEmployeeForPathAsync(today);
         await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
 
         const string gapSkill = "PRG-015";
@@ -1170,6 +1169,33 @@ public sealed class LearningPathProofTests
         if ((long)(await count.ExecuteScalarAsync())! > 0)
             return;
         SchemaMigrator.ApplyCatalogueSeed(_infrastructure.DomainConnection);
+    }
+
+    private async Task<string> PrepareIsolatedEmployeeForPathAsync(DateOnly effective)
+    {
+        var employeeId = "lp-sync-" + Guid.NewGuid().ToString("N")[..12];
+        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        {
+            await connection.OpenAsync();
+            await using var person = new NpgsqlCommand(
+                """
+                INSERT INTO workforce.person (
+                    employee_id, legal_entity_id, country_code, manager_employee_id, employment_status,
+                    personal_learning_assigned, display_name, projected_at, email)
+                VALUES ($1, 'LE-LOCAL', 'ZZ', NULL, 'active', true, 'Path sync proof', now(), $1 || '@local')
+                """,
+                connection);
+            person.Parameters.AddWithValue(employeeId);
+            await person.ExecuteNonQueryAsync();
+            await using var grant = new NpgsqlCommand(
+                "INSERT INTO access.workspace_grant (grant_id, subject_id, workspace, granted_at) VALUES (gen_random_uuid(), $1, 'employee', now())",
+                connection);
+            grant.Parameters.AddWithValue(employeeId);
+            await grant.ExecuteNonQueryAsync();
+        }
+
+        await EnsureActiveAssignmentAsync(employeeId, effective);
+        return employeeId;
     }
 
     private async Task EnsureActiveAssignmentAsync(string employeeId, DateOnly effective)
