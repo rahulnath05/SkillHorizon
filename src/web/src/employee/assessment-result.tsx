@@ -87,7 +87,12 @@ function ResultLevelRows({ levels, passMarkPercent }: { levels: AssessmentSessio
           resultClass += " is-fail";
           label = "Not passed";
         }
-        const pct = row.scorePercent !== null ? `${Math.round(row.scorePercent)}%` : "—";
+        const pct =
+          row.correctCount !== null && row.questionCount > 0
+            ? `${Math.round((100 * row.correctCount) / row.questionCount)}%`
+            : row.scorePercent !== null
+              ? `${Math.round(row.scorePercent)}%`
+              : "—";
         return (
           <div className="emp-result-lrow" key={row.level}>
             <span className="lv">L{row.level}</span>

@@ -201,7 +201,7 @@ BEGIN
             v_demo_sess,
             timestamptz '2026-12-08 09:00:00+00',
             timestamptz '2026-12-08 09:12:00+00',
-            84.00,
+            87.50,
             'passed');
 
         INSERT INTO skill_bank.assessment_attempt (
@@ -216,8 +216,18 @@ BEGIN
             v_demo_sess,
             timestamptz '2026-12-08 09:15:00+00',
             timestamptz '2026-12-08 09:28:00+00',
-            52.00,
+            50.00,
             'failed');
+    END IF;
+
+    IF v_demo_sess IS NOT NULL THEN
+        UPDATE skill_bank.assessment_attempt
+           SET score_percent = 87.50, outcome = 'passed'
+         WHERE session_id = v_demo_sess AND level_tested = 1;
+
+        UPDATE skill_bank.assessment_attempt
+           SET score_percent = 50.00, outcome = 'failed'
+         WHERE session_id = v_demo_sess AND level_tested = 2;
     END IF;
 
     UPDATE skill_bank.employee_skill_progress esp
