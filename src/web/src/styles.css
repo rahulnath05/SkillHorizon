@@ -2973,6 +2973,29 @@ button.mgr-count { width: auto; font: inherit; text-align: left; }
   line-height: 1.35;
   color: var(--mgr-muted);
 }
+.mgr-wait-emp {
+  margin: 6px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mgr-green);
+}
+.mgr-assign-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+.mgr-assign-hint {
+  margin: 0;
+  max-width: 11rem;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--mgr-muted);
+}
+.mgr-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
 .mgr-um .mgr-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
 .mgr-trk {

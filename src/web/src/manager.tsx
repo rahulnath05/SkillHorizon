@@ -14,6 +14,7 @@ import { PersonaFrame, type RailItem } from "./frame";
 import {
   adjustManagerSkill,
   assignManagerRole,
+  assignRoleMappingRole,
   changeManagerRole,
   confirmManagerSkill,
   flagMissingRole,
@@ -87,6 +88,11 @@ function profileNudgeDay(value: string) {
   const at = new Date(value);
   if (Number.isNaN(at.getTime())) return formatDay(value);
   return at.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function reporteePending(reportee: RoleMappingReportee | undefined) {
+  const assignment = reportee?.latestAssignment;
+  return assignment?.decisionStatus === "pending_employee" ? assignment : null;
 }
 
 function skillProfileState(reportee: RoleMappingReportee | undefined) {
@@ -382,9 +388,11 @@ function UnmappedPage() {
           <p className="mgr-empty">{people.length ? "No one matches this filter." : "Everyone on your team has a role."}</p>
         ) : null}
         {shown.map((person) => {
-          const done = !person.profilePending;
-          const steps = done ? ["done", "done", "cur"] : ["done", "cur", "todo"];
-          const profile = skillProfileState(profiles[person.employeeId]);
+          const reportee = profiles[person.employeeId];
+          const profile = skillProfileState(reportee);
+          const pending = reporteePending(reportee);
+          const profileDone = profile.built;
+          const steps = profileDone ? (pending ? ["done", "done", "cur"] : ["done", "done", "cur"]) : ["done", "cur", "todo"];
           const nudgeHint = nudgeHints[person.employeeId];
           return (
             <div key={person.employeeId} className="mgr-um">
@@ -415,6 +423,7 @@ function UnmappedPage() {
                     Provisional: <b>{person.role} · {person.level}</b> · becomes official when the profile is done
                   </div>
                 ) : null}
+                {pending ? <p className="mgr-wait-emp">Waiting for employee</p> : null}
               </div>
               <div className="mgr-prof" aria-label="Skill profile status">
                 <span className="mgr-prof-lbl">Skill profile</span>
@@ -422,49 +431,57 @@ function UnmappedPage() {
                 {nudgeHint ? <p className="mgr-prof-quiet">{nudgeHint}</p> : null}
               </div>
               <div className="mgr-acts">
-                {done ? (
-                  <button type="button" className="mgr-btn p sm" onClick={() => setChoice({ person, mode: "assign" })}>
-                    Assign role
-                  </button>
-                ) : (
-                  <>
-                    {!profile.built ? (
-                      <button
-                        type="button"
-                        className="mgr-btn p sm"
-                        onClick={() => {
-                          const last = profile.lastRemindedAt;
-                          if (last && Date.now() - new Date(last).getTime() < PROFILE_NUDGE_COOLDOWN_MS) {
-                            setNudgeHints((prev) => ({
-                              ...prev,
-                              [person.employeeId]: `Already nudged on ${profileNudgeDay(last)}. You can nudge again after 24 hours.`,
-                            }));
-                            return;
-                          }
-                          void nudgeManagerProfile(person.employeeId)
-                            .then(() => {
-                              setNudgeHints((prev) => {
-                                const next = { ...prev };
-                                delete next[person.employeeId];
-                                return next;
-                              });
-                              return load();
-                            })
-                            .catch((error: unknown) => {
-                              const message =
-                                error instanceof Error ? error.message : "The nudge could not be sent.";
-                              setNudgeHints((prev) => ({ ...prev, [person.employeeId]: message }));
-                            });
-                        }}
-                      >
-                        Nudge
-                      </button>
-                    ) : null}
-                    <button type="button" className="mgr-btn sm" onClick={() => setChoice({ person, mode: "preselect" })}>
-                      {person.provisional ? "Edit pre-selection" : "Pre-select role"}
+                {pending ? null : (
+                  <div className="mgr-assign-wrap">
+                    <button
+                      type="button"
+                      className="mgr-btn p sm"
+                      disabled={!profileDone}
+                      onClick={() => profileDone && setChoice({ person, mode: "assign" })}
+                    >
+                      Assign role
                     </button>
-                  </>
+                    {!profileDone ? (
+                      <p className="mgr-assign-hint">Available once the skill profile is built</p>
+                    ) : null}
+                  </div>
                 )}
+                {!profileDone ? (
+                  <button
+                    type="button"
+                    className="mgr-btn p sm"
+                    onClick={() => {
+                      const last = profile.lastRemindedAt;
+                      if (last && Date.now() - new Date(last).getTime() < PROFILE_NUDGE_COOLDOWN_MS) {
+                        setNudgeHints((prev) => ({
+                          ...prev,
+                          [person.employeeId]: `Already nudged on ${profileNudgeDay(last)}. You can nudge again after 24 hours.`,
+                        }));
+                        return;
+                      }
+                      void nudgeManagerProfile(person.employeeId)
+                        .then(() => {
+                          setNudgeHints((prev) => {
+                            const next = { ...prev };
+                            delete next[person.employeeId];
+                            return next;
+                          });
+                          return load();
+                        })
+                        .catch((error: unknown) => {
+                          const message = error instanceof Error ? error.message : "The nudge could not be sent.";
+                          setNudgeHints((prev) => ({ ...prev, [person.employeeId]: message }));
+                        });
+                    }}
+                  >
+                    Nudge
+                  </button>
+                ) : null}
+                {!pending ? (
+                  <button type="button" className="mgr-btn sm" onClick={() => setChoice({ person, mode: "preselect" })}>
+                    {person.provisional ? "Edit pre-selection" : "Pre-select role"}
+                  </button>
+                ) : null}
                 <button type="button" className="mgr-link" onClick={() => setFlagFor(person)}>
                   Flag missing role
                 </button>
@@ -473,7 +490,19 @@ function UnmappedPage() {
           );
         })}
       </div>
-      {choice ? <AssignDialog person={choice.person} mode={choice.mode} roles={roles} onClose={() => setChoice(null)} onSaved={() => { setChoice(null); void load(); }} /> : null}
+      {choice ? (
+        <AssignDialog
+          person={choice.person}
+          mode={choice.mode}
+          roles={roles}
+          pendingApproval={choice.mode === "assign"}
+          onClose={() => setChoice(null)}
+          onSaved={() => {
+            setChoice(null);
+            void load();
+          }}
+        />
+      ) : null}
       {flagFor ? <FlagDialog employeeId={flagFor.employeeId} onClose={() => setFlagFor(null)} /> : null}
       {openId ? <PersonPanel employeeId={openId} onClose={() => setOpenId(null)} onChanged={() => void load()} /> : null}
     </section>
@@ -785,28 +814,54 @@ function RolesPage() {
   );
 }
 
-function AssignDialog({ person, mode, roles, onClose, onSaved }: { person: ManagerPerson; mode: "assign" | "preselect" | "change"; roles: ManagerRoleCard[]; onClose: () => void; onSaved: () => void }) {
+function AssignDialog({
+  person,
+  mode,
+  roles,
+  pendingApproval,
+  onClose,
+  onSaved,
+}: {
+  person: ManagerPerson;
+  mode: "assign" | "preselect" | "change";
+  roles: ManagerRoleCard[];
+  pendingApproval?: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   const ref = useDialog(true);
   const initial = roles[0];
   const [variantId, setVariantId] = useState(person.variantId ?? initial?.variantId ?? "");
   const role = roles.find((item) => item.variantId === variantId) ?? initial;
-  const [level, setLevel] = useState(person.level ?? person.suggestedLevel ?? role?.levels[0] ?? "");
+  const [level, setLevel] = useState(() =>
+    pendingApproval && mode === "assign" ? "" : person.level ?? person.suggestedLevel ?? role?.levels[0] ?? "",
+  );
   const [track, setTrack] = useState(person.track ?? role?.tracks[0] ?? "");
   const [growthId, setGrowthId] = useState("");
   const [reason, setReason] = useState("");
+  const [managerComment, setManagerComment] = useState("");
   const [preview, setPreview] = useState<ManagerFit | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
     if (!role) return;
+    if (pendingApproval && mode === "assign") {
+      if (level && !role.levels.includes(level)) setLevel("");
+      if (role.tracks.length > 0 && !role.tracks.includes(track)) setTrack(role.tracks[0] ?? "");
+      return;
+    }
     if (!role.levels.includes(level)) setLevel(person.suggestedLevel && role.levels.includes(person.suggestedLevel) ? person.suggestedLevel : role.levels[0] ?? "");
     if (role.tracks.length > 0 && !role.tracks.includes(track)) setTrack(role.tracks[0] ?? "");
-  }, [role, level, track, person.suggestedLevel]);
+  }, [role, level, track, person.suggestedLevel, pendingApproval, mode]);
   useEffect(() => {
     if (!variantId || !level) return;
     void previewManagerRole(person.employeeId, variantId, level, track).then(setPreview).catch(() => setPreview(null));
   }, [person.employeeId, variantId, level, track]);
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (pendingApproval && mode === "assign" && !level) {
+      setProblem("Choose a level for this role.");
+      return;
+    }
     const growth = roles.find((item) => item.variantId === growthId);
     const choice: ManagerChoice = {
       variantId,
@@ -819,29 +874,59 @@ function AssignDialog({ person, mode, roles, onClose, onSaved }: { person: Manag
     try {
       if (mode === "preselect") await preselectManagerRole(person.employeeId, choice);
       else if (mode === "change") await changeManagerRole(person.employeeId, { ...choice, reason });
-      else await assignManagerRole(person.employeeId, choice);
+      else if (pendingApproval) {
+        const comment = managerComment.trim();
+        await assignRoleMappingRole(person.employeeId, {
+          variantId,
+          level,
+          track: track || null,
+          managerComment: comment.length > 0 ? comment : null,
+        });
+      } else await assignManagerRole(person.employeeId, choice);
       onSaved();
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : "The role could not be saved.");
+      const raw = error instanceof Error ? error.message : "The role could not be saved.";
+      if (/pending role assignment/i.test(raw)) {
+        setProblem(`Already waiting for ${person.name} to respond`);
+      } else {
+        setProblem(raw);
+      }
     }
   }
   return (
     <dialog ref={ref} className="mgr-dialog" onClose={onClose}>
       <form onSubmit={(event) => void submit(event)}>
         <h2>{mode === "preselect" ? "Pre-select role" : mode === "change" ? "Change role" : "Assign role"}</h2>
-        <p>{person.name}. The level starts from their designation. You can change it.</p>
-        {problem ? <p role="alert">{problem}</p> : null}
+        <p>
+          {person.name}.
+          {pendingApproval && mode === "assign"
+            ? " Choose a role and level. The employee will approve or reject your proposal."
+            : " The level starts from their designation. You can change it."}
+        </p>
+        {problem ? <p role="alert" className="mgr-problem">{problem}</p> : null}
         <label>Role<select value={variantId} onChange={(event) => setVariantId(event.target.value)}>{roles.map((item) => <option key={item.variantId} value={item.variantId}>{item.name}</option>)}</select></label>
-        <label>Level<select value={level} onChange={(event) => setLevel(event.target.value)}>{role?.levels.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+        <label>
+          Level
+          <select value={level} onChange={(event) => setLevel(event.target.value)} required={pendingApproval && mode === "assign"}>
+            {pendingApproval && mode === "assign" ? <option value="">Select level</option> : null}
+            {role?.levels.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+        </label>
         {role && role.tracks.length > 0 ? <label>Track<select value={track} onChange={(event) => setTrack(event.target.value)}>{role.tracks.map((item) => <option key={item} value={item}>{item}</option>)}</select></label> : null}
-        {mode !== "change" ? (
+        {pendingApproval && mode === "assign" ? (
+          <label>
+            Manager comment <span className="mgr-muted">(optional, shown to the employee)</span>
+            <textarea value={managerComment} onChange={(event) => setManagerComment(event.target.value)} rows={3} />
+          </label>
+        ) : null}
+        {mode !== "change" && !(pendingApproval && mode === "assign") ? (
           <label>Growth role
             <select value={growthId} onChange={(event) => setGrowthId(event.target.value)}>
               <option value="">None</option>
               {roles.map((item) => <option key={item.variantId} value={item.variantId}>{item.name}</option>)}
             </select>
           </label>
-        ) : <label>Reason<textarea required value={reason} onChange={(event) => setReason(event.target.value)} /></label>}
+        ) : mode === "change" ? <label>Reason<textarea required value={reason} onChange={(event) => setReason(event.target.value)} /></label> : null}
         {preview ? (
           <div>
             <p>Expected readiness {preview.readinessPct}%</p>
@@ -851,7 +936,7 @@ function AssignDialog({ person, mode, roles, onClose, onSaved }: { person: Manag
           </div>
         ) : null}
         <div className="dialog-actions">
-          <button type="submit">{mode === "preselect" ? "Pre-select" : "Save"}</button>
+          <button type="submit">{mode === "preselect" ? "Pre-select" : pendingApproval && mode === "assign" ? "Send for approval" : "Save"}</button>
           <button type="button" onClick={onClose}>Cancel</button>
         </div>
       </form>

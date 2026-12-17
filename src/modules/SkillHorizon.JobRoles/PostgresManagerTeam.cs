@@ -589,7 +589,7 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
             """
             SELECT p.employee_id, p.display_name, COALESCE(des.display_name, ''), m.from_date,
                    COALESCE(sp.status, 'not_started'),
-                   a.assignment_id IS NOT NULL, COALESCE(a.is_provisional, false),
+                   a.assignment_id IS NOT NULL, COALESCE(a.is_provisional, false), COALESCE(a.decision_status, ''),
                    f.name, a.variant_id, lv.level_code, tr.name,
                    v.active_version_id, a.seen_version_id, vv.version_number, dl.level_code,
                    COALESCE((
@@ -621,14 +621,15 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
             var days = Math.Max(0, today.DayNumber - added.DayNumber);
             var open = reader.GetBoolean(5);
             var provisional = open && reader.GetBoolean(6);
-            var official = open && !provisional;
+            var awaitingEmployee = open && string.Equals(reader.GetString(7), "pending_employee", StringComparison.Ordinal);
+            var official = open && !provisional && !awaitingEmployee;
             var profile = reader.GetString(4);
             var pending = !string.Equals(profile, "done", StringComparison.Ordinal);
-            var retired = !official && string.Equals(reader.GetString(15), "role_retired", StringComparison.Ordinal);
-            Guid? active = reader.IsDBNull(11) ? null : reader.GetGuid(11);
-            Guid? seen = reader.IsDBNull(12) ? null : reader.GetGuid(12);
+            var retired = !official && string.Equals(reader.GetString(16), "role_retired", StringComparison.Ordinal);
+            Guid? active = reader.IsDBNull(12) ? null : reader.GetGuid(12);
+            Guid? seen = reader.IsDBNull(13) ? null : reader.GetGuid(13);
             var changed = official && active is not null && seen != active;
-            var version = reader.IsDBNull(13) ? (int?)null : reader.GetInt32(13);
+            var version = reader.IsDBNull(14) ? (int?)null : reader.GetInt32(14);
             people.Add(new ManagerPerson(
                 reader.GetString(0),
                 reader.GetString(1),
@@ -638,13 +639,14 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
                 profile,
                 pending,
                 retired,
-                !official && days > 30,
+                !official && !awaitingEmployee && days > 30,
                 provisional,
-                reader.IsDBNull(14) ? null : reader.GetString(14),
-                reader.IsDBNull(7) ? null : reader.GetString(7),
-                reader.IsDBNull(8) ? null : reader.GetGuid(8),
-                reader.IsDBNull(9) ? null : reader.GetString(9),
+                awaitingEmployee,
+                reader.IsDBNull(15) ? null : reader.GetString(15),
+                reader.IsDBNull(8) ? null : reader.GetString(8),
+                reader.IsDBNull(9) ? null : reader.GetGuid(9),
                 reader.IsDBNull(10) ? null : reader.GetString(10),
+                reader.IsDBNull(11) ? null : reader.GetString(11),
                 null,
                 changed,
                 changed && version is int number ? $"v{number} live" : null,
