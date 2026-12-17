@@ -99,7 +99,8 @@ public sealed class PostgresLearningPathGenerator(
             """
             SELECT assignment_id
             FROM job_roles.employee_role_assignment
-            WHERE employee_id = $1 AND assignment_type = 'primary' AND effective_to IS NULL
+            WHERE employee_id = $1 AND assignment_type = 'primary'
+              AND decision_status = 'approved' AND effective_to IS NULL
             ORDER BY effective_from DESC
             LIMIT 1
             """,
