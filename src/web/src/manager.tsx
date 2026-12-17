@@ -392,8 +392,10 @@ function UnmappedPage() {
           const profile = skillProfileState(reportee);
           const pending = reporteePending(reportee);
           const profileDone = profile.built;
-          const steps = profileDone ? (pending ? ["done", "done", "cur"] : ["done", "done", "cur"]) : ["done", "cur", "todo"];
+          const progressLabels = ["Tagged to your team", "Skill profile done", pending ? "Waiting for employee" : "Role assigned"];
+          const steps = !profileDone ? ["done", "cur", "todo"] : ["done", "done", "cur"];
           const nudgeHint = nudgeHints[person.employeeId];
+          const assignHint = "Available once the skill profile is built";
           return (
             <div key={person.employeeId} className="mgr-um">
               <div className="mgr-um-main">
@@ -408,10 +410,10 @@ function UnmappedPage() {
                   Added to your team on {formatDay(person.addedOn)} · {person.daysOnTeam} days on your team
                 </div>
                 <div className="mgr-trk" aria-label="Progress">
-                  {["Tagged to your team", "Skill profile done", "Role assigned"].map((label, index) => (
-                    <span key={label}>
+                  {progressLabels.map((label, index) => (
+                    <span key={`${person.employeeId}-${label}`}>
                       {index > 0 ? <span className="ar" aria-hidden="true"> → </span> : null}
-                      <span className={`st ${steps[index]}`}>
+                      <span className={`st ${steps[index]}${pending && index === 2 ? " is-wait" : ""}`}>
                         {steps[index] === "done" ? "✓ " : ""}
                         {label}
                       </span>
@@ -423,34 +425,31 @@ function UnmappedPage() {
                     Provisional: <b>{person.role} · {person.level}</b> · becomes official when the profile is done
                   </div>
                 ) : null}
-                {pending ? <p className="mgr-wait-emp">Waiting for employee</p> : null}
               </div>
-              <div className="mgr-prof" aria-label="Skill profile status">
-                <span className="mgr-prof-lbl">Skill profile</span>
-                <span className={`mgr-prof-st${profile.built ? " is-built" : ""}`}>{profile.label}</span>
-                {nudgeHint ? <p className="mgr-prof-quiet">{nudgeHint}</p> : null}
-              </div>
-              <div className="mgr-acts">
-                {pending ? null : (
-                  <div className="mgr-assign-wrap">
-                    <button
-                      type="button"
-                      className="mgr-btn p sm"
-                      disabled={!profileDone}
-                      onClick={() => profileDone && setChoice({ person, mode: "assign" })}
-                    >
-                      Assign role
-                    </button>
+              <div className="mgr-um-right">
+                <div className="mgr-prof" aria-label="Skill profile status">
+                  <span className="mgr-prof-lbl">Skill profile</span>
+                  <span className={`mgr-prof-st${profile.built ? " is-built" : ""}`}>{profile.label}</span>
+                  {nudgeHint ? <p className="mgr-prof-quiet">{nudgeHint}</p> : null}
+                </div>
+                <div className="mgr-um-acts">
+                  <div className="mgr-um-acts-row">
+                    {pending ? null : (
+                      <button
+                        type="button"
+                        className="mgr-btn p sm"
+                        disabled={!profileDone}
+                        title={!profileDone ? assignHint : undefined}
+                        onClick={() => profileDone && setChoice({ person, mode: "assign" })}
+                      >
+                        Assign role
+                      </button>
+                    )}
                     {!profileDone ? (
-                      <p className="mgr-assign-hint">Available once the skill profile is built</p>
-                    ) : null}
-                  </div>
-                )}
-                {!profileDone ? (
-                  <button
-                    type="button"
-                    className="mgr-btn p sm"
-                    onClick={() => {
+                      <button
+                        type="button"
+                        className="mgr-btn p sm"
+                        onClick={() => {
                       const last = profile.lastRemindedAt;
                       if (last && Date.now() - new Date(last).getTime() < PROFILE_NUDGE_COOLDOWN_MS) {
                         setNudgeHints((prev) => ({
@@ -472,19 +471,22 @@ function UnmappedPage() {
                           const message = error instanceof Error ? error.message : "The nudge could not be sent.";
                           setNudgeHints((prev) => ({ ...prev, [person.employeeId]: message }));
                         });
-                    }}
-                  >
-                    Nudge
-                  </button>
-                ) : null}
-                {!pending ? (
-                  <button type="button" className="mgr-btn sm" onClick={() => setChoice({ person, mode: "preselect" })}>
-                    {person.provisional ? "Edit pre-selection" : "Pre-select role"}
-                  </button>
-                ) : null}
-                <button type="button" className="mgr-link" onClick={() => setFlagFor(person)}>
-                  Flag missing role
-                </button>
+                        }}
+                      >
+                        Nudge
+                      </button>
+                    ) : null}
+                    {!pending ? (
+                      <button type="button" className="mgr-btn sm" onClick={() => setChoice({ person, mode: "preselect" })}>
+                        {person.provisional ? "Edit pre-selection" : "Pre-select role"}
+                      </button>
+                    ) : null}
+                    <button type="button" className="mgr-link" onClick={() => setFlagFor(person)}>
+                      Flag missing role
+                    </button>
+                  </div>
+                  {!pending && !profileDone ? <p className="mgr-assign-hint">{assignHint}</p> : null}
+                </div>
               </div>
             </div>
           );

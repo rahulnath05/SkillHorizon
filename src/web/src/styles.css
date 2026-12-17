@@ -2942,11 +2942,35 @@ button.mgr-count { width: auto; font: inherit; text-align: left; }
 }
 
 .mgr-um:last-child { border-bottom: 0; }
-.mgr-um .mgr-um-main { flex: 1 1 380px; min-width: 0; }
+.mgr-um .mgr-um-main { flex: 1 1 280px; min-width: 0; }
+.mgr-um-right {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: flex-start;
+  justify-content: flex-end;
+  margin-left: auto;
+  flex: 0 1 auto;
+  max-width: 100%;
+}
 .mgr-um .mgr-prof {
-  flex: 0 1 170px;
-  min-width: 140px;
+  flex: 0 1 150px;
+  min-width: 130px;
   padding-top: 2px;
+}
+.mgr-um-acts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+.mgr-um-acts-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+  align-items: center;
 }
 .mgr-prof-lbl {
   display: block;
@@ -2973,30 +2997,18 @@ button.mgr-count { width: auto; font: inherit; text-align: left; }
   line-height: 1.35;
   color: var(--mgr-muted);
 }
-.mgr-wait-emp {
-  margin: 6px 0 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--mgr-green);
-}
-.mgr-assign-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  align-items: flex-start;
-}
 .mgr-assign-hint {
   margin: 0;
-  max-width: 11rem;
+  max-width: 14rem;
   font-size: 11px;
   line-height: 1.35;
   color: var(--mgr-muted);
+  text-align: right;
 }
 .mgr-btn:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
-.mgr-um .mgr-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
 .mgr-trk {
   display: flex;
@@ -3016,6 +3028,12 @@ button.mgr-count { width: auto; font: inherit; text-align: left; }
 
 .mgr-trk .st.done { border-color: var(--mgr-okbg); background: var(--mgr-okbg); color: var(--mgr-ok); }
 .mgr-trk .st.cur { border-color: var(--mgr-green2); color: var(--mgr-green2); font-weight: 600; }
+.mgr-trk .st.cur.is-wait {
+  border-color: var(--mgr-warn);
+  background: var(--mgr-warnbg);
+  color: var(--mgr-warn);
+  font-weight: 600;
+}
 .mgr-trk .ar { color: var(--mgr-muted); }
 
 .mgr-prov {
