@@ -7,6 +7,8 @@ public static class LearningPathEndpoints
 {
     public static WebApplication MapLearningPath(this WebApplication app)
     {
+        app.MapGet("/learning-path/me", MyLearningPathScreen);
+        app.MapPut("/learning-path/{pathId:guid}/weekly-plan", SaveWeeklyPlan);
         app.MapGet("/learning-path/gap-snapshot", GapSnapshot);
         app.MapGet("/learning-path/prerequisites", Prerequisites);
         app.MapPost("/learning-path/generate", GenerateRolePath);
@@ -19,6 +21,78 @@ public static class LearningPathEndpoints
         app.MapGet("/learning-path/{pathId:guid}/weekly-plan", GetWeeklyPlan);
         return app;
     }
+
+    private static async Task<IResult> MyLearningPathScreen(
+        HttpContext context,
+        IGrantCheck grants,
+        ILearningPathScreenView screen,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        var view = await screen.LoadAsync(employeeId, cancellationToken).ConfigureAwait(false);
+        return Results.Ok(view);
+    }
+
+    private static async Task<IResult> SaveWeeklyPlan(
+        Guid pathId,
+        HttpContext context,
+        IGrantCheck grants,
+        ILearningPathScreenView screen,
+        IWeeklyPlanWriter weeklyPlans,
+        SaveWeeklyPlanRequest body,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        var current = await screen.LoadAsync(employeeId, cancellationToken).ConfigureAwait(false);
+        if (current.RolePathId != pathId)
+        {
+            return Results.Json(
+                new { code = "path_not_found", message = "That learning path was not found." },
+                statusCode: StatusCodes.Status404NotFound);
+        }
+
+        var remainingMinutes = (int)Math.Round(current.ReadingHoursLeft * 60m, MidpointRounding.AwayFromZero);
+        var saved = await weeklyPlans.SaveAsync(
+            employeeId,
+            pathId,
+            body.HoursPerWeek,
+            remainingMinutes,
+            cancellationToken).ConfigureAwait(false);
+
+        if (saved is null)
+            return Results.Ok(new { plan = (object?)null });
+
+        return Results.Ok(new
+        {
+            plan = new
+            {
+                hoursPerWeek = saved.HoursPerWeek,
+                expectedFinishDate = saved.ExpectedFinishDate,
+            },
+        });
+    }
+
+    private sealed record SaveWeeklyPlanRequest(decimal? HoursPerWeek);
 
     private static async Task<IResult> ListLessonPractice(
         Guid lessonId,

@@ -17,7 +17,7 @@ import {
   type PersonSkillsPayload,
 } from "./api";
 import { MySkillsPage } from "./employee/my-skills";
-import { EmployeePlaceholderPage } from "./employee/placeholder";
+import { LearningPathPage, LearningPathStepPlaceholderPage } from "./employee/learning-path";
 import { StartAssessmentPage } from "./employee/start-assessment";
 import { SkillTestPage } from "./employee/skill-test";
 import { AssessmentResultPage } from "./employee/assessment-result";
@@ -62,13 +62,11 @@ export function EmployeeHome() {
     };
   }, [current]);
 
+  if (screen === "learning-path-step") {
+    return <LearningPathStepPlaceholderPage />;
+  }
   if (screen === "learning-path") {
-    return (
-      <EmployeePlaceholderPage
-        title="My learning path"
-        detail="The learning path screen is coming in a later slice. Use My skills to see gaps and start assessments."
-      />
-    );
+    return <LearningPathPage />;
   }
   if (screen === "start-assessment") {
     return <StartAssessmentPage />;

@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillHorizon · My learning path</title>
+<style>
+  :root{
+    --bg:#F6F1E4; --card:#FFFDF8; --green:#1F3B2D; --green2:#2E5442;
+    --ink:#1F2A24; --muted:#6F7568; --faint:#9A9C8E;
+    --line:#E7E0CF; --line2:#EFE9DA; --track:#EAE3D2;
+    --amber:#8A5A12; --amber-bg:#F6EBD3;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
+    display:flex; min-height:100vh;
+  }
+  button{font:inherit; cursor:pointer}
+  [hidden]{display:none !important}
+
+  /* ---------- sidebar (same as screens 1, 2, 4) ---------- */
+  .side{flex:0 0 220px; background:var(--green); color:#F6F1E4; padding:28px 16px; min-height:100vh}
+  .brand{font-weight:600; font-size:16px; letter-spacing:.2px; padding:0 12px; margin-bottom:32px}
+  .nav{display:block; width:100%; text-align:left; border:0; border-radius:8px; padding:10px 12px;
+       background:var(--green2); color:#F6F1E4; font-size:14px; font-weight:500}
+
+  /* ---------- main ---------- */
+  .main{flex:1 1 auto; min-width:0; padding:28px 56px 48px}
+  .wrap{max-width:960px; margin:0}
+
+  .back{display:inline-flex; align-items:center; gap:6px; border:0; background:none; padding:0; margin:0 0 16px;
+        font-size:13px; color:var(--muted)}
+  .back:hover{color:var(--green)}
+
+  .head{display:flex; justify-content:space-between; align-items:flex-end; gap:24px; margin-bottom:20px}
+  h1{font-size:26px; font-weight:600; margin:0 0 6px; letter-spacing:-.2px}
+  .who{font-size:15px; color:var(--green2); margin:0}
+  .who span{color:var(--muted)}
+  .summary{font-size:13px; color:var(--muted); margin:4px 0 0}
+
+  /* optional weekly plan */
+  .weekly{flex:0 0 auto; display:flex; align-items:center; gap:14px; background:var(--card); border:1px solid var(--line);
+          border-radius:12px; padding:10px 14px}
+  .weekly .opt{font-size:11px; color:var(--faint); border:1px solid var(--line); border-radius:999px; padding:1px 7px}
+  .weekly .t{font-size:13px; color:var(--ink)}
+  .weekly .t b{font-weight:600}
+  .weekly .s{font-size:12px; color:var(--muted)}
+  .weekly .chg{border:0; background:none; padding:0; font-size:13px; color:var(--green2); text-decoration:underline; text-underline-offset:2px}
+  .weekly form{display:flex; align-items:center; gap:8px}
+  .weekly input{width:64px; font:inherit; font-size:13px; padding:4px 8px; border:1px solid var(--line); border-radius:7px; background:var(--card)}
+  .weekly .save{font-size:12.5px; padding:5px 10px; border-radius:7px; border:0; background:var(--green); color:#FFFDF8}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px}
+
+  /* suggested order note */
+  .suggest{display:flex; align-items:baseline; gap:10px; margin:0 4px 18px; font-size:13px}
+  .suggest b{font-weight:600; color:var(--green)}
+  .suggest span{color:var(--muted)}
+
+  .sec{margin-bottom:26px}
+  .sec-head{display:flex; align-items:baseline; justify-content:space-between; margin:0 4px 10px}
+  .sec-head h2{font-size:16px; font-weight:600; margin:0}
+  .sec.other .sec-head h2, .sec.done .sec-head h2{font-size:15px; color:var(--green2)}
+  .sec-head .cnt{font-size:12px; color:var(--muted)}
+
+  /* skill group */
+  .group{margin-bottom:12px}
+  .group:last-child{margin-bottom:0}
+  .ghead{display:flex; align-items:center; gap:10px; padding:14px 22px 10px}
+  .ghead .num{flex:0 0 24px; height:24px; border-radius:50%; background:#EFE9DA; color:var(--green2); font-size:12px; font-weight:600;
+              display:flex; align-items:center; justify-content:center}
+  .ghead .name{font-weight:600; font-size:15px}
+  .ghead .id{font-size:12px; color:var(--faint)}
+  .tag{display:inline-block; font-size:12px; padding:1px 9px; border-radius:999px; border:1px solid var(--line); color:var(--green2)}
+  .tag.other{color:var(--muted)}
+  .ghead .gap{margin-left:auto; font-size:12.5px; color:var(--muted); white-space:nowrap}
+
+  .step{display:grid; grid-template-columns: 120px 140px 150px minmax(0,1fr) 84px; align-items:center; gap:16px;
+        padding:12px 22px 14px 56px; border-top:1px solid var(--line2)}
+  .step .jump{font-size:14px; font-weight:500; white-space:nowrap}
+  .step .jump small{display:block; font-weight:400; font-size:12px; color:var(--muted)}
+  .chip{display:inline-flex; align-items:center; gap:6px; font-size:12.5px; padding:3px 10px; border-radius:999px; white-space:nowrap; justify-self:start}
+  .chip::before{content:""; width:6px; height:6px; border-radius:50%; background:currentColor; opacity:.85}
+  .chip.not_started{color:var(--muted); background:#F3EEE0}
+  .chip.in_progress{color:var(--green); background:#E3EBDF}
+  .chip.lesson_done{color:var(--green2); background:#E8EFE6}
+  .chip.ready{color:var(--green2); background:#E8EFE6}
+  .chip.passed{color:var(--muted); background:#F3EEE0}
+  .prog .bar{height:6px; background:var(--track); border-radius:3px; overflow:hidden}
+  .prog .bar > i{display:block; height:100%; background:var(--green2); border-radius:3px}
+  .prog .lbl{font-size:12px; color:var(--muted); margin-top:4px; white-space:nowrap}
+  .info{min-width:0}
+  .info .date{font-size:12.5px; color:var(--muted)}
+  .info .date.cool{color:var(--amber)}
+  .focus{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
+  .focus span{font-size:12px; color:var(--green2); border:1px solid var(--line); border-radius:999px; padding:1px 9px; background:#FBF8F0}
+  .step .act{text-align:right}
+  .btn-sm{font-size:13px; padding:6px 14px; border-radius:8px; border:1px solid #CFC6B0; background:var(--card); color:var(--green); white-space:nowrap}
+  .btn-sm:hover{border-color:var(--green2); background:#F3EEE0}
+  .btn-sm.primary{background:var(--green); border-color:var(--green); color:#FFFDF8}
+  .btn-sm.primary:hover{background:var(--green2)}
+
+  /* not tested prompt */
+  .prompt{display:flex; align-items:center; gap:16px; padding:14px 22px; margin-top:12px; border-style:dashed; background:#FBF8F0}
+  .prompt .txt{flex:1 1 auto; font-size:14px}
+  .prompt .txt b{font-weight:600}
+  .prompt .txt span{color:var(--muted)}
+
+  /* completed */
+  .done details{padding:0}
+  .done summary{list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px; padding:14px 22px; font-size:14px; color:var(--muted)}
+  .done summary::-webkit-details-marker{display:none}
+  .done summary::before{content:""; width:0; height:0; border-left:4px solid var(--faint); border-top:3.5px solid transparent; border-bottom:3.5px solid transparent; transition:transform .12s}
+  .done details[open] summary::before{transform:rotate(90deg)}
+  .done .step{color:var(--muted); padding-left:22px}
+  .done .step .jump{font-weight:400}
+
+  @media (max-width: 1000px){
+    body{flex-direction:column}
+    .side{flex:none; min-height:0; display:flex; align-items:center; gap:20px; padding:14px 20px}
+    .brand{margin:0}
+    .nav{width:auto}
+    .main{padding:20px 20px 40px}
+    .head{flex-direction:column; align-items:flex-start; gap:14px}
+  }
+  @media (max-width: 700px){
+    h1{font-size:23px}
+    .weekly{width:100%; flex-wrap:wrap}
+    .step{grid-template-columns: 1fr auto; grid-template-areas:"jump chip" "prog prog" "info info" "act act"; gap:8px 12px; padding:12px 18px 14px}
+    .step .jump{grid-area:jump}
+    .step .chip{grid-area:chip; justify-self:end}
+    .step .prog{grid-area:prog}
+    .step .info{grid-area:info}
+    .step .info:empty{display:none}
+    .step .act{grid-area:act; text-align:left}
+    .ghead{padding:14px 18px 10px; flex-wrap:wrap}
+    .ghead .gap{margin-left:0; flex-basis:100%; padding-left:34px}
+    .prompt{flex-wrap:wrap; padding:14px 18px}
+    .suggest{flex-direction:column; gap:2px}
+  }
+</style>
+</head>
+<body>
+  <aside class="side">
+    <div class="brand">SkillHorizon</div>
+    <button class="nav" type="button" aria-current="page">My learning path</button>
+  </aside>
+
+  <main class="main"><div class="wrap">
+    <button class="back" type="button" id="btnBack">← My skills</button>
+
+    <header class="head">
+      <div>
+        <h1>My learning path</h1>
+        <p class="who" id="who"></p>
+        <p class="summary" id="summary"></p>
+      </div>
+      <div class="weekly" id="weekly"></div>
+    </header>
+
+    <p class="suggest"><b>Suggested order</b><span>This is only a suggestion. Open any step you like.</span></p>
+
+    <section class="sec">
+      <div class="sec-head"><h2>Role skills</h2><span class="cnt" id="roleCount"></span></div>
+      <div id="roleGroups"></div>
+      <div id="notTested"></div>
+    </section>
+
+    <section class="sec other">
+      <div class="sec-head"><h2>Other skills I added</h2><span class="cnt" id="otherCount"></span></div>
+      <div id="otherGroups"></div>
+    </section>
+
+    <section class="sec done">
+      <div class="card done" id="completed"></div>
+    </section>
+  </div></main>
+
+<script>
+/* =====================================================================
+   Lightweight sample data (used until the real database / API is wired).
+   Consistent with screen 1 (My skills) for Priya Sharma, Data Engineer (Mid).
+   Step status values follow learning_path_step:
+   open (Not started), in_progress, done_by_employee (Lesson done),
+   retake_waiting (Lesson done, retake waits for cool-down),
+   ready_for_retake, passed.
+   ===================================================================== */
+const SAMPLE_EMPLOYEE_ID = "EMP-1042";
+
+const SAMPLE_PATH = {
+  employee: { employee_id: "EMP-1042", name: "Priya Sharma", role: "Data Engineer (Mid)" },
+  weekly_plan: { hours_per_week: 3, expected_finish: "2027-01-14" },   // optional extra
+  groups: [
+    // ---- role skills (suggested order) ----
+    { skill_id: "DNG-043", name: "Apache Spark", source: "role", tag: "Core", verified: 1, target: 2,
+      steps: [
+        { step_id: "ST-101", from: 1, to: 2, status: "in_progress", lesson_percent: 40, cooldown_until: "2026-12-31",
+          remaining_minutes: 35,
+          focus: ["Joins and aggregation", "Performance basics", "Data cleaning"] }
+      ] },
+    { skill_id: "DNG-050", name: "Data pipeline testing", source: "role", tag: "Core", verified: 1, target: 2,
+      steps: [
+        { step_id: "ST-102", from: 1, to: 2, status: "retake_waiting", lesson_percent: 100, cooldown_until: "2026-12-22",
+          remaining_minutes: 0, focus: [] }
+      ] },
+    // ---- other skills the employee added ----
+    { skill_id: "SEP-031", name: "Docker", source: "added", tag: "Other", verified: 1, target: 2,
+      steps: [
+        { step_id: "ST-201", from: 1, to: 2, status: "open", lesson_percent: 0, remaining_minutes: 60, focus: [] }
+      ] },
+    // Sample assumption: DAX shown with verified L1 and target L3 to show a 2-step skill.
+    { skill_id: "ANL-017", name: "DAX", source: "added", tag: "Other", verified: 1, target: 3,
+      steps: [
+        { step_id: "ST-202", from: 1, to: 2, status: "open", lesson_percent: 0, remaining_minutes: 60, focus: [] },
+        { step_id: "ST-203", from: 2, to: 3, status: "open", lesson_percent: 0, remaining_minutes: 60, focus: [] }
+      ] }
+  ],
+  not_tested: [
+    { skill_id: "DNG-026", name: "Apache Airflow", source: "role" }
+  ],
+  completed: [
+    // Sample assumption: an earlier step that was passed.
+    { step_id: "ST-090", skill_id: "DBS-001", name: "PostgreSQL", from: 1, to: 2, status: "passed", passed_on: "2026-12-03" }
+  ]
+};
+
+/* =====================================================================
+   Database / API hooks. Each one returns sample data for now.
+   Replace the body with the real call when the backend is ready.
+   ===================================================================== */
+
+// Real API: GET /api/employees/{employeeId}/learning-path
+//   -> the path with skill groups and steps (suggested order), lesson progress,
+//      focus sub-topics, cooldown dates, not-tested role skills, completed steps,
+//      and the optional weekly plan.
+async function loadLearningPath(employeeId) {
+  return SAMPLE_PATH;
+}
+
+// Real navigation: opens screen 6 (step detail) for this step. Every step is open.
+async function openStep(stepId) {
+  console.log("[placeholder] openStep", stepId);
+  return { ok: true, step_id: stepId };
+}
+
+// Real API: PUT /api/employees/{employeeId}/learning-path/weekly-plan
+//   body { hours_per_week } -> saves the optional weekly plan and returns the
+//   new expected_finish_date. hours = null removes the plan.
+async function setWeeklyHours(employeeId, hours) {
+  console.log("[placeholder] setWeeklyHours", employeeId, hours);
+  const plan = SAMPLE_PATH.weekly_plan;
+  if (hours === null) return null;
+  plan.hours_per_week = hours;
+  return plan;
+}
+
+// Real navigation: opens screen 2 (Start assessment) for this skill.
+async function goToAssessment(skillId) {
+  console.log("[placeholder] goToAssessment", skillId);
+  return { ok: true, skill_id: skillId };
+}
+
+// Real navigation back to screen 1 (My skills).
+function goToMySkills() {
+  window.location.href = "01-my-skills.html";
+}
+
+/* =====================================================================
+   Rendering
+   ===================================================================== */
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function shortDate(iso){ const d = new Date(iso + "T00:00:00"); return d.getDate() + " " + MONTHS[d.getMonth()]; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+const STATUS = {
+  open:            { label: "Not started",     cls: "not_started" },
+  in_progress:     { label: "In progress",     cls: "in_progress" },
+  done_by_employee:{ label: "Lesson done",     cls: "lesson_done" },
+  retake_waiting:  { label: "Lesson done",     cls: "lesson_done" },
+  ready_for_retake:{ label: "Ready for retake",cls: "ready" },
+  passed:          { label: "Passed",          cls: "passed" }
+};
+
+let path = null;
+let editingWeekly = false;
+
+function stepHtml(step){
+  const st = STATUS[step.status];
+  let date = "";
+  if (step.cooldown_until) {
+    date = step.status === "retake_waiting"
+      ? '<div class="date cool">Retake available from ' + shortDate(step.cooldown_until) + '</div>'
+      : '<div class="date cool">Retake available from ' + shortDate(step.cooldown_until) + ' · lessons are open now</div>';
+  }
+  const focus = step.focus && step.focus.length
+    ? '<div class="focus">' + step.focus.map(f => "<span>" + esc(f) + "</span>").join("") + "</div>" : "";
+  const pct = step.lesson_percent || 0;
+  const primary = step.status === "in_progress" ? " primary" : "";
+  const label = step.status === "in_progress" ? "Continue" : "Open";
+  return '<div class="step">' +
+    '<div class="jump">L' + step.from + ' → L' + step.to + '<small>Lesson L' + step.to + '</small></div>' +
+    '<span class="chip ' + st.cls + '">' + st.label + '</span>' +
+    '<div class="prog"><div class="bar"><i style="width:' + pct + '%"></i></div><div class="lbl">Lesson ' + pct + '% read</div></div>' +
+    '<div class="info">' + date + focus + '</div>' +
+    '<div class="act"><button class="btn-sm' + primary + '" type="button" data-step="' + step.step_id + '">' + label + '</button></div>' +
+  '</div>';
+}
+
+function groupHtml(g, n){
+  return '<div class="card group">' +
+    '<div class="ghead"><span class="num">' + n + '</span><span class="name">' + esc(g.name) + '</span><span class="id">' + g.skill_id + '</span>' +
+    '<span class="tag' + (g.tag === "Other" ? " other" : "") + '">' + g.tag + '</span>' +
+    '<span class="gap">Verified L' + g.verified + ' · Target L' + g.target + '</span></div>' +
+    g.steps.map(stepHtml).join("") + '</div>';
+}
+
+function renderWeekly(){
+  const w = path.weekly_plan;
+  const el = document.getElementById("weekly");
+  if (editingWeekly) {
+    el.innerHTML = '<span class="opt">Optional</span><form id="wform"><label for="wh" class="s">Hours per week</label>' +
+      '<input id="wh" type="number" min="1" max="40" step="0.5" value="' + (w ? w.hours_per_week : 3) + '">' +
+      '<button class="save" type="submit">Save</button></form>';
+    return;
+  }
+  if (!w) {
+    el.innerHTML = '<span class="opt">Optional</span><span class="s">Weekly study time</span><button class="chg" type="button" id="wchg">Set</button>';
+    return;
+  }
+  el.innerHTML = '<span class="opt">Optional</span><div><div class="t">Weekly study time: <b>' + w.hours_per_week + ' hours</b></div>' +
+    '<div class="s">Estimated finish: ' + shortDate(w.expected_finish) + '</div></div>' +
+    '<button class="chg" type="button" id="wchg">Change</button>';
+}
+
+function render(){
+  document.getElementById("who").innerHTML = esc(path.employee.name) + ' <span>· ' + esc(path.employee.role) + "</span>";
+
+  const role = path.groups.filter(g => g.source === "role");
+  const other = path.groups.filter(g => g.source === "added");
+  const openSteps = path.groups.flatMap(g => g.steps).filter(s => s.status !== "passed");
+  const mins = openSteps.reduce((a, s) => a + (s.remaining_minutes || 0), 0);
+  const hours = Math.round(mins / 60 * 2) / 2;
+  document.getElementById("summary").textContent = openSteps.length + " steps to go · about " + hours + " hours of reading left";
+
+  document.getElementById("roleGroups").innerHTML = role.map((g, i) => groupHtml(g, i + 1)).join("");
+  document.getElementById("otherGroups").innerHTML = other.map((g, i) => groupHtml(g, role.length + i + 1)).join("");
+  document.getElementById("roleCount").textContent = role.length + " skills · " + role.flatMap(g => g.steps).length + " steps";
+  document.getElementById("otherCount").textContent = other.length + " skills · " + other.flatMap(g => g.steps).length + " steps";
+
+  document.getElementById("notTested").innerHTML = path.not_tested.map(s =>
+    '<div class="card prompt"><div class="txt"><b>Not tested: ' + esc(s.name) + '</b> <span>· Take the assessment to see if you need a step</span></div>' +
+    '<button class="btn-sm" type="button" data-assess="' + s.skill_id + '">Take the assessment</button></div>').join("");
+
+  document.getElementById("completed").innerHTML = '<details><summary>Completed · ' + path.completed.length + ' step' +
+    (path.completed.length === 1 ? "" : "s") + '</summary>' +
+    path.completed.map(c => '<div class="step"><div class="jump">' + esc(c.name) + ' · L' + c.from + ' → L' + c.to + '</div>' +
+      '<span class="chip passed">Passed</span><div class="prog"></div><div class="info"><div class="date">Passed on ' + shortDate(c.passed_on) + '</div></div><div class="act"></div></div>').join("") +
+    '</details>';
+
+  renderWeekly();
+}
+
+document.addEventListener("click", async e => {
+  const step = e.target.closest("button[data-step]");
+  if (step) return openStep(step.dataset.step);
+  const assess = e.target.closest("button[data-assess]");
+  if (assess) return goToAssessment(assess.dataset.assess);
+  if (e.target.id === "btnBack") return goToMySkills();
+  if (e.target.id === "wchg") { editingWeekly = true; renderWeekly(); document.getElementById("wh").focus(); }
+});
+document.addEventListener("submit", async e => {
+  if (e.target.id !== "wform") return;
+  e.preventDefault();
+  const h = Number(document.getElementById("wh").value);
+  if (h > 0) await setWeeklyHours(SAMPLE_EMPLOYEE_ID, h);
+  editingWeekly = false;
+  renderWeekly();
+});
+
+(async function init(){
+  path = await loadLearningPath(SAMPLE_EMPLOYEE_ID);
+  render();
+})();
+</script>
+</body>
+</html>
