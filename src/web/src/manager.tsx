@@ -29,7 +29,6 @@ import {
   markManagerRoleSeen,
   preselectManagerRole,
   previewManagerRole,
-  remindManagerProfile,
   nudgeManagerProfile,
   removeManagerRole,
   useShell,
@@ -461,9 +460,6 @@ function UnmappedPage() {
                         Nudge
                       </button>
                     ) : null}
-                    <button type="button" className="mgr-btn sm" onClick={() => void remindManagerProfile(person.employeeId).then(load)}>
-                      Send reminder
-                    </button>
                     <button type="button" className="mgr-btn sm" onClick={() => setChoice({ person, mode: "preselect" })}>
                       {person.provisional ? "Edit pre-selection" : "Pre-select role"}
                     </button>

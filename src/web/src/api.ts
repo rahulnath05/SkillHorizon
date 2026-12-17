@@ -2919,10 +2919,6 @@ export function removeManagerRole(employeeId: string) {
   return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/remove`, {});
 }
 
-export function remindManagerProfile(employeeId: string) {
-  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/remind`, {});
-}
-
 export type RoleMappingReportee = {
   employeeId: string;
   name: string;
