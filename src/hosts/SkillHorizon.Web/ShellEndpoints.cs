@@ -80,9 +80,13 @@ public static class ShellEndpoints
         app.MapPost("/api/assessment/sessions/{sessionId:long}/abandon", (Delegate)AbandonLevelTestSession);
         app.MapGet("/api/learning-path/me", (Delegate)LearningPathMe);
         app.MapGet("/api/learning-path/steps/{stepId:guid}", (Delegate)LearningPathStepDetail);
+        app.MapGet("/api/learning-path/steps/{stepId:guid}/lesson", (Delegate)LearningPathLessonScreen);
         app.MapPut("/api/learning-path/{pathId:guid}/weekly-plan", (Delegate)LearningPathWeeklyPlan);
         app.MapPost("/api/learning-path/steps/{stepId:guid}/done", (Delegate)LearningPathStepDone);
         app.MapPost("/api/learning-path/steps/{stepId:guid}/retake", (Delegate)LearningPathStepRetake);
+        app.MapPost("/api/learning-path/steps/{stepId:guid}/progress", (Delegate)LearningPathLessonProgress);
+        app.MapPost("/api/learning-path/steps/{stepId:guid}/practice/{practiceItemId:guid}/complete", (Delegate)LearningPathPracticeComplete);
+        app.MapGet("/api/learning-path/lessons/{lessonId:guid}/practice", (Delegate)LearningPathLessonPractice);
         app.MapGet("/api/learning-path/steps/{stepId:guid}/sections/{sectionId}/extras/{extraType}", (Delegate)LearningPathLessonExtra);
         app.MapPost("/api/learning-path/steps/{stepId:guid}/sections/{sectionId}/questions", (Delegate)LearningPathLessonQuestion);
         app.MapGet("/api/learning-path/steps/{stepId:guid}/where-next", (Delegate)LearningPathWhereNext);
@@ -1158,6 +1162,27 @@ public static class ShellEndpoints
 
     private static Task<IResult> LearningPathStepDetail(HttpContext http, Guid stepId) =>
         EmployeeProxy(http, HttpMethod.Get, $"learning-path/steps/{stepId}", null);
+
+    private static Task<IResult> LearningPathLessonScreen(HttpContext http, Guid stepId) =>
+        EmployeeProxy(http, HttpMethod.Get, $"learning-path/steps/{stepId}/lesson", null);
+
+    private static async Task<IResult> LearningPathLessonProgress(HttpContext http, Guid stepId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await EmployeeProxy(http, HttpMethod.Post, $"learning-path/steps/{stepId}/progress", body).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> LearningPathPracticeComplete(HttpContext http, Guid stepId, Guid practiceItemId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await EmployeeProxy(http, HttpMethod.Post, $"learning-path/steps/{stepId}/practice/{practiceItemId}/complete", null).ConfigureAwait(false);
+    }
+
+    private static Task<IResult> LearningPathLessonPractice(HttpContext http, Guid lessonId) =>
+        EmployeeProxy(http, HttpMethod.Get, $"learning-path/lessons/{lessonId}/practice", null);
 
     private static async Task<IResult> LearningPathStepDone(HttpContext http, Guid stepId)
     {
