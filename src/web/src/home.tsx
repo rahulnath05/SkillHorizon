@@ -17,6 +17,7 @@ import {
   type PersonSkillsPayload,
 } from "./api";
 import { MySkillsPage } from "./employee/my-skills";
+import { MyRolePage } from "./employee/my-role";
 import { LearningPathPage } from "./employee/learning-path";
 import { StepDetailPage } from "./employee/step-detail";
 import { LessonViewPage } from "./employee/lesson";
@@ -88,6 +89,9 @@ export function EmployeeHome() {
   }
   if (current === "skills") {
     return <MySkillsPage />;
+  }
+  if (screen === "role") {
+    return <MyRolePage />;
   }
 
   const items = screens.map((item) => ({

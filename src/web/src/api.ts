@@ -282,7 +282,7 @@ export type AssignedJobProfile = {
 export type DeclaredSkill = {
   skillCode: string;
   skillName: string;
-  competencyName: string;
+  groupName: string;
   proficiencyRank: number;
   proficiencyName: string;
   note: string | null;
@@ -292,8 +292,9 @@ export type DeclaredSkill = {
 export type SkillCatalogEntry = {
   skillCode: string;
   skillName: string;
-  competencyName: string;
-  ownCompetency: boolean;
+  areaName: string;
+  groupName: string;
+  alreadyAdded: boolean;
 };
 
 export type ProficiencyLevel = { rank: number; name: string };
@@ -2971,6 +2972,37 @@ function employeePost(path: string, body: unknown) {
     if (!response.ok) throw new Error(await readError(response));
     return response.json() as Promise<unknown>;
   });
+}
+
+export type EmployeeRoleSkillRow = {
+  skillCode: string;
+  name: string;
+  benchmark: number;
+  verifiedLevel: number | null;
+  status: string | null;
+  isCore: boolean;
+};
+
+export type EmployeeRolePage = {
+  lifecycle: "none" | "pending" | "pursuing" | "active";
+  pending: RoleMappingPendingAssignment | null;
+  banner: { title: string; detail: string } | null;
+  header: {
+    roleName: string;
+    levelCode: string;
+    trackName: string | null;
+    summary: string;
+    chips: { label: string; value: string }[];
+    showTracks: boolean;
+  } | null;
+  coreAtTarget: number;
+  coreAssessable: number;
+  benchmarkAchieved: boolean;
+  sections: { title: string; hint: string | null; skills: EmployeeRoleSkillRow[] }[];
+};
+
+export function getEmployeeRolePage(): Promise<EmployeeRolePage> {
+  return readJson<EmployeeRolePage>("/api/employee/role");
 }
 
 export function getEmployeeRoleMappingPending(): Promise<RoleMappingPendingAssignment | null> {

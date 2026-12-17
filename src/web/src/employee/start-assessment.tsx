@@ -116,7 +116,7 @@ export function StartAssessmentPage() {
           {loadError}
         </p>
         {roleGate ? (
-          <Link className="employee-screen-btn-primary" to="/workspace/skills#role-proposal" style={{ marginTop: "1rem", display: "inline-block" }}>
+          <Link className="employee-screen-btn-primary" to="/workspace/role#role-proposal" style={{ marginTop: "1rem", display: "inline-block" }}>
             Review assigned role
           </Link>
         ) : null}

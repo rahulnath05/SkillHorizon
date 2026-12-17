@@ -11,7 +11,7 @@ function AssessableRow({ skill, roleLocked }: { skill: EmployeeMySkillRow; roleL
 
   let action: ReactNode = null;
   if (roleLocked) {
-    action = <span className="employee-cool">Approve role on My skills first</span>;
+    action = <span className="employee-cool">Approve your role on My role first</span>;
   } else if (cool && skill.cooldownUntil) {
     action = <span className="employee-cool">On cooldown</span>;
   } else if (skill.status === "gap" || skill.status === "not_tested" || skill.status === "at_target") {
@@ -86,7 +86,7 @@ export function AssessmentsHubPage() {
       {roleLocked ? (
         <p className="emp-role-ntf-inline">
           Role assessments stay locked until you approve the assigned role on{" "}
-          <Link to="/workspace/skills#role-proposal">My skills</Link>.
+          <Link to="/workspace/role#role-proposal">My role</Link>.
         </p>
       ) : null}
 
