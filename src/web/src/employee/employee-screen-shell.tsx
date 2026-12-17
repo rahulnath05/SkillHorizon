@@ -3,6 +3,7 @@ import {
   EmployeeJourneyChrome,
   type EmployeeJourneySection,
 } from "./employee-journey-shell";
+import { RoleAssignmentNotificationBanner } from "./role-assignment-notification";
 import "./employee-my-skills.css";
 
 export function EmployeeScreenShell({
@@ -21,6 +22,7 @@ export function EmployeeScreenShell({
       mainClassName="employee-screen-main"
       wrapClassName="employee-screen-wrap"
     >
+      <RoleAssignmentNotificationBanner />
       {children}
     </EmployeeJourneyChrome>
   );

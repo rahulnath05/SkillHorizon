@@ -1,16 +1,18 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { getMySkills, type EmployeeMySkillRow, type EmployeeMySkills } from "../api";
+import { getEmployeeRoleMappingPending, getMySkills, type EmployeeMySkillRow, type EmployeeMySkills } from "../api";
 import { EmployeeScreenShell } from "./employee-screen-shell";
 import { useTitle } from "../ui";
 
-function AssessableRow({ skill }: { skill: EmployeeMySkillRow }) {
+function AssessableRow({ skill, roleLocked }: { skill: EmployeeMySkillRow; roleLocked?: boolean }) {
   const navigate = useNavigate();
   const cool =
     skill.cooldownUntil !== null && new Date(skill.cooldownUntil).getTime() > Date.now();
 
   let action: ReactNode = null;
-  if (cool && skill.cooldownUntil) {
+  if (roleLocked) {
+    action = <span className="employee-cool">Approve role on My skills first</span>;
+  } else if (cool && skill.cooldownUntil) {
     action = <span className="employee-cool">On cooldown</span>;
   } else if (skill.status === "gap" || skill.status === "not_tested" || skill.status === "at_target") {
     action = (
@@ -44,12 +46,15 @@ export function AssessmentsHubPage() {
   useTitle("Assessments");
   const [data, setData] = useState<EmployeeMySkills | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [roleLocked, setRoleLocked] = useState(false);
 
   useEffect(() => {
     let live = true;
-    void getMySkills()
-      .then((payload) => {
-        if (live) setData(payload);
+    void Promise.all([getMySkills(), getEmployeeRoleMappingPending()])
+      .then(([payload, pending]) => {
+        if (!live) return;
+        setData(payload);
+        setRoleLocked(pending !== null);
       })
       .catch((error: unknown) => {
         if (live) setProblem(error instanceof Error ? error.message : "Could not load skills.");
@@ -78,6 +83,13 @@ export function AssessmentsHubPage() {
         </Link>
       </header>
 
+      {roleLocked ? (
+        <p className="emp-role-ntf-inline">
+          Role assessments stay locked until you approve the assigned role on{" "}
+          <Link to="/workspace/skills#role-proposal">My skills</Link>.
+        </p>
+      ) : null}
+
       {problem ? <p className="emp-lp-error">{problem}</p> : null}
       {!problem && data === null ? <p className="employee-screen-who">Loading…</p> : null}
       {data && rows.length === 0 ? (
@@ -93,7 +105,7 @@ export function AssessmentsHubPage() {
           </div>
           <div className="employee-card">
             {rows.map((skill) => (
-              <AssessableRow key={skill.skillCode} skill={skill} />
+              <AssessableRow key={skill.skillCode} skill={skill} roleLocked={roleLocked} />
             ))}
           </div>
         </section>

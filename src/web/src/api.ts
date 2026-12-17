@@ -2985,6 +2985,22 @@ export function rejectEmployeeRoleMapping(assignmentId: string, reason: string) 
   return employeePost(`/api/employee/role-mapping/assignments/${assignmentId}/reject`, { reason });
 }
 
+export type EmployeeInAppNotification = {
+  id: string;
+  type: string;
+  message: string;
+  createdAt: string;
+  unread: boolean;
+};
+
+export function getEmployeeNotifications(): Promise<EmployeeInAppNotification[]> {
+  return readJson<EmployeeInAppNotification[]>("/api/employee/notifications");
+}
+
+export function markEmployeeNotificationRead(noticeId: string) {
+  return employeePost(`/api/employee/notifications/${noticeId}/read`, {});
+}
+
 export function confirmManagerSkill(employeeId: string, skillId: string) {
   return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/skills/${skillId}/confirm`, {});
 }

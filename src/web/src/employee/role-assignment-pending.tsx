@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   approveEmployeeRoleMapping,
   getEmployeeRoleMappingPending,
@@ -21,6 +22,7 @@ function roleLine(pending: RoleMappingPendingAssignment) {
 }
 
 export function RoleAssignmentPendingCard({ onResolved }: { onResolved: () => void }) {
+  const navigate = useNavigate();
   const [pending, setPending] = useState<RoleMappingPendingAssignment | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -29,22 +31,28 @@ export function RoleAssignmentPendingCard({ onResolved }: { onResolved: () => vo
   const [rejectReason, setRejectReason] = useState("");
   const rejectRef = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
-    let live = true;
+  const load = () => {
+    setLoading(true);
     void getEmployeeRoleMappingPending()
       .then((row) => {
-        if (live) setPending(row);
+        setPending(row);
+        setProblem(null);
       })
       .catch((error: unknown) => {
-        if (live) setProblem(error instanceof Error ? error.message : "The role proposal could not be loaded.");
+        setProblem(error instanceof Error ? error.message : "The role proposal could not be loaded.");
+        setPending(null);
       })
-      .finally(() => {
-        if (live) setLoading(false);
-      });
-    return () => {
-      live = false;
-    };
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    load();
   }, []);
+
+  useEffect(() => {
+    if (window.location.hash !== "#role-proposal" || loading || !pending) return;
+    document.getElementById("role-proposal")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [loading, pending]);
 
   useEffect(() => {
     const dialog = rejectRef.current;
@@ -65,6 +73,7 @@ export function RoleAssignmentPendingCard({ onResolved }: { onResolved: () => vo
       await approveEmployeeRoleMapping(pending!.assignmentId);
       setPending(null);
       onResolved();
+      navigate("/workspace/assessments");
     } catch (error: unknown) {
       setProblem(error instanceof Error ? error.message : "Approval did not succeed.");
     } finally {
@@ -76,7 +85,7 @@ export function RoleAssignmentPendingCard({ onResolved }: { onResolved: () => vo
     event.preventDefault();
     const reason = rejectReason.trim();
     if (reason.length < REJECT_MIN) {
-      setProblem(`Add at least ${REJECT_MIN} characters explaining why you are declining.`);
+      setProblem(`Add at least ${REJECT_MIN} characters explaining why you are rejecting.`);
       return;
     }
     setBusy(true);
@@ -96,10 +105,10 @@ export function RoleAssignmentPendingCard({ onResolved }: { onResolved: () => vo
 
   return (
     <>
-      <article className="emp-role-card" aria-labelledby="emp-role-card-title">
-        <h2 id="emp-role-card-title">Role proposal</h2>
+      <article className="emp-role-card" id="role-proposal" aria-labelledby="emp-role-card-title">
+        <h2 id="emp-role-card-title">Incoming assigned role</h2>
         <p className="emp-role-lede">
-          <strong>{pending.managerDisplayName}</strong> proposed <strong>{roleLine(pending)}</strong> for you on{" "}
+          <strong>{pending.managerDisplayName}</strong> assigned <strong>{roleLine(pending)}</strong> on{" "}
           {formatProposed(pending.proposedAt)}.
         </p>
         {pending.managerComment ? (
@@ -113,13 +122,13 @@ export function RoleAssignmentPendingCard({ onResolved }: { onResolved: () => vo
             {problem}
           </p>
         ) : null}
-        <span className="emp-role-note">Accept to make this role official, or decline with a short reason for your manager.</span>
+        <span className="emp-role-note">Approve to make this role official and start your role assessments.</span>
         <div className="emp-role-actions">
           <button type="button" className="employee-screen-btn-primary" disabled={busy} onClick={() => void approve()}>
-            Accept role
+            Approve
           </button>
           <button type="button" className="emp-role-decline" disabled={busy} onClick={() => setRejectOpen(true)}>
-            Decline
+            Reject
           </button>
         </div>
       </article>
@@ -133,7 +142,7 @@ export function RoleAssignmentPendingCard({ onResolved }: { onResolved: () => vo
         }}
       >
         <form onSubmit={(event) => void submitReject(event)}>
-          <h2>Decline role proposal</h2>
+          <h2>Reject assigned role</h2>
           <p>
             {roleLine(pending)} — your manager will see your reason.
           </p>
@@ -155,7 +164,7 @@ export function RoleAssignmentPendingCard({ onResolved }: { onResolved: () => vo
           ) : null}
           <div className="emp-role-dialog-actions">
             <button type="submit" className="employee-screen-btn-primary" disabled={busy}>
-              Send decline
+              Reject role
             </button>
             <button type="button" className="emp-role-decline" disabled={busy} onClick={() => setRejectOpen(false)}>
               Cancel

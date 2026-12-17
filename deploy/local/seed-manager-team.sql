@@ -92,7 +92,7 @@ INSERT INTO job_roles.employee_role_assignment (
     assignment_id, employee_id, variant_id, role_level_id, track_id, assignment_type, effective_from, assigned_by, is_provisional, seen_version_id,
     decision_status, manager_comment, proposed_at)
 SELECT gen_random_uuid(), 'pm-ready', picked.variant_id, picked.role_level_id, picked.track_id, 'primary', CURRENT_DATE, 'person-multi', false, picked.active_version_id,
-       'pending_employee', 'Please review this Mid-level Data Engineer proposal when you can.', now() - interval '2 days'
+       'pending_employee', 'This Mid-level Data Engineer track fits your current project work—please confirm.', now() - interval '2 days'
 FROM (
     SELECT v.variant_id, lv.role_level_id, tr.role_track_id AS track_id, v.active_version_id
     FROM job_roles.role_variant AS v
@@ -103,7 +103,7 @@ FROM (
     LEFT JOIN job_roles.variant_track AS vt ON vt.variant_id = v.variant_id AND vt.is_enabled
     LEFT JOIN job_roles.role_track AS tr ON tr.role_track_id = vt.track_id
     WHERE c.display_name = 'Data & Analytics'
+      AND f.code = 'RF-DE'
       AND (v.status = 'Active' OR vv.status = 'active')
-    ORDER BY f.name
     LIMIT 1
 ) AS picked;

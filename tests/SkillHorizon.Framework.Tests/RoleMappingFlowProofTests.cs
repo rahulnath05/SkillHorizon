@@ -238,6 +238,23 @@ public sealed class RoleMappingFlowProofTests
     }
 
     [Fact]
+    public async Task Assessment_start_and_intro_blocked_while_role_pending_employee()
+    {
+        var (manager, employee, variantId) = await PrepareReadyEmployeeAsync();
+        using var api = _infrastructure.Api.CreateClient();
+        await Send(api, HttpMethod.Post, $"/manager/role-mapping/team/{employee}/assign", manager, "people_manager", AssignmentBody(variantId));
+        var skillCode = await Text("SELECT public_code FROM skill_language.skill ORDER BY public_code LIMIT 1");
+        var session = await Send(api, HttpMethod.Post, "/assessment/sessions", employee, "employee", new { skillCode });
+        Assert.Equal(HttpStatusCode.Conflict, session.StatusCode);
+        var sessionBody = JsonSerializer.Deserialize<JsonElement>(await session.Content.ReadAsStringAsync());
+        Assert.Equal("role_approval_pending", sessionBody.GetProperty("code").GetString());
+        var intro = await Send(api, HttpMethod.Get, $"/assessment/skills/{skillCode}/intro", employee, "employee", null);
+        Assert.Equal(HttpStatusCode.Conflict, intro.StatusCode);
+        var introBody = JsonSerializer.Deserialize<JsonElement>(await intro.Content.ReadAsStringAsync());
+        Assert.Equal("role_approval_pending", introBody.GetProperty("code").GetString());
+    }
+
+    [Fact]
     public async Task Employee_cannot_approve_or_reject_someone_elses_assignment()
     {
         var (manager, employee, variantId) = await PrepareReadyEmployeeAsync();
