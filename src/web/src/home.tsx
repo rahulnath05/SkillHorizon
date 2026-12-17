@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { NavLink, useParams } from "react-router-dom";
+import { NavLink, Navigate, useParams } from "react-router-dom";
 import {
   getDocuments,
   getHome,
   getSkills,
-  getTasks,
+  getEmployeeRoleMappingPending,
   getEmployeeSkillRequest,
   getProfileAssignment,
   acceptProfileAssignment,
@@ -27,8 +27,6 @@ import { AssessmentResultPage } from "./employee/assessment-result";
 import { AssessmentsHubPage } from "./employee/assessments-hub";
 import { PageHead, PersonaFrame, type RailItem } from "./frame";
 import { AssistantPage } from "./assistant";
-import { DevelopmentPathPanel } from "./path";
-import { Sitting } from "./sitting";
 import { TaskPage, TasksPage } from "./tasks";
 import { formatAsOf, gapText, levelLabel, useTitle } from "./ui";
 
@@ -36,81 +34,71 @@ const screens: RailItem[] = [
   { id: "assistant", label: "Conversation", icon: "◌" },
   { id: "dashboard", label: "Dashboard", icon: "◫" },
   { id: "skills", label: "My skills", icon: "◇" },
-  { id: "path", label: "My path", icon: "↗" },
-  { id: "tasks", label: "My tasks", icon: "≡" },
-  { id: "assessment", label: "Assessment", icon: "✓" },
-  { id: "documents", label: "My documents", icon: "↑" },
+  { id: "role", label: "My role", icon: "◎" },
+  { id: "assessments", label: "Assessments", icon: "✓" },
+  { id: "learning-path", label: "My learning path", icon: "↗" },
 ];
+
+const assessmentFlow = new Set(["assessments", "start-assessment", "skill-test", "assessment-result"]);
+const learningFlow = new Set(["learning-path", "learning-path-step", "lesson"]);
+
+function employeeRailId(screen: string | undefined, stepId: string | undefined): string {
+  if (stepId || screen === "tasks") return "tasks";
+  if (!screen) return "assistant";
+  if (assessmentFlow.has(screen)) return "assessments";
+  if (learningFlow.has(screen)) return "learning-path";
+  if (screens.some((item) => item.id === screen)) return screen;
+  return "assistant";
+}
 
 export function EmployeeHome() {
   const { screen, stepId } = useParams();
-  const current = stepId || screen === "tasks" ? "tasks" : screens.some((item) => item.id === screen) ? screen! : "assistant";
-  const [openTasks, setOpenTasks] = useState<number | undefined>(undefined);
+  const current = employeeRailId(screen, stepId);
+  const [rolePending, setRolePending] = useState(false);
 
   useEffect(() => {
     let live = true;
-    const refresh = () => {
-      void getTasks()
-        .then((tasks) => {
-          if (live) setOpenTasks(tasks.length);
-        })
-        .catch(() => {
-          if (live) setOpenTasks(undefined);
-        });
-    };
-    refresh();
-    window.addEventListener("skillhorizon-tasks", refresh);
+    void getEmployeeRoleMappingPending()
+      .then((row) => {
+        if (live) setRolePending(row !== null);
+      })
+      .catch(() => {
+        if (live) setRolePending(false);
+      });
     return () => {
       live = false;
-      window.removeEventListener("skillhorizon-tasks", refresh);
     };
-  }, [current]);
+  }, [screen]);
 
-  if (screen === "learning-path-step") {
-    return <StepDetailPage />;
+  if (screen === "path") {
+    return <Navigate to="/workspace/learning-path" replace />;
   }
-  if (screen === "learning-path") {
-    return <LearningPathPage />;
-  }
-  if (screen === "lesson") {
-    return <LessonViewPage />;
-  }
-  if (screen === "assessments") {
-    return <AssessmentsHubPage />;
-  }
-  if (screen === "start-assessment") {
-    return <StartAssessmentPage />;
-  }
-  if (screen === "skill-test") {
-    return <SkillTestPage />;
-  }
-  if (screen === "assessment-result") {
-    return <AssessmentResultPage />;
-  }
-  if (current === "skills") {
-    return <MySkillsPage />;
-  }
-  if (screen === "role") {
-    return <MyRolePage />;
+  if (screen === "assessment") {
+    return <Navigate to="/workspace/assessments" replace />;
   }
 
   const items = screens.map((item) => ({
     ...item,
-    count: item.id === "tasks" ? openTasks : undefined,
+    marker: item.id === "role" && rolePending ? true : undefined,
   }));
-  const page = stepId ? "Task" : screens.find((item) => item.id === current)?.label ?? "Conversation";
+  const page = stepId
+    ? "Task"
+    : screens.find((item) => item.id === current)?.label ??
+      (assessmentFlow.has(screen ?? "") ? "Assessments" : screen === "role" ? "My role" : "Conversation");
 
   return (
-    <PersonaFrame
-      label="Employee"
-      page={page}
-      items={items}
-      currentId={current}
-    >
-      {current === "path" ? <DevelopmentPathPanel /> : null}
+    <PersonaFrame label="Employee" page={page} items={items} currentId={current}>
+      {screen === "learning-path-step" ? <StepDetailPage /> : null}
+      {screen === "learning-path" ? <LearningPathPage /> : null}
+      {screen === "lesson" ? <LessonViewPage /> : null}
+      {screen === "assessments" ? <AssessmentsHubPage /> : null}
+      {screen === "start-assessment" ? <StartAssessmentPage /> : null}
+      {screen === "skill-test" ? <SkillTestPage /> : null}
+      {screen === "assessment-result" ? <AssessmentResultPage /> : null}
+      {screen === "skills" ? <MySkillsPage /> : null}
+      {screen === "role" ? <MyRolePage /> : null}
       {current === "tasks" && stepId ? <TaskPage /> : null}
       {current === "tasks" && !stepId ? <TasksPage /> : null}
-      {current === "assessment" ? <Sitting /> : null}
       {current === "documents" ? <DocumentsPage /> : null}
       {current === "dashboard" ? <DashboardPage /> : null}
       {current === "assistant" ? <AssistantPage /> : null}
@@ -204,12 +192,12 @@ function DashboardPage() {
           <strong>{home ? home.belowTarget : "—"}</strong>
           <span className="hint">Sealed short of the bar</span>
         </NavLink>
-        <NavLink to="/workspace/path">
+        <NavLink to="/workspace/learning-path">
           <span className="kicker">Open path steps</span>
           <strong>{home ? home.openSteps : "—"}</strong>
           <span className="hint">Still assigned on your path</span>
         </NavLink>
-        <NavLink to="/workspace/assessment" className={home?.sittingOpen ? "ink" : undefined}>
+        <NavLink to="/workspace/assessments" className={home?.sittingOpen ? "ink" : undefined}>
           <span className="kicker">Sitting</span>
           <strong>{home ? (home.sittingOpen ? "Open" : "None") : "—"}</strong>
           <span className="hint">{home?.sittingOpen ? "A sitting is still open" : "No sitting is open"}</span>

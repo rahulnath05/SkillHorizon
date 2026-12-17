@@ -64,7 +64,7 @@ export function MySkillsPage() {
   }
 
   return (
-    <EmployeeScreenShell activeSection="skills">
+    <EmployeeScreenShell>
       <header className="employee-screen-head">
         <div>
           <h1>My skills</h1>
@@ -163,6 +163,7 @@ export function MySkillsPage() {
                         status={skill.status}
                         showProgress
                       />
+                      <div className="employee-row-spacer" aria-hidden="true" />
                       <div className="employee-act" />
                     </div>
                   </div>

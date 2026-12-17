@@ -94,7 +94,7 @@ export function StartAssessmentPage() {
 
   if (!skillCode) {
     return (
-      <EmployeeScreenShell activeSection="assessments">
+      <EmployeeScreenShell >
         <p className="employee-start-error" role="alert">
           {loadError}
         </p>
@@ -108,7 +108,7 @@ export function StartAssessmentPage() {
   if (loadError) {
     const roleGate = loadError.toLowerCase().includes("role proposal");
     return (
-      <EmployeeScreenShell activeSection="assessments">
+      <EmployeeScreenShell >
         <Link className="employee-start-back" to="/workspace/skills">
           ← Back to My skills
         </Link>
@@ -126,7 +126,7 @@ export function StartAssessmentPage() {
 
   if (!intro) {
     return (
-      <EmployeeScreenShell activeSection="assessments">
+      <EmployeeScreenShell >
         <p className="employee-placeholder">Loading…</p>
       </EmployeeScreenShell>
     );
@@ -153,7 +153,7 @@ export function StartAssessmentPage() {
     pending || blocked || (!openSessionId && !ready) || (isRetake && !stepId);
 
   return (
-    <EmployeeScreenShell activeSection="assessments">
+    <EmployeeScreenShell >
       <Link className="employee-start-back" to="/workspace/skills">
         ← Back to My skills
       </Link>

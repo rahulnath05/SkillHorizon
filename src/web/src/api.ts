@@ -325,6 +325,15 @@ async function readJson<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+async function readNullableJson<T>(path: string): Promise<T | null> {
+  const response = await fetch(path, { headers: { Accept: "application/json" }, cache: "no-store" });
+  if (!response.ok) throw new Error(await readError(response));
+  if (response.status === 204) return null;
+  const text = await response.text();
+  if (!text.trim()) return null;
+  return JSON.parse(text) as T | null;
+}
+
 export function getHome(): Promise<EmployeeHome> {
   return readJson<EmployeeHome>("/api/home");
 }
@@ -654,15 +663,28 @@ export type LessonSubTopic = {
   common_mistakes?: string[];
 };
 
+export type LessonIntroBlock = {
+  what_you_will_be_able_to_do?: string;
+  why_it_matters_at_work?: string;
+  title?: string;
+  body?: string;
+};
+
+export type LessonDemoSection = {
+  type: string;
+  body: string;
+};
+
+export type LessonSubTopicRow = LessonSubTopic & {
+  sections?: LessonDemoSection[];
+};
+
 export type LessonJson = {
   title?: string;
   estimated_minutes?: number;
-  intro: {
-    what_you_will_be_able_to_do: string;
-    why_it_matters_at_work: string;
-  };
-  sub_topics: LessonSubTopic[];
-  recap: string[];
+  intro: LessonIntroBlock;
+  sub_topics: LessonSubTopicRow[];
+  recap?: string[];
 };
 
 export type LessonReaderSection = {
@@ -3006,7 +3028,7 @@ export function getEmployeeRolePage(): Promise<EmployeeRolePage> {
 }
 
 export function getEmployeeRoleMappingPending(): Promise<RoleMappingPendingAssignment | null> {
-  return readJson<RoleMappingPendingAssignment | null>("/api/employee/role-mapping/pending");
+  return readNullableJson<RoleMappingPendingAssignment>("/api/employee/role-mapping/pending");
 }
 
 export function approveEmployeeRoleMapping(assignmentId: string) {

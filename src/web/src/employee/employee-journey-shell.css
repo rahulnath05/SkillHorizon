@@ -10,6 +10,12 @@
   overflow: auto;
 }
 
+.employee-journey-in-rail {
+  display: block;
+  height: auto;
+  min-height: 100%;
+}
+
 .employee-screen-side,
 .emp-lp-side,
 .emp-test-side {

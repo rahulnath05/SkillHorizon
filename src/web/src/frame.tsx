@@ -7,6 +7,8 @@ export type RailItem = {
   icon: string;
   count?: number;
   pill?: string;
+  /** Small attention marker (e.g. role proposal pending). */
+  marker?: boolean;
 };
 
 export type StudioItem = {
@@ -64,6 +66,9 @@ export function PersonaFrame({
                 >
                   <i aria-hidden="true">{item.icon}</i>
                   <span>{item.label}</span>
+                  {item.marker ? (
+                    <span className="persona-nav-marker" aria-label="Needs your attention" />
+                  ) : null}
                   {item.pill ? <small>{item.pill}</small> : null}
                   {item.count && item.count > 0 ? <em>{item.count}</em> : null}
                 </Link>

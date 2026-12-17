@@ -145,7 +145,8 @@ public static class RoleMappingEndpoints
     {
         try
         {
-            return Results.Ok(await action(subjectId).ConfigureAwait(false));
+            // Results.Ok(null) yields an empty body; the web client always parses JSON.
+            return Results.Json(await action(subjectId).ConfigureAwait(false));
         }
         catch (JobRoleException exception)
         {

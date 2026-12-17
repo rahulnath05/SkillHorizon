@@ -12,7 +12,7 @@ import {
   requestLearningPathStepRetake,
   type LessonJson,
   type LessonReaderScreen,
-  type LessonSubTopic,
+  type LessonSubTopicRow,
 } from "../api";
 import { LearningPathShell } from "./learning-path-shell";
 import { useTitle } from "../ui";
@@ -32,11 +32,19 @@ function shortDate(iso: string) {
   return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 }
 
-function paragraphs(text: string) {
+function paragraphs(text?: string | null) {
+  if (!text) return [];
   return text.split(/\n\n+/).filter(Boolean);
 }
 
-function subTopic(lesson: LessonJson, sectionId: string): LessonSubTopic | undefined {
+function demoSectionHeading(type: string) {
+  if (type === "explanation") return null;
+  if (type === "example") return "Example";
+  if (type === "exercise") return "Exercise";
+  return type.replaceAll("_", " ");
+}
+
+function subTopic(lesson: LessonJson, sectionId: string) {
   return lesson.sub_topics.find((t) => t.sub_topic_id === sectionId);
 }
 
@@ -662,7 +670,7 @@ function SectionBody(props: {
   sectionIndex: number;
   sectionCount: number;
   sectionMinutes: number;
-  topic?: LessonSubTopic;
+  topic?: LessonSubTopicRow;
   exerciseText: string;
   setExerciseText: (v: string) => void;
   showHints: boolean;
@@ -704,32 +712,68 @@ function SectionBody(props: {
 
       {kind === "intro" ? (
         <>
-          <h3>What you will be able to do</h3>
-          {paragraphs(lesson.intro.what_you_will_be_able_to_do).map((p) => (
-            <p key={p.slice(0, 24)}>{p}</p>
-          ))}
-          <h3>Why it matters at work</h3>
-          {paragraphs(lesson.intro.why_it_matters_at_work).map((p) => (
-            <p key={p.slice(0, 24)}>{p}</p>
-          ))}
+          {lesson.intro.what_you_will_be_able_to_do || lesson.intro.why_it_matters_at_work ? (
+            <>
+              {lesson.intro.what_you_will_be_able_to_do ? (
+                <>
+                  <h3>What you will be able to do</h3>
+                  {paragraphs(lesson.intro.what_you_will_be_able_to_do).map((p) => (
+                    <p key={p.slice(0, 24)}>{p}</p>
+                  ))}
+                </>
+              ) : null}
+              {lesson.intro.why_it_matters_at_work ? (
+                <>
+                  <h3>Why it matters at work</h3>
+                  {paragraphs(lesson.intro.why_it_matters_at_work).map((p) => (
+                    <p key={p.slice(0, 24)}>{p}</p>
+                  ))}
+                </>
+              ) : null}
+            </>
+          ) : lesson.intro.body ? (
+            <>
+              {lesson.intro.title ? <h3>{lesson.intro.title}</h3> : null}
+              {paragraphs(lesson.intro.body).map((p) => (
+                <p key={p.slice(0, 24)}>{p}</p>
+              ))}
+            </>
+          ) : (
+            <p className="emp-lsn-quiet">No introduction text is available yet.</p>
+          )}
         </>
       ) : null}
 
       {kind === "recap" ? (
-        <ul className="emp-lsn-checks">
-          {lesson.recap.map((point) => (
-            <li key={point}>
-              <span>{point}</span>
-            </li>
-          ))}
-        </ul>
+        (lesson.recap?.length ?? 0) > 0 ? (
+          <ul className="emp-lsn-checks">
+            {(lesson.recap ?? []).map((point) => (
+              <li key={point}>
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="emp-lsn-quiet">Recap points will appear when the lesson is fully generated.</p>
+        )
       ) : null}
 
       {kind === "topic" && topic ? (
         <>
-          {paragraphs(topic.explanation).map((p) => (
-            <p key={p.slice(0, 24)}>{p}</p>
+          {topic.explanation
+            ? paragraphs(topic.explanation).map((p) => <p key={p.slice(0, 24)}>{p}</p>)
+            : null}
+          {topic.sections?.map((block) => (
+            <div key={`${block.type}-${block.body.slice(0, 32)}`}>
+              {demoSectionHeading(block.type) ? <h3>{demoSectionHeading(block.type)}</h3> : null}
+              {paragraphs(block.body).map((p) => (
+                <p key={p.slice(0, 24)}>{p}</p>
+              ))}
+            </div>
           ))}
+          {!topic.explanation && !(topic.sections?.length ?? 0) ? (
+            <p className="emp-lsn-quiet">This section has no content yet.</p>
+          ) : null}
           {topic.worked_example ? <WorkedExampleBlock example={topic.worked_example} /> : null}
           {topic.exercise ? (
             <div className="emp-lsn-exercise">
@@ -796,7 +840,7 @@ function hasLessonText(value?: string | null) {
   return Boolean(value?.trim());
 }
 
-function WorkedExampleBlock({ example }: { example: NonNullable<LessonSubTopic["worked_example"]> }) {
+function WorkedExampleBlock({ example }: { example: NonNullable<LessonSubTopicRow["worked_example"]> }) {
   const hasScenario = hasLessonText(example.scenario);
   const hasSetup = hasLessonText(example.setup);
   const hasCode = hasLessonText(example.code);

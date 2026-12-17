@@ -34,8 +34,15 @@ export function MyRolePage() {
 
   const showProgress = page?.lifecycle === "pursuing" || page?.lifecycle === "active";
 
+  function lifecycleBadge(lifecycle: EmployeeRolePage["lifecycle"]) {
+    if (lifecycle === "pending") return "Pending approval";
+    if (lifecycle === "active") return "Active in role";
+    if (lifecycle === "pursuing") return "Pursuing role";
+    return "Role";
+  }
+
   return (
-    <EmployeeScreenShell activeSection="role">
+    <EmployeeScreenShell>
       <header className="employee-screen-head">
         <div>
           <h1>My role</h1>
@@ -63,16 +70,48 @@ export function MyRolePage() {
       {page && page.lifecycle !== "none" ? (
         <>
           {page.banner ? (
-            <section className={`emp-role-lifecycle${page.benchmarkAchieved ? " is-active" : ""}`}>
-              <div>
-                <h2 className="emp-role-lifecycle-title">{page.banner.title}</h2>
-                <p>{page.banner.detail}</p>
+            <section
+              className={`emp-role-lifecycle is-${page.lifecycle}`}
+              aria-labelledby="emp-role-lifecycle-title"
+            >
+              <div className="emp-role-lifecycle-top">
+                <span className="emp-role-lifecycle-badge">{lifecycleBadge(page.lifecycle)}</span>
+                <h2 id="emp-role-lifecycle-title" className="emp-role-lifecycle-title">
+                  {page.banner.title}
+                </h2>
               </div>
-              {page.coreAssessable > 0 ? (
-                <div className="emp-role-lifecycle-bar" aria-hidden="true">
-                  <i style={{ width: `${Math.round((100 * page.coreAtTarget) / page.coreAssessable)}%` }} />
+              {page.coreAssessable > 0 && showProgress ? (
+                <div className="emp-role-lifecycle-body">
+                  <div className="emp-role-lifecycle-metric" aria-hidden="true">
+                    <span className="emp-role-lifecycle-count">
+                      <strong>{page.coreAtTarget}</strong>
+                      <span className="emp-role-lifecycle-count-sep">/</span>
+                      {page.coreAssessable}
+                    </span>
+                    <span className="emp-role-lifecycle-count-label">at benchmark</span>
+                  </div>
+                  <div className="emp-role-lifecycle-track-wrap">
+                    <div className="emp-role-lifecycle-bar-meta">
+                      <p className="emp-role-lifecycle-detail">{page.banner.detail}</p>
+                      <span className="emp-role-lifecycle-pct">
+                        {Math.round((100 * page.coreAtTarget) / page.coreAssessable)}%
+                      </span>
+                    </div>
+                    <div
+                      className="emp-role-lifecycle-bar"
+                      role="progressbar"
+                      aria-valuenow={page.coreAtTarget}
+                      aria-valuemin={0}
+                      aria-valuemax={page.coreAssessable}
+                      aria-label={page.banner.detail}
+                    >
+                      <i style={{ width: `${Math.round((100 * page.coreAtTarget) / page.coreAssessable)}%` }} />
+                    </div>
+                  </div>
                 </div>
-              ) : null}
+              ) : (
+                <p className="emp-role-lifecycle-detail emp-role-lifecycle-detail--solo">{page.banner.detail}</p>
+              )}
             </section>
           ) : null}
 

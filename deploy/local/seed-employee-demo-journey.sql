@@ -16,6 +16,7 @@ DECLARE
     v_demo_sess bigint;
     v_content jsonb;
     v_descriptor text;
+    v_offline_lessons boolean := coalesce(current_setting('skillhorizon.demo_offline_lessons', true), 'true') <> 'false';
 BEGIN
     INSERT INTO skill_bank.ai_skill_version (id, ai_skill_code, version, name, purpose, skill_md_path, released_on, is_current)
     VALUES (
@@ -302,6 +303,8 @@ BEGIN
         IF v_descriptor IS NULL THEN
             RAISE EXCEPTION 'demo seed: missing descriptor for % level %', rec.skill_id, rec.to_level;
         END IF;
+        v_lesson_id := NULL;
+        IF v_offline_lessons THEN
         v_content := jsonb_build_object(
             'schema_version', 'lesson-1.0',
             'skill_id', rec.skill_id,
@@ -342,6 +345,7 @@ BEGIN
                 v_content, 'live', 'lesson-writer@1.0.0', 'passed', 1)
             RETURNING id INTO v_lesson_id;
         END IF;
+        END IF;
 
         IF NOT EXISTS (SELECT 1 FROM skill_bank.learning_path p WHERE p.employee_id = rec.employee_id AND p.status = 'active') THEN
             INSERT INTO skill_bank.learning_path (employee_id, kind, status)
@@ -367,7 +371,7 @@ BEGIN
 
     -- person-single: attach offline lesson to Spark step (compose demo)
     SELECT id INTO v_path_id FROM skill_bank.learning_path WHERE employee_id = 'person-single' AND status = 'active' LIMIT 1;
-    IF v_path_id IS NOT NULL THEN
+    IF v_path_id IS NOT NULL AND v_offline_lessons THEN
         SELECT id INTO v_descriptor FROM skill_bank.skill_level_descriptor WHERE skill_id = 'DNG-043' AND level = 2 LIMIT 1;
         v_content := jsonb_build_object(
             'schema_version', 'lesson-1.0',

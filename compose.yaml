@@ -174,7 +174,9 @@ services:
         psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-activation-centre-demo.sql
         psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-manager-team.sql
         psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-employee-journey.sql
-        psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-employee-demo-journey.sql
+        psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 \
+          -c "SELECT set_config('skillhorizon.demo_offline_lessons', '${SKILLHORIZON_DEMO_OFFLINE_LESSONS:-true}', false);" \
+          -f /seed-employee-demo-journey.sql
     restart: "no"
 
 volumes:

@@ -1,27 +1,7 @@
 import type { ReactNode } from "react";
-import {
-  EmployeeJourneyChrome,
-  type EmployeeJourneySection,
-} from "./employee-journey-shell";
+import { EmployeeJourneyContent } from "./employee-journey-content";
 import "./employee-learning-path.css";
 
-export function LearningPathShell({
-  children,
-  activeSection = "learning-path",
-}: {
-  children: ReactNode;
-  activeSection?: EmployeeJourneySection;
-}) {
-  return (
-    <EmployeeJourneyChrome
-      activeSection={activeSection}
-      rootClassName="emp-lp"
-      sideClassName="emp-lp-side"
-      brandClassName="emp-lp-brand"
-      mainClassName="emp-lp-main"
-      wrapClassName="emp-lp-wrap"
-    >
-      {children}
-    </EmployeeJourneyChrome>
-  );
+export function LearningPathShell({ children }: { children: ReactNode }) {
+  return <EmployeeJourneyContent variant="learning-path">{children}</EmployeeJourneyContent>;
 }
