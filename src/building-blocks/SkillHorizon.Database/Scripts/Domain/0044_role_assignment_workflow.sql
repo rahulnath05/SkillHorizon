@@ -27,6 +27,30 @@ ALTER TABLE job_roles.employee_role_assignment
     ALTER COLUMN workflow_status SET NOT NULL;
 
 ALTER TABLE job_roles.employee_role_assignment
+    ALTER COLUMN workflow_status SET DEFAULT 'approved',
+    ALTER COLUMN proposed_at SET DEFAULT now();
+
+CREATE OR REPLACE FUNCTION job_roles.employee_role_assignment_before_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    NEW.workflow_status := COALESCE(NEW.workflow_status, 'approved');
+    NEW.proposed_at := COALESCE(NEW.proposed_at, now());
+    IF NEW.workflow_status IN ('approved', 'superseded') AND NEW.decided_at IS NULL THEN
+        NEW.decided_at := now();
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS employee_role_assignment_before_insert ON job_roles.employee_role_assignment;
+CREATE TRIGGER employee_role_assignment_before_insert
+    BEFORE INSERT ON job_roles.employee_role_assignment
+    FOR EACH ROW
+    EXECUTE FUNCTION job_roles.employee_role_assignment_before_insert();
+
+ALTER TABLE job_roles.employee_role_assignment
     ADD CONSTRAINT employee_role_assignment_workflow_known CHECK (
         workflow_status IN ('pending_employee', 'approved', 'rejected', 'superseded')),
     ADD CONSTRAINT employee_role_assignment_reject_reason CHECK (
