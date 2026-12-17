@@ -30,7 +30,9 @@ public sealed class PostgresEmployeeSkillProgress(
         await using (var prune = new NpgsqlCommand(
             """
             DELETE FROM skill_bank.employee_skill_progress
-            WHERE employee_id = $1 AND NOT (skill_id = ANY($2))
+            WHERE employee_id = $1
+              AND assignment_id IS NOT NULL
+              AND NOT (skill_id = ANY($2))
             """,
             connection,
             transaction))

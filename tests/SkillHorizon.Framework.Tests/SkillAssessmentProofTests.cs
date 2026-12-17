@@ -827,6 +827,29 @@ public sealed class SkillAssessmentProofTests
     }
 
     [Fact]
+    public async Task My_skills_view_lists_role_rows_and_core_counts()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var mySkills = _infrastructure.Api.Services.GetRequiredService<IEmployeeMySkills>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+
+        var view = await mySkills.LoadAsync(employeeId, today, "primary", CancellationToken.None);
+        Assert.NotEmpty(view.RoleSkills);
+        Assert.Empty(view.AddedSkills);
+        Assert.NotNull(view.RoleTitle);
+        Assert.True(view.RoleTitle!.Length > 0);
+        Assert.InRange(view.CoreAtTarget, 0, view.CoreAssessable);
+        Assert.Equal(view.CoreAssessable, view.RoleSkills.Count(row => row.IsCore && row.Status != ProgressStatus.NotAssessable));
+    }
+
+    [Fact]
     public async Task Gaps_endpoint_lists_assessable_gaps_and_benchmark_flag()
     {
         await EnsureSkillLanguageSeedAsync();
