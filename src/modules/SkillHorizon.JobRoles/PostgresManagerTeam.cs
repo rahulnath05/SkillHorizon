@@ -4,7 +4,7 @@ using NpgsqlTypes;
 
 namespace SkillHorizon.JobRoles;
 
-public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles roles) : IManagerTeam
+public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles roles, ISkillProfileBuild skillProfileBuild) : IManagerTeam
 {
     private static readonly string[] LevelOrder = ["Junior", "Mid", "Senior", "Lead", "Principal"];
     private static readonly JsonSerializerOptions SnapshotJson = new() { PropertyNameCaseInsensitive = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
@@ -343,17 +343,35 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         await EnsureReportAsync(connection, managerId, employeeId, cancellationToken, transaction).ConfigureAwait(false);
-        var status = await ScalarAsync(connection, transaction, "SELECT status FROM job_roles.skill_profile WHERE employee_id = $1", cancellationToken, employeeId) as string;
-        if (string.Equals(status, "done", StringComparison.Ordinal))
+        var build = await skillProfileBuild.GetAsync(employeeId, cancellationToken).ConfigureAwait(false);
+        if (build.IsBuilt)
             throw Conflict("This skill profile is already done.");
-        if (status is null)
+        if (!build.HasProfileRow)
         {
             await ExecuteAsync(connection, transaction, "INSERT INTO job_roles.skill_profile (employee_id, status) VALUES ($1, 'not_started')", cancellationToken, employeeId).ConfigureAwait(false);
         }
 
-        await ExecuteAsync(connection, transaction, "UPDATE job_roles.skill_profile SET last_reminder_at = now() WHERE employee_id = $1", cancellationToken, employeeId).ConfigureAwait(false);
+        var lastReminded = await ScalarAsync(
+            connection,
+            transaction,
+            "SELECT last_reminded_at FROM job_roles.skill_profile WHERE employee_id = $1",
+            cancellationToken,
+            employeeId) as DateTime?;
+        if (lastReminded is not null && lastReminded.Value > DateTime.UtcNow.AddHours(-24))
+            throw Conflict("You can send another reminder after 24 hours.");
+
+        await ExecuteAsync(
+            connection,
+            transaction,
+            """
+            UPDATE job_roles.skill_profile
+            SET last_reminded_at = now(), reminder_count = reminder_count + 1
+            WHERE employee_id = $1
+            """,
+            cancellationToken,
+            employeeId).ConfigureAwait(false);
         var manager = await ScalarAsync(connection, transaction, "SELECT display_name FROM workforce.person WHERE employee_id = $1", cancellationToken, managerId) as string ?? "Your manager";
-        await NotifyAsync(connection, transaction, employeeId, "profile_reminder", $"{manager} asked you to finish your skill profile.", cancellationToken).ConfigureAwait(false);
+        await NotifyAsync(connection, transaction, employeeId, JobRoleNotificationTypes.Nudge, $"{manager} asked you to finish your skill profile.", cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
