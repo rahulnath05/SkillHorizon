@@ -592,8 +592,10 @@ public sealed class LearningPathProofTests
     [Fact]
     public async Task Lesson_table_allows_one_live_lesson_per_skill_and_level()
     {
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
         await EnsureSkillLanguageSeedAsync();
         SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        await ClearLessonsAsync("PRG-015", 3);
 
         const string skill = "PRG-015";
         const short level = 3;
@@ -721,6 +723,7 @@ public sealed class LearningPathProofTests
         await EnsureSkillLanguageSeedAsync();
         SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
         await EnsureLessonCheckerAiSkillAsync();
+        await EnsureLessonExtenderAiSkillAsync();
         await ClearLessonsAsync("PRG-015", 3);
         await ClearLessonExtrasAsync("PRG-015", 3);
 
@@ -759,6 +762,7 @@ public sealed class LearningPathProofTests
         await EnsureSkillLanguageSeedAsync();
         SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
         await EnsureLessonCheckerAiSkillAsync();
+        await EnsureLessonExtenderAiSkillAsync();
         await ClearLessonsAsync("PRG-015", 3);
         await ClearLessonExtrasAsync("PRG-015", 3);
 
@@ -790,6 +794,7 @@ public sealed class LearningPathProofTests
         await ClearLessonsAsync("PRG-015", 3);
 
         const string employeeId = "person-single";
+        await ClearLessonQuestionsAsync(employeeId);
         var (stepId, subTopicIds) = await SeedStepWithLiveLessonAsync(employeeId);
         var questions = _infrastructure.Api.Services.GetRequiredService<ILessonQuestionService>();
 
@@ -821,7 +826,8 @@ public sealed class LearningPathProofTests
         await EnsureLessonCheckerAiSkillAsync();
         await ClearLessonsAsync("PRG-015", 3);
 
-        const string employeeId = "person-single";
+        const string employeeId = "person-multi";
+        await ClearLessonQuestionsAsync(employeeId);
         var (stepId, subTopicIds) = await SeedStepWithLiveLessonAsync(employeeId);
         var questions = _infrastructure.Api.Services.GetRequiredService<ILessonQuestionService>();
 
@@ -888,6 +894,7 @@ public sealed class LearningPathProofTests
         await EnsureSkillLanguageSeedAsync();
         SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
         await EnsureLessonCheckerAiSkillAsync();
+        await EnsureLessonExtenderAiSkillAsync();
         await ClearLessonsAsync("PRG-015", 3);
         await ClearLessonExtrasAsync("PRG-015", 3);
 
@@ -1303,6 +1310,39 @@ public sealed class LearningPathProofTests
             connection);
         command.Parameters.AddWithValue(skill);
         command.Parameters.AddWithValue(level);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    private async Task ClearLessonQuestionsAsync(string employeeId)
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "DELETE FROM skill_bank.lesson_question WHERE employee_id = $1",
+            connection);
+        command.Parameters.AddWithValue(employeeId);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    private async Task EnsureLessonExtenderAiSkillAsync()
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            """
+            INSERT INTO skill_bank.ai_skill_version (id, ai_skill_code, version, name, purpose, skill_md_path, released_on, is_current)
+            VALUES (
+                'lesson-extender@1.0.0',
+                'learning-path-lesson-extender',
+                '1.0.0',
+                'Lesson extender',
+                'Optional lesson extras, section Q&A and where-to-learn-next for the learning path.',
+                'docs/plans/learning-path/learning-path-lesson-extender.md',
+                DATE '2026-12-17',
+                true)
+            ON CONFLICT (id) DO NOTHING
+            """,
+            connection);
         await command.ExecuteNonQueryAsync();
     }
 
