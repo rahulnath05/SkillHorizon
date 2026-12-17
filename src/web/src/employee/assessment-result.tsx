@@ -61,14 +61,13 @@ function resolveUiMode(r: AssessmentSessionResult): UiMode {
 }
 
 function learningPathHref(r: AssessmentSessionResult, level: number) {
+  if (r.learningPathStepId) {
+    return `/workspace/learning-path-step?step=${encodeURIComponent(r.learningPathStepId)}`;
+  }
   const params = new URLSearchParams({
     skill: r.skillCode,
     level: String(level),
   });
-  if (r.learningPathStepId) params.set("step", r.learningPathStepId);
-  if (r.learningPathStepId) {
-    return `/workspace/learning-path-step?step=${encodeURIComponent(r.learningPathStepId)}`;
-  }
   return `/workspace/learning-path?${params}`;
 }
 
@@ -88,7 +87,12 @@ function ResultLevelRows({ levels, passMarkPercent }: { levels: AssessmentSessio
           resultClass += " is-fail";
           label = "Not passed";
         }
-        const pct = row.scorePercent !== null ? `${Math.round(row.scorePercent)}%` : "—";
+        const pct =
+          row.correctCount !== null && row.questionCount > 0
+            ? `${Math.round((100 * row.correctCount) / row.questionCount)}%`
+            : row.scorePercent !== null
+              ? `${Math.round(row.scorePercent)}%`
+              : "—";
         return (
           <div className="emp-result-lrow" key={row.level}>
             <span className="lv">L{row.level}</span>
@@ -158,7 +162,7 @@ export function AssessmentResultPage() {
   const learnLevel = data?.learningLevel ?? data?.levels.find((l) => l.passed === false)?.level ?? 1;
 
   return (
-    <EmployeeScreenShell>
+    <EmployeeScreenShell activeSection="assessments">
       {error ? <p className="emp-result-error">{error}</p> : null}
 
       {data && heroCopy && mode ? (

@@ -167,7 +167,8 @@ export function LearningPathPage() {
                 {data.roleTitle ? <span> · {data.roleTitle}</span> : null}
               </p>
               <p className="emp-lp-summary">
-                {data.stepsToGo} steps to go · about {data.readingHoursLeft} hours of reading left
+                {data.stepsToGo} step{data.stepsToGo === 1 ? "" : "s"} to go · about {data.readingHoursLeft}{" "}
+                hour{data.readingHoursLeft === 1 ? "" : "s"} of reading left
               </p>
             </div>
             <div className="emp-lp-weekly">
@@ -234,7 +235,8 @@ export function LearningPathPage() {
             <div className="emp-lp-sec-head">
               <h2>Role skills</h2>
               <span className="cnt">
-                {data.roleSkillGroups.length} skills · {roleStepCount} steps
+                {data.roleSkillGroups.length} skill{data.roleSkillGroups.length === 1 ? "" : "s"} · {roleStepCount}{" "}
+                step{roleStepCount === 1 ? "" : "s"}
               </span>
             </div>
             {data.roleSkillGroups.map((g) => (
@@ -263,7 +265,8 @@ export function LearningPathPage() {
               <div className="emp-lp-sec-head">
                 <h2>Other skills I added</h2>
                 <span className="cnt">
-                  {data.otherSkillGroups.length} skills · {otherStepCount} steps
+                  {data.otherSkillGroups.length} skill{data.otherSkillGroups.length === 1 ? "" : "s"} · {otherStepCount}{" "}
+                  step{otherStepCount === 1 ? "" : "s"}
                 </span>
               </div>
               {data.otherSkillGroups.map((g) => (

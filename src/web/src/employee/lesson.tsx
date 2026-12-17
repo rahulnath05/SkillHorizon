@@ -730,15 +730,7 @@ function SectionBody(props: {
           {paragraphs(topic.explanation).map((p) => (
             <p key={p.slice(0, 24)}>{p}</p>
           ))}
-          {topic.worked_example ? (
-            <>
-              <h3>Worked example</h3>
-              <p>{topic.worked_example.scenario}</p>
-              <p className="emp-lsn-setup">{topic.worked_example.setup}</p>
-              <CodeBlock language={topic.worked_example.language} code={topic.worked_example.code} />
-              <p>{topic.worked_example.walkthrough}</p>
-            </>
-          ) : null}
+          {topic.worked_example ? <WorkedExampleBlock example={topic.worked_example} /> : null}
           {topic.exercise ? (
             <div className="emp-lsn-exercise">
               <h3>Exercise</h3>
@@ -800,7 +792,35 @@ function SectionBody(props: {
   );
 }
 
+function hasLessonText(value?: string | null) {
+  return Boolean(value?.trim());
+}
+
+function WorkedExampleBlock({ example }: { example: NonNullable<LessonSubTopic["worked_example"]> }) {
+  const hasScenario = hasLessonText(example.scenario);
+  const hasSetup = hasLessonText(example.setup);
+  const hasCode = hasLessonText(example.code);
+  const walkthroughRaw = example.walkthrough ?? "";
+  const walkthroughReferencesSetup = /setup above/i.test(walkthroughRaw);
+  const hasWalkthrough =
+    hasLessonText(walkthroughRaw) && !(walkthroughReferencesSetup && !hasSetup);
+  if (!hasScenario && !hasSetup && !hasCode && !hasWalkthrough) return null;
+
+  return (
+    <>
+      <h3>Worked example</h3>
+      {hasScenario ? <p>{example.scenario}</p> : null}
+      {hasSetup ? <p className="emp-lsn-setup">{example.setup}</p> : null}
+      {hasCode ? (
+        <CodeBlock language={hasLessonText(example.language) ? example.language! : "text"} code={example.code!} />
+      ) : null}
+      {hasWalkthrough ? <p>{example.walkthrough}</p> : null}
+    </>
+  );
+}
+
 function CodeBlock({ language, code }: { language: string; code: string }) {
+  if (!hasLessonText(code)) return null;
   return (
     <pre className="emp-lsn-pre">
       <div className="emp-lsn-codehead">
@@ -821,8 +841,13 @@ function ExtraBlock({ state, label, onHide }: { state: ExtraState; label?: strin
     );
   if (state.status === "failed") return <div className="emp-lsn-aibox">{state.message}</div>;
   if (state.hidden) return null;
-  const payload = state.payload as { content?: unknown };
+  const payload = state.payload as { content?: unknown; extra_type?: string };
   const content = payload?.content ?? payload;
+  const extraType =
+    payload?.extra_type ??
+    (typeof content === "object" && content !== null && "extra_type" in content
+      ? String((content as { extra_type?: string }).extra_type)
+      : undefined);
   return (
     <div className="emp-lsn-aibox">
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
@@ -833,10 +858,91 @@ function ExtraBlock({ state, label, onHide }: { state: ExtraState; label?: strin
           Hide
         </button>
       </div>
-      <pre className="emp-lsn-pre" style={{ marginTop: 10 }}>
-        <code>{typeof content === "string" ? content : JSON.stringify(content, null, 2)}</code>
-      </pre>
+      <div style={{ marginTop: 10 }}>{renderLessonExtraBody(content, extraType)}</div>
     </div>
+  );
+}
+
+function renderLessonExtraBody(content: unknown, extraType?: string) {
+  if (typeof content === "string") {
+    return <p>{content}</p>;
+  }
+  if (!content || typeof content !== "object") {
+    return (
+      <pre className="emp-lsn-pre">
+        <code>{JSON.stringify(content, null, 2)}</code>
+      </pre>
+    );
+  }
+
+  const body = content as Record<string, unknown>;
+  if (Array.isArray(body.examples)) {
+    return (
+      <div style={{ display: "grid", gap: 14 }}>
+        {(body.examples as Array<Record<string, unknown>>).map((ex, i) => (
+          <div key={String(ex.title ?? i)} style={{ fontSize: 14 }}>
+            {(ex.title as string) && <strong>{String(ex.title)}</strong>}
+            {ex.scenario ? <p style={{ margin: "6px 0 0" }}>{String(ex.scenario)}</p> : null}
+            {ex.setup ? <p style={{ margin: "6px 0 0", color: "var(--emp-muted, #6f7568)" }}>{String(ex.setup)}</p> : null}
+            {ex.code ? <CodeBlock language={String(ex.language ?? "code")} code={String(ex.code)} /> : null}
+            {ex.walkthrough ? <p style={{ margin: "8px 0 0" }}>{String(ex.walkthrough)}</p> : null}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (Array.isArray(body.paragraphs)) {
+    return (
+      <>
+        {(body.paragraphs as string[]).map((p) => (
+          <p key={p} style={{ margin: "0 0 10px" }}>
+            {p}
+          </p>
+        ))}
+        {body.code ? <CodeBlock language={String(body.language ?? "code")} code={String(body.code)} /> : null}
+      </>
+    );
+  }
+
+  if (body.task) {
+    return (
+      <>
+        <p style={{ margin: "0 0 8px" }}>{String(body.task)}</p>
+        {body.expected_outcome ? (
+          <p style={{ margin: "0 0 8px", color: "var(--emp-muted, #6f7568)" }}>
+            Expected: {String(body.expected_outcome)}
+          </p>
+        ) : null}
+        {body.model_answer && typeof body.model_answer === "object" ? (
+          <CodeBlock
+            language={String((body.model_answer as { language?: string }).language ?? "code")}
+            code={String((body.model_answer as { code?: string }).code ?? "")}
+          />
+        ) : null}
+        {Array.isArray(body.solution_hints) ? (
+          <ul style={{ margin: "10px 0 0", paddingLeft: 18 }}>
+            {(body.solution_hints as string[]).map((h) => (
+              <li key={h}>{h}</li>
+            ))}
+          </ul>
+        ) : null}
+      </>
+    );
+  }
+
+  if (extraType) {
+    return (
+      <pre className="emp-lsn-pre">
+        <code>{JSON.stringify(content, null, 2)}</code>
+      </pre>
+    );
+  }
+
+  return (
+    <pre className="emp-lsn-pre">
+      <code>{JSON.stringify(content, null, 2)}</code>
+    </pre>
   );
 }
 

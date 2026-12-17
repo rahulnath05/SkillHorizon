@@ -1,8 +1,4 @@
 .emp-lp {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  overflow: auto;
   --emp-bg: #f6f1e4;
   --emp-card: #fffdf8;
   --emp-green: #1f3b2d;
@@ -15,7 +11,6 @@
   --emp-track: #eae3d2;
   --emp-amber: #8a5a12;
   display: flex;
-  min-height: 100vh;
   background: var(--emp-bg);
   color: var(--emp-ink);
   font-size: 14px;
@@ -27,7 +22,6 @@
   background: var(--emp-green);
   color: #f6f1e4;
   padding: 28px 16px;
-  min-height: 100vh;
 }
 
 .emp-lp-brand {
@@ -38,19 +32,7 @@
   margin-bottom: 32px;
 }
 
-.emp-lp-nav {
-  display: block;
-  width: 100%;
-  text-align: left;
-  border: 0;
-  border-radius: 8px;
-  padding: 10px 12px;
-  background: var(--emp-green2);
-  color: #f6f1e4;
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-}
+/* Nav items live in emp-journey-nav (employee-journey-shell.css). */
 
 .emp-lp-main {
   flex: 1 1 auto;
@@ -564,7 +546,7 @@
     margin: 0;
   }
 
-  .emp-lp-nav {
+  .emp-lp-side .emp-journey-nav {
     width: auto;
   }
 

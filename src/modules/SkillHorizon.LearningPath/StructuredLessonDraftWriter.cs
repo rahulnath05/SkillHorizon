@@ -23,7 +23,7 @@ internal static class StructuredLessonDraftWriter
                     setup = (string?)null,
                     language = (string?)null,
                     code = (string?)null,
-                    walkthrough = "Walk through the idea in plain language using the setup above.",
+                    walkthrough = "Walk through the idea in plain language, step by step.",
                 },
                 exercise = new
                 {

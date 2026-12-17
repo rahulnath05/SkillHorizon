@@ -79,7 +79,8 @@ builder.Services.AddHttpClient<CoreApiClient>((serviceProvider, client) =>
 {
     var apiUrl = serviceProvider.GetRequiredService<IOptions<SkillHorizonOptions>>().Value.ApiUrl;
     client.BaseAddress = new Uri(apiUrl.TrimEnd('/') + "/");
-    client.Timeout = TimeSpan.FromSeconds(10);
+    // Lesson generation can call Gemini on the API for several minutes.
+    client.Timeout = TimeSpan.FromMinutes(10);
 }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
 {
     PooledConnectionLifetime = TimeSpan.FromMinutes(2),

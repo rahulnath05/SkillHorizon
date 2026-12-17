@@ -129,8 +129,9 @@ public sealed class PostgresLevelTestPlayer(NpgsqlDataSource dataSource) : ILeve
             transaction);
         command.Parameters.AddWithValue(exposureId);
         command.Parameters.AddWithValue(selected.ToArray());
-        command.Parameters.Add(new NpgsqlParameter("justification", NpgsqlTypes.NpgsqlDbType.Text)
+        command.Parameters.Add(new NpgsqlParameter
         {
+            NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Text,
             Value = string.IsNullOrWhiteSpace(body.JustificationText) ? DBNull.Value : body.JustificationText.Trim(),
         });
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
@@ -387,7 +388,18 @@ public sealed class PostgresLevelTestPlayer(NpgsqlDataSource dataSource) : ILeve
             (order[i], order[j]) = (order[j], order[i]);
         }
 
-        return order.Select(index => options[index]).ToList();
+        const string labels = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        var shuffled = new List<LevelTestOptionView>(order.Length);
+        for (var position = 0; position < order.Length; position++)
+        {
+            var option = options[order[position]];
+            var label = position < labels.Length
+                ? labels[position].ToString()
+                : (position + 1).ToString();
+            shuffled.Add(new LevelTestOptionView(option.OptionId, label, option.Text));
+        }
+
+        return shuffled;
     }
 
     private static async Task EnsureExposureEditableAsync(

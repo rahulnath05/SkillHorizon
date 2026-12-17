@@ -1,19 +1,27 @@
 import type { ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import {
+  EmployeeJourneyChrome,
+  type EmployeeJourneySection,
+} from "./employee-journey-shell";
 import "./employee-learning-path.css";
 
-export function LearningPathShell({ children }: { children: ReactNode }) {
+export function LearningPathShell({
+  children,
+  activeSection = "learning-path",
+}: {
+  children: ReactNode;
+  activeSection?: EmployeeJourneySection;
+}) {
   return (
-    <div className="emp-lp">
-      <aside className="emp-lp-side" aria-label="Employee navigation">
-        <div className="emp-lp-brand">SkillHorizon</div>
-        <NavLink className="emp-lp-nav" to="/workspace/learning-path" aria-current="page">
-          My learning path
-        </NavLink>
-      </aside>
-      <main className="emp-lp-main">
-        <div className="emp-lp-wrap">{children}</div>
-      </main>
-    </div>
+    <EmployeeJourneyChrome
+      activeSection={activeSection}
+      rootClassName="emp-lp"
+      sideClassName="emp-lp-side"
+      brandClassName="emp-lp-brand"
+      mainClassName="emp-lp-main"
+      wrapClassName="emp-lp-wrap"
+    >
+      {children}
+    </EmployeeJourneyChrome>
   );
 }

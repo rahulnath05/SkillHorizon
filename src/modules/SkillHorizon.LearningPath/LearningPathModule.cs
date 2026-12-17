@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SkillHorizon.Hosting;
 
 namespace SkillHorizon.LearningPath;
 
@@ -8,6 +9,7 @@ public static class LearningPathModule
     public static IServiceCollection AddLearningPathModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<LearningPathOptions>(configuration.GetSection(LearningPathOptions.SectionName));
+        services.Configure<GeminiLearningPathOptions>(configuration.GetSection(GeminiLearningPathOptions.SectionName));
         services.AddSingleton<ILearningPathGapReader, PostgresLearningPathGapReader>();
         services.AddSingleton<ISkillPrerequisites, PostgresSkillPrerequisites>();
         services.AddSingleton<ILearningPathGenerator, PostgresLearningPathGenerator>();
@@ -16,8 +18,16 @@ public static class LearningPathModule
         services.AddSingleton<LessonWriterInvocationCounter>();
         services.AddSingleton<LessonExtenderInvocationCounter>();
         services.AddSingleton<LessonCheckTestOverrides>();
-        services.AddSingleton<ILearningPathAiCompletion, FileBackedLearningPathAiCompletion>();
-        services.AddSingleton<ILessonChecker, DeterministicLessonChecker>();
+        services.AddHttpClient<GeminiGenerateContentClient>(client =>
+            client.Timeout = TimeSpan.FromMinutes(10));
+        services.AddSingleton<GeminiApiKeyResolver>();
+        services.AddSingleton<LearningPathSkillPackPrompts>();
+        services.AddSingleton<FileBackedLearningPathAiCompletion>();
+        services.AddSingleton<GeminiLearningPathAiCompletion>();
+        services.AddSingleton<ILearningPathAiCompletion, AdaptiveLearningPathAiCompletion>();
+        services.AddSingleton<DeterministicLessonChecker>();
+        services.AddSingleton<GeminiLessonChecker>();
+        services.AddSingleton<ILessonChecker, AdaptiveLessonChecker>();
         services.AddSingleton<ILessonGenerator, PostgresLessonGenerator>();
         services.AddSingleton<ILessonProgress, PostgresLessonProgress>();
         services.AddSingleton<ILearningPathStepActions, PostgresLearningPathStepActions>();
@@ -31,7 +41,9 @@ public static class LearningPathModule
         services.AddSingleton<ILessonReaderView, PostgresLessonReaderView>();
         services.AddSingleton<PostgresLessonExtenderStepResolver>();
         services.AddSingleton<ILessonExtenderStepResolver>(sp => sp.GetRequiredService<PostgresLessonExtenderStepResolver>());
-        services.AddSingleton<ILessonExtenderAiCompletion, FileBackedLessonExtenderAiCompletion>();
+        services.AddSingleton<FileBackedLessonExtenderAiCompletion>();
+        services.AddSingleton<GeminiLessonExtenderAiCompletion>();
+        services.AddSingleton<ILessonExtenderAiCompletion, AdaptiveLessonExtenderAiCompletion>();
         services.AddSingleton<ILessonExtraService, PostgresLessonExtraService>();
         services.AddSingleton<ILessonQuestionService, PostgresLessonQuestionService>();
         services.AddSingleton<ILessonWhereNextService, PostgresLessonWhereNextService>();

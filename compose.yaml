@@ -56,6 +56,7 @@ services:
       # trying sittings again and again. compose.scale.yaml raises this for the load test.
       SkillHorizon__LoadTestPeople: "40"
       LearningPath__SkillPackDirectory: /app/skill-pack
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -160,6 +161,7 @@ services:
       - ./deploy/local/seed-workforce-demo.sql:/seed-workforce-demo.sql:ro
       - ./deploy/local/seed-activation-centre-demo.sql:/seed-activation-centre-demo.sql:ro
       - ./deploy/local/seed-manager-team.sql:/seed-manager-team.sql:ro
+      - ./deploy/local/seed-employee-journey.sql:/seed-employee-journey.sql:ro
     entrypoint:
       - sh
       - -c
@@ -170,6 +172,7 @@ services:
         psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-workforce-demo.sql
         psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-activation-centre-demo.sql
         psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-manager-team.sql
+        psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-employee-journey.sql
     restart: "no"
 
 volumes:

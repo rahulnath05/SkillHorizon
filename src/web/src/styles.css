@@ -207,6 +207,12 @@ button { cursor: pointer; }
   background: var(--paper);
 }
 
+.workspace:has(.employee-screen, .emp-lp, .emp-test) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .workspace-in {
   width: 100%;
   max-width: 640px;
@@ -249,6 +255,37 @@ button { cursor: pointer; }
 .workspace a:focus-visible {
   outline: 3px solid rgba(159, 212, 197, 0.5);
   outline-offset: 2px;
+}
+
+/* Employee journey screens carry their own typography; do not apply shell heading styles. */
+.workspace:has(.employee-screen, .emp-lp, .emp-test) h1 {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.45;
+  color: #1f2a24;
+  max-width: none;
+}
+
+.workspace:has(.employee-screen, .emp-lp, .emp-test) p {
+  max-width: none;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.workspace:has(.employee-screen, .emp-lp, .emp-test) a {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.workspace:has(.emp-lp) a.emp-lp-nav,
+.workspace:has(.emp-test) a.emp-test-nav,
+.workspace:has(.employee-screen) a.employee-screen-nav,
+.workspace:has(.employee-screen, .emp-lp, .emp-test) a.emp-journey-nav {
+  color: #f6f1e4 !important;
+  font-weight: 500;
 }
 
 .workspace-in.team-in {

@@ -1,9 +1,5 @@
 /* Employee screen 1 — tokens from docs/plans/employee-screens/01-my-skills.html */
 .employee-screen {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  overflow: auto;
   --emp-bg: #f6f1e4;
   --emp-card: #fffdf8;
   --emp-green: #1f3b2d;
@@ -16,7 +12,6 @@
   --emp-track: #eae3d2;
   --emp-amber: #8a5a12;
   display: flex;
-  min-height: 100vh;
   background: var(--emp-bg);
   color: var(--emp-ink);
   font-size: 14px;
@@ -28,7 +23,6 @@
   background: var(--emp-green);
   color: #f6f1e4;
   padding: 28px 16px;
-  min-height: 100vh;
 }
 
 .employee-screen-brand {
@@ -39,6 +33,7 @@
   margin-bottom: 32px;
 }
 
+/* Legacy single-item nav (replaced by emp-journey-nav in employee-journey-shell.css). */
 .employee-screen-nav {
   display: block;
   width: 100%;
@@ -51,12 +46,6 @@
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
-}
-
-.employee-screen-nav:hover,
-.employee-screen-nav:visited,
-.employee-screen-nav.is-active {
-  color: #f6f1e4 !important;
 }
 
 .employee-screen-main {
@@ -510,7 +499,7 @@
     margin: 0;
   }
 
-  .employee-screen-nav {
+  .employee-screen-side .emp-journey-nav {
     width: auto;
   }
 

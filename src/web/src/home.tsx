@@ -23,6 +23,7 @@ import { LessonViewPage } from "./employee/lesson";
 import { StartAssessmentPage } from "./employee/start-assessment";
 import { SkillTestPage } from "./employee/skill-test";
 import { AssessmentResultPage } from "./employee/assessment-result";
+import { AssessmentsHubPage } from "./employee/assessments-hub";
 import { PageHead, PersonaFrame, type RailItem } from "./frame";
 import { AssistantPage } from "./assistant";
 import { DevelopmentPathPanel } from "./path";
@@ -72,6 +73,9 @@ export function EmployeeHome() {
   }
   if (screen === "lesson") {
     return <LessonViewPage />;
+  }
+  if (screen === "assessments") {
+    return <AssessmentsHubPage />;
   }
   if (screen === "start-assessment") {
     return <StartAssessmentPage />;

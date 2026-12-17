@@ -3,7 +3,7 @@ INSERT INTO workforce.person (
     personal_learning_assigned, display_name, projected_at, email)
 VALUES
     ('person-multi', 'LE-LOCAL', 'ZZ', NULL, 'active', true, 'Multi workspace', now(), 'person-multi@local'),
-    ('person-single', 'LE-LOCAL', 'ZZ', NULL, 'active', true, 'Single workspace', now(), 'person-single@local'),
+    ('person-single', 'LE-LOCAL', 'ZZ', NULL, 'active', true, 'Priya Sharma', now(), 'person-single@local'),
     ('person-unmapped', 'LE-OTHER', 'ZZ', NULL, 'active', false, 'Unmapped grant', now(), 'person-unmapped@local'),
     ('person-nogrant', 'LE-LOCAL', 'ZZ', NULL, 'active', true, 'No grant', now(), 'person-nogrant@local'),
     ('person-ld', 'LE-LOCAL', 'ZZ', NULL, 'active', false, 'L&D operator', now(), 'person-ld@local'),
