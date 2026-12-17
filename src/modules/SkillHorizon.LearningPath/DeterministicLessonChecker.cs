@@ -10,7 +10,7 @@ public sealed class DeterministicLessonChecker(
     ILogger<DeterministicLessonChecker> logger) : ILessonChecker
 {
     public const string CheckerAiSkillVersion = "lesson-checker@1.0.0";
-    private const string CheckerFileName = "learning-path-lesson-checker.md";
+    private const string CheckerFileName = LearningPathSkillPack.CheckerFileName;
 
     public Task<LessonCheckOutcome> CheckAsync(
         JsonElement lesson,
@@ -68,6 +68,57 @@ public sealed class DeterministicLessonChecker(
             material.SkillCode,
             material.TargetLevel,
             attempt);
+        return Task.FromResult(BuildOutcome(
+            material,
+            attempt,
+            result: "pass",
+            nextAction: "accept",
+            average: 4.6,
+            fixInstructions: []));
+    }
+
+    public Task<LessonCheckOutcome> CheckExtraAsync(
+        JsonElement extra,
+        LessonWriterMaterial material,
+        string extraType,
+        string sectionId,
+        int attempt,
+        CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+        EnsureCheckerSkillPresent();
+
+        if (testOverrides.ForcedFailuresRemaining > 0)
+        {
+            testOverrides.ForcedFailuresRemaining--;
+            var max = options.Value.MaxLessonExtraGenerationAttempts;
+            var next = attempt < max ? "rewrite" : "fallback";
+            return Task.FromResult(BuildOutcome(
+                material,
+                attempt,
+                result: "fail",
+                nextAction: next,
+                average: 2.0,
+                fixInstructions: ["Forced failure for test: tighten extra examples."]));
+        }
+
+        try
+        {
+            LessonExtenderOutputValidators.EnsureExtra(extra, material.SkillCode, material.TargetLevel, sectionId, extraType);
+        }
+        catch (Exception ex)
+        {
+            var max = options.Value.MaxLessonExtraGenerationAttempts;
+            var next = attempt < max ? "rewrite" : "fallback";
+            return Task.FromResult(BuildOutcome(
+                material,
+                attempt,
+                result: "fail",
+                nextAction: next,
+                average: 1.0,
+                fixInstructions: [ex.Message]));
+        }
+
         return Task.FromResult(BuildOutcome(
             material,
             attempt,

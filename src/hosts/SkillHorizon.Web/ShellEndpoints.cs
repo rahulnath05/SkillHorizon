@@ -83,6 +83,11 @@ public static class ShellEndpoints
         app.MapPut("/api/learning-path/{pathId:guid}/weekly-plan", (Delegate)LearningPathWeeklyPlan);
         app.MapPost("/api/learning-path/steps/{stepId:guid}/done", (Delegate)LearningPathStepDone);
         app.MapPost("/api/learning-path/steps/{stepId:guid}/retake", (Delegate)LearningPathStepRetake);
+        app.MapGet("/api/learning-path/steps/{stepId:guid}/sections/{sectionId}/extras/{extraType}", (Delegate)LearningPathLessonExtra);
+        app.MapPost("/api/learning-path/steps/{stepId:guid}/sections/{sectionId}/questions", (Delegate)LearningPathLessonQuestion);
+        app.MapGet("/api/learning-path/steps/{stepId:guid}/where-next", (Delegate)LearningPathWhereNext);
+        app.MapGet("/api/learning-path/preferences", (Delegate)LearningPathPreferences);
+        app.MapPut("/api/learning-path/preferences/lesson-reference-note", (Delegate)LearningPathDismissReferenceNote);
         app.MapGet("/api/skill-catalog", (Delegate)SkillCatalog);
         app.MapPost("/api/declared-skills", (Delegate)SaveDeclaredSkill);
         app.MapDelete("/api/declared-skills/{skillCode}", (Delegate)RemoveDeclaredSkill);
@@ -1166,6 +1171,31 @@ public static class ShellEndpoints
         if (!await IsValidForm(http).ConfigureAwait(false))
             return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
         return await EmployeeProxy(http, HttpMethod.Post, $"learning-path/steps/{stepId}/retake", null).ConfigureAwait(false);
+    }
+
+    private static Task<IResult> LearningPathLessonExtra(HttpContext http, Guid stepId, string sectionId, string extraType) =>
+        EmployeeProxy(http, HttpMethod.Get, $"learning-path/steps/{stepId}/sections/{Uri.EscapeDataString(sectionId)}/extras/{Uri.EscapeDataString(extraType)}", null);
+
+    private static async Task<IResult> LearningPathLessonQuestion(HttpContext http, Guid stepId, string sectionId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await EmployeeProxy(http, HttpMethod.Post, $"learning-path/steps/{stepId}/sections/{Uri.EscapeDataString(sectionId)}/questions", body).ConfigureAwait(false);
+    }
+
+    private static Task<IResult> LearningPathWhereNext(HttpContext http, Guid stepId) =>
+        EmployeeProxy(http, HttpMethod.Get, $"learning-path/steps/{stepId}/where-next", null);
+
+    private static Task<IResult> LearningPathPreferences(HttpContext http) =>
+        EmployeeProxy(http, HttpMethod.Get, "learning-path/preferences", null);
+
+    private static async Task<IResult> LearningPathDismissReferenceNote(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await EmployeeProxy(http, HttpMethod.Put, "learning-path/preferences/lesson-reference-note", body).ConfigureAwait(false);
     }
 
     private static Task<IResult> SkillCatalog(HttpContext http) =>

@@ -670,6 +670,281 @@ public sealed class LearningPathProofTests
     }
 
     [Fact]
+    public async Task Lesson_extender_schema_tables_exist()
+    {
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+
+        foreach (var column in new[]
+                 {
+                     "id", "skill_id", "level", "section_id", "extra_type", "content_json", "status",
+                     "generation_attempts", "check_result", "extender_ai_skill_version_id", "created_at",
+                 })
+            Assert.True(await ColumnExistsAsync(connection, "lesson_extra", column));
+
+        foreach (var column in new[]
+                 {
+                     "id", "employee_id", "skill_id", "level", "section_id", "question", "answer_json", "created_at",
+                 })
+            Assert.True(await ColumnExistsAsync(connection, "lesson_question", column));
+
+        Assert.True(await ColumnExistsAsync(connection, "employee_learning_preference", "employee_id"));
+        Assert.True(await ColumnExistsAsync(connection, "employee_learning_preference", "lesson_reference_note_dismissed"));
+        Assert.True(await ColumnExistsAsync(connection, "lesson", "where_next_json"));
+        Assert.True(await ColumnExistsAsync(connection, "lesson", "where_next_status"));
+
+        await using var unique = new NpgsqlCommand(
+            """
+            SELECT 1 FROM pg_constraint
+            WHERE conname = 'uq_lesson_extra_key'
+            """,
+            connection);
+        Assert.NotNull(await unique.ExecuteScalarAsync());
+    }
+
+    [Fact]
+    public void Lesson_extender_skill_file_is_discoverable()
+    {
+        var options = Microsoft.Extensions.Options.Options.Create(new LearningPathOptions
+        {
+            SkillPackDirectory = FrameworkInfrastructure.SkillPackDirectory,
+        });
+        LearningPathSkillPack.EnsureExtenderPresent(options);
+        Assert.True(File.Exists(LearningPathSkillPack.ExtenderPath(options)));
+    }
+
+    [Fact]
+    public async Task Lesson_extra_generates_once_and_reuses()
+    {
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        await EnsureLessonCheckerAiSkillAsync();
+        await ClearLessonsAsync("PRG-015", 3);
+        await ClearLessonExtrasAsync("PRG-015", 3);
+
+        const string employeeId = "person-single";
+        var (stepId, subTopicIds) = await SeedStepWithLiveLessonAsync(employeeId);
+        var extras = _infrastructure.Api.Services.GetRequiredService<ILessonExtraService>();
+        var invocations = _infrastructure.Api.Services.GetRequiredService<LessonExtenderInvocationCounter>();
+        invocations.Count = 0;
+
+        using var first = await extras.GetOrGenerateAsync(
+            employeeId, stepId, subTopicIds[0], "more_examples", CancellationToken.None);
+        Assert.True(first.Available);
+        var callsAfterFirst = invocations.Count;
+
+        using var second = await extras.GetOrGenerateAsync(
+            employeeId, stepId, subTopicIds[0], "more_examples", CancellationToken.None);
+        Assert.True(second.Available);
+        Assert.Equal(callsAfterFirst, invocations.Count);
+
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using var count = new NpgsqlCommand(
+            """
+            SELECT count(*) FROM skill_bank.lesson_extra
+            WHERE skill_id = 'PRG-015' AND level = 3 AND section_id = $1 AND extra_type = 'more_examples' AND status = 'live'
+            """,
+            connection);
+        count.Parameters.AddWithValue(subTopicIds[0]);
+        Assert.Equal(1L, await count.ExecuteScalarAsync());
+    }
+
+    [Fact]
+    public async Task Lesson_extra_fallback_after_forced_check_failures()
+    {
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        await EnsureLessonCheckerAiSkillAsync();
+        await ClearLessonsAsync("PRG-015", 3);
+        await ClearLessonExtrasAsync("PRG-015", 3);
+
+        const string employeeId = "person-single";
+        var (stepId, subTopicIds) = await SeedStepWithLiveLessonAsync(employeeId);
+        var extras = _infrastructure.Api.Services.GetRequiredService<ILessonExtraService>();
+        var overrides = _infrastructure.Api.Services.GetRequiredService<LessonCheckTestOverrides>();
+        overrides.ForcedFailuresRemaining = 3;
+        try
+        {
+            using var result = await extras.GetOrGenerateAsync(
+                employeeId, stepId, subTopicIds[0], "explain_simpler", CancellationToken.None);
+            Assert.False(result.Available);
+            Assert.Equal(LessonExtenderConstants.ExtraUnavailableMessage, result.Message);
+        }
+        finally
+        {
+            overrides.ForcedFailuresRemaining = 0;
+        }
+    }
+
+    [Fact]
+    public async Task Lesson_question_saves_on_and_off_topic()
+    {
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        await EnsureLessonCheckerAiSkillAsync();
+        await ClearLessonsAsync("PRG-015", 3);
+
+        const string employeeId = "person-single";
+        var (stepId, subTopicIds) = await SeedStepWithLiveLessonAsync(employeeId);
+        var questions = _infrastructure.Api.Services.GetRequiredService<ILessonQuestionService>();
+
+        using var onTopic = await questions.AskAsync(
+            employeeId, stepId, subTopicIds[0], "How do joins work here?", CancellationToken.None);
+        Assert.True(onTopic.Answered);
+        Assert.True(onTopic.Answer!.RootElement.GetProperty("in_scope").GetBoolean());
+
+        using var offTopic = await questions.AskAsync(
+            employeeId, stepId, subTopicIds[0], "What is the weather today?", CancellationToken.None);
+        Assert.True(offTopic.Answered);
+        Assert.False(offTopic.Answer!.RootElement.GetProperty("in_scope").GetBoolean());
+
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using var count = new NpgsqlCommand(
+            "SELECT count(*) FROM skill_bank.lesson_question WHERE employee_id = $1",
+            connection);
+        count.Parameters.AddWithValue(employeeId);
+        Assert.Equal(2L, await count.ExecuteScalarAsync());
+    }
+
+    [Fact]
+    public async Task Lesson_question_daily_limit()
+    {
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        await EnsureLessonCheckerAiSkillAsync();
+        await ClearLessonsAsync("PRG-015", 3);
+
+        const string employeeId = "person-single";
+        var (stepId, subTopicIds) = await SeedStepWithLiveLessonAsync(employeeId);
+        var questions = _infrastructure.Api.Services.GetRequiredService<ILessonQuestionService>();
+
+        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        {
+            await connection.OpenAsync();
+            for (var i = 0; i < 20; i++)
+            {
+                await using var insert = new NpgsqlCommand(
+                    """
+                    INSERT INTO skill_bank.lesson_question (
+                        employee_id, skill_id, level, section_id, question, answer_json, created_at)
+                    VALUES ($1, 'PRG-015', 3, $2, $3, '{"answer":"x"}'::jsonb, now())
+                    """,
+                    connection);
+                insert.Parameters.AddWithValue(employeeId);
+                insert.Parameters.AddWithValue(subTopicIds[0]);
+                insert.Parameters.AddWithValue($"seed-{i}");
+                await insert.ExecuteNonQueryAsync();
+            }
+        }
+
+        using var limited = await questions.AskAsync(
+            employeeId, stepId, subTopicIds[0], "One more question?", CancellationToken.None);
+        Assert.False(limited.Answered);
+        Assert.True(limited.LimitReached);
+        Assert.Equal(LessonExtenderConstants.DailyQuestionLimitMessage, limited.Message);
+    }
+
+    [Fact]
+    public async Task Lesson_where_next_and_preferences()
+    {
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        await EnsureLessonCheckerAiSkillAsync();
+        await ClearLessonsAsync("PRG-015", 3);
+
+        const string employeeId = "person-single";
+        var (stepId, _) = await SeedStepWithLiveLessonAsync(employeeId);
+        var whereNext = _infrastructure.Api.Services.GetRequiredService<ILessonWhereNextService>();
+        var prefs = _infrastructure.Api.Services.GetRequiredService<IEmployeeLearningPreferenceStore>();
+        var invocations = _infrastructure.Api.Services.GetRequiredService<LessonExtenderInvocationCounter>();
+        invocations.Count = 0;
+
+        using var first = await whereNext.GetAsync(employeeId, stepId, CancellationToken.None);
+        Assert.True(first.Available);
+        Assert.DoesNotContain("http", first.WhereNext!.RootElement.GetRawText(), StringComparison.OrdinalIgnoreCase);
+        var callsAfterFirst = invocations.Count;
+
+        using var second = await whereNext.GetAsync(employeeId, stepId, CancellationToken.None);
+        Assert.True(second.Available);
+        Assert.Equal(callsAfterFirst, invocations.Count);
+
+        await prefs.SetLessonReferenceNoteDismissedAsync(employeeId, true, CancellationToken.None);
+        var read = await prefs.GetAsync(employeeId, CancellationToken.None);
+        Assert.True(read.LessonReferenceNoteDismissed);
+    }
+
+    [Fact]
+    public async Task Lesson_extender_does_not_change_skill_progress()
+    {
+        SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        await EnsureLessonCheckerAiSkillAsync();
+        await ClearLessonsAsync("PRG-015", 3);
+        await ClearLessonExtrasAsync("PRG-015", 3);
+
+        const string employeeId = "person-single";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+
+        var (stepId, subTopicIds) = await SeedStepWithLiveLessonAsync(employeeId);
+        int verifiedBefore;
+        string stepStatusBefore;
+        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        {
+            await connection.OpenAsync();
+            await using var skill = new NpgsqlCommand(
+                """
+                SELECT verified_level FROM skill_bank.employee_skill_progress
+                WHERE employee_id = $1 AND skill_id = 'PRG-015'
+                """,
+                connection);
+            skill.Parameters.AddWithValue(employeeId);
+            verifiedBefore = Convert.ToInt32(await skill.ExecuteScalarAsync());
+            await using var step = new NpgsqlCommand(
+                "SELECT status FROM skill_bank.learning_path_step WHERE id = $1",
+                connection);
+            step.Parameters.AddWithValue(stepId);
+            stepStatusBefore = (string)(await step.ExecuteScalarAsync())!;
+        }
+
+        var extras = _infrastructure.Api.Services.GetRequiredService<ILessonExtraService>();
+        var questions = _infrastructure.Api.Services.GetRequiredService<ILessonQuestionService>();
+        var whereNext = _infrastructure.Api.Services.GetRequiredService<ILessonWhereNextService>();
+        using (await extras.GetOrGenerateAsync(employeeId, stepId, subTopicIds[0], "go_deeper", CancellationToken.None)) { }
+        using (await questions.AskAsync(employeeId, stepId, subTopicIds[0], "Explain this section briefly.", CancellationToken.None)) { }
+        using (await whereNext.GetAsync(employeeId, stepId, CancellationToken.None)) { }
+
+        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        {
+            await connection.OpenAsync();
+            await using var skill = new NpgsqlCommand(
+                """
+                SELECT verified_level FROM skill_bank.employee_skill_progress
+                WHERE employee_id = $1 AND skill_id = 'PRG-015'
+                """,
+                connection);
+            skill.Parameters.AddWithValue(employeeId);
+            Assert.Equal(verifiedBefore, Convert.ToInt32(await skill.ExecuteScalarAsync()));
+            await using var step = new NpgsqlCommand(
+                "SELECT status FROM skill_bank.learning_path_step WHERE id = $1",
+                connection);
+            step.Parameters.AddWithValue(stepId);
+            Assert.Equal(stepStatusBefore, (string)(await step.ExecuteScalarAsync())!);
+        }
+    }
+
+    [Fact]
     public async Task Learning_path_step_detail_loads()
     {
         SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
@@ -1013,6 +1288,18 @@ public sealed class LearningPathProofTests
 
         await using var command = new NpgsqlCommand(
             $"DELETE FROM skill_bank.lesson WHERE {filter}",
+            connection);
+        command.Parameters.AddWithValue(skill);
+        command.Parameters.AddWithValue(level);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    private async Task ClearLessonExtrasAsync(string skill, short level)
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "DELETE FROM skill_bank.lesson_extra WHERE skill_id = $1 AND level = $2",
             connection);
         command.Parameters.AddWithValue(skill);
         command.Parameters.AddWithValue(level);
