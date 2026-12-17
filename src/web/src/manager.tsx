@@ -26,7 +26,6 @@ import {
   getManagerTeam,
   markManagerNoticeRead,
   markManagerRoleSeen,
-  preselectManagerRole,
   previewManagerRole,
   remindManagerProfile,
   removeManagerRole,
@@ -306,7 +305,7 @@ function UnmappedPage() {
   const [people, setPeople] = useState<ManagerPerson[]>([]);
   const [roles, setRoles] = useState<ManagerRoleCard[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
-  const [choice, setChoice] = useState<{ person: ManagerPerson; mode: "assign" | "preselect" } | null>(null);
+  const [choice, setChoice] = useState<ManagerPerson | null>(null);
   const [flagFor, setFlagFor] = useState<ManagerPerson | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   useTitle("Yet to be mapped");
@@ -383,24 +382,19 @@ function UnmappedPage() {
                 </div>
                 {person.provisional && person.role ? (
                   <div className="mgr-prov">
-                    Provisional: <b>{person.role} · {person.level}</b> · becomes official when the profile is done
+                    Awaiting approval: <b>{person.role} · {person.level}</b>
                   </div>
                 ) : null}
               </div>
               <div className="mgr-acts">
                 {done ? (
-                  <button type="button" className="mgr-btn p sm" onClick={() => setChoice({ person, mode: "assign" })}>
-                    Assign role
+                  <button type="button" className="mgr-btn p sm" onClick={() => setChoice(person)}>
+                    {person.provisional ? "Propose role again" : "Assign role"}
                   </button>
                 ) : (
-                  <>
-                    <button type="button" className="mgr-btn sm" onClick={() => void remindManagerProfile(person.employeeId).then(load)}>
-                      Send reminder
-                    </button>
-                    <button type="button" className="mgr-btn sm" onClick={() => setChoice({ person, mode: "preselect" })}>
-                      {person.provisional ? "Edit pre-selection" : "Pre-select role"}
-                    </button>
-                  </>
+                  <button type="button" className="mgr-btn sm" onClick={() => void remindManagerProfile(person.employeeId).then(load)}>
+                    Send reminder
+                  </button>
                 )}
                 <button type="button" className="mgr-link" onClick={() => setFlagFor(person)}>
                   Flag missing role
@@ -410,7 +404,7 @@ function UnmappedPage() {
           );
         })}
       </div>
-      {choice ? <AssignDialog person={choice.person} mode={choice.mode} roles={roles} onClose={() => setChoice(null)} onSaved={() => { setChoice(null); void load(); }} /> : null}
+      {choice ? <AssignDialog person={choice} mode="assign" roles={roles} onClose={() => setChoice(null)} onSaved={() => { setChoice(null); void load(); }} /> : null}
       {flagFor ? <FlagDialog employeeId={flagFor.employeeId} onClose={() => setFlagFor(null)} /> : null}
       {openId ? <PersonPanel employeeId={openId} onClose={() => setOpenId(null)} onChanged={() => void load()} /> : null}
     </section>
@@ -722,7 +716,7 @@ function RolesPage() {
   );
 }
 
-function AssignDialog({ person, mode, roles, onClose, onSaved }: { person: ManagerPerson; mode: "assign" | "preselect" | "change"; roles: ManagerRoleCard[]; onClose: () => void; onSaved: () => void }) {
+function AssignDialog({ person, mode, roles, onClose, onSaved }: { person: ManagerPerson; mode: "assign" | "change"; roles: ManagerRoleCard[]; onClose: () => void; onSaved: () => void }) {
   const ref = useDialog(true);
   const initial = roles[0];
   const [variantId, setVariantId] = useState(person.variantId ?? initial?.variantId ?? "");
@@ -731,6 +725,7 @@ function AssignDialog({ person, mode, roles, onClose, onSaved }: { person: Manag
   const [track, setTrack] = useState(person.track ?? role?.tracks[0] ?? "");
   const [growthId, setGrowthId] = useState("");
   const [reason, setReason] = useState("");
+  const [comment, setComment] = useState("");
   const [preview, setPreview] = useState<ManagerFit | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
@@ -754,9 +749,8 @@ function AssignDialog({ person, mode, roles, onClose, onSaved }: { person: Manag
       growthTrack: growth?.tracks[0] ?? null,
     };
     try {
-      if (mode === "preselect") await preselectManagerRole(person.employeeId, choice);
-      else if (mode === "change") await changeManagerRole(person.employeeId, { ...choice, reason });
-      else await assignManagerRole(person.employeeId, choice);
+      if (mode === "change") await changeManagerRole(person.employeeId, { ...choice, reason, comment });
+      else await assignManagerRole(person.employeeId, choice, comment);
       onSaved();
     } catch (error) {
       setProblem(error instanceof Error ? error.message : "The role could not be saved.");
@@ -765,7 +759,7 @@ function AssignDialog({ person, mode, roles, onClose, onSaved }: { person: Manag
   return (
     <dialog ref={ref} className="mgr-dialog" onClose={onClose}>
       <form onSubmit={(event) => void submit(event)}>
-        <h2>{mode === "preselect" ? "Pre-select role" : mode === "change" ? "Change role" : "Assign role"}</h2>
+        <h2>{mode === "change" ? "Change role" : "Assign role"}</h2>
         <p>{person.name}. The level starts from their designation. You can change it.</p>
         {problem ? <p role="alert">{problem}</p> : null}
         <label>Role<select value={variantId} onChange={(event) => setVariantId(event.target.value)}>{roles.map((item) => <option key={item.variantId} value={item.variantId}>{item.name}</option>)}</select></label>
@@ -778,7 +772,9 @@ function AssignDialog({ person, mode, roles, onClose, onSaved }: { person: Manag
               {roles.map((item) => <option key={item.variantId} value={item.variantId}>{item.name}</option>)}
             </select>
           </label>
-        ) : <label>Reason<textarea required value={reason} onChange={(event) => setReason(event.target.value)} /></label>}
+        ) : null}
+        <label>Comment to employee<textarea value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Optional context for your report" /></label>
+        {mode === "change" ? <label>Reason for change<textarea required value={reason} onChange={(event) => setReason(event.target.value)} /></label> : null}
         {preview ? (
           <div>
             <p>Expected readiness {preview.readinessPct}%</p>
@@ -788,7 +784,7 @@ function AssignDialog({ person, mode, roles, onClose, onSaved }: { person: Manag
           </div>
         ) : null}
         <div className="dialog-actions">
-          <button type="submit">{mode === "preselect" ? "Pre-select" : "Save"}</button>
+          <button type="submit">Save</button>
           <button type="button" onClick={onClose}>Cancel</button>
         </div>
       </form>

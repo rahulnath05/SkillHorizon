@@ -82,6 +82,9 @@ public sealed class ManagerTeamProofTests
             manager, waiting, ready);
         await Execute("INSERT INTO job_roles.skill_profile (employee_id, status, completed_at) VALUES ($1, 'not_started', NULL), ($2, 'done', now())", waiting, ready);
         await Execute(
+            "INSERT INTO access.workspace_grant (grant_id, subject_id, workspace, granted_at) VALUES (gen_random_uuid(), $1, 'employee', now()), (gen_random_uuid(), $2, 'employee', now())",
+            ready, waiting);
+        await Execute(
             "INSERT INTO job_roles.employee_skill (employee_id, skill_id, self_level, status) SELECT $1, skill_id, 2, 'pending' FROM skill_language.skill WHERE public_code = $2",
             ready, code);
 
@@ -89,16 +92,21 @@ public sealed class ManagerTeamProofTests
         var refused = await Send(api, HttpMethod.Post, "/manager/team/" + waiting + "/assign", manager, new { variantId, level = "Junior", track = "Alpha" });
         Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
 
-        var preselected = await Send(api, HttpMethod.Post, "/manager/team/" + waiting + "/preselect", manager, new { variantId, level = "Mid", track = "Alpha" });
-        Assert.Equal(HttpStatusCode.OK, preselected.StatusCode);
-        Assert.Equal(1, await Count("SELECT count(*) FROM job_roles.employee_role_assignment WHERE employee_id = $1 AND is_provisional AND effective_to IS NULL", waiting));
-
-        var assigned = await Send(api, HttpMethod.Post, "/manager/team/" + ready + "/assign", manager, new { variantId, level = "Junior", track = "Alpha" });
+        var assigned = await Send(api, HttpMethod.Post, "/manager/team/" + ready + "/assign", manager, new { variantId, level = "Junior", track = "Alpha", comment = "Welcome to the role." });
         Assert.Equal(HttpStatusCode.OK, assigned.StatusCode);
         Assert.Equal(1, await Count("SELECT count(*) FROM job_roles.notification WHERE recipient_id = $1 AND notification_type = 'role_assigned'", ready));
+        Assert.Equal(1, await Count("SELECT count(*) FROM job_roles.employee_role_assignment WHERE employee_id = $1 AND workflow_status = 'pending_employee' AND effective_to IS NULL", ready));
 
         var outsider = await Send(api, HttpMethod.Get, "/manager/team/" + ready, other, null);
         Assert.Equal(HttpStatusCode.Forbidden, outsider.StatusCode);
+
+        var teamPending = JsonSerializer.Deserialize<JsonElement>(await (await Send(api, HttpMethod.Get, "/manager/team?mapped=true", manager, null)).Content.ReadAsStringAsync());
+        Assert.DoesNotContain(teamPending.EnumerateArray(), person => person.GetProperty("employeeId").GetString() == ready);
+        Assert.DoesNotContain(teamPending.EnumerateArray(), person => person.GetProperty("employeeId").GetString() == waiting);
+
+        var assignmentId = Guid.Parse(await Text("SELECT assignment_id::text FROM job_roles.employee_role_assignment WHERE employee_id = $1 AND workflow_status = 'pending_employee'", ready));
+        var approved = await Send(api, HttpMethod.Post, "/employee/role-assignment/" + assignmentId + "/approve", ready, "employee", null);
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
 
         var team = JsonSerializer.Deserialize<JsonElement>(await (await Send(api, HttpMethod.Get, "/manager/team?mapped=true", manager, null)).Content.ReadAsStringAsync());
         Assert.Contains(team.EnumerateArray(), person => person.GetProperty("employeeId").GetString() == ready);
@@ -110,6 +118,14 @@ public sealed class ManagerTeamProofTests
         Assert.Equal("adjusted", await Text("SELECT status FROM job_roles.employee_skill WHERE employee_id = $1", ready));
 
         await Execute("UPDATE job_roles.skill_profile SET status = 'done', completed_at = now() WHERE employee_id = $1", waiting);
+        await Execute(
+            "INSERT INTO job_roles.employee_skill (employee_id, skill_id, self_level, status) SELECT $1, skill_id, 2, 'pending' FROM skill_language.skill WHERE public_code = $2",
+            waiting, code);
+        var waitingAssign = await Send(api, HttpMethod.Post, "/manager/team/" + waiting + "/assign", manager, new { variantId, level = "Mid", track = "Alpha" });
+        Assert.Equal(HttpStatusCode.OK, waitingAssign.StatusCode);
+        var waitAssignmentId = Guid.Parse(await Text("SELECT assignment_id::text FROM job_roles.employee_role_assignment WHERE employee_id = $1 AND workflow_status = 'pending_employee'", waiting));
+        var waitApproved = await Send(api, HttpMethod.Post, "/employee/role-assignment/" + waitAssignmentId + "/approve", waiting, "employee", null);
+        Assert.Equal(HttpStatusCode.OK, waitApproved.StatusCode);
         var promoted = JsonSerializer.Deserialize<JsonElement>(await (await Send(api, HttpMethod.Get, "/manager/team?mapped=true", manager, null)).Content.ReadAsStringAsync());
         Assert.Contains(promoted.EnumerateArray(), person => person.GetProperty("employeeId").GetString() == waiting && person.GetProperty("official").GetBoolean());
 
@@ -218,12 +234,15 @@ public sealed class ManagerTeamProofTests
         return (await command.ExecuteScalarAsync())?.ToString() ?? "";
     }
 
-    private async Task<HttpResponseMessage> Send(HttpClient client, HttpMethod method, string path, string subjectId, object? body)
+    private Task<HttpResponseMessage> Send(HttpClient client, HttpMethod method, string path, string subjectId, object? body) =>
+        Send(client, method, path, subjectId, "people_manager", body);
+
+    private async Task<HttpResponseMessage> Send(HttpClient client, HttpMethod method, string path, string subjectId, string workspace, object? body)
     {
         var bearer = await _infrastructure.IssueTokenAsync(subjectId, "LE-LOCAL");
         using var request = new HttpRequestMessage(method, path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
-        request.Headers.Add("X-Active-Workspace", "people_manager");
+        request.Headers.Add("X-Active-Workspace", workspace);
         if (body is not null)
             request.Content = JsonContent.Create(body);
         return await client.SendAsync(request);

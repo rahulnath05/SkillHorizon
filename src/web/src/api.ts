@@ -2903,16 +2903,34 @@ function managerPost(path: string, body: unknown) {
   });
 }
 
-export function assignManagerRole(employeeId: string, choice: ManagerChoice) {
-  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/assign`, choice);
+export function assignManagerRole(employeeId: string, choice: ManagerChoice, comment?: string) {
+  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/assign`, { ...choice, comment: comment ?? null });
 }
 
-export function preselectManagerRole(employeeId: string, choice: ManagerChoice) {
-  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/preselect`, choice);
+export function changeManagerRole(employeeId: string, choice: ManagerChoice & { reason: string; comment?: string }) {
+  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/change`, { ...choice, comment: choice.comment ?? null });
 }
 
-export function changeManagerRole(employeeId: string, choice: ManagerChoice & { reason: string }) {
-  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/change`, choice);
+export type EmployeeRoleAssignmentPending = {
+  assignmentId: string;
+  roleName: string;
+  level: string;
+  track: string | null;
+  managerComment: string;
+  proposedAt: string;
+  isReassignment: boolean;
+};
+
+export function getEmployeeRoleAssignment(): Promise<{ assignment: EmployeeRoleAssignmentPending | null }> {
+  return readJson("/api/role-assignment");
+}
+
+export function approveEmployeeRoleAssignment(assignmentId: string) {
+  return postJson(`/api/role-assignment/${assignmentId}/approve`, {});
+}
+
+export function rejectEmployeeRoleAssignment(assignmentId: string, reason: string) {
+  return postJson(`/api/role-assignment/${assignmentId}/reject`, { reason });
 }
 
 export function removeManagerRole(employeeId: string) {

@@ -12,7 +12,6 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
     public async Task<ManagerOverview> OverviewAsync(string managerId, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        await PromoteAsync(connection, managerId, cancellationToken).ConfigureAwait(false);
         var competency = await CompetencyAsync(connection, managerId, cancellationToken).ConfigureAwait(false);
         var people = await LoadPeopleAsync(connection, managerId, cancellationToken).ConfigureAwait(false);
         var scored = await WithReadinessAsync(connection, people.Where(person => person.Official).ToList(), cancellationToken).ConfigureAwait(false);
@@ -38,7 +37,6 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
     public async Task<IReadOnlyList<ManagerPerson>> TeamAsync(string managerId, bool mapped, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        await PromoteAsync(connection, managerId, cancellationToken).ConfigureAwait(false);
         var people = await LoadPeopleAsync(connection, managerId, cancellationToken).ConfigureAwait(false);
         var chosen = people.Where(person => person.Official == mapped).ToList();
         if (!mapped)
@@ -49,7 +47,6 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
     public async Task<ManagerPersonDetail> DetailAsync(string managerId, string employeeId, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        await PromoteAsync(connection, managerId, cancellationToken).ConfigureAwait(false);
         await EnsureReportAsync(connection, managerId, employeeId, cancellationToken).ConfigureAwait(false);
         var person = (await LoadPeopleAsync(connection, managerId, cancellationToken).ConfigureAwait(false)).Single(row => row.EmployeeId == employeeId);
         if (person.Official || person.Provisional)
@@ -91,7 +88,8 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
         var history = new List<ManagerAssignmentHistory>();
         await using (var command = new NpgsqlCommand(
             """
-            SELECT f.name, lv.level_code, tr.name, a.assignment_type, a.effective_from, a.effective_to, a.is_provisional, a.end_reason, a.change_reason
+            SELECT f.name, lv.level_code, tr.name, a.assignment_type, a.effective_from, a.effective_to,
+                   (a.workflow_status = 'pending_employee'), a.end_reason, a.change_reason
             FROM job_roles.employee_role_assignment a
             JOIN job_roles.role_variant v ON v.variant_id = a.variant_id
             JOIN job_roles.role_family f ON f.role_family_id = v.role_family_id
@@ -119,7 +117,29 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
             }
         }
 
-        return new ManagerPersonDetail(person, true, !person.ProfilePending, person.Official, skills, fit, history);
+        string? lastRejectReason = null;
+        DateTimeOffset? lastRejectedAt = null;
+        await using (var reject = new NpgsqlCommand(
+            """
+            SELECT rejection_reason, decided_at
+            FROM job_roles.employee_role_assignment
+            WHERE employee_id = $1 AND assignment_type = 'primary' AND workflow_status = 'rejected'
+            ORDER BY decided_at DESC NULLS LAST
+            LIMIT 1
+            """,
+            connection))
+        {
+            reject.Parameters.AddWithValue(employeeId);
+            await using var rr = await reject.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (await rr.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                lastRejectReason = rr.GetString(0);
+                lastRejectedAt = rr.GetFieldValue<DateTimeOffset>(1);
+            }
+        }
+
+        var profileDone = (await skillProfileBuild.GetAsync(employeeId, cancellationToken).ConfigureAwait(false)).IsBuilt;
+        return new ManagerPersonDetail(person, true, profileDone, person.Official, lastRejectReason, lastRejectedAt, skills, fit, history);
     }
 
     public async Task<ReadinessResult> PreviewAsync(string managerId, string employeeId, ManagerAssignment choice, CancellationToken cancellationToken)
@@ -141,7 +161,7 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
             SELECT v.variant_id, f.name, f.code, COALESCE(vv.version_number, v.version), COALESCE(vv.effective_date, v.effective_from),
                    (SELECT count(*)::int FROM job_roles.employee_role_assignment a
                     JOIN workforce.person_team_membership m ON m.employee_id = a.employee_id AND m.to_date IS NULL AND m.manager_employee_id = $2
-                    WHERE a.variant_id = v.variant_id AND a.assignment_type = 'primary' AND a.effective_to IS NULL AND NOT a.is_provisional)
+                    WHERE a.variant_id = v.variant_id AND a.assignment_type = 'primary' AND a.effective_to IS NULL AND a.workflow_status = 'approved')
             FROM job_roles.role_variant v
             JOIN job_roles.role_family f ON f.role_family_id = v.role_family_id
             LEFT JOIN job_roles.variant_version vv ON vv.variant_version_id = v.active_version_id
@@ -197,7 +217,7 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
             """
             SELECT count(*) FROM job_roles.employee_role_assignment a
             JOIN workforce.person_team_membership m ON m.employee_id = a.employee_id AND m.to_date IS NULL AND m.manager_employee_id = $2
-            WHERE a.variant_id = $1 AND a.assignment_type = 'primary' AND a.effective_to IS NULL AND NOT a.is_provisional
+            WHERE a.variant_id = $1 AND a.assignment_type = 'primary' AND a.effective_to IS NULL AND a.workflow_status = 'approved'
             """,
             cancellationToken,
             variantId,
@@ -280,15 +300,16 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
         return new ManagerGaps(unconfirmed, skills);
     }
 
-    public Task<AssignmentResult> AssignAsync(string managerId, string employeeId, ManagerAssignment choice, bool provisional, CancellationToken cancellationToken) =>
-        WriteAssignmentAsync(managerId, employeeId, choice, provisional, null, cancellationToken);
+    public Task<AssignmentResult> AssignAsync(string managerId, string employeeId, ManagerAssignment choice, string? managerComment, CancellationToken cancellationToken) =>
+        WriteAssignmentAsync(managerId, employeeId, choice, managerComment, isReassignment: false, cancellationToken);
 
-    public Task<AssignmentResult> ChangeAssignmentAsync(string managerId, string employeeId, ManagerAssignment choice, string reason, CancellationToken cancellationToken)
+    public Task<AssignmentResult> ChangeAssignmentAsync(string managerId, string employeeId, ManagerAssignment choice, string? reason, string? managerComment, CancellationToken cancellationToken)
     {
         var note = (reason ?? "").Trim();
         if (note.Length == 0)
             throw Bad("A reason is required to change a role.");
-        return WriteAssignmentAsync(managerId, employeeId, choice, false, note, cancellationToken);
+        var comment = string.IsNullOrWhiteSpace(managerComment) ? note : managerComment.Trim();
+        return WriteAssignmentAsync(managerId, employeeId, choice, comment, isReassignment: true, cancellationToken);
     }
 
     public async Task RemoveAssignmentAsync(string managerId, string employeeId, CancellationToken cancellationToken)
@@ -371,7 +392,7 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
             cancellationToken,
             employeeId).ConfigureAwait(false);
         var manager = await ScalarAsync(connection, transaction, "SELECT display_name FROM workforce.person WHERE employee_id = $1", cancellationToken, managerId) as string ?? "Your manager";
-        await NotifyAsync(connection, transaction, employeeId, JobRoleNotificationTypes.Nudge, $"{manager} asked you to finish your skill profile.", cancellationToken).ConfigureAwait(false);
+        await NotifyAsync(connection, transaction, employeeId, JobRoleNotificationTypes.Nudge, $"{manager} asked you to finish your skill profile.", null, cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -515,88 +536,63 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
             variantId).ConfigureAwait(false);
     }
 
-    private async Task<AssignmentResult> WriteAssignmentAsync(string managerId, string employeeId, ManagerAssignment choice, bool provisional, string? reason, CancellationToken cancellationToken)
+    private async Task<AssignmentResult> WriteAssignmentAsync(
+        string managerId,
+        string employeeId,
+        ManagerAssignment choice,
+        string? managerComment,
+        bool isReassignment,
+        CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         await EnsureReportAsync(connection, managerId, employeeId, cancellationToken, transaction).ConfigureAwait(false);
-        var status = await ScalarAsync(connection, transaction, "SELECT status FROM job_roles.skill_profile WHERE employee_id = $1", cancellationToken, employeeId) as string;
-        var done = string.Equals(status, "done", StringComparison.Ordinal);
-        if (provisional && done)
-            throw Conflict("The skill profile is done. Assign the role.");
-        if (!provisional && !done)
-            throw Conflict("A skill profile has to be done before a role can be assigned.");
+        var build = await skillProfileBuild.GetAsync(employeeId, cancellationToken).ConfigureAwait(false);
+        if (!build.IsBuilt)
+            throw Conflict("The skill profile has to be finished before a role can be assigned.");
         var competency = await CompetencyAsync(connection, managerId, cancellationToken, transaction).ConfigureAwait(false);
         var primary = await ResolveVariantAsync(connection, choice.VariantId, choice.Level, choice.Track, competency.Id, employeeId, cancellationToken, transaction).ConfigureAwait(false);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        await CloseOpenAsync(connection, transaction, employeeId, "primary", "changed", today, cancellationToken).ConfigureAwait(false);
-        var assignmentId = await InsertAssignmentAsync(connection, transaction, employeeId, primary, "primary", provisional, reason, managerId, today, cancellationToken).ConfigureAwait(false);
+        var supersededId = await CloseOpenAsync(connection, transaction, employeeId, "primary", "changed", today, cancellationToken).ConfigureAwait(false);
+        var comment = (managerComment ?? "").Trim();
+        var assignmentId = await InsertAssignmentAsync(
+            connection,
+            transaction,
+            employeeId,
+            primary,
+            "primary",
+            RoleAssignmentWorkflowStatus.PendingEmployee,
+            comment,
+            managerId,
+            today,
+            supersededId,
+            cancellationToken).ConfigureAwait(false);
         if (choice.GrowthVariantId is Guid growthId && growthId != Guid.Empty)
         {
             var growth = await ResolveVariantAsync(connection, growthId, choice.GrowthLevel, choice.GrowthTrack, competency.Id, employeeId, cancellationToken, transaction).ConfigureAwait(false);
             await CloseOpenAsync(connection, transaction, employeeId, "growth", "changed", today, cancellationToken).ConfigureAwait(false);
-            await InsertAssignmentAsync(connection, transaction, employeeId, growth, "growth", provisional, reason, managerId, today, cancellationToken).ConfigureAwait(false);
+            await InsertAssignmentAsync(
+                connection,
+                transaction,
+                employeeId,
+                growth,
+                "growth",
+                RoleAssignmentWorkflowStatus.Approved,
+                comment,
+                managerId,
+                today,
+                null,
+                cancellationToken).ConfigureAwait(false);
         }
 
-        if (!provisional)
-        {
-            var message = $"You have been assigned {primary.Role} at {primary.Level}.";
-            await NotifyAsync(connection, transaction, employeeId, "role_assigned", message, cancellationToken).ConfigureAwait(false);
-        }
+        var notifyType = isReassignment ? JobRoleNotificationTypes.RoleReassigned : JobRoleNotificationTypes.RoleAssigned;
+        var message = isReassignment
+            ? $"Your manager proposed {primary.Role} at {primary.Level} again. Review it in Skill Horizon."
+            : $"Your manager assigned {primary.Role} at {primary.Level}. Accept or reject it in Skill Horizon.";
+        await NotifyAsync(connection, transaction, employeeId, notifyType, message, assignmentId, cancellationToken).ConfigureAwait(false);
 
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-        return new AssignmentResult(assignmentId, employeeId, provisional ? "provisional" : "primary", today);
-    }
-
-    private async Task PromoteAsync(NpgsqlConnection connection, string managerId, CancellationToken cancellationToken)
-    {
-        var ready = new List<(string EmployeeId, string Role, string Level)>();
-        await using (var command = new NpgsqlCommand(
-            """
-            UPDATE job_roles.employee_role_assignment a
-            SET is_provisional = false
-            FROM job_roles.skill_profile sp, workforce.person_team_membership m, job_roles.role_variant v, job_roles.role_family f, job_roles.role_level lv
-            WHERE a.employee_id = sp.employee_id
-              AND sp.status = 'done'
-              AND a.is_provisional
-              AND a.effective_to IS NULL
-              AND a.assignment_type = 'primary'
-              AND m.employee_id = a.employee_id
-              AND m.manager_employee_id = $1
-              AND m.to_date IS NULL
-              AND v.variant_id = a.variant_id
-              AND f.role_family_id = v.role_family_id
-              AND lv.role_level_id = a.role_level_id
-            RETURNING a.employee_id, f.name, lv.level_code
-            """,
-            connection))
-        {
-            command.Parameters.AddWithValue(managerId);
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                ready.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2)));
-        }
-
-        await ExecuteAsync(
-            connection,
-            null,
-            """
-            UPDATE job_roles.employee_role_assignment a
-            SET is_provisional = false
-            FROM job_roles.skill_profile sp, workforce.person_team_membership m
-            WHERE a.employee_id = sp.employee_id
-              AND sp.status = 'done'
-              AND a.is_provisional
-              AND a.effective_to IS NULL
-              AND a.assignment_type = 'growth'
-              AND m.employee_id = a.employee_id
-              AND m.manager_employee_id = $1
-              AND m.to_date IS NULL
-            """,
-            cancellationToken,
-            managerId).ConfigureAwait(false);
-        foreach (var (employeeId, role, level) in ready)
-            await NotifyAsync(connection, null, employeeId, "role_assigned", $"You have been assigned {role} at {level}.", cancellationToken).ConfigureAwait(false);
+        return new AssignmentResult(assignmentId, employeeId, "primary", today);
     }
 
     private async Task<List<ManagerPerson>> LoadPeopleAsync(NpgsqlConnection connection, string managerId, CancellationToken cancellationToken)
@@ -607,7 +603,9 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
             """
             SELECT p.employee_id, p.display_name, COALESCE(des.display_name, ''), m.from_date,
                    COALESCE(sp.status, 'not_started'),
-                   a.assignment_id IS NOT NULL, COALESCE(a.is_provisional, false),
+                   EXISTS (SELECT 1 FROM job_roles.employee_skill es WHERE es.employee_id = p.employee_id),
+                   a.assignment_id IS NOT NULL,
+                   COALESCE(a.workflow_status = 'pending_employee', false),
                    f.name, a.variant_id, lv.level_code, tr.name,
                    v.active_version_id, a.seen_version_id, vv.version_number, dl.level_code,
                    COALESCE((
@@ -637,16 +635,17 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
         {
             var added = reader.GetFieldValue<DateOnly>(3);
             var days = Math.Max(0, today.DayNumber - added.DayNumber);
-            var open = reader.GetBoolean(5);
-            var provisional = open && reader.GetBoolean(6);
-            var official = open && !provisional;
             var profile = reader.GetString(4);
-            var pending = !string.Equals(profile, "done", StringComparison.Ordinal);
-            var retired = !official && string.Equals(reader.GetString(15), "role_retired", StringComparison.Ordinal);
-            Guid? active = reader.IsDBNull(11) ? null : reader.GetGuid(11);
-            Guid? seen = reader.IsDBNull(12) ? null : reader.GetGuid(12);
+            var hasSkills = reader.GetBoolean(5);
+            var open = reader.GetBoolean(6);
+            var provisional = open && reader.GetBoolean(7);
+            var official = open && !provisional;
+            var pending = !string.Equals(profile, "done", StringComparison.Ordinal) || !hasSkills;
+            var retired = !official && string.Equals(reader.GetString(16), "role_retired", StringComparison.Ordinal);
+            Guid? active = reader.IsDBNull(12) ? null : reader.GetGuid(12);
+            Guid? seen = reader.IsDBNull(13) ? null : reader.GetGuid(13);
             var changed = official && active is not null && seen != active;
-            var version = reader.IsDBNull(13) ? (int?)null : reader.GetInt32(13);
+            var version = reader.IsDBNull(14) ? (int?)null : reader.GetInt32(14);
             people.Add(new ManagerPerson(
                 reader.GetString(0),
                 reader.GetString(1),
@@ -656,13 +655,13 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
                 profile,
                 pending,
                 retired,
-                !official && days > 30,
+                !official && !pending && !provisional && days > 30,
                 provisional,
-                reader.IsDBNull(14) ? null : reader.GetString(14),
-                reader.IsDBNull(7) ? null : reader.GetString(7),
-                reader.IsDBNull(8) ? null : reader.GetGuid(8),
-                reader.IsDBNull(9) ? null : reader.GetString(9),
+                reader.IsDBNull(15) ? null : reader.GetString(15),
+                reader.IsDBNull(8) ? null : reader.GetString(8),
+                reader.IsDBNull(9) ? null : reader.GetGuid(9),
                 reader.IsDBNull(10) ? null : reader.GetString(10),
+                reader.IsDBNull(11) ? null : reader.GetString(11),
                 null,
                 changed,
                 changed && version is int number ? $"v{number} live" : null,
@@ -677,7 +676,7 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
         var scored = new List<ManagerPerson>(people.Count);
         foreach (var person in people)
         {
-            if (person.VariantId is not Guid variantId || person.Level is null)
+            if (!person.Official || person.VariantId is not Guid variantId || person.Level is null)
             {
                 scored.Add(person);
                 continue;
@@ -759,7 +758,8 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
             """
             SELECT kind, summary, happened_on FROM (
                 SELECT 'assignment' AS kind,
-                       p.display_name || ' · ' || f.name || ' ' || lv.level_code || CASE WHEN a.is_provisional THEN ' pre-selected' ELSE ' assigned' END AS summary,
+                       p.display_name || ' · ' || f.name || ' ' || lv.level_code ||
+                       CASE WHEN a.workflow_status = 'pending_employee' THEN ' proposed' ELSE ' assigned' END AS summary,
                        a.created_at AS happened_on
                 FROM job_roles.employee_role_assignment a
                 JOIN workforce.person_team_membership m ON m.employee_id = a.employee_id AND m.manager_employee_id = $1
@@ -925,15 +925,28 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
         return new ResolvedVariant(variantId, head.FamilyId, levelId.Value, wanted, trackId, trackName, head.Name);
     }
 
-    private async Task CloseOpenAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, string employeeId, string type, string reason, DateOnly today, CancellationToken cancellationToken)
+    private async Task<Guid?> CloseOpenAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, string employeeId, string type, string reason, DateOnly today, CancellationToken cancellationToken)
     {
+        var closedId = await ScalarAsync(
+            connection,
+            transaction,
+            """
+            SELECT assignment_id FROM job_roles.employee_role_assignment
+            WHERE employee_id = $1 AND assignment_type = $2 AND effective_to IS NULL
+            LIMIT 1
+            """,
+            cancellationToken,
+            employeeId,
+            type) as Guid?;
         await ExecuteAsync(
             connection,
             transaction,
             """
             UPDATE job_roles.employee_role_assignment
             SET effective_to = CASE WHEN effective_from >= $3 THEN effective_from + 1 ELSE $3 END,
-                end_reason = $4
+                end_reason = $4,
+                workflow_status = 'superseded',
+                decided_at = COALESCE(decided_at, now())
             WHERE employee_id = $1 AND assignment_type = $2 AND effective_to IS NULL
             """,
             cancellationToken,
@@ -941,6 +954,7 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
             type,
             today,
             reason).ConfigureAwait(false);
+        return closedId;
     }
 
     private async Task<Guid> InsertAssignmentAsync(
@@ -949,10 +963,11 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
         string employeeId,
         ResolvedVariant variant,
         string type,
-        bool provisional,
-        string? reason,
+        string workflowStatus,
+        string? managerComment,
         string managerId,
         DateOnly today,
+        Guid? supersedesAssignmentId,
         CancellationToken cancellationToken)
     {
         var id = Guid.NewGuid();
@@ -962,9 +977,12 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
             """
             INSERT INTO job_roles.employee_role_assignment (
                 assignment_id, employee_id, variant_id, role_level_id, track_id, assignment_type,
-                effective_from, assigned_by, is_provisional, change_reason, seen_version_id)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-                (SELECT active_version_id FROM job_roles.role_variant WHERE variant_id = $3))
+                effective_from, assigned_by, is_provisional, manager_comment, seen_version_id,
+                workflow_status, proposed_at, supersedes_assignment_id, decided_at)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, false, $9,
+                (SELECT active_version_id FROM job_roles.role_variant WHERE variant_id = $3),
+                $10, now(), $11,
+                CASE WHEN $10 = 'approved' THEN now() ELSE NULL END)
             """,
             cancellationToken,
             id,
@@ -975,25 +993,35 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
             type,
             today,
             managerId,
-            provisional,
-            (object?)reason ?? DBNull.Value).ConfigureAwait(false);
+            string.IsNullOrWhiteSpace(managerComment) ? DBNull.Value : managerComment,
+            workflowStatus,
+            (object?)supersedesAssignmentId ?? DBNull.Value).ConfigureAwait(false);
         return id;
     }
 
-    private static async Task NotifyAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction, string employeeId, string type, string message, CancellationToken cancellationToken)
+    private static async Task NotifyAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction? transaction,
+        string employeeId,
+        string type,
+        string message,
+        Guid? linkedAssignmentId,
+        CancellationToken cancellationToken)
     {
         await ExecuteAsync(
             connection,
             transaction,
             """
-            INSERT INTO job_roles.notification (notification_id, recipient_id, notification_type, message)
-            VALUES ($1, $2, $3, $4)
+            INSERT INTO job_roles.notification (
+                notification_id, recipient_id, notification_type, message, linked_assignment_id)
+            VALUES ($1, $2, $3, $4, $5)
             """,
             cancellationToken,
             Guid.NewGuid(),
             employeeId,
             type,
-            message).ConfigureAwait(false);
+            message,
+            (object?)linkedAssignmentId ?? DBNull.Value).ConfigureAwait(false);
     }
 
     private static async Task WriteLevelAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, string employeeId, Guid skillId, short level, string managerId, CancellationToken cancellationToken)

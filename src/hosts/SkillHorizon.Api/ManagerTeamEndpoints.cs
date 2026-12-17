@@ -18,7 +18,6 @@ public static class ManagerTeamEndpoints
         app.MapGet("/manager/skill-gaps", Gaps);
         app.MapGet("/manager/notifications", Notices);
         app.MapPost("/manager/team/{employeeId}/assign", Assign);
-        app.MapPost("/manager/team/{employeeId}/preselect", Preselect);
         app.MapPost("/manager/team/{employeeId}/change", ChangeAssignment);
         app.MapPost("/manager/team/{employeeId}/remove", Remove);
         app.MapPost("/manager/team/{employeeId}/remind", Remind);
@@ -57,14 +56,11 @@ public static class ManagerTeamEndpoints
     private static Task<IResult> Notices(HttpContext context, IGrantCheck grants, IManagerTeam team, CancellationToken cancellationToken) =>
         Read(context, grants, manager => team.NoticesAsync(manager, cancellationToken), cancellationToken);
 
-    private static Task<IResult> Assign(HttpContext context, IGrantCheck grants, IManagerTeam team, string employeeId, ManagerAssignment body, CancellationToken cancellationToken) =>
-        Run(context, grants, manager => team.AssignAsync(manager, employeeId, body, false, cancellationToken), cancellationToken);
-
-    private static Task<IResult> Preselect(HttpContext context, IGrantCheck grants, IManagerTeam team, string employeeId, ManagerAssignment body, CancellationToken cancellationToken) =>
-        Run(context, grants, manager => team.AssignAsync(manager, employeeId, body, true, cancellationToken), cancellationToken);
+    private static Task<IResult> Assign(HttpContext context, IGrantCheck grants, IManagerTeam team, string employeeId, AssignBody body, CancellationToken cancellationToken) =>
+        Run(context, grants, manager => team.AssignAsync(manager, employeeId, body.Choice, body.Comment, cancellationToken), cancellationToken);
 
     private static Task<IResult> ChangeAssignment(HttpContext context, IGrantCheck grants, IManagerTeam team, string employeeId, ChangeBody body, CancellationToken cancellationToken) =>
-        Run(context, grants, manager => team.ChangeAssignmentAsync(manager, employeeId, body.Choice, body.Reason ?? "", cancellationToken), cancellationToken);
+        Run(context, grants, manager => team.ChangeAssignmentAsync(manager, employeeId, body.Choice, body.Reason, body.Comment, cancellationToken), cancellationToken);
 
     private static Task<IResult> Remove(HttpContext context, IGrantCheck grants, IManagerTeam team, string employeeId, CancellationToken cancellationToken) =>
         Run(context, grants, async manager =>
@@ -155,7 +151,12 @@ public static class ManagerTeamEndpoints
         return (subject, null);
     }
 
-    private sealed record ChangeBody(Guid VariantId, string? Level, string? Track, Guid? GrowthVariantId, string? GrowthLevel, string? GrowthTrack, string? Reason)
+    private sealed record AssignBody(Guid VariantId, string? Level, string? Track, Guid? GrowthVariantId, string? GrowthLevel, string? GrowthTrack, string? Comment)
+    {
+        public ManagerAssignment Choice => new(VariantId, Level, Track, GrowthVariantId, GrowthLevel, GrowthTrack);
+    }
+
+    private sealed record ChangeBody(Guid VariantId, string? Level, string? Track, Guid? GrowthVariantId, string? GrowthLevel, string? GrowthTrack, string? Reason, string? Comment)
     {
         public ManagerAssignment Choice => new(VariantId, Level, Track, GrowthVariantId, GrowthLevel, GrowthTrack);
     }

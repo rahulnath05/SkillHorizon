@@ -18,9 +18,9 @@ public interface IManagerTeam
 
     Task<ManagerGaps> GapsAsync(string managerId, Guid? variantId, CancellationToken cancellationToken);
 
-    Task<AssignmentResult> AssignAsync(string managerId, string employeeId, ManagerAssignment choice, bool provisional, CancellationToken cancellationToken);
+    Task<AssignmentResult> AssignAsync(string managerId, string employeeId, ManagerAssignment choice, string? managerComment, CancellationToken cancellationToken);
 
-    Task<AssignmentResult> ChangeAssignmentAsync(string managerId, string employeeId, ManagerAssignment choice, string reason, CancellationToken cancellationToken);
+    Task<AssignmentResult> ChangeAssignmentAsync(string managerId, string employeeId, ManagerAssignment choice, string? reason, string? managerComment, CancellationToken cancellationToken);
 
     Task RemoveAssignmentAsync(string managerId, string employeeId, CancellationToken cancellationToken);
 
@@ -83,7 +83,11 @@ public sealed record ManagerPerson(
     string? VersionLabel,
     IReadOnlyList<string> Gaps)
 {
+    /// <summary>Open primary assignment is employee-approved (counts as mapped).</summary>
     public bool Official => VariantId is not null && !Provisional;
+
+    /// <summary>Open primary assignment waits for employee approval (<c>pending_employee</c>).</summary>
+    public bool PendingEmployeeApproval => Provisional;
 }
 
 public sealed record ManagerPersonDetail(
@@ -91,6 +95,8 @@ public sealed record ManagerPersonDetail(
     bool Tagged,
     bool ProfileDone,
     bool RoleAssigned,
+    string? LastRejectionReason,
+    DateTimeOffset? LastRejectedAt,
     IReadOnlyList<ManagerProfileSkill> ProfileSkills,
     ReadinessResult? RoleFit,
     IReadOnlyList<ManagerAssignmentHistory> History);

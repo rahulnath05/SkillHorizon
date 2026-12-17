@@ -51,8 +51,10 @@ public static class ShellEndpoints
         app.MapGet("/api/manager/skill-gaps", (Delegate)ManagerGaps);
         app.MapGet("/api/manager/notifications", (Delegate)ManagerNotices);
         app.MapPost("/api/manager/team/{employeeId}/assign", (Delegate)ManagerAssign);
-        app.MapPost("/api/manager/team/{employeeId}/preselect", (Delegate)ManagerPreselect);
         app.MapPost("/api/manager/team/{employeeId}/change", (Delegate)ManagerChangeAssignment);
+        app.MapGet("/api/role-assignment", (Delegate)EmployeeRoleAssignment);
+        app.MapPost("/api/role-assignment/{assignmentId:guid}/approve", (Delegate)EmployeeRoleAssignmentApprove);
+        app.MapPost("/api/role-assignment/{assignmentId:guid}/reject", (Delegate)EmployeeRoleAssignmentReject);
         app.MapPost("/api/manager/team/{employeeId}/remove", (Delegate)ManagerRemove);
         app.MapPost("/api/manager/team/{employeeId}/remind", (Delegate)ManagerRemind);
         app.MapPost("/api/manager/team/{employeeId}/skills/{skillId:guid}/confirm", (Delegate)ManagerConfirmSkill);
@@ -1397,8 +1399,23 @@ public static class ShellEndpoints
     private static Task<IResult> ManagerAssign(HttpContext http, string employeeId) =>
         ManagerPostPath(http, "manager/team/" + Uri.EscapeDataString(employeeId) + "/assign");
 
-    private static Task<IResult> ManagerPreselect(HttpContext http, string employeeId) =>
-        ManagerPostPath(http, "manager/team/" + Uri.EscapeDataString(employeeId) + "/preselect");
+    private static Task<IResult> EmployeeRoleAssignment(HttpContext http) =>
+        EmployeeProxy(http, HttpMethod.Get, "employee/role-assignment", null);
+
+    private static async Task<IResult> EmployeeRoleAssignmentApprove(HttpContext http, Guid assignmentId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await EmployeeProxy(http, HttpMethod.Post, "employee/role-assignment/" + assignmentId + "/approve", "{}").ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> EmployeeRoleAssignmentReject(HttpContext http, Guid assignmentId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await EmployeeProxy(http, HttpMethod.Post, "employee/role-assignment/" + assignmentId + "/reject", body).ConfigureAwait(false);
+    }
 
     private static Task<IResult> ManagerChangeAssignment(HttpContext http, string employeeId) =>
         ManagerPostPath(http, "manager/team/" + Uri.EscapeDataString(employeeId) + "/change");

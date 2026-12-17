@@ -25,6 +25,7 @@ public sealed class PostgresRoleSkillTargets(NpgsqlDataSource dataSource, IJobRo
             LEFT JOIN job_roles.role_track tr ON tr.role_track_id = a.track_id
             LEFT JOIN job_roles.role_track sec ON sec.role_track_id = a.secondary_track_id
             WHERE a.employee_id = $1 AND a.assignment_type = $2
+              AND a.workflow_status = 'approved'
               AND a.effective_from <= $3 AND (a.effective_to IS NULL OR a.effective_to > $3)
             ORDER BY a.effective_from DESC
             LIMIT 1
