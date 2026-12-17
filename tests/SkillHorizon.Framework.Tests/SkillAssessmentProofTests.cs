@@ -827,6 +827,33 @@ public sealed class SkillAssessmentProofTests
     }
 
     [Fact]
+    public async Task Assessment_intro_loads_blueprints_for_first_role_skill()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var mySkills = _infrastructure.Api.Services.GetRequiredService<IEmployeeMySkills>();
+        var intro = _infrastructure.Api.Services.GetRequiredService<IAssessmentIntro>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+        await AbandonOpenSessionsAsync(employeeId);
+
+        var skills = await mySkills.LoadAsync(employeeId, today, "primary", CancellationToken.None);
+        var skillCode = skills.RoleSkills.First(row => row.Status != ProgressStatus.NotAssessable).SkillCode;
+
+        var view = await intro.LoadAsync(employeeId, skillCode, null, today, "primary", CancellationToken.None);
+        Assert.Equal("assessment", view.Mode);
+        Assert.NotEmpty(view.LikelyLevels);
+        Assert.InRange(view.LikelyLevels.Count, 1, 3);
+        Assert.All(view.LikelyLevels, row => Assert.True(row.QuestionCount > 0));
+        Assert.Equal("none", view.Block.Kind);
+    }
+
+    [Fact]
     public async Task My_skills_view_lists_role_rows_and_core_counts()
     {
         await EnsureSkillLanguageSeedAsync();
