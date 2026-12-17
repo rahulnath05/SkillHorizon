@@ -274,13 +274,16 @@ export function SkillTestPage() {
     const level = mode === "between" && between ? between.submittedLevel : levelMeta?.level ?? 0;
     const levelNum =
       mode === "between" && between ? between.levelNumberInSitting : levelMeta?.levelNumberInSitting ?? 1;
+    const sittingCap = screen?.maxLevelsPerSitting ?? 3;
     return (
       <div className="emp-test-top">
         <div className="skill">
           {skillLabel} · Level {level}
         </div>
         <div className="marker">
-          Level {levelNum} of up to {screen?.maxLevelsPerSitting ?? 3}
+          {mode === "between" && between
+            ? `Finished L${between.submittedLevel} · sitting step ${levelNum} of up to ${sittingCap}`
+            : `Level ${levelNum} of up to ${sittingCap}`}
         </div>
         {mode === "question" && levelMeta ? (
           <div className="emp-test-qprog">

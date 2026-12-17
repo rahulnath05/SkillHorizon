@@ -800,7 +800,10 @@ function WorkedExampleBlock({ example }: { example: NonNullable<LessonSubTopic["
   const hasScenario = hasLessonText(example.scenario);
   const hasSetup = hasLessonText(example.setup);
   const hasCode = hasLessonText(example.code);
-  const hasWalkthrough = hasLessonText(example.walkthrough);
+  const walkthroughRaw = example.walkthrough ?? "";
+  const walkthroughReferencesSetup = /setup above/i.test(walkthroughRaw);
+  const hasWalkthrough =
+    hasLessonText(walkthroughRaw) && !(walkthroughReferencesSetup && !hasSetup);
   if (!hasScenario && !hasSetup && !hasCode && !hasWalkthrough) return null;
 
   return (
