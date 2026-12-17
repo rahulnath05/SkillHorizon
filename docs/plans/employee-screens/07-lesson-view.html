@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillHorizon · Lesson</title>
+<style>
+  :root{
+    --bg:#F6F1E4; --card:#FFFDF8; --green:#1F3B2D; --green2:#2E5442;
+    --ink:#1F2A24; --muted:#6F7568; --faint:#9A9C8E;
+    --line:#E7E0CF; --line2:#EFE9DA; --track:#EAE3D2;
+    --amber:#8A5A12; --amber-bg:#F6EBD3;
+    --code-bg:#F4F0E4; --code-ink:#22302A;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
+    display:flex; min-height:100vh;
+  }
+  button{font:inherit; cursor:pointer}
+  [hidden]{display:none !important}
+
+  /* ---------- sidebar (same as screens 1, 2, 4, 5, 6) ---------- */
+  .side{flex:0 0 220px; background:var(--green); color:#F6F1E4; padding:28px 16px; min-height:100vh}
+  .brand{font-weight:600; font-size:16px; letter-spacing:.2px; padding:0 12px; margin-bottom:32px}
+  .nav{display:block; width:100%; text-align:left; border:0; border-radius:8px; padding:10px 12px;
+       background:var(--green2); color:#F6F1E4; font-size:14px; font-weight:500}
+
+  /* ---------- main ---------- */
+  .main{flex:1 1 auto; min-width:0; padding:24px 48px 40px}
+  .wrap{max-width:1060px; margin:0}
+
+  .toprow{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px}
+  .back{display:inline-flex; align-items:center; gap:6px; border:0; background:none; padding:0;
+        font-size:13px; color:var(--muted)}
+  .back:hover{color:var(--green)}
+  .preview{display:flex; align-items:center; gap:8px}
+  .preview .lbl{font-size:12px; color:var(--faint)}
+  .states{display:inline-flex; border:1px solid var(--line); border-radius:9px; background:var(--card); padding:3px; gap:2px}
+  .states button{border:0; background:none; font-size:12.5px; color:var(--muted); padding:5px 10px; border-radius:6px; white-space:nowrap}
+  .states button[aria-pressed="true"]{background:var(--green); color:#FFFDF8}
+
+  /* header */
+  .head{display:flex; justify-content:space-between; align-items:flex-end; gap:24px; margin-bottom:18px}
+  .eyebrow{font-size:12.5px; color:var(--muted); margin:0 0 4px}
+  h1{font-size:26px; font-weight:600; margin:0; letter-spacing:-.2px}
+  .hmeta{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:8px; font-size:13px; color:var(--muted)}
+  .hmeta .id{color:var(--faint)}
+  .hmeta .dot{color:#CFC6B0}
+  .tag{display:inline-block; font-size:12px; padding:1px 9px; border-radius:999px; border:1px solid var(--line); color:var(--green2)}
+  .hprog{flex:0 0 220px}
+  .hprog .row{display:flex; justify-content:space-between; font-size:12.5px; color:var(--green2); margin-bottom:6px}
+  .bar{height:6px; background:var(--track); border-radius:3px; overflow:hidden}
+  .bar > i{display:block; height:100%; background:var(--green2); border-radius:3px}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px}
+  .layout{display:grid; grid-template-columns:250px minmax(0,1fr); gap:20px; align-items:start}
+  .col{min-width:0; display:flex; flex-direction:column; gap:16px}
+
+  /* contents rail */
+  .toc{padding:16px 10px 10px; position:sticky; top:20px}
+  .toc h2{font-size:12px; font-weight:600; color:var(--muted); margin:0 10px 8px; letter-spacing:.3px; text-transform:uppercase}
+  .toc ol{list-style:none; margin:0; padding:0}
+  .toc button{display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:0; background:none;
+              padding:9px 10px; border-radius:8px; color:var(--ink); font-size:13.5px}
+  .toc button:hover{background:#F6F1E4}
+  .toc li.current button{background:#E8EFE6; color:var(--green); font-weight:600}
+  .toc li.read button .tname{color:var(--muted)}
+  .tick{flex:0 0 18px; width:18px; height:18px; border-radius:50%; border:1.5px solid #CFC6B0; display:flex; align-items:center; justify-content:center; background:var(--card)}
+  .tick.read{background:var(--green2); border-color:var(--green2)}
+  .tick.read::after{content:""; width:8px; height:4.5px; border-left:1.8px solid #FFFDF8; border-bottom:1.8px solid #FFFDF8; transform:rotate(-45deg) translate(1px,-1px)}
+  .tick.cur{border-color:var(--green2)}
+  .tick.cur::after{content:""; width:7px; height:7px; border-radius:50%; background:var(--green2)}
+  .tname{flex:1 1 auto; min-width:0}
+  .ftag{font-size:10.5px; font-weight:500; color:var(--amber); background:var(--amber-bg); border-radius:999px; padding:0 7px; white-space:nowrap}
+  .toc .saved{font-size:11.5px; color:var(--faint); margin:10px 10px 4px; line-height:1.4}
+  .toc-mobile{display:none}
+
+  /* reading area */
+  .reader{padding:28px 36px 30px}
+  .smeta{display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--muted); margin-bottom:6px}
+  .reader h2{font-size:22px; font-weight:600; margin:0 0 16px; letter-spacing:-.2px}
+  .reader h3{font-size:15px; font-weight:600; margin:26px 0 8px; color:var(--green)}
+  .reader p{margin:0 0 12px; font-size:15px; line-height:1.65; max-width:72ch}
+  .reader .lead{font-size:13px; color:var(--muted)}
+  .setup{font-size:13.5px !important; color:var(--muted); background:#FBF8F0; border:1px solid var(--line2); border-radius:9px; padding:9px 12px}
+  pre{margin:0 0 12px; background:var(--code-bg); border:1px solid var(--line); border-radius:10px; overflow:auto}
+  .codehead{display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted); padding:7px 14px; border-bottom:1px solid var(--line)}
+  pre code{display:block; padding:12px 14px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+           font-size:13px; line-height:1.6; color:var(--code-ink); white-space:pre; tab-size:4}
+  pre code .c{color:#7A7F70}
+  ul.plain{margin:0 0 12px; padding-left:20px; font-size:15px; line-height:1.65}
+  ul.plain li{margin-bottom:4px}
+  ul.checks{list-style:none; margin:0 0 12px; padding:0; font-size:15px; line-height:1.6}
+  ul.checks li{display:flex; gap:10px; margin-bottom:6px}
+  ul.checks li::before{content:"✓"; color:var(--green2); font-weight:600}
+
+  .exercise{margin-top:26px; border:1px solid var(--line); border-radius:12px; background:#FBF8F0; padding:18px 20px}
+  .exercise h3{margin-top:0}
+  .exercise .lbl{font-size:12px; color:var(--muted); margin:10px 0 6px}
+  .exercise textarea{width:100%; min-height:84px; resize:vertical; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+                     font-size:13px; line-height:1.5; padding:10px 12px; border:1px solid var(--line); border-radius:9px; background:var(--card); color:var(--ink)}
+  .exrow{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:10px}
+  .linkbtn{border:0; background:none; padding:0; font-size:13px; color:var(--green2); text-decoration:underline; text-underline-offset:2px}
+  .savednote{font-size:12px; color:var(--faint)}
+  .hints{margin:10px 0 0; padding-left:18px; font-size:13.5px; color:var(--muted)}
+  .answer{margin-top:14px; border-top:1px solid var(--line2); padding-top:12px}
+  .answer .lbl{font-size:12.5px; font-weight:600; color:var(--green); margin:0 0 6px}
+
+  .mistakes{margin-top:24px}
+  .mistakes ul{margin:0; padding-left:20px; font-size:14px; line-height:1.6; color:var(--ink)}
+
+  .practice{padding:18px 36px; background:#FBF8F0}
+  .practice .ph{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
+  .practice h3{font-size:15px; font-weight:600; margin:0; display:flex; align-items:center; gap:8px}
+  .opt{font-size:11px; font-weight:400; color:var(--faint); border:1px solid var(--line); border-radius:999px; padding:1px 7px}
+  .practice .d{font-size:13px; color:var(--muted); margin:4px 0 0}
+  .pq{list-style:none; margin:14px 0 0; padding:0}
+  .pq li{border-top:1px solid var(--line2); padding:12px 0}
+  .pq .q{font-size:14px; margin:0 0 6px}
+  .pq textarea{width:100%; min-height:56px; resize:vertical; font:inherit; font-size:13.5px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card)}
+  .pq .a{font-size:13.5px; color:var(--muted); margin:8px 0 0}
+
+  /* bottom navigation */
+  .pager{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 20px}
+  .pager .mid{font-size:12.5px; color:var(--faint); text-align:center}
+  .btn{font-size:14px; padding:9px 18px; border-radius:9px; border:1px solid #CFC6B0; background:var(--card); color:var(--green); white-space:nowrap}
+  .btn:hover{border-color:var(--green2); background:#F3EEE0}
+  .btn.primary{background:var(--green); border-color:var(--green); color:#FFFDF8}
+  .btn.primary:hover{background:var(--green2)}
+  .btn:disabled{background:#F3EEE0; border-color:#EFE9DA; color:var(--faint); cursor:default}
+  .btn-sm{font-size:13px; padding:6px 14px; border-radius:8px; border:1px solid #CFC6B0; background:var(--card); color:var(--green); white-space:nowrap}
+  .btn-sm:hover{border-color:var(--green2); background:#F3EEE0}
+  .autosave{font-size:12px; color:var(--faint); text-align:center; margin:0}
+
+  /* finished card */
+  .finished{padding:30px 36px; text-align:left}
+  .finished .ok{display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:50%; background:#E3EBDF; color:var(--green); font-size:18px; margin-bottom:12px}
+  .finished h2{font-size:22px; margin:0 0 6px}
+  .finished p{font-size:14.5px; color:var(--muted); margin:0 0 6px}
+  .finished .retake{font-size:14px; color:var(--amber); margin-top:12px}
+  .finished .retake.ok2{color:var(--green2)}
+  .finished .btns{display:flex; gap:10px; flex-wrap:wrap; margin-top:20px}
+
+  /* preparing */
+  .prep{padding:56px 36px; text-align:center}
+  .spin{width:30px; height:30px; margin:0 auto 16px; border-radius:50%; border:3px solid var(--track); border-top-color:var(--green2)}
+  .prep h2{font-size:19px; margin:0 0 6px}
+  .prep p{font-size:14px; color:var(--muted); margin:0 auto 4px; max-width:46ch}
+  .prep .small{font-size:12.5px; color:var(--faint); margin-top:10px}
+  .skel{padding:16px 10px}
+  .skel i{display:block; height:12px; border-radius:6px; background:#EFE9DA; margin:12px 10px}
+
+  @media (max-width: 1080px){
+    body{flex-direction:column}
+    .side{flex:none; min-height:0; display:flex; align-items:center; gap:20px; padding:14px 20px}
+    .brand{margin:0}
+    .nav{width:auto}
+    .main{padding:20px 20px 40px}
+    .layout{grid-template-columns:1fr; gap:14px}
+    .toc{display:none}
+    .toc-mobile{display:block; padding:12px 14px}
+    .toc-mobile label{display:block; font-size:12px; color:var(--muted); margin-bottom:6px}
+    .toc-mobile select{width:100%; font:inherit; font-size:14px; padding:9px 10px; border:1px solid var(--line); border-radius:9px; background:var(--card); color:var(--ink)}
+    .toc-mobile .saved{font-size:11.5px; color:var(--faint); margin:8px 0 0}
+    .head{align-items:flex-start}
+  }
+  @media (max-width: 700px){
+    h1{font-size:23px}
+    .toprow{flex-wrap:wrap}
+    .preview{width:100%; overflow-x:auto}
+    .head{flex-direction:column; gap:12px}
+    .hprog{width:100%; flex-basis:auto}
+    .reader{padding:20px 18px 22px}
+    .reader h2{font-size:20px}
+    .practice{padding:16px 18px}
+    .pager{flex-direction:column-reverse; align-items:stretch; padding:14px}
+    .pager .btn{width:100%}
+    .pager .mid{order:3}
+    .finished{padding:24px 18px}
+    .finished .btns .btn{width:100%}
+    .more, .ask, .wln{padding-left:18px; padding-right:18px}
+    .wln .cols{grid-template-columns:1fr}
+    .ask form{flex-direction:column}
+    .ask form .btn-sm{align-self:flex-start}
+    pre code{font-size:12px}
+  }
+  /* ---------- optional AI extras: reference note, Learn more, Ask, Where to learn next ---------- */
+  .refnote{display:flex; align-items:flex-start; gap:14px; background:#FBF8F0; border:1px solid var(--line2);
+           border-left:2px solid #D9D0BA; border-radius:0 10px 10px 0; padding:9px 14px; margin:-4px 0 18px}
+  .refnote p{margin:0; flex:1 1 auto; font-size:12.5px; color:var(--muted); line-height:1.5}
+  .refnote button{border:0; background:none; padding:0; font-size:12.5px; color:var(--green2); white-space:nowrap; text-decoration:underline; text-underline-offset:2px}
+
+  .more{padding:20px 36px 22px}
+  .more h3, .ask h3, .wln h3{font-size:15px; font-weight:600; margin:0; display:flex; align-items:center; gap:8px}
+  .more .d, .ask .d{font-size:12.5px; color:var(--muted); margin:3px 0 0}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+  .mchip{font-size:13px; padding:6px 13px; border-radius:999px; border:1px solid #CFC6B0; background:var(--card); color:var(--green)}
+  .mchip:hover{border-color:var(--green2); background:#F3EEE0}
+  .mchip[aria-pressed="true"]{background:#E8EFE6; border-color:#B9CBB8; color:var(--green); font-weight:500}
+  .aitag{display:inline-block; font-size:11px; font-weight:400; color:var(--muted); background:#F3EEE0; border-radius:999px; padding:1px 8px; white-space:nowrap}
+  .xblock{margin-top:14px; border:1px solid var(--line2); border-radius:12px; background:#FBF8F0; padding:14px 18px 16px}
+  .xhead{display:flex; align-items:center; gap:10px; margin-bottom:8px}
+  .xhead .xt{font-size:13.5px; font-weight:600; color:var(--green)}
+  .xhead .hide{margin-left:auto; border:0; background:none; padding:0; font-size:12.5px; color:var(--muted); text-decoration:underline; text-underline-offset:2px}
+  .xhead .hide:hover{color:var(--green)}
+  .xblock p{font-size:14px; line-height:1.6; margin:0 0 10px}
+  .xblock p:last-child{margin-bottom:0}
+  .xblock pre{background:var(--card)}
+  .xblock ul, .xblock ol{margin:0 0 10px; padding-left:20px; font-size:14px; line-height:1.6}
+  .xblock .lbl{font-size:12px; color:var(--muted); margin:10px 0 6px}
+  .xload{display:flex; align-items:center; gap:10px; font-size:13px; color:var(--muted)}
+  .xload .spin2{width:14px; height:14px; border-radius:50%; border:2px solid var(--track); border-top-color:var(--green2); animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .xskel i{display:block; height:10px; border-radius:5px; background:#EFE9DA; margin-top:10px}
+
+  .ask{padding:18px 36px 20px}
+  .ask form{display:flex; gap:8px; margin-top:12px}
+  .ask input{flex:1 1 auto; min-width:0; font:inherit; font-size:14px; padding:8px 12px; border:1px solid var(--line); border-radius:9px; background:var(--card); color:var(--ink)}
+  .qa{margin-top:14px}
+  .qa .q{font-size:14px; font-weight:500; margin:0 0 8px}
+  .qa .q span{color:var(--muted); font-weight:400}
+  .extras-note{font-size:12px; color:var(--faint); margin:-6px 4px 0}
+
+  .wln{padding:20px 36px 22px; background:#FBF8F0}
+  .wln .cols{display:grid; grid-template-columns:1fr 1fr; gap:8px 28px; margin-top:12px}
+  .wln h4{font-size:12.5px; font-weight:600; color:var(--muted); margin:0 0 6px}
+  .wln ul{margin:0; padding-left:18px; font-size:14px; line-height:1.6}
+  .wln ul li{margin-bottom:3px}
+  .wln .ai{font-size:12px; color:var(--faint); margin:12px 0 0}
+  @media (max-width: 700px){
+    .wln .cols{grid-template-columns:1fr; gap:14px}
+  }
+</style>
+</head>
+<body>
+  <aside class="side">
+    <div class="brand">SkillHorizon</div>
+    <button class="nav" type="button" aria-current="page">My learning path</button>
+  </aside>
+
+  <main class="main"><div class="wrap">
+    <div class="toprow">
+      <button class="back" type="button" id="btnBack">← Step detail</button>
+      <!-- Mockup-only switch between states. Remove when wiring the real screen. -->
+      <div class="preview">
+        <span class="lbl">Preview</span>
+        <div class="states" role="group" aria-label="Preview state">
+          <button type="button" data-state="reading" aria-pressed="true">Reading</button>
+          <button type="button" data-state="done" aria-pressed="false">Lesson finished</button>
+          <button type="button" data-state="preparing" aria-pressed="false">Preparing</button>
+        </div>
+      </div>
+    </div>
+
+    <header class="head">
+      <div>
+        <p class="eyebrow" id="eyebrow"></p>
+        <h1 id="title"></h1>
+        <div class="hmeta" id="hmeta"></div>
+      </div>
+      <div class="hprog" id="hprog">
+        <div class="row"><span id="pctText"></span><span id="minText"></span></div>
+        <div class="bar"><i id="pctBar"></i></div>
+      </div>
+    </header>
+
+    <div class="refnote" id="refNote">
+      <p>This lesson covers the key ideas for this level. Use it as a starting point, and learn from other sources too, like official docs, courses and hands-on practice.</p>
+      <button type="button" id="btnGotIt">Got it</button>
+    </div>
+
+    <div class="layout">
+      <aside>
+        <nav class="card toc" id="toc" aria-label="Lesson sections"></nav>
+        <div class="card toc-mobile" id="tocMobile"></div>
+      </aside>
+      <div class="col" id="content"></div>
+    </div>
+  </div></main>
+
+<script>
+/* =====================================================================
+   Lightweight sample data (used until the real database / API is wired).
+   Lesson shape follows the lesson-writer skill (schema_version "lesson-1.0"):
+   intro {what_you_will_be_able_to_do, why_it_matters_at_work, word_count},
+   sub_topics[] {sub_topic_id, title, explanation, worked_example{scenario, setup,
+   language, code, walkthrough}, exercise{task, expected_outcome,
+   model_answer{language, code, explanation}, solution_hints}, common_mistakes,
+   estimated_minutes}, recap[], estimated_minutes, emphasis_order_hint[].
+   Sample lesson: Apache Spark (DNG-043) L2 for Priya Sharma, step L1 -> L2,
+   consistent with screens 5 and 6. Sub-topic names are the real DNG-043 L2 names
+   from assessment_data/csv/sub_topic.csv.
+   ===================================================================== */
+const SAMPLE_EMPLOYEE_ID = "EMP-1042";
+const SAMPLE_STEP_ID = "ST-101";
+const SAMPLE_LESSON_ID = "LS-DNG-043-L2";
+
+const SAMPLE_LESSON = {
+  schema_version: "lesson-1.0",
+  lesson_id: SAMPLE_LESSON_ID,
+  skill_id: "DNG-043",
+  skill_name: "Apache Spark",
+  skill_tag: "Core",
+  level: 2,
+  step: { step_id: SAMPLE_STEP_ID, from: 1, to: 2 },
+  employee: { employee_id: SAMPLE_EMPLOYEE_ID, name: "Priya Sharma" },
+  title: "Apache Spark L2: Everyday batch jobs done well",
+  intro: {
+    what_you_will_be_able_to_do: "After this lesson you will be able to join and aggregate Spark DataFrames without inflating totals, use window functions to rank and deduplicate rows, choose sensible partition counts and built-in functions for better performance, write data with explicit schemas and partitioned output, clean null values on purpose, and run a simple streaming job from Kafka with spark-submit.",
+    why_it_matters_at_work: "At L1 you learned how Spark runs a job. At L2 the work becomes the everyday jobs a team relies on: daily order totals, cleaned customer tables, files written for the next pipeline. Small choices in these jobs decide whether the numbers are right and whether the job finishes on time. A join that repeats rows, or a Python function used where a built-in one would do, can quietly slow a pipeline or change its results. By the end of this lesson you will be able to write these jobs on your own and explain the choices you made.",
+    word_count: 150
+  },
+  sub_topics: [
+    {
+      sub_topic_id: "DNG-043-L2-ST1",
+      title: "Joins and aggregation",
+      explanation: "Joins combine rows from two DataFrames by a key. When one row on the left matches several rows on the right, the left row is repeated. This is fine for detail, but it breaks totals: a sum or count then counts the same value more than once. A good habit is to compare row counts before and after a join whenever you add up numbers, and to aggregate the detail side first when you only need one row per key.\n\nWhen one side of a join is small, Spark can send a copy of it to every executor. This is a broadcast join, and it avoids moving the large side across the cluster. Use it for small lookup tables such as a list of regions or product categories.\n\nWindow functions calculate a value for each row using a group of related rows, without collapsing them into one row. They are useful for ranking, running totals and deduplication: number the rows for each key by date, then keep only the first one.",
+      worked_example: {
+        scenario: "The sales team wants total order value per customer, but some orders have several payment records and the totals look too high.",
+        setup: "orders(order_id, customer_id, amount); payments(payment_id, order_id, paid_amount). One order can be paid in several payments.",
+        language: "Python (PySpark)",
+        code: "from pyspark.sql import functions as F\n\n# Inflated: each order is repeated once per payment\norders.join(payments, \"order_id\") \\\n      .groupBy(\"customer_id\").agg(F.sum(\"amount\").alias(\"total\"))\n\n# Correct: reduce payments to one row per order first, then join\npaid = payments.groupBy(\"order_id\").agg(F.sum(\"paid_amount\").alias(\"paid\"))\norders.join(paid, \"order_id\", \"left\") \\\n      .groupBy(\"customer_id\").agg(F.sum(\"amount\").alias(\"total\"))",
+        walkthrough: "In the first job, an order with three payments produces three rows, so its amount is added three times. The second job sums payments per order before joining, so each order appears once and the totals are right. The left join also keeps orders that have no payments yet."
+      },
+      exercise: {
+        task: "The table events(event_id, customer_id, event_time, status) can hold several rows for the same event_id because of retries. Keep only the latest row for each event_id, using event_time. Then count the kept rows per status.",
+        expected_outcome: "One row per event_id, the one with the newest event_time, and one count per status.",
+        model_answer: {
+          language: "Python (PySpark)",
+          code: "from pyspark.sql import Window\nfrom pyspark.sql import functions as F\n\nw = Window.partitionBy(\"event_id\").orderBy(F.col(\"event_time\").desc())\nlatest = (events\n          .withColumn(\"rn\", F.row_number().over(w))\n          .filter(F.col(\"rn\") == 1)\n          .drop(\"rn\"))\nlatest.groupBy(\"status\").count().show()",
+          explanation: "The window numbers rows within each event_id from newest to oldest. Keeping row number 1 leaves one row per event, and the count per status is then based on unique events."
+        },
+        solution_hints: [
+          "Which column decides which duplicate is the latest?",
+          "row_number() gives 1 to the first row in each partition."
+        ]
+      },
+      common_mistakes: [
+        "Adding totals after joining to a table with several matching rows",
+        "Broadcasting a large table, which can run out of memory",
+        "Using dropDuplicates without deciding which duplicate to keep"
+      ],
+      estimated_minutes: 12,
+      needs_fact_recheck: false,
+      fact_recheck_note: null
+    },
+    {
+      sub_topic_id: "DNG-043-L2-ST2",
+      title: "Input, output and schemas",
+      explanation: "Spark can guess the schema of a file, but guessing reads the data first and can pick the wrong type. In production jobs, give the schema explicitly so the job reads the same columns and types every day, even when the input changes.\n\nWhen you write results, think about how the next job will read them. Partitioned writes save files in folders by column value, for example one folder per day, so later jobs can read only the days they need.",
+      worked_example: {
+        scenario: "A daily job reads order files and writes them for reporting by order date.",
+        setup: "orders_raw.csv with columns order_id, customer_id, order_date, amount.",
+        language: "Python (PySpark)",
+        code: "from pyspark.sql.types import StructType, StructField, StringType, DateType, DoubleType\n\nschema = StructType([\n    StructField(\"order_id\", StringType()),\n    StructField(\"customer_id\", StringType()),\n    StructField(\"order_date\", DateType()),\n    StructField(\"amount\", DoubleType()),\n])\ndf = spark.read.schema(schema).option(\"header\", True).csv(\"orders_raw.csv\")\ndf.write.mode(\"overwrite\").partitionBy(\"order_date\").parquet(\"orders_clean\")",
+        walkthrough: "The explicit schema fixes the column types, so amount is always a number and order_date is always a date. Writing with partitionBy creates one folder per order date, which lets later jobs skip dates they do not need."
+      },
+      exercise: {
+        task: "Read customers.json, where customer_id and country are strings and signup_date is a date. Write the result as Parquet, partitioned by country.",
+        expected_outcome: "Parquet output with folders such as country=IN, and signup_date stored as a date.",
+        model_answer: {
+          language: "Python (PySpark)",
+          code: "from pyspark.sql.types import StructType, StructField, StringType, DateType\n\nschema = StructType([\n    StructField(\"customer_id\", StringType()),\n    StructField(\"country\", StringType()),\n    StructField(\"signup_date\", DateType()),\n])\ndf = spark.read.schema(schema).json(\"customers.json\")\ndf.write.mode(\"overwrite\").partitionBy(\"country\").parquet(\"customers_clean\")",
+          explanation: "The schema avoids inference on the JSON file, and partitionBy(\"country\") creates one folder per country."
+        },
+        solution_hints: ["Define the schema before reading.", "Which column should become the folder?"]
+      },
+      common_mistakes: [
+        "Relying on schema inference for large JSON files",
+        "Partitioning by a column with very many distinct values, which creates many tiny files"
+      ],
+      estimated_minutes: 10,
+      needs_fact_recheck: false,
+      fact_recheck_note: null
+    },
+    {
+      sub_topic_id: "DNG-043-L2-ST3",
+      title: "Performance basics",
+      explanation: "Spark splits data into partitions, and each partition is processed by one task. Too few partitions leave executors idle; too many add overhead. Choose a partition count that suits the data size and the cluster.\n\nBuilt-in Spark functions run inside Spark's engine and are optimised. A Python UDF moves each row out to Python and back, which is slower. Use built-in functions whenever they can express the logic.\n\nrepartition shuffles the data into a new number of partitions and can balance them. coalesce reduces the number of partitions without a full shuffle, which is useful before writing a smaller output.",
+      worked_example: {
+        scenario: "A job labels orders as large or small, and it runs more slowly than expected.",
+        setup: "orders(order_id, amount), about 50 million rows.",
+        language: "Python (PySpark)",
+        code: "from pyspark.sql import functions as F\n\n# Slower: a Python UDF moves every row to Python\nfrom pyspark.sql.functions import udf\nsize_udf = udf(lambda a: \"large\" if a and a > 1000 else \"small\")\norders.withColumn(\"size\", size_udf(\"amount\"))\n\n# Faster: built-in functions stay inside Spark\norders.withColumn(\"size\", F.when(F.col(\"amount\") > 1000, \"large\").otherwise(\"small\")) \\\n      .coalesce(8).write.mode(\"overwrite\").parquet(\"orders_sized\")",
+        walkthrough: "The UDF version sends each row to a Python process, which adds overhead for every row. The when/otherwise version runs inside Spark. coalesce(8) then writes 8 files instead of many small ones."
+      },
+      exercise: {
+        task: "A job reads a large table split into 4 partitions on a cluster with 32 cores, then writes a filtered result of a few megabytes as 200 small files. Suggest changes to the partition counts.",
+        expected_outcome: "More partitions while processing, and fewer output files.",
+        model_answer: {
+          language: "Python (PySpark)",
+          code: "df = big.repartition(32)          # use more of the cluster while processing\nresult = df.filter(F.col(\"status\") == \"done\")\nresult.coalesce(1).write.mode(\"overwrite\").parquet(\"done_small\")",
+          explanation: "repartition(32) gives the cores more partitions to work on. coalesce(1) or a small number reduces the output to a few files without a full shuffle."
+        },
+        solution_hints: ["Are 4 partitions enough for 32 cores?", "Which operation reduces partitions without a full shuffle?"]
+      },
+      common_mistakes: [
+        "Using Python UDFs for simple logic that built-in functions can do",
+        "Using repartition(1) on large outputs",
+        "Leaving hundreds of tiny output files"
+      ],
+      estimated_minutes: 11,
+      needs_fact_recheck: false,
+      fact_recheck_note: null
+    },
+    {
+      sub_topic_id: "DNG-043-L2-ST4",
+      title: "Data cleaning",
+      explanation: "Real data has missing values, duplicates and inconsistent text. Nulls need a clear rule: drop rows, fill them with a default, or keep them and handle them later. The right choice depends on what the column means.\n\nClean data before joining or aggregating, so missing values do not quietly change totals or drop rows from joins.",
+      worked_example: {
+        scenario: "The customer table has missing countries and blank email addresses.",
+        setup: "customers(customer_id, country, email).",
+        language: "Python (PySpark)",
+        code: "from pyspark.sql import functions as F\n\nclean = (customers\n         .withColumn(\"country\", F.coalesce(F.col(\"country\"), F.lit(\"Unknown\")))\n         .withColumn(\"email\", F.when(F.trim(\"email\") == \"\", None).otherwise(F.col(\"email\")))\n         .dropna(subset=[\"customer_id\"])\n         .dropDuplicates([\"customer_id\"]))",
+        walkthrough: "Missing countries become \"Unknown\" so they stay visible in reports. Blank emails become null, so later checks treat them as missing. Rows without a customer_id are dropped, and duplicate customer ids are removed."
+      },
+      exercise: {
+        task: "In orders(order_id, amount, status), amount is sometimes null and status has mixed upper and lower case. Replace missing amounts with 0 and make status lower case.",
+        expected_outcome: "No null amounts, and status values such as \"paid\" in lower case.",
+        model_answer: {
+          language: "Python (PySpark)",
+          code: "from pyspark.sql import functions as F\n\nclean = (orders\n         .fillna({\"amount\": 0})\n         .withColumn(\"status\", F.lower(F.trim(\"status\"))))",
+          explanation: "fillna replaces null amounts with 0, and lower with trim makes status consistent."
+        },
+        solution_hints: ["fillna can take a dictionary of column defaults.", "Trim spaces before changing case."]
+      },
+      common_mistakes: [
+        "Dropping every row with any null, which can remove a lot of good data",
+        "Filling nulls with 0 in a column where 0 has a real meaning"
+      ],
+      estimated_minutes: 9,
+      needs_fact_recheck: false,
+      fact_recheck_note: null
+    },
+    {
+      sub_topic_id: "DNG-043-L2-ST5",
+      title: "Streaming and deployment",
+      explanation: "Structured Streaming lets you read a stream, such as Kafka messages, with the same DataFrame operations as batch data. You give the schema of the messages, transform them, and write the results to a table or files.\n\nTo run a job outside a notebook, package it as a Python file and start it with spark-submit, passing any settings the job needs.",
+      worked_example: {
+        scenario: "A team wants to count events per type from a Kafka topic.",
+        setup: "Kafka topic events, messages with JSON value {event_type, event_time}.",
+        language: "Python (PySpark)",
+        code: "from pyspark.sql import functions as F\nfrom pyspark.sql.types import StructType, StructField, StringType, TimestampType\n\nschema = StructType([StructField(\"event_type\", StringType()),\n                     StructField(\"event_time\", TimestampType())])\nstream = (spark.readStream.format(\"kafka\")\n          .option(\"kafka.bootstrap.servers\", \"broker:9092\")\n          .option(\"subscribe\", \"events\").load())\nevents = stream.select(F.from_json(F.col(\"value\").cast(\"string\"), schema).alias(\"e\")).select(\"e.*\")\ncounts = events.groupBy(\"event_type\").count()\nquery = counts.writeStream.outputMode(\"complete\").format(\"console\").start()",
+        walkthrough: "readStream reads the Kafka topic. from_json turns each message value into columns using the schema. The grouped count is written to the console, and complete mode outputs the full counts each time."
+      },
+      exercise: {
+        task: "Write the spark-submit command to run event_counts.py on a local cluster with 4 cores.",
+        expected_outcome: "The job starts with spark-submit and uses 4 cores.",
+        model_answer: {
+          language: "Shell (spark-submit)",
+          code: "spark-submit --master local[4] event_counts.py",
+          explanation: "--master local[4] runs Spark locally with 4 threads."
+        },
+        solution_hints: ["spark-submit takes the master setting before the file name."]
+      },
+      common_mistakes: [
+        "Reading Kafka messages without giving the schema of the value",
+        "Forgetting that streaming queries keep running until they are stopped"
+      ],
+      estimated_minutes: 10,
+      needs_fact_recheck: true,
+      fact_recheck_note: "Check Kafka source option names and Structured Streaming defaults for the Spark version in use."
+    }
+  ],
+  recap: [
+    "Compare row counts before and after a join when you add totals",
+    "Broadcast small lookup tables, and use windows to rank or deduplicate rows",
+    "Give schemas explicitly, and partition output by the column later jobs filter on",
+    "Prefer built-in functions over Python UDFs, and choose partition counts on purpose",
+    "Decide how to handle nulls for each column before joining or aggregating",
+    "Read Kafka streams with Structured Streaming, and run jobs with spark-submit"
+  ],
+  estimated_minutes: 60,
+  // Missed sub-topics for this employee: shown first (display order only).
+  emphasis_order_hint: ["DNG-043-L2-ST1", "DNG-043-L2-ST3", "DNG-043-L2-ST4"],
+  needs_fact_recheck: true,
+  ai_skill_version: "lesson-writer@1.0.0"
+};
+
+// Optional extra: 2 to 3 practice questions per lesson, separate from the test bank.
+const SAMPLE_PRACTICE = [
+  { practice_id: "PQ-1", prompt: "In your own words, why can a join make a SUM too high?",
+    answer: "If one row matches several rows on the other side, it is repeated, and the SUM adds its value once per repeat." },
+  { practice_id: "PQ-2", prompt: "You need the newest row for each customer_id. Which window function would you use, and how?",
+    answer: "row_number() over a window partitioned by customer_id and ordered by the date descending, then keep row number 1." },
+  { practice_id: "PQ-3", prompt: "Name one reason to use a built-in function instead of a Python UDF.",
+    answer: "Built-in functions run inside Spark's engine, while a Python UDF moves each row to Python and back, which is slower." }
+];
+
+// Reading progress for this employee (lesson_progress). Default: section 2 open, 40% read.
+const SAMPLE_PROGRESS = {
+  reading:   { current_section_id: "DNG-043-L2-ST1", read_section_ids: ["intro", "DNG-043-L2-ST3"], percent_read: 40,
+               exercises_done: [], practice_done: 1 },
+  done:      { current_section_id: "recap", read_section_ids: ["intro", "DNG-043-L2-ST1", "DNG-043-L2-ST2", "DNG-043-L2-ST3",
+               "DNG-043-L2-ST4", "DNG-043-L2-ST5", "recap"], percent_read: 100, exercises_done: [], practice_done: 3 },
+  preparing: { current_section_id: null, read_section_ids: [], percent_read: 0, exercises_done: [], practice_done: 0 }
+};
+
+// Retake for this step. Cool-down until 31 Dec, as on screens 4, 5 and 6.
+const SAMPLE_RETAKE = { level: 2, questions: 8, minutes: 12, cooldown_until: "2026-12-31", available: false };
+
+/* =====================================================================
+   Optional AI extras (sample data). None of this changes the lesson itself,
+   and none of it counts towards the retake or the benchmark.
+   ===================================================================== */
+
+// The 4 fixed "Learn more" types.
+const EXTRA_TYPES = [
+  { type: "more_examples",    label: "More examples" },
+  { type: "explain_simpler",  label: "Explain it simpler" },
+  { type: "go_deeper",        label: "Go deeper" },
+  { type: "extra_exercise",   label: "Extra exercise" }
+];
+
+// Sample content shaped like lesson_extra.content_json (proposed table).
+// Key: section_id + "|" + extra_type. Any section/type not listed uses the
+// generic fallback for that type, filled with the section title.
+const SAMPLE_EXTRAS = {
+  "DNG-043-L2-ST1|more_examples": {
+    title: "One more example: a broadcast join with a small lookup table",
+    scenario: "The orders report needs the region name for each order. The regions table has only a few dozen rows.",
+    setup: "orders(order_id, region_id, amount); regions(region_id, region_name).",
+    language: "Python (PySpark)",
+    code: "from pyspark.sql import functions as F\n\n# regions is small, so broadcast it to every executor\nreport = (orders\n          .join(F.broadcast(regions), \"region_id\")\n          .groupBy(\"region_name\")\n          .agg(F.sum(\"amount\").alias(\"total\")))",
+    walkthrough: "Spark sends a copy of the small regions table to each executor, so the large orders table does not need to be shuffled. The totals are then added up per region name."
+  },
+  "DNG-043-L2-ST1|explain_simpler": {
+    paragraphs: [
+      "Think of a join as matching names on two lists. If one name appears once on the first list and three times on the second, you get three rows for that name.",
+      "If you then add up a value from the first list, you add it three times. That is why totals can come out too high after a join.",
+      "To avoid this, add up the second list first, so each name appears only once, and then match the lists."
+    ]
+  },
+  "DNG-043-L2-ST1|go_deeper": {
+    paragraphs: [
+      "Spark can join in different ways. A broadcast hash join copies the small side to every executor. A sort-merge join shuffles both sides by the join key and then merges them, which suits two large tables.",
+      "Window functions keep every row and add a calculated column. partitionBy decides which rows belong together, and orderBy decides the order inside each group. Frames let you limit the rows used, for example for a running total."
+    ]
+  },
+  "DNG-043-L2-ST1|extra_exercise": {
+    task: "The table logins(login_id, user_id, login_time) has many rows per user. Return each user with their first login time and the number of logins.",
+    expected_outcome: "One row per user, with the earliest login_time and a login count.",
+    language: "Python (PySpark)",
+    code: "from pyspark.sql import functions as F\n\n(logins.groupBy(\"user_id\")\n       .agg(F.min(\"login_time\").alias(\"first_login\"),\n            F.count(\"login_id\").alias(\"logins\")))",
+    explanation: "Grouping by user_id gives one row per user, so the count is not affected by repeated rows."
+  }
+};
+
+function genericExtra(sectionId, type){
+  const sec = sections.find(s => s.id === sectionId);
+  const name = sec ? sec.title : "this section";
+  if (type === "more_examples") return { title: "One more example for " + name,
+    paragraphs: ["A short extra example for this section, written for the same skill and level."] };
+  if (type === "explain_simpler") return { paragraphs: ["A simpler explanation of " + name + ", in plain words and with an everyday comparison."] };
+  if (type === "go_deeper") return { paragraphs: ["More detail on " + name + ", still within this skill and level."] };
+  return { task: "An extra exercise on " + name + ".", expected_outcome: "The expected result of the extra exercise.",
+           explanation: "A short explanation of the model answer." };
+}
+
+// Sample Q&A for "Ask about this section", shaped like lesson_question (proposed table).
+const SAMPLE_QUESTIONS = {
+  "DNG-043-L2-ST1": [{
+    question: "When should I use a broadcast join?",
+    answer: "Use a broadcast join when one side of the join is small, such as a lookup table with regions or product categories. Spark sends a copy of the small table to every executor, so the large table does not need to be moved across the cluster. Avoid broadcasting large tables, because each executor has to hold the whole copy in memory."
+  }]
+};
+
+// "Where to learn next": topics to look up and official docs, by name only (no links).
+const SAMPLE_WHERE_NEXT = {
+  topics: [
+    "Broadcast joins and when a table is small enough",
+    "Window functions for ranking and deduplication",
+    "Choosing partition counts and output file sizes",
+    "Handling null values before joins and aggregations"
+  ],
+  docs: [
+    "Apache Spark documentation: Spark SQL guide, Joins",
+    "Apache Spark documentation: Spark SQL guide, Window functions",
+    "Apache Spark documentation: Structured Streaming programming guide"
+  ]
+};
+
+/* =====================================================================
+   Database / API hooks. Each one returns sample data for now.
+   Replace the body with the real call when the backend is ready.
+   ===================================================================== */
+
+// Real API: GET /api/lessons/{lessonId}?step_id={stepId}
+//   -> the lesson (lesson-1.0 JSON), this employee's display order (emphasis_order_hint),
+//      reading progress from lesson_progress, optional practice questions, retake availability,
+//      or { status: "preparing" } while the lesson is being generated and checked.
+async function loadLesson(lessonId, stepId) {
+  if (state === "preparing") return { status: "preparing", lesson_id: lessonId };
+  return { status: "live", lesson: SAMPLE_LESSON, practice: SAMPLE_PRACTICE,
+           progress: SAMPLE_PROGRESS[state], retake: SAMPLE_RETAKE };
+}
+
+// Real API: GET /api/lessons/{lessonId}/sections/{sectionId}
+//   -> one section: "intro", a sub_topic_id, or "recap". Sections can be opened in any order.
+async function loadSection(lessonId, sectionId) {
+  return sectionId;
+}
+
+// Real API: POST /api/learning-path/steps/{stepId}/lesson/sections/{sectionId}/read
+//   -> saves the section as read in lesson_progress.sections_done and returns the new percent_read.
+async function markSectionRead(stepId, sectionId) {
+  console.log("[placeholder] markSectionRead", stepId, sectionId);
+  const p = data.progress;
+  if (!p.read_section_ids.includes(sectionId)) p.read_section_ids.push(sectionId);
+  p.percent_read = Math.round(p.read_section_ids.length / sections.length * 100);
+  return { ok: true, percent_read: p.percent_read };
+}
+
+// Real API: POST /api/lessons/{lessonId}/exercises/{sectionId}/attempts
+//   body { answer_text, revealed_answer } -> saves the optional exercise attempt
+//   in lesson_progress.exercises_done. Never scored.
+async function saveExerciseAttempt(lessonId, sectionId, answerText, revealedAnswer) {
+  console.log("[placeholder] saveExerciseAttempt", lessonId, sectionId);
+  return { ok: true };
+}
+
+// Real API: GET /api/lessons/{lessonId}/practice -> optional practice questions.
+async function openPractice(lessonId) {
+  console.log("[placeholder] openPractice", lessonId);
+  practiceOpen = !practiceOpen;
+  render();
+  return { ok: true, lesson_id: lessonId };
+}
+
+// Real navigation: back to screen 6 (Step detail) for this step.
+function goToStepDetail(stepId) {
+  console.log("[placeholder] goToStepDetail", stepId);
+  window.location.href = "06-step-detail.html";
+}
+
+// Real API: POST /api/learning-path/steps/{stepId}/retake
+//   -> { accepted: true, session_id } then opens screen 2 in retake mode,
+//      or { accepted: false, reason: "cooldown", cooldown_until } during the 14-day cool-down.
+async function requestRetake(stepId) {
+  console.log("[placeholder] requestRetake", stepId);
+  const r = data.retake;
+  if (!r.available) return { accepted: false, reason: "cooldown", cooldown_until: r.cooldown_until };
+  return { accepted: true, session_id: "SES-SAMPLE" };
+}
+
+/* ---------- hooks for the optional AI extras ----------
+   Proposed tables (proposed, not built yet):
+
+   lesson_extra (proposed, not built yet): the 4 fixed "Learn more" types.
+     id, skill_id, level, section_id, extra_type, content_json, status, created_at
+     extra_type is one of: more_examples, explain_simpler, go_deeper, extra_exercise.
+     Each row is generated once per skill + level + section + type, checked, cached,
+     and then reused for every employee. status: generating, live, failed.
+     content_json holds the text (and code, task, model answer) for that type.
+
+   lesson_question (proposed, not built yet): questions an employee types in
+   "Ask about this section". Stored per employee.
+     id, employee_id, skill_id, level, section_id, question, answer_json, created_at
+     answer_json holds the AI answer. Answers stay within this skill and level.
+
+   Extra content never counts towards the retake or the benchmark.
+*/
+
+// Real API: GET /api/learning-path/steps/{stepId}/sections/{sectionId}/extras/{type}
+//   -> the cached lesson_extra row for this step's skill + level, section and type:
+//      { status: "live", extra_type, content } if it exists,
+//      { status: "missing" } if it has not been generated yet,
+//      { status: "generating" } if another request is already generating it.
+async function loadLessonExtra(stepId, sectionId, type) {
+  const key = sectionId + "|" + type;
+  return { status: "live", extra_type: type, content: SAMPLE_EXTRAS[key] || genericExtra(sectionId, type), cached: !!SAMPLE_EXTRAS[key] };
+}
+
+// Real API: POST /api/learning-path/steps/{stepId}/sections/{sectionId}/extras/{type}
+//   -> generates the extra if no live lesson_extra row exists, checks it, saves it
+//      (generated once per skill + level + section + type, reused for everyone),
+//      and returns { status: "live", extra_type, content }. While it runs the UI
+//      shows the loading state. If generation or the check fails: { status: "failed" }.
+async function generateLessonExtra(stepId, sectionId, type) {
+  console.log("[placeholder] generateLessonExtra", stepId, sectionId, type);
+  await new Promise(r => setTimeout(r, 1400));   // mockup: pretend generation takes a moment
+  return loadLessonExtra(stepId, sectionId, type);
+}
+
+// Real API: POST /api/learning-path/steps/{stepId}/sections/{sectionId}/questions
+//   body { question } -> the AI answers within this skill and level, the Q&A is saved
+//   in lesson_question for this employee, and { question, answer } is returned.
+//   Questions outside this skill and level get a short reply saying so.
+async function askSectionQuestion(stepId, sectionId, question) {
+  console.log("[placeholder] askSectionQuestion", stepId, sectionId, question);
+  return { question: question,
+           answer: "Sample answer: in the real app, the AI answers this question here, staying within this skill and level." };
+}
+
+// Real API: GET /api/lessons/{lessonId}/where-to-learn-next
+//   -> { topics: [...], docs: [...] } suggested by AI for this skill and level,
+//      names only, no links. Can be cached with the lesson.
+async function loadWhereToLearnNext(lessonId) {
+  return SAMPLE_WHERE_NEXT;
+}
+
+// Real API: PUT /api/employees/{employeeId}/preferences/lesson-reference-note
+//   body { dismissed: true } -> remembers that this employee dismissed the reference note.
+async function dismissReferenceNote(employeeId) {
+  console.log("[placeholder] dismissReferenceNote", employeeId);
+  return { ok: true, dismissed: true };
+}
+
+/* =====================================================================
+   Rendering
+   ===================================================================== */
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function shortDate(iso){ const d = new Date(iso + "T00:00:00"); return d.getDate() + " " + MONTHS[d.getMonth()]; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function paras(text){ return String(text).split(/\n\n+/).map(p => "<p>" + esc(p) + "</p>").join(""); }
+function codeBlock(language, code){
+  if (!code) return "";
+  const body = esc(code).replace(/(^|\n)(\s*(?:#|--).*?)(?=\n|$)/g, (m, a, b) => a + '<span class="c">' + b + "</span>");
+  return '<pre>' + (language ? '<div class="codehead"><span>' + esc(language) + '</span></div>' : '') +
+         '<code>' + body + '</code></pre>';
+}
+
+let state = "reading";
+let data = null;
+let sections = [];
+let currentId = null;
+let practiceOpen = false;
+const revealed = new Set();
+const attempts = {};
+
+// Display order: intro, focus sub-topics first (emphasis_order_hint), other sub-topics in lesson order, recap.
+function buildSections(lesson){
+  const hint = lesson.emphasis_order_hint || [];
+  const focus = hint.map(id => lesson.sub_topics.find(t => t.sub_topic_id === id)).filter(Boolean);
+  const rest = lesson.sub_topics.filter(t => !hint.includes(t.sub_topic_id));
+  return [
+    { id: "intro", title: "Introduction", kind: "intro" },
+    ...focus.map(t => ({ id: t.sub_topic_id, title: t.title, kind: "topic", focus: true, data: t })),
+    ...rest.map(t => ({ id: t.sub_topic_id, title: t.title, kind: "topic", focus: false, data: t })),
+    { id: "recap", title: "Recap", kind: "recap" }
+  ];
+}
+
+function renderHeader(){
+  const L = SAMPLE_LESSON;
+  document.getElementById("eyebrow").textContent = "Lesson · " + L.employee.name;
+  document.getElementById("title").textContent = "Lesson: " + L.skill_name + " L" + L.level;
+  document.getElementById("hmeta").innerHTML =
+    '<span>' + esc(L.skill_name) + ' · L' + L.step.from + ' → L' + L.step.to + '</span>' +
+    '<span class="id">' + L.skill_id + '</span><span class="tag">' + L.skill_tag + '</span>' +
+    '<span class="dot">·</span><span>About ' + L.estimated_minutes + ' min</span>';
+  const pct = state === "preparing" ? 0 : data.progress.percent_read;
+  document.getElementById("pctText").textContent = state === "preparing" ? "" : "Lesson " + pct + "% read";
+  document.getElementById("minText").textContent = state === "preparing" ? "" : Math.round(L.estimated_minutes * (100 - pct) / 100) + " min left";
+  document.getElementById("pctBar").style.width = pct + "%";
+  document.getElementById("hprog").hidden = state === "preparing";
+}
+
+function renderToc(){
+  const toc = document.getElementById("toc"), mob = document.getElementById("tocMobile");
+  if (state === "preparing") {
+    toc.innerHTML = '<h2>Contents</h2><div class="skel"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>';
+    mob.innerHTML = '<label>Contents</label><div class="skel"><i></i></div>';
+    return;
+  }
+  const read = data.progress.read_section_ids;
+  const finished = state === "done";
+  toc.innerHTML = '<h2>Contents</h2><ol>' + sections.map((s, i) => {
+    const isRead = read.includes(s.id);
+    const isCur = !finished && s.id === currentId;
+    return '<li class="' + (isCur ? "current" : "") + (isRead ? " read" : "") + '">' +
+      '<button type="button" data-section="' + s.id + '"' + (isCur ? ' aria-current="true"' : '') + '>' +
+      '<span class="tick' + (isRead ? " read" : isCur ? " cur" : "") + '" aria-hidden="true"></span>' +
+      '<span class="tname">' + esc(s.title) + '</span>' +
+      (s.focus ? '<span class="ftag">Focus</span>' : '') + '</button></li>';
+  }).join("") + '</ol><p class="saved">Your reading progress saves automatically.</p>';
+
+  const idx = sections.findIndex(s => s.id === currentId);
+  mob.innerHTML = '<label for="tocSel">Contents · section ' + (idx + 1) + ' of ' + sections.length + '</label>' +
+    '<select id="tocSel">' + sections.map((s, i) => {
+      const mark = read.includes(s.id) ? "✓ " : "";
+      return '<option value="' + s.id + '"' + (s.id === currentId ? " selected" : "") + '>' + mark + (i + 1) + '. ' +
+        esc(s.title) + (s.focus ? " · Focus" : "") + '</option>';
+    }).join("") + '</select><p class="saved">Your reading progress saves automatically.</p>';
+}
+
+function exerciseHtml(sec){
+  const ex = sec.data.exercise, ma = ex.model_answer;
+  const open = revealed.has(sec.id);
+  return '<div class="exercise">' +
+    '<h3>Exercise</h3>' +
+    '<p>' + esc(ex.task) + '</p>' +
+    '<p class="lead">Expected outcome: ' + esc(ex.expected_outcome) + '</p>' +
+    '<div class="lbl"><label for="attempt">Your answer (optional)</label></div>' +
+    '<textarea id="attempt" data-attempt="' + sec.id + '" placeholder="Write your code or notes here">' + esc(attempts[sec.id] || "") + '</textarea>' +
+    '<div class="exrow">' +
+      '<button class="btn-sm" type="button" data-reveal="' + sec.id + '" aria-expanded="' + open + '">' + (open ? "Hide answer" : "Show answer") + '</button>' +
+      (ex.solution_hints && ex.solution_hints.length ? '<button class="linkbtn" type="button" data-hints="' + sec.id + '">Show hints</button>' : '') +
+      '<span class="savednote" id="attemptSaved"></span>' +
+    '</div>' +
+    (ex.solution_hints && ex.solution_hints.length ? '<ul class="hints" id="hints" hidden>' + ex.solution_hints.map(h => "<li>" + esc(h) + "</li>").join("") + '</ul>' : '') +
+    (open ? '<div class="answer"><p class="lbl">Model answer</p>' + codeBlock(ma.language, ma.code) + '<p>' + esc(ma.explanation) + '</p></div>' : '') +
+  '</div>';
+}
+
+function topicHtml(sec){
+  const t = sec.data, w = t.worked_example;
+  const n = sections.findIndex(s => s.id === sec.id) + 1;
+  return '<article class="card reader">' +
+    '<div class="smeta"><span>Section ' + n + ' of ' + sections.length + '</span><span>·</span><span>About ' + t.estimated_minutes + ' min</span>' +
+      (sec.focus ? '<span class="ftag">Focus</span>' : '') + '</div>' +
+    '<h2>' + esc(t.title) + '</h2>' +
+    paras(t.explanation) +
+    '<h3>Worked example</h3>' +
+    '<p>' + esc(w.scenario) + '</p>' +
+    (w.setup ? '<p class="setup">' + esc(w.setup) + '</p>' : '') +
+    codeBlock(w.language, w.code) +
+    '<p>' + esc(w.walkthrough) + '</p>' +
+    exerciseHtml(sec) +
+    '<div class="mistakes"><h3>Common mistakes</h3><ul>' + t.common_mistakes.map(m => "<li>" + esc(m) + "</li>").join("") + '</ul></div>' +
+  '</article>';
+}
+
+function introHtml(){
+  const L = SAMPLE_LESSON, it = L.intro;
+  return '<article class="card reader">' +
+    '<div class="smeta"><span>Section 1 of ' + sections.length + '</span></div>' +
+    '<h2>Introduction</h2>' +
+    '<p class="lead">' + esc(L.title) + '</p>' +
+    '<h3>What you will be able to do</h3>' +
+    '<p>' + esc(it.what_you_will_be_able_to_do) + '</p>' +
+    '<h3>Why it matters at work</h3>' +
+    '<p>' + esc(it.why_it_matters_at_work) + '</p>' +
+    '<h3>In this lesson</h3>' +
+    '<ul class="plain">' + sections.filter(s => s.kind === "topic").map(s => "<li>" + esc(s.title) + (s.focus ? ' <span class="ftag">Focus</span>' : '') + "</li>").join("") + '</ul>' +
+  '</article>';
+}
+
+function recapHtml(){
+  const L = SAMPLE_LESSON;
+  return '<article class="card reader">' +
+    '<div class="smeta"><span>Section ' + sections.length + ' of ' + sections.length + '</span></div>' +
+    '<h2>Recap</h2>' +
+    '<ul class="checks">' + L.recap.map(r => "<li><span>" + esc(r) + "</span></li>").join("") + '</ul>' +
+  '</article>';
+}
+
+function practiceHtml(){
+  const p = SAMPLE_PRACTICE, done = data.progress.practice_done;
+  return '<section class="card practice">' +
+    '<div class="ph"><div><h3>Practice questions <span class="opt">Optional</span></h3>' +
+    '<p class="d">' + p.length + ' practice questions · not part of your result · ' + done + ' of ' + p.length + ' done</p></div>' +
+    '<button class="btn-sm" type="button" id="btnPractice">' + (practiceOpen ? "Hide practice" : "Try practice") + '</button></div>' +
+    (practiceOpen ? '<ol class="pq">' + p.map((q, i) => '<li><p class="q">' + (i + 1) + '. ' + esc(q.prompt) + '</p>' +
+      '<textarea aria-label="Practice answer ' + (i + 1) + '" placeholder="Your answer (optional)"></textarea>' +
+      '<p style="margin:6px 0 0"><button class="linkbtn" type="button" data-pans="' + q.practice_id + '">Show answer</button></p>' +
+      '<p class="a" id="pa-' + q.practice_id + '" hidden>' + esc(q.answer) + '</p></li>').join("") + '</ol>' : '') +
+  '</section>';
+}
+
+function pagerHtml(){
+  const i = sections.findIndex(s => s.id === currentId);
+  const last = i === sections.length - 1;
+  const read = data.progress.read_section_ids.includes(currentId);
+  return '<div class="card pager">' +
+    '<button class="btn" type="button" id="btnPrev"' + (i === 0 ? " disabled" : "") + '>Previous</button>' +
+    '<span class="mid">Section ' + (i + 1) + ' of ' + sections.length + '</span>' +
+    '<button class="btn primary" type="button" id="btnNext">' +
+      (last ? (read ? "Finish lesson" : "Mark section read &amp; finish") : (read ? "Next section" : "Mark section read &amp; next")) + '</button>' +
+  '</div>' +
+  '<p class="autosave">Your place and reading progress save automatically, so you can leave and come back.</p>';
+}
+
+function finishedHtml(){
+  const r = data.retake;
+  return '<section class="card finished">' +
+    '<div class="ok" aria-hidden="true">✓</div>' +
+    '<h2>Lesson finished</h2>' +
+    '<p>You have read all ' + sections.length + ' sections of ' + esc(SAMPLE_LESSON.skill_name) + ' L' + SAMPLE_LESSON.level + '.</p>' +
+    '<p>When you feel ready, mark the step done on the step page and take the retake. It tests only L' + r.level + ' · ' + r.questions + ' questions · ' + r.minutes + ' min.</p>' +
+    (r.available
+      ? '<p class="retake ok2">Retake available now.</p>'
+      : '<p class="retake">Retake available from ' + shortDate(r.cooldown_until) + '. You can re-read the lesson while you wait.</p>') +
+    '<div class="btns">' +
+      '<button class="btn primary" type="button" id="btnStep">Back to step detail</button>' +
+      (r.available ? '<button class="btn" type="button" id="btnRetake">Start retake</button>' : '') +
+      '<button class="btn" type="button" id="btnReread">Re-read lesson</button>' +
+    '</div>' +
+  '</section>';
+}
+
+function preparingHtml(){
+  return '<section class="card prep" role="status" aria-live="polite">' +
+    '<div class="spin" aria-hidden="true"></div>' +
+    '<h2>Preparing your lesson…</h2>' +
+    '<p>Your Apache Spark L2 lesson is being written and checked. This usually takes a few minutes.</p>' +
+    '<p class="small">You can leave this page and come back later. Your other steps stay open.</p>' +
+  '</section>';
+}
+
+/* ---------- rendering: optional AI extras ---------- */
+const AI_TAG = '<span class="aitag">AI-generated, may have mistakes</span>';
+const EXTRAS_NOTE = "Extra content never counts towards your retake or the benchmark.";
+let refDismissed = false;
+let whereNext = null;
+// Learn more state per section: { type, status: "loading" | "live", content }
+const extraState = {};
+// Questions asked per section (sample Q&A shown by default on Joins and aggregation)
+const questionState = {};
+
+async function initExtras(){
+  whereNext = await loadWhereToLearnNext(SAMPLE_LESSON_ID);
+  const sec = "DNG-043-L2-ST1";
+  if (state === "reading") {
+    extraState[sec] = await loadLessonExtra(SAMPLE_STEP_ID, sec, "more_examples");
+    extraState[sec].type = "more_examples";
+    questionState[sec] = (SAMPLE_QUESTIONS[sec] || []).slice();
+  }
+}
+
+function referenceNote(){
+  const el = document.getElementById("refNote");
+  el.hidden = refDismissed || state === "preparing";
+}
+
+function extraContentHtml(type, c){
+  let h = "";
+  if (c.title) h += '<p><b>' + esc(c.title) + '</b></p>';
+  (c.paragraphs || []).forEach(t => h += '<p>' + esc(t) + '</p>');
+  if (c.scenario) h += '<p>' + esc(c.scenario) + '</p>';
+  if (c.setup) h += '<p class="lead" style="color:var(--muted);font-size:13px">' + esc(c.setup) + '</p>';
+  if (c.task) h += '<p>' + esc(c.task) + '</p>';
+  if (c.expected_outcome) h += '<p style="color:var(--muted)">Expected outcome: ' + esc(c.expected_outcome) + '</p>';
+  if (c.code) h += codeBlock(c.language, c.code);
+  if (c.walkthrough) h += '<p>' + esc(c.walkthrough) + '</p>';
+  if (c.explanation) {
+    if (type === "extra_exercise") h += '<p class="lbl">Model answer</p>';
+    h += (c.answer_code ? codeBlock(c.language, c.answer_code) : '') + '<p>' + esc(c.explanation) + '</p>';
+  }
+  return h;
+}
+
+function learnMoreHtml(sec){
+  const st = extraState[sec.id];
+  let block = "";
+  if (st) {
+    const label = EXTRA_TYPES.find(t => t.type === st.type).label;
+    block = '<div class="xblock" aria-live="polite">' +
+      '<div class="xhead"><span class="xt">' + label + '</span>' + AI_TAG +
+      '<button class="hide" type="button" data-xhide="' + sec.id + '">Hide</button></div>' +
+      (st.status === "loading"
+        ? '<div class="xload"><span class="spin2" aria-hidden="true"></span><span>Writing ' + label.toLowerCase() + ' for this section…</span></div>' +
+          '<div class="xskel" aria-hidden="true"><i style="width:92%"></i><i style="width:78%"></i><i style="width:60%"></i></div>'
+        : extraContentHtml(st.type, st.content)) +
+    '</div>';
+  }
+  return '<section class="card more" aria-label="Learn more">' +
+    '<h3>Learn more <span class="opt">Optional</span></h3>' +
+    '<p class="d">Get more AI content for this section.</p>' +
+    '<div class="chips" role="group" aria-label="Learn more options">' + EXTRA_TYPES.map(t =>
+      '<button class="mchip" type="button" data-extra="' + t.type + '" data-sec="' + sec.id + '" aria-pressed="' +
+      String(!!st && st.type === t.type) + '">' + t.label + '</button>').join("") + '</div>' +
+    block + '</section>';
+}
+
+function askHtml(sec){
+  const list = questionState[sec.id] || [];
+  return '<section class="card ask" aria-label="Ask about this section">' +
+    '<h3>Ask about this section <span class="opt">Optional</span></h3>' +
+    '<p class="d">Answers stay within this skill and level.</p>' +
+    '<form data-ask="' + sec.id + '"><input type="text" maxlength="300" placeholder="Type a question about this section" aria-label="Your question about this section">' +
+    '<button class="btn-sm" type="submit">Send</button></form>' +
+    list.map(q => '<div class="qa xblock"><div class="xhead">' + AI_TAG + '</div>' +
+      '<p class="q"><span>You asked:</span> ' + esc(q.question) + '</p>' +
+      (q.loading ? '<div class="xload"><span class="spin2" aria-hidden="true"></span><span>Writing an answer…</span></div>' : '<p>' + esc(q.answer) + '</p>') +
+      '</div>').join("") +
+    '</section>';
+}
+
+function whereNextHtml(){
+  const w = whereNext || { topics: [], docs: [] };
+  return '<section class="card wln" aria-label="Where to learn next">' +
+    '<h3>Where to learn next</h3>' +
+    '<div class="cols">' +
+      '<div><h4>Topics to look up</h4><ul>' + w.topics.map(t => "<li>" + esc(t) + "</li>").join("") + '</ul></div>' +
+      '<div><h4>Official docs, by name</h4><ul>' + w.docs.map(t => "<li>" + esc(t) + "</li>").join("") + '</ul></div>' +
+    '</div>' +
+    '<p class="ai">Suggested by AI. Search for these by name.</p>' +
+  '</section>';
+}
+
+async function pickExtra(sectionId, type){
+  const cur = extraState[sectionId];
+  if (cur && cur.type === type && cur.status === "live") { delete extraState[sectionId]; render(); return; }
+  extraState[sectionId] = { type: type, status: "loading" };
+  render();
+  let res = await loadLessonExtra(SAMPLE_STEP_ID, sectionId, type);
+  if (!res.cached) res = await generateLessonExtra(SAMPLE_STEP_ID, sectionId, type);
+  if (extraState[sectionId] && extraState[sectionId].type === type) {
+    extraState[sectionId] = { type: type, status: "live", content: res.content };
+    render();
+  }
+}
+
+function render(){
+  renderHeader();
+  renderToc();
+  const c = document.getElementById("content");
+  referenceNote();
+  if (state === "preparing") { c.innerHTML = preparingHtml(); return; }
+  if (state === "done") { c.innerHTML = finishedHtml() + whereNextHtml() + '<p class="extras-note">' + EXTRAS_NOTE + '</p>'; return; }
+  const sec = sections.find(s => s.id === currentId);
+  const body = sec.kind === "intro" ? introHtml() : sec.kind === "recap" ? recapHtml() : topicHtml(sec);
+  // Order: section content, Learn more, Ask about this section, Where to learn next (recap only), practice, pager.
+  c.innerHTML = body + learnMoreHtml(sec) + askHtml(sec) +
+    (sec.kind === "recap" ? whereNextHtml() : "") +
+    practiceHtml() +
+    '<p class="extras-note">' + EXTRAS_NOTE + '</p>' +
+    pagerHtml();
+  document.querySelectorAll(".states button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.state === state || (state === "reading" && b.dataset.state === "reading"))));
+}
+
+async function goToSection(id){
+  currentId = await loadSection(SAMPLE_LESSON_ID, id);
+  render();
+  window.scrollTo(0, 0);
+}
+
+async function loadState(next){
+  state = next;
+  practiceOpen = false;
+  data = await loadLesson(SAMPLE_LESSON_ID, SAMPLE_STEP_ID);
+  if (state !== "preparing") {
+    sections = buildSections(SAMPLE_LESSON);
+    currentId = data.progress.current_section_id;
+  } else {
+    sections = [];
+  }
+  Object.keys(extraState).forEach(k => delete extraState[k]);
+  Object.keys(questionState).forEach(k => delete questionState[k]);
+  await initExtras();
+  const xq = new URLSearchParams(window.location.search).get("extra");
+  if (xq === "loading" && state === "reading") extraState[currentId] = { type: "go_deeper", status: "loading" };
+  render();
+  document.querySelectorAll(".states button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.state === state)));
+}
+
+document.addEventListener("click", async e => {
+  const sb = e.target.closest("button[data-section]");
+  if (sb) return goToSection(sb.dataset.section);
+  const rv = e.target.closest("button[data-reveal]");
+  if (rv) {
+    const id = rv.dataset.reveal;
+    if (revealed.has(id)) revealed.delete(id); else revealed.add(id);
+    await saveExerciseAttempt(SAMPLE_LESSON_ID, id, attempts[id] || "", revealed.has(id));
+    render();
+    return;
+  }
+  const hb = e.target.closest("button[data-hints]");
+  if (hb) { const h = document.getElementById("hints"); h.hidden = !h.hidden; hb.textContent = h.hidden ? "Show hints" : "Hide hints"; return; }
+  const pa = e.target.closest("button[data-pans]");
+  if (pa) { const a = document.getElementById("pa-" + pa.dataset.pans); a.hidden = !a.hidden; pa.textContent = a.hidden ? "Show answer" : "Hide answer"; return; }
+  if (e.target.id === "btnPractice") return openPractice(SAMPLE_LESSON_ID);
+  if (e.target.id === "btnPrev") { const i = sections.findIndex(s => s.id === currentId); if (i > 0) return goToSection(sections[i - 1].id); return; }
+  if (e.target.id === "btnNext") {
+    const i = sections.findIndex(s => s.id === currentId);
+    await markSectionRead(SAMPLE_STEP_ID, currentId);
+    if (i < sections.length - 1) return goToSection(sections[i + 1].id);
+    state = "done";
+    render();
+    document.querySelectorAll(".states button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.state === "done")));
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (e.target.id === "btnReread") { state = "reading"; currentId = "intro"; render();
+    document.querySelectorAll(".states button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.state === "reading"))); return; }
+  if (e.target.id === "btnBack" || e.target.id === "btnStep") return goToStepDetail(SAMPLE_STEP_ID);
+  if (e.target.id === "btnRetake") return requestRetake(SAMPLE_STEP_ID);
+  if (e.target.id === "btnGotIt") { refDismissed = true; await dismissReferenceNote(SAMPLE_EMPLOYEE_ID); referenceNote(); return; }
+  const xb = e.target.closest("button[data-extra]");
+  if (xb) return pickExtra(xb.dataset.sec, xb.dataset.extra);
+  const xh = e.target.closest("button[data-xhide]");
+  if (xh) { delete extraState[xh.dataset.xhide]; render(); return; }
+  const sw = e.target.closest(".states button");
+  if (sw) {
+    const u = new URL(window.location.href);
+    if (sw.dataset.state === "reading") u.searchParams.delete("state"); else u.searchParams.set("state", sw.dataset.state);
+    history.replaceState(null, "", u);
+    return loadState(sw.dataset.state);
+  }
+});
+
+document.addEventListener("submit", async e => {
+  const f = e.target.closest("form[data-ask]");
+  if (!f) return;
+  e.preventDefault();
+  const input = f.querySelector("input");
+  const q = input.value.trim();
+  if (!q) return;
+  const secId = f.dataset.ask;
+  const list = questionState[secId] = questionState[secId] || [];
+  const item = { question: q, loading: true };
+  list.push(item);
+  render();
+  const res = await askSectionQuestion(SAMPLE_STEP_ID, secId, q);
+  item.loading = false; item.answer = res.answer;
+  render();
+});
+
+document.addEventListener("change", e => {
+  if (e.target.id === "tocSel") goToSection(e.target.value);
+  const ta = e.target.closest("textarea[data-attempt]");
+  if (ta) {
+    attempts[ta.dataset.attempt] = ta.value;
+    saveExerciseAttempt(SAMPLE_LESSON_ID, ta.dataset.attempt, ta.value, revealed.has(ta.dataset.attempt));
+    const n = document.getElementById("attemptSaved"); if (n) n.textContent = "Saved";
+  }
+});
+
+(async function init(){
+  const q = new URLSearchParams(window.location.search);
+  const s = q.get("state");
+  await loadState(["done", "preparing"].includes(s) ? s : "reading");
+  // Mockup helper: ?answer=1 shows the exercise model answer; ?practice=1 opens practice.
+  if (q.get("answer") === "1") { revealed.add(currentId); render(); }
+  if (q.get("practice") === "1" && state === "reading") { practiceOpen = true; render(); }
+})();
+</script>
+</body>
+</html>
