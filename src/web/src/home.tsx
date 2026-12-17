@@ -17,7 +17,9 @@ import {
   type PersonSkillsPayload,
 } from "./api";
 import { MySkillsPage } from "./employee/my-skills";
-import { LearningPathPage, LearningPathStepPlaceholderPage } from "./employee/learning-path";
+import { LearningPathPage } from "./employee/learning-path";
+import { StepDetailPage } from "./employee/step-detail";
+import { LessonReaderPlaceholderPage } from "./employee/lesson";
 import { StartAssessmentPage } from "./employee/start-assessment";
 import { SkillTestPage } from "./employee/skill-test";
 import { AssessmentResultPage } from "./employee/assessment-result";
@@ -63,10 +65,13 @@ export function EmployeeHome() {
   }, [current]);
 
   if (screen === "learning-path-step") {
-    return <LearningPathStepPlaceholderPage />;
+    return <StepDetailPage />;
   }
   if (screen === "learning-path") {
     return <LearningPathPage />;
+  }
+  if (screen === "lesson") {
+    return <LessonReaderPlaceholderPage />;
   }
   if (screen === "start-assessment") {
     return <StartAssessmentPage />;

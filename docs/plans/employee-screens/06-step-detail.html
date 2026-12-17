@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillHorizon · Step detail</title>
+<style>
+  :root{
+    --bg:#F6F1E4; --card:#FFFDF8; --green:#1F3B2D; --green2:#2E5442;
+    --ink:#1F2A24; --muted:#6F7568; --faint:#9A9C8E;
+    --line:#E7E0CF; --line2:#EFE9DA; --track:#EAE3D2;
+    --amber:#8A5A12; --amber-bg:#F6EBD3;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
+    display:flex; min-height:100vh;
+  }
+  button{font:inherit; cursor:pointer}
+  [hidden]{display:none !important}
+
+  /* ---------- sidebar (same as screens 1, 2, 4, 5) ---------- */
+  .side{flex:0 0 220px; background:var(--green); color:#F6F1E4; padding:28px 16px; min-height:100vh}
+  .brand{font-weight:600; font-size:16px; letter-spacing:.2px; padding:0 12px; margin-bottom:32px}
+  .nav{display:block; width:100%; text-align:left; border:0; border-radius:8px; padding:10px 12px;
+       background:var(--green2); color:#F6F1E4; font-size:14px; font-weight:500}
+
+  /* ---------- main ---------- */
+  .main{flex:1 1 auto; min-width:0; padding:24px 56px 40px}
+  .wrap{max-width:960px; margin:0}
+
+  .toprow{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px}
+  .back{display:inline-flex; align-items:center; gap:6px; border:0; background:none; padding:0;
+        font-size:13px; color:var(--muted)}
+  .back:hover{color:var(--green)}
+  .preview{display:flex; align-items:center; gap:8px}
+  .preview .lbl{font-size:12px; color:var(--faint)}
+  .states{display:inline-flex; border:1px solid var(--line); border-radius:9px; background:var(--card); padding:3px; gap:2px}
+  .states button{border:0; background:none; font-size:12.5px; color:var(--muted); padding:5px 10px; border-radius:6px; white-space:nowrap}
+  .states button[aria-pressed="true"]{background:var(--green); color:#FFFDF8}
+
+  /* header */
+  .head{margin-bottom:20px}
+  .eyebrow{font-size:12.5px; color:var(--muted); margin:0 0 4px}
+  .title{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+  h1{font-size:26px; font-weight:600; margin:0; letter-spacing:-.2px}
+  .hmeta{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:8px; font-size:13px; color:var(--muted)}
+  .hmeta .id{color:var(--faint)}
+  .hmeta .dot{color:var(--line)}
+  .tag{display:inline-block; font-size:12px; padding:1px 9px; border-radius:999px; border:1px solid var(--line); color:var(--green2)}
+  .chip{display:inline-flex; align-items:center; gap:6px; font-size:12.5px; padding:3px 10px; border-radius:999px; white-space:nowrap}
+  .chip::before{content:""; width:6px; height:6px; border-radius:50%; background:currentColor; opacity:.85}
+  .chip.in_progress{color:var(--green); background:#E3EBDF}
+  .chip.lesson_done{color:var(--green2); background:#E8EFE6}
+  .chip.ready{color:var(--green2); background:#E8EFE6}
+  .chip.passed{color:var(--green); background:#E3EBDF}
+  .passedline{font-size:13px; color:var(--green2); margin:6px 0 0}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px}
+  .grid{display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:16px; align-items:start}
+  .col{display:flex; flex-direction:column; gap:16px; min-width:0}
+
+  /* lesson card */
+  .lesson{padding:22px 24px 10px}
+  .lhead{display:flex; justify-content:space-between; align-items:flex-start; gap:16px}
+  .lhead h2{font-size:17px; font-weight:600; margin:0 0 3px}
+  .lhead .sub{font-size:13px; color:var(--muted)}
+  .lpct{font-size:13px; color:var(--green2); font-weight:500; white-space:nowrap; padding-top:3px}
+  .bar{height:6px; background:var(--track); border-radius:3px; overflow:hidden; margin:14px 0 6px}
+  .bar > i{display:block; height:100%; background:var(--green2); border-radius:3px}
+  .refnote{font-size:12.5px; color:var(--muted); background:#FBF8F0; border-left:2px solid #D9D0BA; border-radius:0 8px 8px 0;
+           padding:8px 12px; margin:14px 0 4px; line-height:1.5}
+  .note{font-size:12.5px; color:var(--muted); margin:8px 0 8px}
+  ol.secs{list-style:none; margin:0; padding:0}
+  ol.secs li{border-top:1px solid var(--line2)}
+  ol.secs button{display:flex; align-items:center; gap:12px; width:100%; text-align:left; border:0; background:none;
+                 padding:11px 6px; border-radius:8px; color:var(--ink); font-size:14px}
+  ol.secs button:hover{background:#F6F1E4}
+  .tick{flex:0 0 20px; width:20px; height:20px; border-radius:50%; border:1.5px solid #CFC6B0; display:flex; align-items:center; justify-content:center}
+  .tick.read{background:var(--green2); border-color:var(--green2)}
+  .tick.read::after{content:""; width:9px; height:5px; border-left:1.8px solid #FFFDF8; border-bottom:1.8px solid #FFFDF8; transform:rotate(-45deg) translate(1px,-1px)}
+  .tick.part{border-color:var(--green2); background:linear-gradient(90deg, var(--green2) 50%, transparent 50%)}
+  .sname{flex:1 1 auto; min-width:0}
+  ol.secs li.read .sname{color:var(--muted)}
+  .ftag{font-size:11px; color:var(--amber); background:var(--amber-bg); border-radius:999px; padding:1px 8px}
+  .stag{font-size:12px; color:var(--faint); white-space:nowrap}
+  .chev{color:var(--faint); font-size:16px; line-height:1}
+  .lfoot{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 0 14px; border-top:1px solid var(--line2); margin-top:4px}
+  .lfoot .hint{font-size:12.5px; color:var(--muted)}
+
+  .btn{font-size:14px; padding:9px 18px; border-radius:9px; border:1px solid #CFC6B0; background:var(--card); color:var(--green); white-space:nowrap}
+  .btn:hover{border-color:var(--green2); background:#F3EEE0}
+  .btn.primary{background:var(--green); border-color:var(--green); color:#FFFDF8}
+  .btn.primary:hover{background:var(--green2)}
+  .btn:disabled, .btn.primary:disabled{background:#EFE9DA; border-color:#EFE9DA; color:var(--faint); cursor:not-allowed}
+  .btn-sm{font-size:13px; padding:6px 14px; border-radius:8px; border:1px solid #CFC6B0; background:var(--card); color:var(--green); white-space:nowrap}
+  .btn-sm:hover{border-color:var(--green2); background:#F3EEE0}
+
+  /* side cards */
+  .side-card{padding:18px 20px}
+  .side-card h3{font-size:15px; font-weight:600; margin:0 0 6px; display:flex; align-items:center; gap:8px}
+  .opt{font-size:11px; font-weight:400; color:var(--faint); border:1px solid var(--line); border-radius:999px; padding:1px 7px}
+  .side-card .d{font-size:13px; color:var(--muted); margin:0}
+  .prow{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px}
+  .prow .done{font-size:12.5px; color:var(--green2)}
+  .retake .big{font-size:14px; color:var(--ink); margin:0 0 2px}
+  .retake .avail{font-size:13px; color:var(--amber); margin:10px 0 0}
+  .retake .avail.ok{color:var(--green2)}
+  .retake .stay{font-size:12.5px; color:var(--muted); margin:2px 0 0}
+  .retake .btn{width:100%; margin-top:14px}
+  .retake.passedcard{background:#FBF8F0}
+  .retake.passedcard .ok{font-size:14px; color:var(--green); margin:0}
+
+  /* mark done */
+  .markdone{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:16px; padding:14px 22px}
+  .markdone .t{font-size:13px; color:var(--muted)}
+  .markdone .t b{font-weight:500; color:var(--ink)}
+  .marked{font-size:13px; color:var(--green2)}
+
+  /* modal */
+  .overlay{position:fixed; inset:0; background:rgba(31,59,45,.28); display:flex; align-items:center; justify-content:center; padding:20px; z-index:10}
+  .dialog{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px 28px; width:100%; max-width:440px;
+          box-shadow:0 12px 40px rgba(31,59,45,.18)}
+  .dialog h2{font-size:17px; font-weight:600; margin:0 0 8px}
+  .dialog p{margin:0 0 22px; color:var(--muted); font-size:14px}
+  .dialog .btns{display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap}
+
+  @media (max-width: 1000px){
+    body{flex-direction:column}
+    .side{flex:none; min-height:0; display:flex; align-items:center; gap:20px; padding:14px 20px}
+    .brand{margin:0}
+    .nav{width:auto}
+    .main{padding:20px 20px 40px}
+    .grid{grid-template-columns:1fr}
+  }
+  @media (max-width: 700px){
+    h1{font-size:23px}
+    .toprow{flex-wrap:wrap}
+    .preview{width:100%; overflow-x:auto}
+    .lesson{padding:18px 16px 6px}
+    .side-card{padding:16px}
+    .lfoot{flex-direction:column; align-items:stretch}
+    .lfoot .btn{width:100%}
+    .stag{display:none}
+    .markdone{flex-direction:column; align-items:stretch; padding:14px 16px}
+    .dialog .btns{flex-direction:column-reverse}
+    .dialog .btns .btn{width:100%}
+  }
+</style>
+</head>
+<body>
+  <aside class="side">
+    <div class="brand">SkillHorizon</div>
+    <button class="nav" type="button" aria-current="page">My learning path</button>
+  </aside>
+
+  <main class="main"><div class="wrap">
+    <div class="toprow">
+      <button class="back" type="button" id="btnBack">← My learning path</button>
+      <!-- Mockup-only switch between states. Remove when wiring the real screen. -->
+      <div class="preview">
+        <span class="lbl">Preview</span>
+        <div class="states" role="group" aria-label="Preview state">
+          <button type="button" data-state="step" aria-pressed="true">In progress</button>
+          <button type="button" data-state="ready" aria-pressed="false">Ready for retake</button>
+          <button type="button" data-state="passed" aria-pressed="false">Passed</button>
+        </div>
+      </div>
+    </div>
+
+    <header class="head">
+      <p class="eyebrow" id="eyebrow"></p>
+      <div class="title"><h1 id="title"></h1><span class="chip" id="chip"></span></div>
+      <div class="hmeta" id="hmeta"></div>
+      <p class="passedline" id="passedline" hidden></p>
+    </header>
+
+    <div class="grid">
+      <section class="card lesson" aria-labelledby="lessonTitle">
+        <div class="lhead">
+          <div><h2 id="lessonTitle"></h2><div class="sub" id="lessonSub"></div></div>
+          <div class="lpct" id="lessonPct"></div>
+        </div>
+        <div class="bar"><i id="lessonBar"></i></div>
+        <p class="refnote">This lesson covers the key ideas for this level. Use it as a starting point, and learn from other sources too, like official docs, courses and hands-on practice.</p>
+        <p class="note" id="lessonNote"></p>
+        <ol class="secs" id="sections"></ol>
+        <div class="lfoot">
+          <span class="hint" id="lessonHint"></span>
+          <button class="btn primary" type="button" id="btnLesson"></button>
+        </div>
+      </section>
+
+      <div class="col">
+        <section class="card side-card retake" id="retake" aria-labelledby="retakeTitle"></section>
+        <section class="card side-card" aria-labelledby="practiceTitle">
+          <h3 id="practiceTitle">Practice questions <span class="opt">Optional</span></h3>
+          <p class="d" id="practiceText"></p>
+          <div class="prow">
+            <span class="done" id="practiceDone"></span>
+            <button class="btn-sm" type="button" id="btnPractice">Try practice</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="card markdone" id="markdone"></div>
+  </div></main>
+
+  <!-- gentle warning when marking an unfinished lesson done; never blocks -->
+  <div class="overlay" id="dlgWarn" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="warnTitle" aria-describedby="warnText">
+      <h2 id="warnTitle">Mark this step done?</h2>
+      <p id="warnText"></p>
+      <div class="btns">
+        <button class="btn" type="button" id="btnAnyway">Mark done anyway</button>
+        <button class="btn primary" type="button" id="btnKeep">Keep learning</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* =====================================================================
+   Lightweight sample data (used until the real database / API is wired).
+   Consistent with screen 5 (My learning path) for Priya Sharma, Data Engineer (Mid).
+   Step status values follow learning_path_step:
+   open, in_progress, done_by_employee (Lesson done), retake_waiting,
+   ready_for_retake, passed.
+   ===================================================================== */
+const SAMPLE_EMPLOYEE_ID = "EMP-1042";
+
+// Apache Spark (DNG-043) L2 sub-topics, real names from assessment_data/csv/sub_topic.csv.
+const SPARK_L2 = {
+  intro:   { section_id: "intro", title: "Introduction", kind: "intro" },
+  topics: [
+    { section_id: "DNG-043-L2-ST1", title: "Joins and aggregation",    kind: "topic", sort_order: 1 },
+    { section_id: "DNG-043-L2-ST2", title: "Input, output and schemas", kind: "topic", sort_order: 2 },
+    { section_id: "DNG-043-L2-ST3", title: "Performance basics",       kind: "topic", sort_order: 3 },
+    { section_id: "DNG-043-L2-ST4", title: "Data cleaning",            kind: "topic", sort_order: 4 },
+    { section_id: "DNG-043-L2-ST5", title: "Streaming and deployment", kind: "topic", sort_order: 5 }
+  ],
+  recap:   { section_id: "recap", title: "Recap", kind: "recap" }
+};
+
+const SAMPLE_STEPS = {
+  // Main state: Apache Spark step from screen 5 (In progress, 40% read, retake from 31 Dec).
+  step: {
+    step_id: "ST-101",
+    skill: { skill_id: "DNG-043", name: "Apache Spark", tag: "Core" },
+    from: 1, to: 2, verified: 1, target: 2,
+    status: "in_progress",
+    lesson: {
+      lesson_id: "LS-DNG-043-L2", title: "Lesson: Apache Spark L2", minutes: 60, percent_read: 40,
+      sections_source: "spark",
+      // 40% of the lesson read: intro and the first focus section are done, the next one is partly read.
+      read: ["intro", "DNG-043-L2-ST1"],
+      partial: ["DNG-043-L2-ST3"],
+      resume_section_id: "DNG-043-L2-ST3"
+    },
+    focus: ["DNG-043-L2-ST1", "DNG-043-L2-ST3", "DNG-043-L2-ST4"],   // missed sub-topics; display order only
+    practice: { total: 3, done: 1 },
+    retake: { questions: 8, minutes: 12, cooldown_until: "2026-12-31", available: false }
+  },
+
+  // ready: Data pipeline testing from screen 5 (Lesson done, retake from 22 Dec).
+  // Sample is set after 22 Dec, so the cool-down is over and the step is "Ready for retake".
+  ready: {
+    step_id: "ST-102",
+    skill: { skill_id: "DNG-050", name: "Data pipeline testing", tag: "Core" },
+    from: 1, to: 2, verified: 1, target: 2,
+    status: "ready_for_retake",
+    lesson: {
+      lesson_id: "LS-DNG-050-L2", title: "Lesson: Data pipeline testing L2", minutes: 60, percent_read: 100,
+      // Sample assumption: DNG-050 has no sub-topics in assessment_data yet, so these names are placeholders.
+      sections: [
+        { section_id: "intro", title: "Introduction", kind: "intro" },
+        { section_id: "DNG-050-L2-ST1", title: "Unit tests for pipeline code", kind: "topic" },
+        { section_id: "DNG-050-L2-ST2", title: "Testing data outputs", kind: "topic" },
+        { section_id: "DNG-050-L2-ST3", title: "Test data and fixtures", kind: "topic" },
+        { section_id: "DNG-050-L2-ST4", title: "Tests before and after deployment", kind: "topic" },
+        { section_id: "recap", title: "Recap", kind: "recap" }
+      ],
+      read: ["intro", "DNG-050-L2-ST1", "DNG-050-L2-ST2", "DNG-050-L2-ST3", "DNG-050-L2-ST4", "recap"],
+      partial: []
+    },
+    focus: [],
+    practice: { total: 3, done: 2 },
+    retake: { questions: 8, minutes: 12, cooldown_until: "2026-12-22", available: true }
+  },
+
+  // passed: sample assumption, Apache Spark L2 retake passed on 3 Jan.
+  passed: {
+    step_id: "ST-101",
+    skill: { skill_id: "DNG-043", name: "Apache Spark", tag: "Core" },
+    from: 1, to: 2, verified: 2, target: 2,
+    status: "passed",
+    passed_on: "2027-01-03",
+    lesson: {
+      lesson_id: "LS-DNG-043-L2", title: "Lesson: Apache Spark L2", minutes: 60, percent_read: 100,
+      sections_source: "spark",
+      read: ["intro", "DNG-043-L2-ST1", "DNG-043-L2-ST2", "DNG-043-L2-ST3", "DNG-043-L2-ST4", "DNG-043-L2-ST5", "recap"],
+      partial: []
+    },
+    focus: [],
+    practice: { total: 3, done: 3 },
+    retake: null
+  }
+};
+
+/* =====================================================================
+   Database / API hooks. Each one returns sample data for now.
+   Replace the body with the real call when the backend is ready.
+   ===================================================================== */
+
+// Real API: GET /api/learning-path/steps/{stepId}
+//   -> step, skill, lesson sections (in this employee's display order), read progress,
+//      focus sub-topics, optional practice progress, retake availability and cool-down.
+async function loadStep(stepId) {
+  const key = Object.keys(SAMPLE_STEPS).find(k => SAMPLE_STEPS[k].step_id === stepId && k !== "passed") || "step";
+  return SAMPLE_STEPS[state === "step" ? key : state];
+}
+
+// Real navigation: opens screen 7 (lesson view) at this section. Any section can be opened.
+async function openLesson(lessonId, sectionId) {
+  console.log("[placeholder] openLesson", lessonId, sectionId);
+  return { ok: true, lesson_id: lessonId, section_id: sectionId };
+}
+
+// Real navigation: opens the optional practice questions for this lesson.
+// Practice answers are never scored and are not part of the assessment result.
+async function openPractice(lessonId) {
+  console.log("[placeholder] openPractice", lessonId);
+  return { ok: true, lesson_id: lessonId };
+}
+
+// Real API: POST /api/learning-path/steps/{stepId}/done
+//   -> marks the step done by the employee. Allowed even if the lesson is unfinished.
+async function markStepDone(stepId) {
+  console.log("[placeholder] markStepDone", stepId);
+  return { ok: true, step_id: stepId, status: "done_by_employee" };
+}
+
+// Real API: POST /api/learning-path/steps/{stepId}/retake
+//   -> { accepted: true, session_id } then opens screen 2 (Start assessment) in retake mode,
+//      which tests only this step's level;
+//   or { accepted: false, reason: "cooldown", cooldown_until } while the 14-day cool-down runs.
+async function requestRetake(stepId) {
+  console.log("[placeholder] requestRetake", stepId);
+  const r = step.retake;
+  if (r && !r.available) return { accepted: false, reason: "cooldown", cooldown_until: r.cooldown_until };
+  return { accepted: true, session_id: "SES-SAMPLE" };
+}
+
+// Real navigation back to screen 5 (My learning path).
+function goToLearningPath() {
+  window.location.href = "05-learning-path.html";
+}
+
+/* =====================================================================
+   Rendering
+   ===================================================================== */
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function shortDate(iso){ const d = new Date(iso + "T00:00:00"); return d.getDate() + " " + MONTHS[d.getMonth()]; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+const STATUS = {
+  in_progress:     { label: "In progress",      cls: "in_progress" },
+  done_by_employee:{ label: "Lesson done",      cls: "lesson_done" },
+  retake_waiting:  { label: "Lesson done",      cls: "lesson_done" },
+  ready_for_retake:{ label: "Ready for retake", cls: "ready" },
+  passed:          { label: "Passed",           cls: "passed" }
+};
+
+let state = "step";
+let step = null;
+
+// Display order: intro, missed (focus) sub-topics first, then the other sub-topics in lesson order, recap.
+function orderedSections(){
+  const L = step.lesson;
+  if (L.sections_source !== "spark") return L.sections;
+  const f = step.focus || [];
+  const focus = f.map(id => SPARK_L2.topics.find(t => t.section_id === id)).filter(Boolean);
+  const rest = SPARK_L2.topics.filter(t => !f.includes(t.section_id)).sort((a, b) => a.sort_order - b.sort_order);
+  return [SPARK_L2.intro, ...focus, ...rest, SPARK_L2.recap];
+}
+
+function render(){
+  const s = step.skill, L = step.lesson, st = STATUS[step.status];
+  document.getElementById("eyebrow").textContent = "Step · " + s.name;
+  document.getElementById("title").textContent = s.name + " · L" + step.from + " → L" + step.to;
+  const chip = document.getElementById("chip");
+  chip.className = "chip " + st.cls;
+  chip.textContent = st.label;
+  document.getElementById("hmeta").innerHTML =
+    '<span class="id">' + s.skill_id + '</span><span class="tag">' + s.tag + '</span>' +
+    '<span class="dot">·</span><span>Verified L' + step.verified + ' · Target L' + step.target + '</span>';
+  const pl = document.getElementById("passedline");
+  pl.hidden = step.status !== "passed";
+  if (step.status === "passed") pl.textContent = "Passed on " + shortDate(step.passed_on) + " · Verified L" + step.verified;
+
+  // lesson
+  document.getElementById("lessonTitle").textContent = L.title;
+  document.getElementById("lessonSub").textContent = "About " + L.minutes + " min · text, code and exercises";
+  document.getElementById("lessonPct").textContent = "Lesson " + L.percent_read + "% read";
+  document.getElementById("lessonBar").style.width = L.percent_read + "%";
+  const focus = step.focus || [];
+  document.getElementById("lessonNote").textContent = focus.length
+    ? "Sections you missed in the assessment are shown first. You can open any section."
+    : "You can open any section.";
+  document.getElementById("sections").innerHTML = orderedSections().map(sec => {
+    const read = L.read.includes(sec.section_id);
+    const part = (L.partial || []).includes(sec.section_id);
+    return '<li class="' + (read ? "read" : "") + '"><button type="button" data-section="' + sec.section_id + '">' +
+      '<span class="tick' + (read ? " read" : part ? " part" : "") + '" aria-hidden="true"></span>' +
+      '<span class="sname">' + esc(sec.title) + '</span>' +
+      (focus.includes(sec.section_id) ? '<span class="ftag">Focus</span>' : '') +
+      (read ? '<span class="stag">Read</span>' : part ? '<span class="stag">In progress</span>' : '') +
+      '<span class="chev" aria-hidden="true">›</span></button></li>';
+  }).join("");
+  const lb = document.getElementById("btnLesson");
+  if (step.status === "passed" || L.percent_read >= 100) { lb.textContent = "Read lesson again"; lb.classList.remove("primary"); }
+  else { lb.textContent = L.percent_read > 0 ? "Continue lesson" : "Start lesson"; lb.classList.add("primary"); }
+  document.getElementById("lessonHint").textContent = step.status === "passed"
+    ? "You can re-read this lesson any time."
+    : L.percent_read >= 100 ? "All sections read." : "Pick up where you left off.";
+
+  // retake
+  const rt = document.getElementById("retake");
+  if (step.status === "passed") {
+    rt.innerHTML = '<h3 id="retakeTitle">Retake</h3>' +
+      '<p class="ok">✓ Passed · Verified L' + step.verified + '</p>' +
+      '<p class="stay">This step is complete. No retake is needed.</p>';
+    rt.classList.add("passedcard");
+  } else {
+    rt.classList.remove("passedcard");
+    const r = step.retake;
+    let body = '<h3 id="retakeTitle">Retake</h3>' +
+      '<p class="big">Retake L' + step.to + ' · ' + r.questions + ' questions · ' + r.minutes + ' min</p>' +
+      '<p class="d">Tests only L' + step.to + '.</p>';
+    if (!r.available) {
+      body += '<button class="btn primary" type="button" id="btnRetake" disabled>Available from ' + shortDate(r.cooldown_until) + '</button>' +
+        '<p class="stay">Lessons stay open while you wait.</p>';
+    } else {
+      body += '<button class="btn primary" type="button" id="btnRetake">Start retake</button>' +
+        '<p class="avail ok">Available now · cool-down ended ' + shortDate(r.cooldown_until) + '</p>';
+    }
+    rt.innerHTML = body;
+  }
+
+  // practice (optional)
+  const p = step.practice;
+  document.getElementById("practiceText").textContent = p.total + " practice questions · Optional · not part of your result";
+  document.getElementById("practiceDone").textContent = p.done + " of " + p.total + " done";
+  document.getElementById("btnPractice").textContent = p.done >= p.total ? "Try again" : p.done > 0 ? "Continue practice" : "Try practice";
+
+  // mark step done
+  const md = document.getElementById("markdone");
+  if (step.status === "passed") {
+    md.innerHTML = '<span class="marked">✓ Step passed on ' + shortDate(step.passed_on) + '</span>';
+  } else if (step.status === "done_by_employee" || step.status === "retake_waiting" || step.status === "ready_for_retake") {
+    md.innerHTML = '<span class="marked">✓ You marked this step done</span>' +
+      (step.status === "ready_for_retake" ? '<span class="t">Take the retake when you are ready.</span>' : '');
+  } else {
+    md.innerHTML = '<span class="t"><b>Finished studying this step?</b> Mark it done when you feel ready. You can still come back to the lesson.</span>' +
+      '<button class="btn" type="button" id="btnMark">Mark step done</button>';
+  }
+
+  document.querySelectorAll(".states button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.state === state)));
+}
+
+function closeWarn(){ document.getElementById("dlgWarn").hidden = true; }
+
+async function doMarkDone(){
+  await markStepDone(step.step_id);
+  closeWarn();
+  step = Object.assign({}, step, { status: step.retake && !step.retake.available ? "retake_waiting" : "ready_for_retake" });
+  render();
+}
+
+async function loadState(next){
+  state = next;
+  step = JSON.parse(JSON.stringify(await loadStep(SAMPLE_STEPS[next].step_id)));
+  render();
+}
+
+document.addEventListener("click", async e => {
+  const sec = e.target.closest("button[data-section]");
+  if (sec) return openLesson(step.lesson.lesson_id, sec.dataset.section);
+  if (e.target.id === "btnLesson") {
+    const L = step.lesson;
+    return openLesson(L.lesson_id, L.percent_read >= 100 || step.status === "passed" ? "intro" : (L.resume_section_id || "intro"));
+  }
+  if (e.target.id === "btnPractice") return openPractice(step.lesson.lesson_id);
+  if (e.target.id === "btnRetake") return requestRetake(step.step_id);
+  if (e.target.id === "btnBack") return goToLearningPath();
+  if (e.target.id === "btnMark") {
+    if (step.lesson.percent_read < 100) {
+      document.getElementById("warnText").textContent = "You've read " + step.lesson.percent_read + "% of this lesson. You can still mark the step done.";
+      document.getElementById("dlgWarn").hidden = false;
+      document.getElementById("btnKeep").focus();
+    } else {
+      await doMarkDone();
+    }
+    return;
+  }
+  if (e.target.id === "btnAnyway") return doMarkDone();
+  if (e.target.id === "btnKeep" || e.target.id === "dlgWarn") return closeWarn();
+  const sb = e.target.closest(".states button");
+  if (sb) {
+    const u = new URL(window.location.href);
+    if (sb.dataset.state === "step") u.searchParams.delete("state"); else u.searchParams.set("state", sb.dataset.state);
+    history.replaceState(null, "", u);
+    return loadState(sb.dataset.state);
+  }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeWarn(); });
+
+(async function init(){
+  const q = new URLSearchParams(window.location.search);
+  const s = q.get("state");
+  await loadState(SAMPLE_STEPS[s] ? s : "step");
+  // Mockup helper: ?warn=1 shows the gentle warning.
+  if (q.get("warn") === "1" && document.getElementById("btnMark")) document.getElementById("btnMark").click();
+})();
+</script>
+</body>
+</html>

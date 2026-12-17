@@ -8,6 +8,7 @@ public static class LearningPathEndpoints
     public static WebApplication MapLearningPath(this WebApplication app)
     {
         app.MapGet("/learning-path/me", MyLearningPathScreen);
+        app.MapGet("/learning-path/steps/{stepId:guid}", LearningPathStepDetail);
         app.MapPut("/learning-path/{pathId:guid}/weekly-plan", SaveWeeklyPlan);
         app.MapGet("/learning-path/gap-snapshot", GapSnapshot);
         app.MapGet("/learning-path/prerequisites", Prerequisites);
@@ -41,6 +42,37 @@ public static class LearningPathEndpoints
 
         var view = await screen.LoadAsync(employeeId, cancellationToken).ConfigureAwait(false);
         return Results.Ok(view);
+    }
+
+    private static async Task<IResult> LearningPathStepDetail(
+        Guid stepId,
+        HttpContext context,
+        IGrantCheck grants,
+        ILearningPathStepDetailView detail,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        try
+        {
+            var screen = await detail.LoadAsync(employeeId, stepId, cancellationToken).ConfigureAwait(false);
+            return Results.Ok(screen);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Json(
+                new { code = "step_not_found", message = ex.Message },
+                statusCode: StatusCodes.Status404NotFound);
+        }
     }
 
     private static async Task<IResult> SaveWeeklyPlan(

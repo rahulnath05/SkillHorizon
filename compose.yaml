@@ -55,6 +55,7 @@ services:
       # Local only: people load-1 .. load-40, admitted to the data-analyst wave, for
       # trying sittings again and again. compose.scale.yaml raises this for the load test.
       SkillHorizon__LoadTestPeople: "40"
+      LearningPath__SkillPackDirectory: /app/skill-pack
     depends_on:
       postgres:
         condition: service_healthy

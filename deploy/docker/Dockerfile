@@ -25,5 +25,7 @@ RUN apt-get update \
 USER $APP_UID
 WORKDIR /app
 COPY --from=build /app /app
+COPY --from=build /src/docs/plans/learning-path /app/skill-pack
 ENV ASPNETCORE_URLS=http://+:8080
+ENV LearningPath__SkillPackDirectory=/app/skill-pack
 EXPOSE 8080

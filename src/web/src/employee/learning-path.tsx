@@ -307,23 +307,3 @@ export function LearningPathPage() {
     </LearningPathShell>
   );
 }
-
-export function LearningPathStepPlaceholderPage() {
-  useTitle("Step detail");
-  return (
-    <LearningPathShell>
-      <Link className="emp-lp-back" to="/workspace/learning-path">
-        ← My learning path
-      </Link>
-      <div className="employee-placeholder" style={{ marginTop: 24 }}>
-        <h1 style={{ fontSize: "26px", marginBottom: 8 }}>Step detail</h1>
-        <p style={{ color: "var(--emp-muted)", marginBottom: 24 }}>
-          Screen 6 is the next slice. You can return to your path and open any other step.
-        </p>
-        <Link className="emp-lp-btn-sm primary" to="/workspace/learning-path">
-          Back to My learning path
-        </Link>
-      </div>
-    </LearningPathShell>
-  );
-}
