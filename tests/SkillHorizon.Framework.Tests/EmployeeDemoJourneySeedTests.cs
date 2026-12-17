@@ -96,7 +96,6 @@ public sealed class EmployeeDemoJourneySeedTests
                          "deploy/local/seed-competency-job-roles.sql",
                          "deploy/local/seed-workforce-demo.sql",
                          "deploy/local/seed-manager-team.sql",
-                         "deploy/local/seed-employee-journey.sql",
                          "deploy/local/seed-employee-demo-journey.sql",
                      })
             {

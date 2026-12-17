@@ -29,21 +29,23 @@ public sealed class EmployeeMySkillsRolePagesTests
         Assert.True(first.TryGetProperty("groupName", out _));
         Assert.False(first.TryGetProperty("competencyName", out _));
 
+        var employee = await PrepareIsolatedEmployeeAsync();
         var code = "PRG-015";
         if (await Count("SELECT count(*) FROM skill_language.skill WHERE public_code = $1", code) == 0)
             code = await Text("SELECT public_code FROM skill_language.skill ORDER BY public_code LIMIT 1");
-        await Execute("DELETE FROM workforce.person_declared_skill WHERE employee_id = 'person-single' AND skill_code = $1", code);
-        var added = await Send(api, HttpMethod.Post, "/employee/declared-skills", "person-single", "employee", new { skillCode = code, proficiencyRank = 1 });
+        await Execute("DELETE FROM workforce.person_declared_skill WHERE employee_id = $1 AND skill_code = $2", employee, code);
+        var added = await Send(api, HttpMethod.Post, "/employee/declared-skills", employee, "employee", new { skillCode = code, proficiencyRank = 1 });
         var addedBody = await added.Content.ReadAsStringAsync();
         Assert.True(added.StatusCode == HttpStatusCode.OK, addedBody);
-        Assert.Equal(1, await Count("SELECT count(*) FROM skill_bank.employee_skill_progress WHERE employee_id = 'person-single' AND skill_id = $1 AND assignment_id IS NULL", code));
+        Assert.Equal(1, await Count("SELECT count(*) FROM skill_bank.employee_skill_progress WHERE employee_id = $1 AND skill_id = $2 AND assignment_id IS NULL", employee, code));
     }
 
     [Fact]
     public async Task Employee_role_page_is_none_until_assignment()
     {
+        var employee = await PrepareIsolatedEmployeeAsync();
         using var api = _infrastructure.Api.CreateClient();
-        var response = await Send(api, HttpMethod.Get, "/employee/role", "person-single", "employee", null);
+        var response = await Send(api, HttpMethod.Get, "/employee/role", employee, "employee", null);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync());
         Assert.Equal("none", body.GetProperty("lifecycle").GetString());
@@ -63,6 +65,23 @@ public sealed class EmployeeMySkillsRolePagesTests
         var body = JsonSerializer.Deserialize<JsonElement>(await role.Content.ReadAsStringAsync());
         Assert.True(body.GetProperty("lifecycle").GetString() is "pursuing" or "active");
         Assert.True(body.GetProperty("sections").GetArrayLength() > 0);
+    }
+
+    private async Task<string> PrepareIsolatedEmployeeAsync()
+    {
+        var employee = "emp-iso-" + _suffix + "-" + Guid.NewGuid().ToString("N")[..6];
+        await Execute(
+            """
+            INSERT INTO workforce.person (
+                employee_id, legal_entity_id, country_code, manager_employee_id, employment_status,
+                personal_learning_assigned, display_name, projected_at, email, designation_code)
+            VALUES ($1, 'LE-LOCAL', 'IN', NULL, 'active', true, 'Isolated', now(), $1 || '@local', 'associate')
+            """,
+            employee);
+        await Execute(
+            "INSERT INTO access.workspace_grant (grant_id, subject_id, workspace, granted_at) VALUES (gen_random_uuid(), $1, 'employee', now())",
+            employee);
+        return employee;
     }
 
     private async Task<(string Manager, string Employee, Guid VariantId)> PrepareReadyEmployeeAsync()
