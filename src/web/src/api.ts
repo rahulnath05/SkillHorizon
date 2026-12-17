@@ -322,6 +322,47 @@ export async function getSkills(): Promise<PersonSkillsPayload> {
   return readJson<PersonSkillsPayload>("/api/skills");
 }
 
+export type EmployeeMySkillRow = {
+  skillCode: string;
+  name: string;
+  isCore: boolean;
+  targetLevel: number;
+  verifiedLevel: number | null;
+  status: "not_tested" | "at_target" | "gap" | "not_assessable";
+  cooldownUntil: string | null;
+  lastAssessedAt: string | null;
+};
+
+export type EmployeeMySkills = {
+  displayName: string;
+  roleTitle: string | null;
+  benchmarkAchieved: boolean;
+  coreAtTarget: number;
+  coreAssessable: number;
+  roleSkills: EmployeeMySkillRow[];
+  addedSkills: EmployeeMySkillRow[];
+};
+
+export type EmployeeSkillSittingHistory = {
+  date: string;
+  level: number;
+  passed: boolean;
+};
+
+export function getMySkills(): Promise<EmployeeMySkills> {
+  return readJson<EmployeeMySkills>("/api/my-skills");
+}
+
+export function getMySkillHistory(skillCode: string): Promise<{ history: EmployeeSkillSittingHistory[] }> {
+  return readJson(`/api/my-skills/${encodeURIComponent(skillCode)}/history`);
+}
+
+export async function startSkillAssessment(skillCode: string): Promise<{ sessionId: number }> {
+  const response = await postJson("/api/assessment/sessions", { skillCode });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { sessionId: number };
+}
+
 export function getSkillCatalog(): Promise<SkillCatalog> {
   return readJson<SkillCatalog>("/api/skill-catalog");
 }

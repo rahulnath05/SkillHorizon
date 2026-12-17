@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillHorizon · My skills</title>
+<style>
+  :root{
+    --bg:#F6F1E4; --card:#FFFDF8; --green:#1F3B2D; --green2:#2E5442;
+    --ink:#1F2A24; --muted:#6F7568; --faint:#9A9C8E;
+    --line:#E7E0CF; --line2:#EFE9DA; --track:#EAE3D2;
+    --amber:#8A5A12; --amber-bg:#F6EBD3;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
+    display:flex; min-height:100vh;
+  }
+  button{font:inherit; cursor:pointer}
+
+  /* ---------- sidebar ---------- */
+  .side{flex:0 0 220px; background:var(--green); color:#F6F1E4; padding:28px 16px; min-height:100vh}
+  .brand{font-weight:600; font-size:16px; letter-spacing:.2px; padding:0 12px; margin-bottom:32px}
+  .nav{display:block; width:100%; text-align:left; border:0; border-radius:8px; padding:10px 12px;
+       background:var(--green2); color:#F6F1E4; font-size:14px; font-weight:500}
+
+  /* ---------- main ---------- */
+  .main{flex:1 1 auto; min-width:0; padding:40px 56px 56px}
+  .wrap{max-width:1120px; margin:0 auto}
+
+  .head{display:flex; justify-content:space-between; align-items:flex-end; gap:24px; margin-bottom:28px}
+  h1{font-size:26px; font-weight:600; margin:0 0 6px; letter-spacing:-.2px}
+  .who{font-size:15px; color:var(--green2); margin:0}
+  .who span{color:var(--muted)}
+  .summary{font-size:13px; color:var(--muted); margin:4px 0 0}
+  .btn-primary{background:var(--green); color:#FFFDF8; border:0; border-radius:10px; padding:11px 18px;
+               font-size:14px; font-weight:500; white-space:nowrap}
+  .btn-primary:hover{background:var(--green2)}
+
+  /* ---------- benchmark ---------- */
+  .bench{display:flex; align-items:center; gap:20px; background:var(--card); border:1px solid var(--line);
+         border-radius:14px; padding:18px 22px; margin-bottom:32px}
+  .bench .icon{flex:0 0 40px; height:40px; border-radius:50%; border:1.5px dashed #C9C1AC;
+               display:flex; align-items:center; justify-content:center; color:#B3AB97}
+  .bench .icon svg{width:20px; height:20px}
+  .bench.achieved .icon{border:0; background:var(--green); color:#FFFDF8}
+  .bench .txt{flex:1 1 auto}
+  .bench .title{font-weight:600; font-size:15px}
+  .bench .sub{font-size:13px; color:var(--muted); margin-top:2px}
+  .bench .prog{flex:0 0 260px}
+  .bench .prog .lbl{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:6px}
+  .bar{height:6px; background:var(--track); border-radius:3px; overflow:hidden}
+  .bar > i{display:block; height:100%; background:var(--green2); border-radius:3px}
+
+  /* ---------- sections ---------- */
+  .sec{margin-bottom:32px}
+  .sec-head{display:flex; align-items:baseline; justify-content:space-between; margin:0 4px 12px}
+  .sec-head h2{font-size:16px; font-weight:600; margin:0}
+  .sec.other .sec-head h2{font-size:15px; color:var(--green2)}
+  .sec-head .cnt{font-size:12px; color:var(--muted)}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden}
+  .cols, .row-main{display:grid; grid-template-columns: minmax(0,1fr) 76px 64px 72px 130px 104px 176px;
+                   align-items:center; column-gap:12px}
+  .cols{padding:12px 24px; border-bottom:1px solid var(--line); font-size:12px; color:var(--muted); font-weight:500}
+  .row{border-bottom:1px solid var(--line2)}
+  .row:last-child{border-bottom:0}
+  .row-main{padding:14px 24px 4px}
+  /* narrow screens: stack the columns so nothing is clipped */
+  @media (max-width: 1180px){
+    body{flex-direction:column}
+    .side{flex:none; min-height:0; display:flex; align-items:center; gap:20px; padding:14px 20px}
+    .brand{margin:0}
+    .nav{width:auto}
+    .main{padding:24px 20px 40px}
+    .cols{display:none}
+    .row-main{grid-template-columns: 1fr auto; row-gap:8px}
+    .row-main > .skill{grid-column:1 / -1}
+    .act{text-align:left}
+  }
+
+  .sec.other .row-main{padding-top:12px}
+
+  .skill .name{font-weight:500; font-size:14px}
+  .skill .id{font-size:12px; color:var(--faint); margin-left:6px; font-weight:400}
+  .tag{display:inline-block; font-size:12px; padding:2px 9px; border-radius:999px; border:1px solid var(--line); color:var(--green2)}
+  .tag.other{color:var(--muted); background:transparent}
+  .lvl{font-variant-numeric:tabular-nums}
+  .lvl.none{color:var(--faint)}
+
+  .lbar{display:flex; gap:3px; align-items:center; position:relative; height:14px}
+  .lbar i{flex:1 1 0; height:6px; border-radius:3px; background:var(--track)}
+  .lbar i.on{background:var(--green2)}
+  .lbar i.tgt{box-shadow:inset 0 0 0 1.5px #B9B19C}
+  
+  .st{display:inline-flex; align-items:center; gap:6px; font-size:13px; white-space:nowrap}
+  .st::before{content:""; width:7px; height:7px; border-radius:50%; background:currentColor; opacity:.85}
+  .st.gap{color:var(--amber)}
+  .st.met{color:var(--green2)}
+  .st.nt{color:var(--muted)}
+  .st.na{color:var(--faint)}
+
+  .act{text-align:right}
+  .btn-sm{font-size:13px; padding:6px 12px; border-radius:8px; border:1px solid #CFC6B0; background:var(--card);
+          color:var(--green); white-space:nowrap}
+  .btn-sm:hover{border-color:var(--green2); background:#F3EEE0}
+  .btn-sm.link{border-color:transparent; color:var(--muted); padding-right:4px}
+  .btn-sm.link:hover{color:var(--green); background:transparent}
+  .cool{font-size:12.5px; color:var(--muted); white-space:nowrap}
+
+  /* history line */
+  .hist{padding:0 24px 10px}
+  .hist details{font-size:12.5px}
+  .hist summary{list-style:none; display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:var(--muted)}
+  .hist summary::-webkit-details-marker{display:none}
+  .hist summary::before{content:""; width:0; height:0; border-left:4px solid var(--faint);
+                        border-top:3.5px solid transparent; border-bottom:3.5px solid transparent; transition:transform .12s}
+  .hist details[open] summary::before{transform:rotate(90deg)}
+  .hist .none{font-size:12.5px; color:var(--faint); padding-left:9px}
+  .hist ul{list-style:none; margin:8px 0 4px 9px; padding:0 0 0 12px; border-left:1px solid var(--line)}
+  .hist li{display:grid; grid-template-columns:90px 150px 1fr; gap:12px; padding:3px 0; color:var(--muted)}
+  .hist li b{font-weight:500; color:var(--ink)}
+
+  .row.na{background:#FBF8F0}
+  .row.na .name, .row.na .lvl{color:var(--faint); font-weight:400}
+  .row.na .tag{color:var(--faint)}
+  .row.na .lbar i.on{background:#CFC8B6}
+  @media (max-width: 700px){
+    .head{flex-direction:column; align-items:flex-start; gap:14px}
+    .bench{flex-wrap:wrap}
+    .bench .prog{flex:1 1 100%}
+    .row-main{grid-template-columns: auto auto 1fr auto; column-gap:10px}
+    .row-main > .tag, .row-main > div:nth-child(2){grid-column:1}
+    .row-main > div:nth-child(3)::before{content:"Target "; color:var(--muted); font-size:12px}
+    .row-main > div:nth-child(4)::before{content:"Verified "; color:var(--muted); font-size:12px}
+    .row-main > div:nth-child(5){justify-self:end; width:90px}
+    .row-main > .act, .row-main > div:nth-child(7){grid-column:1 / -1; text-align:left}
+    .skill{white-space:normal}
+    .lvl{white-space:nowrap}
+  }
+</style>
+</head>
+<body>
+  <aside class="side">
+    <div class="brand">SkillHorizon</div>
+    <button class="nav" type="button" aria-current="page">My skills</button>
+  </aside>
+
+  <main class="main"><div class="wrap">
+    <header class="head">
+      <div>
+        <h1>My skills</h1>
+        <p class="who" id="who"></p>
+        <p class="summary" id="summary"></p>
+      </div>
+      <button class="btn-primary" type="button" id="btnPath">View my learning path</button>
+    </header>
+
+    <section class="bench" id="bench"></section>
+
+    <section class="sec">
+      <div class="sec-head"><h2>Role skills</h2><span class="cnt" id="roleCount"></span></div>
+      <div class="card" id="roleList"></div>
+    </section>
+
+    <section class="sec other">
+      <div class="sec-head"><h2>Other skills I added</h2><span class="cnt" id="otherCount"></span></div>
+      <div class="card" id="otherList"></div>
+    </section>
+  </div></main>
+
+<script>
+/* =====================================================================
+   Lightweight sample data (used until the real database / API is wired).
+   Status values match employee_skill_progress: 'gap', 'met', 'not_tested',
+   'not_assessable'.
+   ===================================================================== */
+const SAMPLE_EMPLOYEE_ID = "EMP-1042";
+
+const SAMPLE_MY_SKILLS = {
+  employee: { employee_id: "EMP-1042", name: "Priya Sharma", role: "Data Engineer (Mid)" },
+  skills: [
+    // ---- role skills ----
+    { skill_id:"PRG-015", name:"SQL",                          source:"role",  tag:"Core", target:3, verified:4,    status:"met",
+      history:[ {date:"2026-12-12", level:4, result:"passed"}, {date:"2026-12-02", level:3, result:"passed"} ] },
+    { skill_id:"PRG-014", name:"Python programming",           source:"role",  tag:"Core", target:3, verified:3,    status:"met",
+      history:[ {date:"2026-12-05", level:3, result:"passed"} ] },
+    { skill_id:"DNG-043", name:"Apache Spark",                 source:"role",  tag:"Core", target:2, verified:1,    status:"gap",
+      history:[ {date:"2026-12-08", level:1, result:"passed"}, {date:"2026-12-08", level:2, result:"not passed"} ] },
+    { skill_id:"DNG-016", name:"ELT design",                   source:"role",  tag:"Core", target:2, verified:2,    status:"met",
+      history:[ {date:"2026-12-04", level:2, result:"passed"} ] },
+    { skill_id:"DNG-026", name:"Apache Airflow",               source:"role",  tag:"Core", target:2, verified:null, status:"not_tested",
+      history:[] },
+    { skill_id:"DBS-001", name:"PostgreSQL",                   source:"role",  tag:"Core", target:2, verified:3,    status:"met",
+      history:[ {date:"2026-12-03", level:3, result:"passed"} ] },
+    { skill_id:"DBS-043", name:"Dimensional modelling",        source:"role",  tag:"Core", target:2, verified:2,    status:"met",
+      history:[ {date:"2026-12-03", level:2, result:"passed"} ] },
+    { skill_id:"DBS-073", name:"Databricks",                   source:"role",  tag:"Core", target:3, verified:3,    status:"met",
+      history:[ {date:"2026-12-06", level:3, result:"passed"} ] },
+    { skill_id:"DNG-050", name:"Data pipeline testing",        source:"role",  tag:"Core", target:2, verified:1,    status:"gap",
+      cooldown_until:"2026-12-22",
+      history:[ {date:"2026-12-08", level:1, result:"passed"}, {date:"2026-12-08", level:2, result:"not passed"} ] },
+    { skill_id:"DMG-011", name:"Data quality rules & monitoring", source:"role", tag:"Other", target:2, verified:2,  status:"met",
+      history:[ {date:"2026-12-09", level:2, result:"passed"} ] },
+    { skill_id:"DNG-074", name:"Azure Data Factory",           source:"role",  tag:"Core", target:2, verified:null, status:"not_assessable",
+      history:[] },
+
+    // ---- other skills the employee added ----
+    { skill_id:"SEP-031", name:"Docker",                       source:"added", tag:"Other", target:2, verified:1,    status:"gap",
+      history:[ {date:"2026-12-10", level:1, result:"passed"} ] },
+    { skill_id:"ANL-017", name:"DAX",                          source:"added", tag:"Other", target:2, verified:null, status:"not_tested",
+      history:[] },
+    { skill_id:"AIM-106", name:"Retrieval-augmented generation (RAG)", source:"added", tag:"Other", target:2, verified:2, status:"met",
+      history:[ {date:"2026-12-11", level:2, result:"passed"} ] },
+    { skill_id:"SEC-009", name:"Microsoft Entra ID",           source:"added", tag:"Other", target:1, verified:1,    status:"met",
+      history:[ {date:"2026-12-11", level:1, result:"passed"} ] }
+  ]
+};
+
+/* =====================================================================
+   Database / API hooks. Each one returns sample data for now.
+   Replace the body with the real call when the backend is ready.
+   ===================================================================== */
+
+// Real API: GET /api/employees/{employeeId}/skills
+//   -> employee profile + employee_skill_progress rows joined to skills,
+//      plus assessment history per skill (assessment_session).
+async function loadMySkills(employeeId) {
+  return SAMPLE_MY_SKILLS;
+}
+
+// Real API: GET /api/employees/{employeeId}/skills/{skillId}/history
+//   -> past sittings for one skill. (Sample returns it from the loaded data.)
+async function loadSkillHistory(employeeId, skillId) {
+  const s = SAMPLE_MY_SKILLS.skills.find(x => x.skill_id === skillId);
+  return s ? s.history : [];
+}
+
+// Real API: POST /api/employees/{employeeId}/assessments
+//   body { skill_id } -> starts a sitting (checks cool-down first), returns session id.
+async function startAssessment(skillId) {
+  console.log("[placeholder] startAssessment", skillId);
+  return { ok: true, skill_id: skillId };
+}
+
+// Real API: GET /api/employees/{employeeId}/learning-path
+//   -> the suggested path; if skillId is given, open that skill's step.
+async function openLearningPath(skillId) {
+  console.log("[placeholder] openLearningPath", skillId || "(whole path)");
+  return { ok: true, skill_id: skillId || null };
+}
+
+// Real API: POST /api/employees/{employeeId}/retake-requests
+//   body { skill_id } -> retake of the step's level (blocked while in cool-down).
+async function requestRetake(skillId) {
+  console.log("[placeholder] requestRetake", skillId);
+  return { ok: true, skill_id: skillId };
+}
+
+/* =====================================================================
+   Rendering
+   ===================================================================== */
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function shortDate(iso){ const d = new Date(iso + "T00:00:00"); return d.getDate() + " " + MONTHS[d.getMonth()]; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function lvl(n){ return n === null || n === undefined ? "—" : "L" + n; }
+
+const STATUS_LABEL = { gap:"Gap", met:"At target", not_tested:"Not tested", not_assessable:"Not assessable" };
+const STATUS_CLASS = { gap:"gap", met:"met", not_tested:"nt", not_assessable:"na" };
+
+function levelBar(s){
+  if (s.status === "not_assessable") return '<div class="lbar">' + "<i></i>".repeat(5) + "</div>";
+  let html = "";
+  for (let i = 1; i <= 5; i++) {
+    const v = s.verified === null ? 0 : s.verified;
+    const cls = i <= v ? "on" : i <= s.target ? "tgt" : "";   // "tgt" = levels still to reach target
+    html += '<i class="' + cls + '"></i>';
+  }
+  return '<div class="lbar">' + html + "</div>";
+}
+
+function actionCell(s){
+  if (s.status === "not_assessable") return "";
+  if (s.cooldown_until) return '<span class="cool">Retake available on ' + shortDate(s.cooldown_until) + "</span>";
+  if (s.status === "gap") return '<button class="btn-sm" type="button" data-act="learn" data-id="' + s.skill_id + '">Start learning</button>';
+  if (s.status === "not_tested") return '<button class="btn-sm" type="button" data-act="assess" data-id="' + s.skill_id + '">Take assessment</button>';
+  if (s.status === "met") return '<button class="btn-sm link" type="button" data-act="assess" data-id="' + s.skill_id + '">Reassess</button>';
+  return "";
+}
+
+function historyLine(s){
+  if (s.status === "not_assessable") return '<div class="hist"><span class="none">Assessment not available yet</span></div>';
+  if (!s.history.length) return '<div class="hist"><span class="none">Not assessed yet</span></div>';
+  const last = s.history[0];
+  const items = s.history.map(h =>
+    "<li><span>" + shortDate(h.date) + "</span><span>" + (h.result === "passed" ? "<b>" + lvl(h.level) + " verified</b>" : lvl(h.level) + " not passed") +
+    "</span><span>" + (h.result === "passed" ? "Passed" : "Did not pass") + "</span></li>").join("");
+  return '<div class="hist"><details><summary>Last assessed ' + shortDate(last.date) +
+         (s.verified !== null ? " · " + lvl(s.verified) + " verified" : "") +
+         '</summary><ul>' + items + "</ul></details></div>";
+}
+
+function rowHtml(s){
+  return '<div class="row' + (s.status === "not_assessable" ? " na" : "") + '">' +
+    '<div class="row-main">' +
+      '<div class="skill"><span class="name">' + esc(s.name) + '</span><span class="id">' + s.skill_id + '</span></div>' +
+      '<div><span class="tag ' + (s.tag === "Other" ? "other" : "") + '">' + s.tag + '</span></div>' +
+      '<div class="lvl">' + lvl(s.target) + '</div>' +
+      '<div class="lvl' + (s.verified === null ? " none" : "") + '">' + (s.status === "not_assessable" ? "—" : lvl(s.verified)) + '</div>' +
+      '<div>' + levelBar(s) + '</div>' +
+      '<div><span class="st ' + STATUS_CLASS[s.status] + '">' + STATUS_LABEL[s.status] + '</span></div>' +
+      '<div class="act">' + actionCell(s) + '</div>' +
+    '</div>' + historyLine(s) + '</div>';
+}
+
+function listHtml(rows){
+  return '<div class="cols"><div>Skill</div><div>Type</div><div>Target</div><div>Verified</div><div>Level</div><div>Status</div><div></div></div>' +
+         rows.map(rowHtml).join("");
+}
+
+function benchmarkHtml(skills){
+  // Benchmark counts only Core role skills that can be assessed.
+  const core = skills.filter(s => s.source === "role" && s.tag === "Core" && s.status !== "not_assessable");
+  const met = core.filter(s => s.status === "met").length;
+  const achieved = core.length > 0 && met === core.length;
+  const left = core.length - met;
+  return { met, total: core.length, achieved, html:
+    '<div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      '<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-2.5 5 2.5-1.5-7.5"/></svg></div>' +
+    '<div class="txt"><div class="title">Benchmark ' + (achieved ? "achieved" : "not yet achieved") + '</div>' +
+      '<div class="sub">' + (achieved ? "Every core skill is at its target level." :
+        left + " more core skill" + (left === 1 ? "" : "s") + " to reach target. It turns on automatically when every core skill is at target.") + '</div></div>' +
+    '<div class="prog"><div class="lbl"><span>Core skills at target</span><span>' + met + " of " + core.length + '</span></div>' +
+      '<div class="bar"><i style="width:' + (core.length ? Math.round(100 * met / core.length) : 0) + '%"></i></div></div>' };
+}
+
+async function renderMySkills(employeeId){
+  const data = await loadMySkills(employeeId);
+  const skills = data.skills;
+  document.getElementById("who").innerHTML = esc(data.employee.name) + ' <span>· ' + esc(data.employee.role) + "</span>";
+
+  const b = benchmarkHtml(skills);
+  const bench = document.getElementById("bench");
+  bench.innerHTML = b.html;
+  bench.classList.toggle("achieved", b.achieved);
+  document.getElementById("summary").textContent = b.met + " of " + b.total + " core skills at target";
+
+  const role = skills.filter(s => s.source === "role");
+  const other = skills.filter(s => s.source === "added");
+  document.getElementById("roleList").innerHTML = listHtml(role);
+  document.getElementById("otherList").innerHTML = listHtml(other);
+  document.getElementById("roleCount").textContent = role.length + " skills";
+  document.getElementById("otherCount").textContent = other.length + " skills";
+}
+
+document.addEventListener("click", e => {
+  const btn = e.target.closest("button[data-act], #btnPath");
+  if (!btn) return;
+  if (btn.id === "btnPath") return openLearningPath();
+  if (btn.dataset.act === "learn") return openLearningPath(btn.dataset.id);
+  if (btn.dataset.act === "assess") return startAssessment(btn.dataset.id);
+});
+
+renderMySkills(SAMPLE_EMPLOYEE_ID);
+</script>
+</body>
+</html>

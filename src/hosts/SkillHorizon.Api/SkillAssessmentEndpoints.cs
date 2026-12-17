@@ -11,12 +11,63 @@ public static class SkillAssessmentEndpoints
     {
         app.MapGet("/assessment/role-skill-targets", RoleSkillTargets);
         app.MapGet("/assessment/gaps", EmployeeGaps);
+        app.MapGet("/assessment/my-skills", EmployeeMySkills);
+        app.MapGet("/assessment/skills/{skillCode}/history", EmployeeSkillHistory);
         app.MapPost("/assessment/skill-progress/sync", SyncSkillProgress);
         app.MapPost("/assessment/sessions", StartSession);
         app.MapPost("/assessment/retakes", StartRetake);
         app.MapPost("/assessment/sessions/{sessionId:long}/level-tests", DrawLevelTest);
         app.MapPost("/assessment/sessions/{sessionId:long}/level-tests/{attemptId:long}/submit", SubmitLevelTest);
         return app;
+    }
+
+    private static async Task<IResult> EmployeeMySkills(
+        HttpContext context,
+        IGrantCheck grants,
+        IEmployeeMySkills mySkills,
+        string? type,
+        DateOnly? asOf,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        var on = asOf ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var view = await mySkills.LoadAsync(employeeId, on, type ?? "primary", cancellationToken).ConfigureAwait(false);
+        return Results.Ok(view);
+    }
+
+    private static async Task<IResult> EmployeeSkillHistory(
+        HttpContext context,
+        IGrantCheck grants,
+        IEmployeeMySkills mySkills,
+        string skillCode,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        if (string.IsNullOrWhiteSpace(skillCode))
+            return Results.Json(new { code = "validation", message = "skillCode is required." }, statusCode: StatusCodes.Status422UnprocessableEntity);
+
+        var rows = await mySkills.LoadHistoryAsync(employeeId, skillCode.Trim(), cancellationToken).ConfigureAwait(false);
+        return Results.Ok(new { history = rows });
     }
 
     private static async Task<IResult> EmployeeGaps(
