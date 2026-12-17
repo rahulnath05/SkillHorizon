@@ -72,6 +72,7 @@ public static class ShellEndpoints
         app.MapPost("/api/assessment/sessions", (Delegate)StartAssessmentSession);
         app.MapGet("/api/assessment/skills/{skillCode}/intro", (Delegate)AssessmentIntro);
         app.MapPost("/api/assessment/retakes", (Delegate)StartAssessmentRetake);
+        app.MapGet("/api/assessment/sessions/{sessionId:long}/result", (Delegate)SessionResult);
         app.MapGet("/api/assessment/sessions/{sessionId:long}/level-test", (Delegate)LevelTestScreen);
         app.MapPost("/api/assessment/sessions/{sessionId:long}/level-tests", (Delegate)DrawLevelTest);
         app.MapPost("/api/assessment/sessions/{sessionId:long}/level-tests/{attemptId:long}/submit", (Delegate)SubmitLevelTest);
@@ -1096,6 +1097,9 @@ public static class ShellEndpoints
         var body = await ReadBody(http).ConfigureAwait(false);
         return await EmployeeProxy(http, HttpMethod.Post, "assessment/retakes" + http.Request.QueryString.Value, body).ConfigureAwait(false);
     }
+
+    private static Task<IResult> SessionResult(HttpContext http, long sessionId) =>
+        EmployeeProxy(http, HttpMethod.Get, $"assessment/sessions/{sessionId}/result", null);
 
     private static Task<IResult> LevelTestScreen(HttpContext http, long sessionId) =>
         EmployeeProxy(http, HttpMethod.Get, $"assessment/sessions/{sessionId}/level-test", null);

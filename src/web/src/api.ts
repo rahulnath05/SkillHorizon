@@ -475,6 +475,51 @@ export function getLevelTestScreen(sessionId: number): Promise<LevelTestScreen> 
   return readJson<LevelTestScreen>(`/api/assessment/sessions/${sessionId}/level-test`);
 }
 
+export type AssessmentSessionLevelResult = {
+  level: number;
+  correctCount: number | null;
+  questionCount: number;
+  scorePercent: number | null;
+  passed: boolean | null;
+  pendingGrading: boolean;
+};
+
+export type AssessmentSessionFocusArea = {
+  subTopicId: string;
+  name: string;
+};
+
+export type AssessmentSessionResult = {
+  sessionId: number;
+  kind: string;
+  skillCode: string;
+  skillName: string;
+  displayName: string;
+  roleTitle: string | null;
+  targetLevel: number;
+  verifiedLevel: number;
+  previousVerifiedLevel: number | null;
+  gap: number;
+  status: string;
+  retakeFailedKeepsLevel: boolean;
+  l5PendingGrading: boolean;
+  resultSaved: boolean;
+  benchmarkAchieved: boolean;
+  benchmarkJustAchieved: boolean;
+  coreAtTarget: number | null;
+  coreAssessable: number | null;
+  cooldownUntil: string | null;
+  passMarkPercent: number;
+  levels: AssessmentSessionLevelResult[];
+  focusAreas: AssessmentSessionFocusArea[];
+  learningLevel: number | null;
+  learningPathStepId: string | null;
+};
+
+export function getAssessmentSessionResult(sessionId: number): Promise<AssessmentSessionResult> {
+  return readJson<AssessmentSessionResult>(`/api/assessment/sessions/${sessionId}/result`);
+}
+
 export async function drawLevelTest(sessionId: number, level?: number): Promise<void> {
   const response = await postJson(
     `/api/assessment/sessions/${sessionId}/level-tests`,

@@ -17,6 +17,7 @@ public static class SkillAssessmentEndpoints
         app.MapPost("/assessment/skill-progress/sync", SyncSkillProgress);
         app.MapPost("/assessment/sessions", StartSession);
         app.MapPost("/assessment/retakes", StartRetake);
+        app.MapGet("/assessment/sessions/{sessionId:long}/result", LoadSessionResult);
         app.MapGet("/assessment/sessions/{sessionId:long}/level-test", LoadLevelTestScreen);
         app.MapPost("/assessment/sessions/{sessionId:long}/level-tests", DrawLevelTest);
         app.MapPost("/assessment/sessions/{sessionId:long}/level-tests/{attemptId:long}/submit", SubmitLevelTest);
@@ -252,6 +253,35 @@ public static class SkillAssessmentEndpoints
     private sealed record StartSessionBody(string? SkillCode, string? AssignmentType);
 
     private sealed record StartRetakeBody(string? SkillCode, Guid? LearningPathStepId, int? LevelToTest, string? AssignmentType);
+
+    private static async Task<IResult> LoadSessionResult(
+        HttpContext context,
+        IGrantCheck grants,
+        IAssessmentSessionResultView results,
+        long sessionId,
+        CancellationToken cancellationToken)
+    {
+        var subject = Subject(context);
+        if (subject.Length == 0)
+            return Results.Unauthorized();
+        var employeeId = EmployeeId(context);
+        if (employeeId.Length == 0)
+            return Results.Unauthorized();
+
+        var refused = await EmployeeWorkspaceOnly(grants, subject, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+
+        try
+        {
+            var view = await results.LoadAsync(sessionId, employeeId, cancellationToken).ConfigureAwait(false);
+            return Results.Ok(view);
+        }
+        catch (SkillAssessmentException error) when (error.Status is 404 or 409 or 422)
+        {
+            return AssessmentError(error);
+        }
+    }
 
     private static async Task<IResult> LoadLevelTestScreen(
         HttpContext context,
