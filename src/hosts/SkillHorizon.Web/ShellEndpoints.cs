@@ -72,6 +72,11 @@ public static class ShellEndpoints
         app.MapPost("/api/assessment/sessions", (Delegate)StartAssessmentSession);
         app.MapGet("/api/assessment/skills/{skillCode}/intro", (Delegate)AssessmentIntro);
         app.MapPost("/api/assessment/retakes", (Delegate)StartAssessmentRetake);
+        app.MapGet("/api/assessment/sessions/{sessionId:long}/level-test", (Delegate)LevelTestScreen);
+        app.MapPost("/api/assessment/sessions/{sessionId:long}/level-tests", (Delegate)DrawLevelTest);
+        app.MapPost("/api/assessment/sessions/{sessionId:long}/level-tests/{attemptId:long}/submit", (Delegate)SubmitLevelTest);
+        app.MapPatch("/api/assessment/sessions/{sessionId:long}/exposures/{exposureId:long}/answer", (Delegate)SaveLevelTestAnswer);
+        app.MapPost("/api/assessment/sessions/{sessionId:long}/abandon", (Delegate)AbandonLevelTestSession);
         app.MapGet("/api/skill-catalog", (Delegate)SkillCatalog);
         app.MapPost("/api/declared-skills", (Delegate)SaveDeclaredSkill);
         app.MapDelete("/api/declared-skills/{skillCode}", (Delegate)RemoveDeclaredSkill);
@@ -1090,6 +1095,40 @@ public static class ShellEndpoints
             return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
         var body = await ReadBody(http).ConfigureAwait(false);
         return await EmployeeProxy(http, HttpMethod.Post, "assessment/retakes" + http.Request.QueryString.Value, body).ConfigureAwait(false);
+    }
+
+    private static Task<IResult> LevelTestScreen(HttpContext http, long sessionId) =>
+        EmployeeProxy(http, HttpMethod.Get, $"assessment/sessions/{sessionId}/level-test", null);
+
+    private static async Task<IResult> DrawLevelTest(HttpContext http, long sessionId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await EmployeeProxy(http, HttpMethod.Post, $"assessment/sessions/{sessionId}/level-tests" + http.Request.QueryString.Value, body).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> SubmitLevelTest(HttpContext http, long sessionId, long attemptId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await EmployeeProxy(http, HttpMethod.Post, $"assessment/sessions/{sessionId}/level-tests/{attemptId}/submit", body).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> SaveLevelTestAnswer(HttpContext http, long sessionId, long exposureId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await EmployeeProxy(http, HttpMethod.Patch, $"assessment/sessions/{sessionId}/exposures/{exposureId}/answer", body).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> AbandonLevelTestSession(HttpContext http, long sessionId)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await EmployeeProxy(http, HttpMethod.Post, $"assessment/sessions/{sessionId}/abandon", null).ConfigureAwait(false);
     }
 
     private static Task<IResult> SkillCatalog(HttpContext http) =>

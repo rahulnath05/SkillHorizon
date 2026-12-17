@@ -19,6 +19,8 @@ import {
 import { MySkillsPage } from "./employee/my-skills";
 import { EmployeePlaceholderPage } from "./employee/placeholder";
 import { StartAssessmentPage } from "./employee/start-assessment";
+import { SkillTestPage } from "./employee/skill-test";
+import { AssessmentResultPage } from "./employee/assessment-result";
 import { PageHead, PersonaFrame, type RailItem } from "./frame";
 import { AssistantPage } from "./assistant";
 import { DevelopmentPathPanel } from "./path";
@@ -72,12 +74,10 @@ export function EmployeeHome() {
     return <StartAssessmentPage />;
   }
   if (screen === "skill-test") {
-    return (
-      <EmployeePlaceholderPage
-        title="Skill test"
-        detail="Screen 3 (the live test) is the next slice. Your session id is in the URL."
-      />
-    );
+    return <SkillTestPage />;
+  }
+  if (screen === "assessment-result") {
+    return <AssessmentResultPage />;
   }
   if (current === "skills") {
     return <MySkillsPage />;

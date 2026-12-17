@@ -827,6 +827,40 @@ public sealed class SkillAssessmentProofTests
     }
 
     [Fact]
+    public async Task Level_test_screen_loads_drawn_questions_without_scoring_fields()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        var sittings = _infrastructure.Api.Services.GetRequiredService<IAssessmentSitting>();
+        var draw = _infrastructure.Api.Services.GetRequiredService<ILevelTestDraw>();
+        var player = _infrastructure.Api.Services.GetRequiredService<ILevelTestPlayer>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        const string employeeId = "person-single";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await EnsureActiveAssignmentAsync(employeeId, today);
+        await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+        await AbandonOpenSessionsAsync(employeeId);
+
+        var session = await sittings.StartInitialAsync(employeeId, "PRG-015", today, "primary", CancellationToken.None);
+        await draw.DrawAsync(session.SessionId, employeeId, session.StartLevel, CancellationToken.None);
+
+        var view = await player.LoadAsync(session.SessionId, employeeId, CancellationToken.None);
+        Assert.NotNull(view.ActiveAttempt);
+        Assert.NotEmpty(view.ActiveAttempt!.Questions);
+        Assert.All(view.ActiveAttempt.Questions, q =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(q.Stem));
+            Assert.NotEmpty(q.Options);
+            Assert.All(q.Options, o => Assert.False(o.Text.Contains("is_correct", StringComparison.OrdinalIgnoreCase)));
+        });
+        Assert.InRange(view.ActiveAttempt.SecondsLeft, 0, view.ActiveAttempt.TimeLimitSeconds);
+    }
+
+    [Fact]
     public async Task Assessment_intro_loads_blueprints_for_first_role_skill()
     {
         await EnsureSkillLanguageSeedAsync();

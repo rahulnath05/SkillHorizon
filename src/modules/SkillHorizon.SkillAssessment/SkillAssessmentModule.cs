@@ -16,6 +16,7 @@ public static class SkillAssessmentModule
         services.AddSingleton<IEmployeeSkillGaps, PostgresEmployeeSkillGaps>();
         services.AddSingleton<IEmployeeMySkills, PostgresEmployeeMySkills>();
         services.AddSingleton<IAssessmentIntro, PostgresAssessmentIntro>();
+        services.AddSingleton<ILevelTestPlayer, PostgresLevelTestPlayer>();
         return services;
     }
 }
