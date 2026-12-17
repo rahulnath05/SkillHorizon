@@ -18,7 +18,8 @@ public static class LearningPathModule
         services.AddSingleton<LessonWriterInvocationCounter>();
         services.AddSingleton<LessonExtenderInvocationCounter>();
         services.AddSingleton<LessonCheckTestOverrides>();
-        services.AddHttpClient<GeminiGenerateContentClient>();
+        services.AddHttpClient<GeminiGenerateContentClient>(client =>
+            client.Timeout = TimeSpan.FromMinutes(10));
         services.AddSingleton<GeminiApiKeyResolver>();
         services.AddSingleton<LearningPathSkillPackPrompts>();
         services.AddSingleton<FileBackedLearningPathAiCompletion>();
