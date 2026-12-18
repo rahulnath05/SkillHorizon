@@ -1,6 +1,8 @@
 using SkillHorizon.Access;
 using SkillHorizon.Hosting;
 using SkillHorizon.JobRoles;
+using SkillHorizon.LearningPath;
+using SkillHorizon.SkillAssessment;
 
 namespace SkillHorizon.Api;
 
@@ -12,6 +14,8 @@ public static class RoleMappingEndpoints
         app.MapPost("/manager/role-mapping/team/{employeeId}/assign", Assign);
         app.MapPost("/manager/role-mapping/team/{employeeId}/reassign", Reassign);
         app.MapPost("/manager/role-mapping/team/{employeeId}/nudge", Nudge);
+        app.MapGet("/employee/role", EmployeeRolePage);
+        app.MapGet("/employee/home", EmployeeHomeScreen);
         app.MapGet("/employee/role-mapping/pending", Pending);
         app.MapPost("/employee/role-mapping/assignments/{assignmentId:guid}/approve", Approve);
         app.MapPost("/employee/role-mapping/assignments/{assignmentId:guid}/reject", Reject);
@@ -44,16 +48,52 @@ public static class RoleMappingEndpoints
             },
             cancellationToken);
 
+    private static Task<IResult> EmployeeRolePage(
+        HttpContext context,
+        IGrantCheck grants,
+        IEmployeeRolePage rolePage,
+        DateOnly? asOf,
+        CancellationToken cancellationToken) =>
+        EmployeeRead(
+            context,
+            grants,
+            employee => rolePage.LoadAsync(employee, asOf ?? DateOnly.FromDateTime(DateTime.UtcNow), cancellationToken),
+            cancellationToken);
+
+    private static Task<IResult> EmployeeHomeScreen(
+        HttpContext context,
+        IGrantCheck grants,
+        IEmployeeHomeScreen homeScreen,
+        DateOnly? asOf,
+        CancellationToken cancellationToken) =>
+        EmployeeRead(
+            context,
+            grants,
+            employee => homeScreen.LoadAsync(employee, asOf ?? DateOnly.FromDateTime(DateTime.UtcNow), cancellationToken),
+            cancellationToken);
+
     private static Task<IResult> Pending(HttpContext context, IGrantCheck grants, IRoleMappingFlow flow, CancellationToken cancellationToken) =>
         EmployeeRead(context, grants, employee => flow.PendingAssignmentForEmployeeAsync(employee, cancellationToken), cancellationToken);
 
-    private static Task<IResult> Approve(HttpContext context, IGrantCheck grants, IRoleMappingFlow flow, Guid assignmentId, CancellationToken cancellationToken) =>
+    private static Task<IResult> Approve(
+        HttpContext context,
+        IGrantCheck grants,
+        IRoleMappingFlow flow,
+        IEmployeeSkillProgress skillProgress,
+        Guid assignmentId,
+        DateOnly? asOf,
+        CancellationToken cancellationToken) =>
         EmployeeRun(
             context,
             grants,
             async employee =>
             {
                 await flow.ApproveAssignmentAsync(employee, assignmentId, cancellationToken).ConfigureAwait(false);
+                await skillProgress.SyncFromCurrentRoleAsync(
+                    employee,
+                    asOf ?? DateOnly.FromDateTime(DateTime.UtcNow),
+                    "primary",
+                    cancellationToken).ConfigureAwait(false);
                 return new { approved = true };
             },
             cancellationToken);
@@ -119,7 +159,8 @@ public static class RoleMappingEndpoints
     {
         try
         {
-            return Results.Ok(await action(subjectId).ConfigureAwait(false));
+            // Results.Ok(null) yields an empty body; the web client always parses JSON.
+            return Results.Json(await action(subjectId).ConfigureAwait(false));
         }
         catch (JobRoleException exception)
         {

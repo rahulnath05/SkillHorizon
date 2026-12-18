@@ -33,7 +33,7 @@ export function RoleAssignmentNotificationBanner() {
     <div className="emp-role-ntf-wrap">
       <Link
         className="emp-role-ntf"
-        to="/workspace/skills#role-proposal"
+        to="/workspace/role#role-proposal"
         onClick={() => {
           void markEmployeeNotificationRead(notice.id).catch(() => undefined);
         }}

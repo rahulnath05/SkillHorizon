@@ -5,6 +5,7 @@ namespace SkillHorizon.LearningPath;
 public static class LearningPathEventTypes
 {
     public const string Created = "created";
+    public const string StepsSynced = "steps_synced";
     public const string LessonGenerated = "lesson_generated";
     public const string LessonCheckFailed = "lesson_check_failed";
     public const string FallbackUsed = "fallback_used";

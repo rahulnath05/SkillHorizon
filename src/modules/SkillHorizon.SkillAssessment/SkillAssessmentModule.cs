@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using SkillHorizon.JobRoles;
 
 namespace SkillHorizon.SkillAssessment;
 
@@ -15,6 +16,7 @@ public static class SkillAssessmentModule
         services.AddSingleton<IAssessmentSessionResultWriter, PostgresAssessmentSessionResultWriter>();
         services.AddSingleton<IEmployeeSkillGaps, PostgresEmployeeSkillGaps>();
         services.AddSingleton<IEmployeeMySkills, PostgresEmployeeMySkills>();
+        services.AddSingleton<IEmployeeRolePage, PostgresEmployeeRolePage>();
         services.AddSingleton<IAssessmentIntro, PostgresAssessmentIntro>();
         services.AddSingleton<ILevelTestPlayer, PostgresLevelTestPlayer>();
         services.AddSingleton<IAssessmentSessionResultView, PostgresAssessmentSessionResultView>();

@@ -162,6 +162,7 @@ services:
       - ./deploy/local/seed-activation-centre-demo.sql:/seed-activation-centre-demo.sql:ro
       - ./deploy/local/seed-manager-team.sql:/seed-manager-team.sql:ro
       - ./deploy/local/seed-employee-journey.sql:/seed-employee-journey.sql:ro
+      - ./deploy/local/seed-employee-demo-journey.sql:/seed-employee-demo-journey.sql:ro
     entrypoint:
       - sh
       - -c
@@ -173,6 +174,9 @@ services:
         psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-activation-centre-demo.sql
         psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-manager-team.sql
         psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-employee-journey.sql
+        psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 \
+          -c "SELECT set_config('skillhorizon.demo_offline_lessons', '${SKILLHORIZON_DEMO_OFFLINE_LESSONS:-true}', false);" \
+          -f /seed-employee-demo-journey.sql
     restart: "no"
 
 volumes:

@@ -2,19 +2,27 @@ import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import "./employee-journey-shell.css";
 
-export type EmployeeJourneySection = "skills" | "assessments" | "learning-path";
+export type EmployeeJourneySection = "skills" | "role" | "assessments" | "learning-path";
 
 const JOURNEY_NAV: { section: EmployeeJourneySection; label: string; to: string }[] = [
   { section: "skills", label: "My skills", to: "/workspace/skills" },
+  { section: "role", label: "My role", to: "/workspace/role" },
   { section: "assessments", label: "Assessments", to: "/workspace/assessments" },
   { section: "learning-path", label: "My learning path", to: "/workspace/learning-path" },
 ];
 
-export function EmployeeJourneyMenu({ activeSection }: { activeSection: EmployeeJourneySection }) {
+export function EmployeeJourneyMenu({
+  activeSection,
+  rolePending,
+}: {
+  activeSection: EmployeeJourneySection;
+  rolePending?: boolean;
+}) {
   return (
     <nav className="emp-journey-menu" aria-label="Employee menu">
       {JOURNEY_NAV.map((item) => {
         const active = activeSection === item.section;
+        const dot = item.section === "role" && rolePending;
         return (
           <NavLink
             key={item.section}
@@ -23,6 +31,7 @@ export function EmployeeJourneyMenu({ activeSection }: { activeSection: Employee
             aria-current={active ? "page" : undefined}
           >
             {item.label}
+            {dot ? <span className="emp-journey-dot" aria-label="Role awaiting approval" /> : null}
           </NavLink>
         );
       })}
@@ -39,6 +48,7 @@ type ShellProps = {
   mainClassName: string;
   wrapClassName: string;
   brand?: string;
+  rolePending?: boolean;
 };
 
 export function EmployeeJourneyChrome({
@@ -50,12 +60,13 @@ export function EmployeeJourneyChrome({
   mainClassName,
   wrapClassName,
   brand = "SkillHorizon",
+  rolePending = false,
 }: ShellProps) {
   return (
     <div className={rootClassName}>
       <aside className={sideClassName} aria-label="Employee navigation">
         <div className={brandClassName}>{brand}</div>
-        <EmployeeJourneyMenu activeSection={activeSection} />
+        <EmployeeJourneyMenu activeSection={activeSection} rolePending={rolePending} />
       </aside>
       <main className={mainClassName}>
         <div className={wrapClassName}>{children}</div>

@@ -1142,6 +1142,52 @@ button { cursor: pointer; }
   text-align: center;
 }
 
+.persona-nav-marker {
+  margin-left: auto;
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--persona-coral);
+  box-shadow: 0 0 0 2px rgba(201, 93, 78, 0.35);
+}
+
+.persona-page:has(.employee-journey-in-rail) {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.persona-page:has(.emp-test-focus) {
+  background: transparent;
+}
+
+/* Sitting focus: quiet rail like the employee test reference (icon strip only). */
+.persona-app:has(.emp-test-focus) {
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+
+.persona-app:has(.emp-test-focus) .persona-rail {
+  padding: 18px 10px 14px;
+  align-items: center;
+}
+
+.persona-app:has(.emp-test-focus) .persona-navlab,
+.persona-app:has(.emp-test-focus) .persona-railfoot,
+.persona-app:has(.emp-test-focus) .persona-sub,
+.persona-app:has(.emp-test-focus) .persona-nav a > span:not(.persona-nav-marker),
+.persona-app:has(.emp-test-focus) .persona-nav a small,
+.persona-app:has(.emp-test-focus) .persona-nav a em {
+  display: none;
+}
+
+.persona-app:has(.emp-test-focus) .persona-nav a {
+  justify-content: center;
+  min-width: 44px;
+  padding: 8px;
+}
+
 .persona-sub {
   display: grid;
   gap: 2px;

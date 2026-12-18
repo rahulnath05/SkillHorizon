@@ -162,7 +162,7 @@ export function AssessmentResultPage() {
   const learnLevel = data?.learningLevel ?? data?.levels.find((l) => l.passed === false)?.level ?? 1;
 
   return (
-    <EmployeeScreenShell activeSection="assessments">
+    <EmployeeScreenShell>
       {error ? <p className="emp-result-error">{error}</p> : null}
 
       {data && heroCopy && mode ? (

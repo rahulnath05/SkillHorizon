@@ -660,7 +660,7 @@ public sealed class LearningPathProofTests
             await gapSample.ExecuteNonQueryAsync();
         }
 
-        var createdBefore = await CountEventsAsync(employeeId, stepId: null, LearningPathEventTypes.Created);
+        var regeneratedBefore = await CountEventsAsync(employeeId, stepId: null, LearningPathEventTypes.Regenerated);
         var generated = await generator.GenerateRolePathAsync(employeeId, CancellationToken.None);
 
         Assert.NotEqual(Guid.Empty, generated.LearningPathId);
@@ -671,7 +671,80 @@ public sealed class LearningPathProofTests
         Assert.Equal((2, 3), (skillSteps[1].FromLevel, skillSteps[1].ToLevel));
         Assert.All(generated.Steps, step => Assert.Equal(LearningPathStepPlanner.StepStatusOpen, step.Status));
 
-        Assert.Equal(createdBefore + 1, await CountEventsAsync(employeeId, stepId: null, LearningPathEventTypes.Created));
+        Assert.Equal(
+            regeneratedBefore + 1,
+            await CountEventsAsync(employeeId, stepId: null, LearningPathEventTypes.Regenerated));
+    }
+
+    [Fact]
+    public async Task Path_sync_appends_gap_steps_without_removing_existing()
+    {
+        await EnsureSkillLanguageSeedAsync();
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+        var roles = _infrastructure.Api.Services.GetRequiredService<IJobRoles>();
+        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+        var generator = _infrastructure.Api.Services.GetRequiredService<ILearningPathGenerator>();
+        await EnsureCompetencyAsync();
+        await roles.SeedAsync(CancellationToken.None);
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var employeeId = await PrepareIsolatedEmployeeForPathAsync(today);
+        await progress.SyncFromCurrentRoleAsync(employeeId, today, "primary", CancellationToken.None);
+
+        const string gapSkill = "PRG-015";
+        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        {
+            await connection.OpenAsync();
+            await using var gap = new NpgsqlCommand(
+                """
+                UPDATE skill_bank.employee_skill_progress
+                SET verified_level = 1, target_level = 2, gap = 1, status = 'gap'
+                WHERE employee_id = $1 AND skill_id = $2
+                """,
+                connection);
+            gap.Parameters.AddWithValue(employeeId);
+            gap.Parameters.AddWithValue(gapSkill);
+            await gap.ExecuteNonQueryAsync();
+        }
+
+        var first = await generator.SyncRolePathFromGapsAsync(employeeId, CancellationToken.None);
+        Assert.Single(first.Steps);
+        Assert.Equal((1, 2), (first.Steps[0].FromLevel, first.Steps[0].ToLevel));
+
+        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        {
+            await connection.OpenAsync();
+            await using var gap = new NpgsqlCommand(
+                """
+                UPDATE skill_bank.employee_skill_progress
+                SET target_level = 3, gap = 2, status = 'gap'
+                WHERE employee_id = $1 AND skill_id = $2
+                """,
+                connection);
+            gap.Parameters.AddWithValue(employeeId);
+            gap.Parameters.AddWithValue(gapSkill);
+            await gap.ExecuteNonQueryAsync();
+        }
+
+        var second = await generator.SyncRolePathFromGapsAsync(employeeId, CancellationToken.None);
+        Assert.Equal(first.LearningPathId, second.LearningPathId);
+        Assert.Single(second.Steps);
+        Assert.Equal((2, 3), (second.Steps[0].FromLevel, second.Steps[0].ToLevel));
+
+        await using (var verify = new NpgsqlConnection(_infrastructure.DomainConnection))
+        {
+            await verify.OpenAsync();
+            await using var count = new NpgsqlCommand(
+                """
+                SELECT COUNT(*)::int
+                FROM skill_bank.learning_path_step s
+                INNER JOIN skill_bank.learning_path p ON p.id = s.learning_path_id
+                WHERE p.employee_id = $1 AND p.kind = 'role'
+                """,
+                verify);
+            count.Parameters.AddWithValue(employeeId);
+            Assert.Equal(2, await count.ExecuteScalarAsync());
+        }
     }
 
     [Fact]
@@ -1096,6 +1169,33 @@ public sealed class LearningPathProofTests
         if ((long)(await count.ExecuteScalarAsync())! > 0)
             return;
         SchemaMigrator.ApplyCatalogueSeed(_infrastructure.DomainConnection);
+    }
+
+    private async Task<string> PrepareIsolatedEmployeeForPathAsync(DateOnly effective)
+    {
+        var employeeId = "lp-sync-" + Guid.NewGuid().ToString("N")[..12];
+        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        {
+            await connection.OpenAsync();
+            await using var person = new NpgsqlCommand(
+                """
+                INSERT INTO workforce.person (
+                    employee_id, legal_entity_id, country_code, manager_employee_id, employment_status,
+                    personal_learning_assigned, display_name, projected_at, email)
+                VALUES ($1, 'LE-LOCAL', 'ZZ', NULL, 'active', true, 'Path sync proof', now(), $1 || '@local')
+                """,
+                connection);
+            person.Parameters.AddWithValue(employeeId);
+            await person.ExecuteNonQueryAsync();
+            await using var grant = new NpgsqlCommand(
+                "INSERT INTO access.workspace_grant (grant_id, subject_id, workspace, granted_at) VALUES (gen_random_uuid(), $1, 'employee', now())",
+                connection);
+            grant.Parameters.AddWithValue(employeeId);
+            await grant.ExecuteNonQueryAsync();
+        }
+
+        await EnsureActiveAssignmentAsync(employeeId, effective);
+        return employeeId;
     }
 
     private async Task EnsureActiveAssignmentAsync(string employeeId, DateOnly effective)

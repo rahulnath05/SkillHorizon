@@ -26,10 +26,111 @@ const STATUS_LABEL: Record<string, { label: string; className: string }> = {
   passed: { label: "Passed", className: "passed" },
 };
 
+function readingLeftLabel(minutes: number) {
+  if (minutes <= 0) return null;
+  if (minutes < 60) return `~${minutes} min reading left`;
+  const hours = Math.round((minutes / 60) * 10) / 10;
+  return `~${hours} hr${hours === 1 ? "" : "s"} reading left`;
+}
+
+function readingHoursSummary(hours: number) {
+  if (hours <= 0) return "Lessons generate as you open steps";
+  const n = Number(hours);
+  return `About ${n} ${n === 1 ? "hour" : "hours"} of reading across open steps`;
+}
+
+function PathOverviewPanel({
+  stepsToGo,
+  readingHoursLeft,
+  completedCount,
+  pathTotal,
+  pathDonePct,
+}: {
+  stepsToGo: number;
+  readingHoursLeft: number;
+  completedCount: number;
+  pathTotal: number;
+  pathDonePct: number;
+}) {
+  const ringPct = pathTotal > 0 ? completedCount / pathTotal : 0;
+  let lead = "Steps appear here after assessments show a gap.";
+  if (pathTotal > 0 && completedCount === 0) {
+    lead = `${pathTotal} step${pathTotal === 1 ? "" : "s"} on your path — open any step below when you are ready.`;
+  } else if (pathTotal > 0 && completedCount > 0) {
+    lead = `You have closed ${completedCount} of ${pathTotal} step${pathTotal === 1 ? "" : "s"} on this path.`;
+  }
+
+  return (
+    <div className="emp-lp-overview-main">
+      <div className="emp-lp-overview-hero">
+        <div
+          className="emp-lp-overview-ring"
+          style={{ ["--ring-pct" as string]: ringPct }}
+          role="img"
+          aria-label={`${pathDonePct} percent of path steps passed`}
+        >
+          <div className="emp-lp-overview-ring-inner">
+            <span className="emp-lp-overview-ring-pct">{pathDonePct}%</span>
+            <span className="emp-lp-overview-ring-lbl">passed</span>
+          </div>
+        </div>
+        <div className="emp-lp-overview-copy">
+          <p className="emp-lp-overview-eyebrow">Role learning path</p>
+          <p className="emp-lp-overview-lead">{lead}</p>
+          <p className="emp-lp-overview-sub">{readingHoursSummary(readingHoursLeft)}</p>
+        </div>
+      </div>
+
+      {pathTotal > 0 ? (
+        <>
+          <ul className="emp-lp-overview-chips" aria-label="Path totals">
+            <li className="emp-lp-overview-chip is-primary">
+              <span className="emp-lp-overview-chip-val">{stepsToGo}</span>
+              <span className="emp-lp-overview-chip-lbl">Steps to go</span>
+            </li>
+            <li className="emp-lp-overview-chip">
+              <span className="emp-lp-overview-chip-val">{readingHoursLeft > 0 ? readingHoursLeft : "—"}</span>
+              <span className="emp-lp-overview-chip-lbl">Hrs reading left</span>
+            </li>
+            <li className="emp-lp-overview-chip">
+              <span className="emp-lp-overview-chip-val">{completedCount}</span>
+              <span className="emp-lp-overview-chip-lbl">Steps passed</span>
+            </li>
+          </ul>
+
+          <div className="emp-lp-path-progress">
+            <div className="emp-lp-path-progress-meta">
+              <span>Overall progress</span>
+              <span className="emp-lp-path-progress-pct">
+                {completedCount} / {pathTotal}
+              </span>
+            </div>
+            <div
+              className="emp-lp-path-progress-bar"
+              role="progressbar"
+              aria-valuenow={completedCount}
+              aria-valuemin={0}
+              aria-valuemax={pathTotal}
+              aria-label={`${completedCount} of ${pathTotal} steps passed`}
+            >
+              <i style={{ width: `${pathDonePct}%` }} />
+            </div>
+            <div className="emp-lp-path-progress-foot" aria-hidden="true">
+              <span>Start</span>
+              <span>Target</span>
+            </div>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 function StepRow({ step }: { step: LearningPathStepCard }) {
   const st = STATUS_LABEL[step.status] ?? STATUS_LABEL.open;
   const inProgress = step.status === "in_progress";
   const cooldown = step.cooldownUntil;
+  const readingLeft = readingLeftLabel(step.remainingMinutes);
   let dateLine: string | null = null;
   if (cooldown) {
     const d = shortDate(cooldown);
@@ -40,10 +141,10 @@ function StepRow({ step }: { step: LearningPathStepCard }) {
   }
 
   return (
-    <div className="emp-lp-step">
+    <div className={`emp-lp-step${inProgress ? " is-active" : ""}`}>
       <div className="jump">
         L{step.fromLevel} → L{step.toLevel}
-        <small>Lesson L{step.toLevel}</small>
+        <small>Lesson at level {step.toLevel}</small>
       </div>
       <span className={`emp-lp-chip ${st.className}`}>{st.label}</span>
       <div className="emp-lp-prog">
@@ -53,6 +154,7 @@ function StepRow({ step }: { step: LearningPathStepCard }) {
         <div className="lbl">Lesson {step.lessonPercent}% read</div>
       </div>
       <div className="emp-lp-info">
+        {readingLeft ? <div className="emp-lp-reading">{readingLeft}</div> : null}
         {dateLine ? <div className={`date${step.status !== "retake_waiting" ? " cool" : " cool"}`}>{dateLine}</div> : null}
         {step.focusAreaNames.length > 0 ? (
           <div className="emp-lp-focus">
@@ -92,10 +194,84 @@ function SkillGroupCard({
           Verified L{group.verifiedLevel} · Target L{group.targetLevel}
         </span>
       </div>
+      {group.steps.length > 0 ? (
+        <div className="emp-lp-step-cols" aria-hidden="true">
+          <div>Level</div>
+          <div>Status</div>
+          <div>Lesson progress</div>
+          <div>Focus &amp; timing</div>
+          <div />
+        </div>
+      ) : null}
       {group.steps.map((step) => (
         <StepRow key={step.stepId} step={step} />
       ))}
     </div>
+  );
+}
+
+function WeeklyPlanPanel({
+  data,
+  editingWeekly,
+  weeklyHours,
+  weeklySaving,
+  onEdit,
+  onChangeHours,
+  onSubmit,
+}: {
+  data: LearningPathScreen;
+  editingWeekly: boolean;
+  weeklyHours: number;
+  weeklySaving: boolean;
+  onEdit: () => void;
+  onChangeHours: (hours: number) => void;
+  onSubmit: (e: React.FormEvent) => void;
+}) {
+  return (
+    <aside className="emp-lp-weekly" aria-label="Weekly study plan">
+      <div className="emp-lp-weekly-head">
+        <span className="opt">Optional</span>
+        <span className="emp-lp-weekly-title">Study pace</span>
+      </div>
+      {editingWeekly && data.rolePathId ? (
+        <form className="emp-lp-weekly-form" onSubmit={onSubmit}>
+          <label className="s" htmlFor="emp-lp-wh">
+            Hours per week
+          </label>
+          <div className="emp-lp-weekly-fields">
+            <input
+              id="emp-lp-wh"
+              type="number"
+              min={1}
+              max={40}
+              step={0.5}
+              value={weeklyHours}
+              onChange={(e) => onChangeHours(Number(e.target.value))}
+            />
+            <button className="save" type="submit" disabled={weeklySaving}>
+              Save
+            </button>
+          </div>
+        </form>
+      ) : data.weeklyPlan ? (
+        <>
+          <p className="emp-lp-weekly-stat">
+            <b>{data.weeklyPlan.hoursPerWeek}</b> hrs / week
+          </p>
+          <p className="s">Est. finish {shortDate(data.weeklyPlan.expectedFinishDate)}</p>
+          <button className="chg" type="button" onClick={onEdit}>
+            Change plan
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="s">Set hours per week to see an estimated finish date.</p>
+          <button className="chg" type="button" onClick={onEdit} disabled={!data.rolePathId}>
+            Set plan
+          </button>
+        </>
+      )}
+    </aside>
   );
 }
 
@@ -148,6 +324,9 @@ export function LearningPathPage() {
 
   const roleStepCount = data?.roleSkillGroups.reduce((n, g) => n + g.steps.length, 0) ?? 0;
   const otherStepCount = data?.otherSkillGroups.reduce((n, g) => n + g.steps.length, 0) ?? 0;
+  const completedCount = data?.completedSteps.length ?? 0;
+  const pathTotal = (data?.stepsToGo ?? 0) + completedCount;
+  const pathDonePct = pathTotal > 0 ? Math.round((100 * completedCount) / pathTotal) : 0;
 
   return (
     <LearningPathShell>
@@ -160,75 +339,35 @@ export function LearningPathPage() {
       {data ? (
         <>
           <header className="emp-lp-head">
-            <div>
-              <h1>My learning path</h1>
-              <p className="emp-lp-who">
-                {data.displayName}
-                {data.roleTitle ? <span> · {data.roleTitle}</span> : null}
-              </p>
-              <p className="emp-lp-summary">
-                {data.stepsToGo} step{data.stepsToGo === 1 ? "" : "s"} to go · about {data.readingHoursLeft}{" "}
-                hour{data.readingHoursLeft === 1 ? "" : "s"} of reading left
-              </p>
-            </div>
-            <div className="emp-lp-weekly">
-              {editingWeekly && data.rolePathId ? (
-                <>
-                  <span className="opt">Optional</span>
-                  <form onSubmit={(e) => void submitWeekly(e)}>
-                    <label className="s" htmlFor="emp-lp-wh">
-                      Hours per week
-                    </label>
-                    <input
-                      id="emp-lp-wh"
-                      type="number"
-                      min={1}
-                      max={40}
-                      step={0.5}
-                      value={weeklyHours}
-                      onChange={(e) => setWeeklyHours(Number(e.target.value))}
-                    />
-                    <button className="save" type="submit" disabled={weeklySaving}>
-                      Save
-                    </button>
-                  </form>
-                </>
-              ) : data.weeklyPlan ? (
-                <>
-                  <span className="opt">Optional</span>
-                  <div>
-                    <div className="t">
-                      Weekly study time: <b>{data.weeklyPlan.hoursPerWeek} hours</b>
-                    </div>
-                    <div className="s">Estimated finish: {shortDate(data.weeklyPlan.expectedFinishDate)}</div>
-                  </div>
-                  <button className="chg" type="button" onClick={() => setEditingWeekly(true)}>
-                    Change
-                  </button>
-                </>
-              ) : (
-                <>
-                  <span className="opt">Optional</span>
-                  <span className="s">Weekly study time</span>
-                  <button
-                    className="chg"
-                    type="button"
-                    onClick={() => {
-                      if (!data.rolePathId) return;
-                      setEditingWeekly(true);
-                    }}
-                    disabled={!data.rolePathId}
-                  >
-                    Set
-                  </button>
-                </>
-              )}
-            </div>
+            <h1>My learning path</h1>
+            <p className="emp-lp-who">
+              {data.displayName}
+              {data.roleTitle ? <span> · {data.roleTitle}</span> : null}
+            </p>
           </header>
 
-          <p className="emp-lp-suggest">
-            <b>Suggested order</b>
-            <span>This is only a suggestion. Open any step you like.</span>
+          <section className="emp-lp-overview" aria-label="Path overview">
+            <PathOverviewPanel
+              stepsToGo={data.stepsToGo}
+              readingHoursLeft={data.readingHoursLeft}
+              completedCount={completedCount}
+              pathTotal={pathTotal}
+              pathDonePct={pathDonePct}
+            />
+            <WeeklyPlanPanel
+              data={data}
+              editingWeekly={editingWeekly}
+              weeklyHours={weeklyHours}
+              weeklySaving={weeklySaving}
+              onEdit={() => setEditingWeekly(true)}
+              onChangeHours={setWeeklyHours}
+              onSubmit={(e) => void submitWeekly(e)}
+            />
+          </section>
+
+          <p className="emp-lp-callout" role="note">
+            <strong>Suggested order</strong>
+            <span>This is only a suggestion. Open any step when you are ready.</span>
           </p>
 
           <section className="emp-lp-sec">

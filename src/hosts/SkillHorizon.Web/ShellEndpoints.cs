@@ -103,6 +103,8 @@ public static class ShellEndpoints
         app.MapPost("/api/profile-assignment/{assignmentId:guid}/accept", (Delegate)AcceptProfileAssignment);
         app.MapPost("/api/profile-assignment/{assignmentId:guid}/reject", (Delegate)RejectProfileAssignment);
         app.MapPost("/api/profile-assignment/{assignmentId:guid}/change-request", (Delegate)EmployeeChangeRequest);
+        app.MapGet("/api/employee/role", (Delegate)EmployeeRolePage);
+        app.MapGet("/api/employee/home", (Delegate)EmployeeHomeScreen);
         app.MapGet("/api/employee/role-mapping/pending", (Delegate)EmployeeRoleMappingPending);
         app.MapPost("/api/employee/role-mapping/assignments/{assignmentId:guid}/approve", (Delegate)EmployeeRoleMappingApprove);
         app.MapPost("/api/employee/role-mapping/assignments/{assignmentId:guid}/reject", (Delegate)EmployeeRoleMappingReject);
@@ -1504,6 +1506,12 @@ public static class ShellEndpoints
         var body = await ReadBody(http).ConfigureAwait(false);
         return await EmployeeProxy(http, HttpMethod.Post, $"employee/profile-assignment/{assignmentId}/change-request", body).ConfigureAwait(false);
     }
+
+    private static Task<IResult> EmployeeRolePage(HttpContext http) =>
+        EmployeeProxy(http, HttpMethod.Get, "employee/role", null);
+
+    private static Task<IResult> EmployeeHomeScreen(HttpContext http) =>
+        EmployeeProxy(http, HttpMethod.Get, "employee/home", null);
 
     private static Task<IResult> EmployeeRoleMappingPending(HttpContext http) =>
         EmployeeProxy(http, HttpMethod.Get, "employee/role-mapping/pending", null);

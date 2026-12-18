@@ -1,28 +1,11 @@
 import type { ReactNode } from "react";
-import {
-  EmployeeJourneyChrome,
-  type EmployeeJourneySection,
-} from "./employee-journey-shell";
+import { EmployeeJourneyContent } from "./employee-journey-content";
 import "./employee-skill-test.css";
 
-export function SkillTestShell({
-  children,
-  activeSection = "assessments",
-}: {
-  children: ReactNode;
-  activeSection?: EmployeeJourneySection;
-}) {
+export function SkillTestShell({ children }: { children: ReactNode }) {
   return (
-    <EmployeeJourneyChrome
-      activeSection={activeSection}
-      rootClassName="emp-test"
-      sideClassName="emp-test-side"
-      brandClassName="emp-test-brand"
-      mainClassName="emp-test-main"
-      wrapClassName="emp-test-wrap"
-      brand="SkillHorizon"
-    >
+    <EmployeeJourneyContent variant="skill-test" rootClassName="emp-test-focus">
       {children}
-    </EmployeeJourneyChrome>
+    </EmployeeJourneyContent>
   );
 }

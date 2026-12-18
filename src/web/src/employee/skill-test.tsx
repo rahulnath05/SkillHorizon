@@ -275,42 +275,67 @@ export function SkillTestPage() {
     const levelNum =
       mode === "between" && between ? between.levelNumberInSitting : levelMeta?.levelNumberInSitting ?? 1;
     const sittingCap = screen?.maxLevelsPerSitting ?? 3;
+    const questionPct =
+      mode === "question" && levelMeta
+        ? Math.round(((index + 1) / levelMeta.questionCount) * 100)
+        : 0;
+
+    const sittingLabel =
+      mode === "between" && between
+        ? `Level ${levelNum} of ${sittingCap} · L${between.submittedLevel} submitted`
+        : `Level ${levelNum} of up to ${sittingCap}`;
+
+    const timeRingPct =
+      mode === "question" && levelMeta && levelMeta.timeLimitSeconds > 0
+        ? secondsLeft / levelMeta.timeLimitSeconds
+        : 1;
+
     return (
-      <div className="emp-test-top">
-        <div className="skill">
-          {skillLabel} · Level {level}
-        </div>
-        <div className="marker">
-          {mode === "between" && between
-            ? `Finished L${between.submittedLevel} · sitting step ${levelNum} of up to ${sittingCap}`
-            : `Level ${levelNum} of up to ${sittingCap}`}
+      <header className="emp-test-panel-head">
+        <div className="emp-test-panel-head-top">
+          <div>
+            <p className="emp-test-kicker">Skill assessment</p>
+            <h1 className="emp-test-panel-title">
+              {skillLabel}
+              <span className="emp-test-panel-level">Level {level}</span>
+            </h1>
+            <p className="emp-test-panel-note">{sittingLabel}</p>
+          </div>
+          <div className="emp-test-panel-tools">
+            {mode === "question" && levelMeta ? (
+              <div
+                className={`emp-test-timer-ring${secondsLeft < 120 ? " is-low" : ""}`}
+                style={{ "--ring-pct": timeRingPct } as React.CSSProperties}
+                role="timer"
+                aria-live="polite"
+                aria-label={`${mmss(secondsLeft)} remaining of ${mmss(levelMeta.timeLimitSeconds)}`}
+              >
+                <span className="emp-test-timer-val">{mmss(secondsLeft)}</span>
+              </div>
+            ) : null}
+            <button type="button" className="emp-test-leave" onClick={() => setDlgLeave(true)}>
+              Leave sitting
+            </button>
+          </div>
         </div>
         {mode === "question" && levelMeta ? (
-          <div className="emp-test-qprog">
-            <span className="qtxt">
+          <div className="emp-test-panel-progress">
+            <span className="emp-test-panel-qcount">
               Question {index + 1} of {levelMeta.questionCount}
             </span>
-            <div className="emp-test-bar" aria-hidden="true">
-              <i style={{ width: `${Math.round(((index + 1) / levelMeta.questionCount) * 100)}%` }} />
+            <div
+              className="emp-test-bar"
+              role="progressbar"
+              aria-valuenow={index + 1}
+              aria-valuemin={1}
+              aria-valuemax={levelMeta.questionCount}
+            >
+              <i style={{ width: `${questionPct}%` }} />
             </div>
-          </div>
-        ) : (
-          <div className="emp-test-qprog" />
-        )}
-        {mode === "question" && levelMeta ? (
-          <div
-            className={`emp-test-timer${secondsLeft < 120 ? " is-low" : ""}`}
-            role="timer"
-            aria-live="off"
-          >
-            <span className="t">{mmss(secondsLeft)}</span>
-            <span className="of">left of {mmss(levelMeta.timeLimitSeconds)}</span>
+            <span className="emp-test-progress-pct">{questionPct}%</span>
           </div>
         ) : null}
-        <button type="button" className="emp-test-leave" onClick={() => setDlgLeave(true)}>
-          Leave test
-        </button>
-      </div>
+      </header>
     );
   }, [between, index, levelMeta, mode, screen, secondsLeft, skillLabel]);
 
@@ -335,15 +360,16 @@ export function SkillTestPage() {
 
   return (
     <SkillTestShell>
-      {error ? (
-        <p className="emp-test-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {topBar}
-
-      {mode === "between" && between ? (
-        <div className="emp-test-between">
+      <div className="emp-test-exam">
+        {error ? (
+          <p className="emp-test-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        {mode === "between" && between ? (
+        <article className="emp-test-panel emp-test-panel--between">
+          {topBar}
+          <div className="emp-test-between">
           <div className="card">
             <div className="tick" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -359,18 +385,20 @@ export function SkillTestPage() {
             </button>
             <p className="timerline">The Level {between.nextLevel} timer starts when you press the button.</p>
           </div>
-        </div>
+          </div>
+        </article>
       ) : (
-        <>
-          <section className="emp-test-qcard">
-            <div className="emp-test-qmeta">
+        <article className="emp-test-panel">
+          {topBar}
+          <div className="emp-test-panel-body" aria-labelledby="stem">
+            <span className="emp-test-qmeta">
               {current && isWrittenFormat(current.responseFormat)
                 ? "Choose one answer and explain it"
                 : "Choose one answer"}
-            </div>
-            <h1 className="emp-test-stem" id="stem">
+            </span>
+            <h2 className="emp-test-stem" id="stem">
               {current?.stem}
-            </h1>
+            </h2>
             {current?.codeSnippet ? <pre className="emp-test-code">{current.codeSnippet}</pre> : null}
             <div className="emp-test-opts" role="radiogroup" aria-labelledby="stem">
               {current?.options.map((opt) => {
@@ -384,9 +412,10 @@ export function SkillTestPage() {
                     aria-checked={checked}
                     onClick={() => void pickOption(opt.optionId)}
                   >
-                    <span className="dot" aria-hidden="true" />
-                    <span className="lab">{opt.label}</span>
-                    <span>{opt.text}</span>
+                    <span className="emp-test-opt-letter" aria-hidden="true">
+                      {opt.label}
+                    </span>
+                    <span className="emp-test-opt-text">{opt.text}</span>
                   </button>
                 );
               })}
@@ -409,9 +438,9 @@ export function SkillTestPage() {
                 </div>
               </div>
             ) : null}
-          </section>
+          </div>
 
-          <div className="emp-test-foot">
+          <footer className="emp-test-panel-foot">
             <div className="emp-test-dots" aria-label="Questions in this level">
               {questions.map((_, i) => (
                 <button
@@ -450,11 +479,11 @@ export function SkillTestPage() {
                 {isLast ? "Submit level" : "Next"}
               </button>
             </div>
-          </div>
-        </>
-      )}
+          </footer>
+        </article>
+        )}
 
-      {dlgLeave ? (
+        {dlgLeave ? (
         <div className="emp-test-overlay" role="presentation">
           <div className="emp-test-dialog" role="dialog" aria-modal="true" aria-labelledby="leave-title">
             <h2 id="leave-title">Leave test?</h2>
@@ -469,9 +498,9 @@ export function SkillTestPage() {
             </div>
           </div>
         </div>
-      ) : null}
+        ) : null}
 
-      {dlgSubmit ? (
+        {dlgSubmit ? (
         <div className="emp-test-overlay" role="presentation">
           <div className="emp-test-dialog" role="dialog" aria-modal="true" aria-labelledby="submit-title">
             <h2 id="submit-title">Submit level?</h2>
@@ -486,7 +515,8 @@ export function SkillTestPage() {
             </div>
           </div>
         </div>
-      ) : null}
+        ) : null}
+      </div>
     </SkillTestShell>
   );
 }

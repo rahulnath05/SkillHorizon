@@ -282,7 +282,7 @@ export type AssignedJobProfile = {
 export type DeclaredSkill = {
   skillCode: string;
   skillName: string;
-  competencyName: string;
+  groupName: string;
   proficiencyRank: number;
   proficiencyName: string;
   note: string | null;
@@ -292,8 +292,9 @@ export type DeclaredSkill = {
 export type SkillCatalogEntry = {
   skillCode: string;
   skillName: string;
-  competencyName: string;
-  ownCompetency: boolean;
+  areaName: string;
+  groupName: string;
+  alreadyAdded: boolean;
 };
 
 export type ProficiencyLevel = { rank: number; name: string };
@@ -322,6 +323,15 @@ async function readJson<T>(path: string): Promise<T> {
   const response = await fetch(path, { headers: { Accept: "application/json" }, cache: "no-store" });
   if (!response.ok) throw new Error(await readError(response));
   return (await response.json()) as T;
+}
+
+async function readNullableJson<T>(path: string): Promise<T | null> {
+  const response = await fetch(path, { headers: { Accept: "application/json" }, cache: "no-store" });
+  if (!response.ok) throw new Error(await readError(response));
+  if (response.status === 204) return null;
+  const text = await response.text();
+  if (!text.trim()) return null;
+  return JSON.parse(text) as T | null;
 }
 
 export function getHome(): Promise<EmployeeHome> {
@@ -653,15 +663,28 @@ export type LessonSubTopic = {
   common_mistakes?: string[];
 };
 
+export type LessonIntroBlock = {
+  what_you_will_be_able_to_do?: string;
+  why_it_matters_at_work?: string;
+  title?: string;
+  body?: string;
+};
+
+export type LessonDemoSection = {
+  type: string;
+  body: string;
+};
+
+export type LessonSubTopicRow = LessonSubTopic & {
+  sections?: LessonDemoSection[];
+};
+
 export type LessonJson = {
   title?: string;
   estimated_minutes?: number;
-  intro: {
-    what_you_will_be_able_to_do: string;
-    why_it_matters_at_work: string;
-  };
-  sub_topics: LessonSubTopic[];
-  recap: string[];
+  intro: LessonIntroBlock;
+  sub_topics: LessonSubTopicRow[];
+  recap?: string[];
 };
 
 export type LessonReaderSection = {
@@ -2973,8 +2996,69 @@ function employeePost(path: string, body: unknown) {
   });
 }
 
+export type EmployeeRoleSkillRow = {
+  skillCode: string;
+  name: string;
+  benchmark: number;
+  verifiedLevel: number | null;
+  status: string | null;
+  isCore: boolean;
+};
+
+export type EmployeeRolePage = {
+  lifecycle: "none" | "pending" | "pursuing" | "active";
+  pending: RoleMappingPendingAssignment | null;
+  banner: { title: string; detail: string } | null;
+  header: {
+    roleName: string;
+    levelCode: string;
+    trackName: string | null;
+    summary: string;
+    chips: { label: string; value: string }[];
+    showTracks: boolean;
+  } | null;
+  coreAtTarget: number;
+  coreAssessable: number;
+  benchmarkAchieved: boolean;
+  sections: { title: string; hint: string | null; skills: EmployeeRoleSkillRow[] }[];
+};
+
+export function getEmployeeRolePage(): Promise<EmployeeRolePage> {
+  return readJson<EmployeeRolePage>("/api/employee/role");
+}
+
+export type EmployeeHomeScreen = {
+  displayName: string;
+  state: "none" | "pending" | "pursuing";
+  roleTitle: string | null;
+  pending: {
+    managerDisplayName: string;
+    managerComment: string | null;
+    assignedRoleTitle: string;
+  } | null;
+  readiness: { met: number; total: number; gaps: number; notAssessed: number };
+  assessments: { readyNow: number; readyForRetake: number; onCooldown: number; locked: boolean };
+  learningPath: { stepsPassed: number; stepsTotal: number; hoursLeft: number; estFinishDate: string | null };
+  studyPace: { hoursPerWeek: number; estFinishDate: string | null };
+  skills: { addedByYou: number; fromRole: number };
+  upNext: {
+    kind: string;
+    tag: string;
+    title: string;
+    meta: string;
+    detail: string;
+    actionLabel: string;
+    primary: boolean;
+    navigate: string;
+  }[];
+};
+
+export function getEmployeeHomeScreen(): Promise<EmployeeHomeScreen> {
+  return readJson<EmployeeHomeScreen>("/api/employee/home");
+}
+
 export function getEmployeeRoleMappingPending(): Promise<RoleMappingPendingAssignment | null> {
-  return readJson<RoleMappingPendingAssignment | null>("/api/employee/role-mapping/pending");
+  return readNullableJson<RoleMappingPendingAssignment>("/api/employee/role-mapping/pending");
 }
 
 export function approveEmployeeRoleMapping(assignmentId: string) {

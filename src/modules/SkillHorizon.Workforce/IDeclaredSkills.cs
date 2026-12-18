@@ -3,13 +3,18 @@ namespace SkillHorizon.Workforce;
 public sealed record DeclaredSkill(
     string SkillCode,
     string SkillName,
-    string CompetencyName,
+    string GroupName,
     int ProficiencyRank,
     string ProficiencyName,
     string? Note,
     DateTimeOffset RecordedAt);
 
-public sealed record SkillCatalogEntry(string SkillCode, string SkillName, string CompetencyName, bool OwnCompetency);
+public sealed record SkillCatalogEntry(
+    string SkillCode,
+    string SkillName,
+    string AreaName,
+    string GroupName,
+    bool AlreadyAdded);
 
 public sealed record ProficiencyLevel(int Rank, string Name);
 

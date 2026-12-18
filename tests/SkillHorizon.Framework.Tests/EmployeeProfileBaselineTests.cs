@@ -83,27 +83,30 @@ public sealed class EmployeeProfileBaselineTests
 
         var shell = await Read(employee, "/api/shell");
         var token = shell.GetProperty("requestToken").GetString()!;
-        await Delete(employee, $"/api/declared-skills/{Code("side")}", token);
-
         var catalog = await Read(employee, "/api/skill-catalog");
-        Assert.Contains(catalog.GetProperty("skills").EnumerateArray(), skill => skill.GetProperty("skillCode").GetString() == Code("side"));
+        var pick = catalog.GetProperty("skills").EnumerateArray().First();
+        var pickCode = pick.GetProperty("skillCode").GetString()!;
+        Assert.True(pick.TryGetProperty("areaName", out _));
+        Assert.True(pick.TryGetProperty("groupName", out _));
         Assert.NotEmpty(catalog.GetProperty("levels").EnumerateArray());
+        await Delete(employee, $"/api/declared-skills/{pickCode}", token);
 
-        var added = await Post(employee, "/api/declared-skills", new { skillCode = Code("side"), proficiencyRank = 1, note = "Side project" }, token);
+        var added = await Post(employee, "/api/declared-skills", new { skillCode = pickCode, proficiencyRank = 1, note = "Side project" }, token);
         Assert.Equal(HttpStatusCode.OK, added.StatusCode);
-        var changed = await Post(employee, "/api/declared-skills", new { skillCode = Code("side"), proficiencyRank = 3 }, token);
+        var changed = await Post(employee, "/api/declared-skills", new { skillCode = pickCode, proficiencyRank = 3 }, token);
         Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
-        var refused = await Post(employee, "/api/declared-skills", new { skillCode = Code("side"), proficiencyRank = 9 }, token);
+        var refused = await Post(employee, "/api/declared-skills", new { skillCode = pickCode, proficiencyRank = 9 }, token);
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
 
         var after = await Read(employee, "/api/skills");
-        var declared = Assert.Single(after.GetProperty("declared").EnumerateArray(), row => row.GetProperty("skillCode").GetString() == Code("side"));
+        var declared = Assert.Single(after.GetProperty("declared").EnumerateArray(), row => row.GetProperty("skillCode").GetString() == pickCode);
         Assert.Equal(3, declared.GetProperty("proficiencyRank").GetInt32());
+        Assert.True(declared.TryGetProperty("groupName", out _));
 
-        var removed = await Delete(employee, $"/api/declared-skills/{Code("side")}", token);
+        var removed = await Delete(employee, $"/api/declared-skills/{pickCode}", token);
         Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
         var cleared = await Read(employee, "/api/skills");
-        Assert.DoesNotContain(cleared.GetProperty("declared").EnumerateArray(), row => row.GetProperty("skillCode").GetString() == Code("side"));
+        Assert.DoesNotContain(cleared.GetProperty("declared").EnumerateArray(), row => row.GetProperty("skillCode").GetString() == pickCode);
     }
 
     private static async Task<HttpResponseMessage> Delete(HttpClient client, string path, string token)

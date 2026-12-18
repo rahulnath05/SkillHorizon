@@ -30,23 +30,10 @@ public sealed class PostgresLearningPathScreenView(
             // Optional in tests.
         }
 
-        var rolePathId = await FindActivePathIdAsync(connection, employeeId, "role", cancellationToken).ConfigureAwait(false);
-        if (rolePathId is Guid roleId)
-        {
-            var roleStepCount = await CountStepsAsync(connection, roleId, cancellationToken).ConfigureAwait(false);
-            if (roleStepCount == 0 && snapshot.Gaps.Count > 0)
-            {
-                await pathGenerator.GenerateRolePathAsync(employeeId, cancellationToken).ConfigureAwait(false);
-            }
-        }
-        else if (snapshot.Gaps.Count > 0)
-        {
-            var generated = await pathGenerator.GenerateRolePathAsync(employeeId, cancellationToken).ConfigureAwait(false);
-            rolePathId = generated.LearningPathId == Guid.Empty ? null : generated.LearningPathId;
-        }
+        if (snapshot.Gaps.Count > 0)
+            await pathGenerator.SyncRolePathFromGapsAsync(employeeId, cancellationToken).ConfigureAwait(false);
 
-        rolePathId = rolePathId
-            ?? await FindActivePathIdAsync(connection, employeeId, "role", cancellationToken).ConfigureAwait(false);
+        var rolePathId = await FindActivePathIdAsync(connection, employeeId, "role", cancellationToken).ConfigureAwait(false);
 
         var ownPathId = await FindActivePathIdAsync(connection, employeeId, "own_choice", cancellationToken).ConfigureAwait(false);
 
@@ -442,18 +429,6 @@ public sealed class PostgresLearningPathScreenView(
         command.Parameters.AddWithValue(kind);
         var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
         return value is Guid id ? id : null;
-    }
-
-    private static async Task<int> CountStepsAsync(
-        NpgsqlConnection connection,
-        Guid pathId,
-        CancellationToken cancellationToken)
-    {
-        await using var command = new NpgsqlCommand(
-            "SELECT count(*)::int FROM skill_bank.learning_path_step WHERE learning_path_id = $1",
-            connection);
-        command.Parameters.AddWithValue(pathId);
-        return (int)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
     }
 
     private static DateOnly StartOfWeekUtc(DateOnly today)
