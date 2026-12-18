@@ -3027,6 +3027,36 @@ export function getEmployeeRolePage(): Promise<EmployeeRolePage> {
   return readJson<EmployeeRolePage>("/api/employee/role");
 }
 
+export type EmployeeHomeScreen = {
+  displayName: string;
+  state: "none" | "pending" | "pursuing";
+  roleTitle: string | null;
+  pending: {
+    managerDisplayName: string;
+    managerComment: string | null;
+    assignedRoleTitle: string;
+  } | null;
+  readiness: { met: number; total: number; gaps: number; notAssessed: number };
+  assessments: { readyNow: number; readyForRetake: number; onCooldown: number; locked: boolean };
+  learningPath: { stepsPassed: number; stepsTotal: number; hoursLeft: number; estFinishDate: string | null };
+  studyPace: { hoursPerWeek: number; estFinishDate: string | null };
+  skills: { addedByYou: number; fromRole: number };
+  upNext: {
+    kind: string;
+    tag: string;
+    title: string;
+    meta: string;
+    detail: string;
+    actionLabel: string;
+    primary: boolean;
+    navigate: string;
+  }[];
+};
+
+export function getEmployeeHomeScreen(): Promise<EmployeeHomeScreen> {
+  return readJson<EmployeeHomeScreen>("/api/employee/home");
+}
+
 export function getEmployeeRoleMappingPending(): Promise<RoleMappingPendingAssignment | null> {
   return readNullableJson<RoleMappingPendingAssignment>("/api/employee/role-mapping/pending");
 }
