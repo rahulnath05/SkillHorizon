@@ -80,6 +80,17 @@ public static class LearningPathEndpoints
                 new { code = "step_not_found", message = ex.Message },
                 statusCode: StatusCodes.Status404NotFound);
         }
+        catch (Exception ex)
+        {
+            return Results.Json(
+                new
+                {
+                    code = "step_detail_failed",
+                    message = "We could not prepare this step right now. Try again in a moment.",
+                    detail = ex.Message,
+                },
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
     }
 
     private static async Task<IResult> LessonReaderScreen(
