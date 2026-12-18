@@ -14,7 +14,7 @@ A person signs in once, as themselves. The product then opens the one workspace 
 
 Assessments and learning progress run in their own service, `skillhorizon-learning`. A learning step can be a SkillHorizon assessment or an activity on an external platform. The external site hosts the course. SkillHorizon records the assignment and the progress. That rule is ADR-012.
 
-Territories join from a shared template. The first release stands up a few zones together; later countries are registered, not forked. Integrations and capabilities are switched on per zone. That rule is ADR-013.
+**Single-organization deployment (2026).** This repository now ships one zone per installation: routing, residency, and connector status come from `SingleZoneDirectory` and configuration, not a separate control registry host or database. ADR-013 described multi-territory onboarding; treat that as archival unless multi-zone is revived.
 
 The product is installed once per client, in the cloud or data center that client chooses. The code speaks PostgreSQL, Redis, S3-compatible storage, OpenID Connect, and OpenTelemetry. It is not built for one vendor. That rule is ADR-014. The first installation is this organization.
 

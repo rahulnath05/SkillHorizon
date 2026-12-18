@@ -21,10 +21,10 @@ public sealed class FrameworkProofTests
     }
 
     [Fact]
-    public async Task Unmapped_person_is_refused_and_the_log_line_shows_zone_and_correlation_id()
+    public async Task Sign_in_without_a_legal_entity_is_refused_and_the_log_line_shows_zone_and_correlation_id()
     {
         var correlationId = "proof-" + Guid.NewGuid().ToString("N");
-        var token = await _infrastructure.IssueTokenAsync("person-unmapped", "LE-OTHER");
+        var token = await _infrastructure.IssueTokenAsync("person-single", "");
         using var client = _infrastructure.Api.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/access/workspaces");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -98,7 +98,6 @@ public sealed class FrameworkProofTests
     {
         Assert.Equal(HttpStatusCode.OK, (await _infrastructure.Api.CreateClient().GetAsync("/health")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await _infrastructure.Worker.CreateClient().GetAsync("/health")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await _infrastructure.Control.CreateClient().GetAsync("/health")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await _infrastructure.Web.CreateClient().GetAsync("/health")).StatusCode);
     }
 
@@ -133,18 +132,15 @@ public sealed class FrameworkProofTests
 
         var directory = await ReadShell(anonymous);
         Assert.False(directory.Authenticated);
-        Assert.Equal(
-            ["person-multi", "person-single", "person-unmapped", "person-nogrant", "person-ld", "person-admin"],
-            directory.Identities.Select(identity => identity.SubjectId).ToArray());
+        Assert.Empty(directory.Identities);
         Assert.Empty(directory.Workspaces);
 
-        using var unmapped = Client();
-        var refused = await SignIn(unmapped, "person-unmapped");
-        Assert.Equal("refused", refused.Status);
-        Assert.Equal("unmapped", refused.Reason);
-        Assert.Empty(refused.Workspaces);
-        Assert.Null(refused.ActiveWorkspace);
-        Assert.Equal("/refused?reason=unmapped", Destination(refused));
+        using var ungranted = Client();
+        var noWorkspace = await SignIn(ungranted, "person-unmapped");
+        Assert.Equal("ok", noWorkspace.Status);
+        Assert.Equal("grant", noWorkspace.Reason);
+        Assert.Empty(noWorkspace.Workspaces);
+        Assert.Null(noWorkspace.ActiveWorkspace);
 
         using var several = Client();
         var entry = await SignIn(several, "person-multi");
@@ -185,7 +181,7 @@ public sealed class FrameworkProofTests
     private static async Task<ShellDocument> SignIn(HttpClient client, string subjectId)
     {
         var shell = await ReadShell(client);
-        var response = await Post(client, "/api/signin", new { subjectId }, shell.RequestToken);
+        var response = await Post(client, "/api/signin", new { subjectId, password = "password" }, shell.RequestToken);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         return await ReadShell(client);
     }

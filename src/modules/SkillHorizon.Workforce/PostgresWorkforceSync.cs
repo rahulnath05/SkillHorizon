@@ -138,6 +138,30 @@ public sealed class PostgresWorkforceSync : IWorkforceSync
             WHERE manager_employee_id IS NOT NULL
               AND btrim(manager_employee_id) <> ''
               AND manager_employee_id <> employee_id;
+
+            UPDATE workforce.person_team_membership AS membership
+            SET to_date = CASE
+                    WHEN membership.from_date >= CURRENT_DATE THEN membership.from_date
+                    ELSE CURRENT_DATE
+                END
+            FROM workforce.person AS person
+            WHERE membership.employee_id = person.employee_id
+              AND membership.to_date IS NULL
+              AND (
+                    person.manager_employee_id IS NULL
+                    OR btrim(person.manager_employee_id) = ''
+                    OR person.manager_employee_id = person.employee_id
+                    OR person.manager_employee_id <> membership.manager_employee_id);
+
+            INSERT INTO workforce.person_team_membership (membership_id, employee_id, manager_employee_id, from_date)
+            SELECT gen_random_uuid(), person.employee_id, person.manager_employee_id, CURRENT_DATE
+            FROM workforce.person AS person
+            WHERE person.manager_employee_id IS NOT NULL
+              AND btrim(person.manager_employee_id) <> ''
+              AND person.manager_employee_id <> person.employee_id
+              AND NOT EXISTS (
+                  SELECT 1 FROM workforce.person_team_membership AS membership
+                  WHERE membership.employee_id = person.employee_id AND membership.to_date IS NULL);
             """,
             connection,
             transaction);
@@ -159,7 +183,8 @@ public sealed class PostgresWorkforceSync : IWorkforceSync
                   WHERE person.employee_id = grant_row.subject_id
                     AND (
                         person.employment_status <> 'active'
-                        OR NOT person.personal_learning_assigned))
+                        OR NOT person.personal_learning_assigned
+                        OR person.employee_id = 'admin'))
             """,
             connection,
             transaction);
@@ -173,6 +198,7 @@ public sealed class PostgresWorkforceSync : IWorkforceSync
             FROM workforce.person AS person
             WHERE person.employment_status = 'active'
               AND person.personal_learning_assigned
+              AND person.employee_id <> 'admin'
             ON CONFLICT (subject_id, workspace) DO NOTHING
             """,
             connection,

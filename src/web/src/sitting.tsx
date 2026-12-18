@@ -40,11 +40,11 @@ export function Sitting() {
 
   const load = useCallback(async () => {
     try {
-      const [next, latest, skills] = await Promise.all([getAssessment(), getLatestResult(), getSkills().catch(() => null)]);
+      const [next, latest, skillsPayload] = await Promise.all([getAssessment(), getLatestResult(), getSkills().catch(() => null)]);
       setSummary(next);
       setResult(latest);
-      setTargets(skills ?? []);
-      setTargetsFailed(skills === null);
+      setTargets(skillsPayload?.skills ?? []);
+      setTargetsFailed(skillsPayload === null);
       if (next.gap.length > 0) setGap(next.gap);
       setProblem(null);
     } catch (error) {

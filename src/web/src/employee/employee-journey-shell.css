@@ -1,0 +1,141 @@
+/* Employee journey shells live in the Platform grid row below the global top bar. */
+.employee-screen,
+.emp-lp,
+.emp-test {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+}
+
+.employee-journey-in-rail {
+  display: block;
+  height: auto;
+  min-height: 100%;
+}
+
+.employee-screen-side,
+.emp-lp-side,
+.emp-test-side {
+  min-height: 100%;
+  align-self: stretch;
+}
+
+.emp-journey-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.emp-journey-nav {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: transparent;
+  color: rgba(246, 241, 228, 0.88) !important;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.emp-journey-nav:hover,
+.emp-journey-nav:visited {
+  color: rgba(246, 241, 228, 0.95) !important;
+}
+
+.emp-journey-nav:hover {
+  background: rgba(246, 241, 228, 0.08);
+}
+
+.emp-journey-nav.is-active,
+.emp-journey-nav[aria-current="page"] {
+  background: var(--emp-green2);
+  color: #f6f1e4 !important;
+}
+
+.emp-journey-nav.is-active:hover,
+.emp-journey-nav[aria-current="page"]:hover {
+  background: var(--emp-green2);
+}
+
+.emp-journey-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.emp-journey-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d4a012;
+  box-shadow: 0 0 0 2px rgba(212, 160, 18, 0.35);
+}
+
+@media (max-width: 1180px) {
+  .employee-screen-side .emp-journey-menu,
+  .emp-lp-side .emp-journey-menu {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .employee-screen-side .emp-journey-nav,
+  .emp-lp-side .emp-journey-nav {
+    width: auto;
+  }
+}
+
+@media (max-width: 1000px) {
+  .emp-lp-side .emp-journey-menu {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 700px) {
+  .employee-screen-side,
+  .emp-lp-side,
+  .emp-test-side {
+    padding: 10px 12px;
+    gap: 8px 10px;
+  }
+
+  .employee-screen-brand,
+  .emp-lp-brand,
+  .emp-test-brand {
+    font-size: 14px;
+    margin-bottom: 0;
+  }
+
+  .emp-journey-nav {
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 900px) {
+  .emp-test-side .emp-journey-menu {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .emp-test-side .emp-journey-nav {
+    width: auto;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+}

@@ -12,6 +12,8 @@ public static class WorkforceModule
         services.AddSingleton<IWorkforceSync, PostgresWorkforceSync>();
         services.AddSingleton<ITeamDirectory, PostgresTeamDirectory>();
         services.AddSingleton<ITeamWorkspace, PostgresTeamWorkspace>();
+        services.AddSingleton<IDeclaredSkills, PostgresDeclaredSkills>();
+        services.AddSingleton<IManagerProfileWorkflow, PostgresManagerProfileWorkflow>();
         return services;
     }
 }

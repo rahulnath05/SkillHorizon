@@ -29,6 +29,7 @@ public sealed class EmployeeHomeProofTests
     public async Task The_employee_home_reads_only_the_signed_in_person()
     {
         await ClearDrafts();
+        await FrameworkWaveTestHelper.PrepareAsync(_infrastructure);
         await ExecuteAssessment("UPDATE assessment.sitting SET status = 'sealed' WHERE subject_id = 'person-single' AND status = 'open'");
 
         using var api = _infrastructure.Api.CreateClient();
@@ -69,8 +70,9 @@ public sealed class EmployeeHomeProofTests
             new BenchmarkDraftWrite(profile.ProfileId, publishedTaxonomy.TaxonomyVersionId, [new TargetDraft(met.SkillId, 2), new TargetDraft(gap.SkillId, 2)]),
             CancellationToken.None);
         var published = await benchmarks.PublishAsync(draftBenchmark.BenchmarkVersionId, "person-ld", "benchmark-" + _suffix, CancellationToken.None);
-        await InsertItem(met.Code);
-        await InsertItem(gap.Code);
+        await FrameworkWaveTestHelper.AssignPersonToProfileAsync(_infrastructure, "person-single", profile.ProfileId, Code("competency"));
+        await FrameworkWaveTestHelper.InsertGradedItems(_infrastructure, met.Code, Prompt, Choice);
+        await FrameworkWaveTestHelper.InsertGradedItems(_infrastructure, gap.Code, Prompt, Choice);
 
         var admitted = await Send(api, HttpMethod.Post, "/commands/waves/admit", "person-ld", "learning_and_development", new
         {
@@ -99,11 +101,13 @@ public sealed class EmployeeHomeProofTests
         while (!sitting.GetProperty("readyToSeal").GetBoolean())
         {
             var item = sitting.GetProperty("item");
-            var rank = item.GetProperty("skillCode").GetString()!.Contains("met", StringComparison.Ordinal) ? 2 : 1;
+            var skillCode = item.GetProperty("skillCode").GetString()!;
+            var rank = skillCode.Contains("met", StringComparison.Ordinal) ? 2 : 1;
+            var choiceId = SittingTestHelpers.ChoiceIdForRank(item, rank, Choice);
             var answered = await LearningSend(learning, HttpMethod.Post, $"/sittings/{sitting.GetProperty("sittingId").GetGuid()}/responses", token, new
             {
                 itemId = item.GetProperty("itemId").GetGuid(),
-                rank
+                choiceId
             });
             Assert.Equal(HttpStatusCode.OK, answered.StatusCode);
             sitting = JsonSerializer.Deserialize<JsonElement>(await answered.Content.ReadAsStringAsync());
@@ -225,7 +229,7 @@ public sealed class EmployeeHomeProofTests
     private static async Task<JsonElement> SignIn(HttpClient client, string subjectId)
     {
         var shell = await Read(client, "/api/shell");
-        var response = await Post(client, "/api/signin", new { subjectId }, shell.GetProperty("requestToken").GetString()!);
+        var response = await Post(client, "/api/signin", new { subjectId, password = "password" }, shell.GetProperty("requestToken").GetString()!);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         return await Read(client, "/api/shell");
     }

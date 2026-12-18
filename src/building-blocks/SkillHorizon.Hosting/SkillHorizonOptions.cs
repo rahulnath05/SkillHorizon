@@ -8,11 +8,7 @@ public sealed class SkillHorizonOptions
 
     public string DomainConnectionString { get; set; } = "";
 
-    public string ControlConnectionString { get; set; } = "";
-
     public string Redis { get; set; } = "";
-
-    public string ControlRegistryUrl { get; set; } = "";
 
     public string ApiUrl { get; set; } = "";
 

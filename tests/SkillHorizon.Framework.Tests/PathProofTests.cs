@@ -46,6 +46,7 @@ public sealed class PathProofTests
     private async Task Prove(string subject)
     {
         await ClearDrafts();
+        await FrameworkWaveTestHelper.PrepareAsync(_infrastructure);
         using var api = _infrastructure.Api.CreateClient();
         var budget = await Send(api, HttpMethod.Post, "/commands/activation/budget", "person-ld", "learning_and_development", new { sittingBudget = 5 });
         Assert.Equal(HttpStatusCode.NoContent, budget.StatusCode);

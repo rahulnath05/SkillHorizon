@@ -90,6 +90,7 @@ public sealed class PostgresWaveAdmission : IWaveAdmission
 
         foreach (var subject in people)
         {
+            await EnsurePersonBenchmarkAsync(connection, transaction, subject, benchmarkVersionId, cancellationToken).ConfigureAwait(false);
             await using var admit = new NpgsqlCommand(
                 """
                 INSERT INTO activation.admission (wave_id, subject_id, admitted_at, route)
@@ -109,6 +110,162 @@ public sealed class PostgresWaveAdmission : IWaveAdmission
             cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return new WaveAdmission(waveId, benchmarkVersionId, profileName, people.Length);
+    }
+
+    public async Task<WaveAdmission> OpenWaveAsync(
+        string zoneId,
+        Guid benchmarkVersionId,
+        string actorId,
+        string correlationId,
+        CancellationToken cancellationToken)
+    {
+        var profileName = await ProfileName(benchmarkVersionId, cancellationToken).ConfigureAwait(false);
+        await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await LockBudget(connection, transaction, zoneId, cancellationToken).ConfigureAwait(false);
+        var waveId = Guid.NewGuid();
+        await using (var insert = new NpgsqlCommand(
+            """
+            INSERT INTO activation.wave (wave_id, benchmark_version_id, population, created_at)
+            VALUES ($1, $2, 0, now())
+            """,
+            connection,
+            transaction))
+        {
+            insert.Parameters.AddWithValue(waveId);
+            insert.Parameters.AddWithValue(benchmarkVersionId);
+            await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        await _audit.WriteAsync(
+            connection,
+            transaction,
+            new AuditEntry(actorId, "wave.opened", "activation.wave", waveId, correlationId, "{\"population\":0}"),
+            cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return new WaveAdmission(waveId, benchmarkVersionId, profileName, 0);
+    }
+
+    public async Task<WaveAdmission?> AdmitOnProfileAcceptedAsync(
+        string zoneId,
+        string subjectId,
+        string actorId,
+        string correlationId,
+        CancellationToken cancellationToken)
+    {
+        var personId = subjectId.Trim();
+        if (personId.Length == 0)
+            throw new InvalidOperationException("A person is required.");
+
+        await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        Guid benchmarkVersionId;
+        await using (var profile = new NpgsqlCommand(
+            """
+            SELECT published.benchmark_version_id
+            FROM workforce.person AS person
+            JOIN benchmark.version AS published
+                ON published.job_profile_id = person.job_profile_id
+               AND published.status = 'published'
+            WHERE person.employee_id = $1
+            """,
+            connection,
+            transaction))
+        {
+            profile.Parameters.AddWithValue(personId);
+            var found = await profile.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            if (found is not Guid versionId)
+            {
+                await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
+                return null;
+            }
+
+            benchmarkVersionId = versionId;
+        }
+
+        Guid waveId;
+        await using (var wave = new NpgsqlCommand(
+            """
+            SELECT wave_id
+            FROM activation.wave
+            WHERE benchmark_version_id = $1
+            ORDER BY created_at DESC
+            LIMIT 1
+            FOR UPDATE
+            """,
+            connection,
+            transaction))
+        {
+            wave.Parameters.AddWithValue(benchmarkVersionId);
+            var found = await wave.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            if (found is not Guid openWave)
+            {
+                await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
+                return null;
+            }
+
+            waveId = openWave;
+        }
+
+        await using (var existing = new NpgsqlCommand(
+            "SELECT 1 FROM activation.admission WHERE wave_id = $1 AND subject_id = $2",
+            connection,
+            transaction))
+        {
+            existing.Parameters.AddWithValue(waveId);
+            existing.Parameters.AddWithValue(personId);
+            if (await existing.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is not null)
+            {
+                await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
+                return null;
+            }
+        }
+
+        var budget = await LockBudget(connection, transaction, zoneId, cancellationToken).ConfigureAwait(false);
+        int admitted;
+        await using (var count = new NpgsqlCommand(
+            "SELECT count(*) FROM activation.admission WHERE wave_id = $1",
+            connection,
+            transaction))
+        {
+            count.Parameters.AddWithValue(waveId);
+            admitted = Convert.ToInt32(await count.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false));
+        }
+
+        if (admitted + 1 > budget)
+            throw new InvalidOperationException("That population is over the zone budget.");
+
+        await EnsurePersonBenchmarkAsync(connection, transaction, personId, benchmarkVersionId, cancellationToken).ConfigureAwait(false);
+        await using (var admit = new NpgsqlCommand(
+            """
+            INSERT INTO activation.admission (wave_id, subject_id, admitted_at, route)
+            VALUES ($1, $2, now(), 'assignment')
+            """,
+            connection,
+            transaction))
+        {
+            admit.Parameters.AddWithValue(waveId);
+            admit.Parameters.AddWithValue(personId);
+            await admit.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        await using (var grow = new NpgsqlCommand(
+            "UPDATE activation.wave SET population = population + 1 WHERE wave_id = $1",
+            connection,
+            transaction))
+        {
+            grow.Parameters.AddWithValue(waveId);
+            await grow.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        await _audit.WriteAsync(
+            connection,
+            transaction,
+            new AuditEntry(actorId, "wave.assignment_admit", "activation.wave", waveId, correlationId, "{\"admitted\":1}"),
+            cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        var profileName = await ProfileName(benchmarkVersionId, cancellationToken).ConfigureAwait(false);
+        return new WaveAdmission(waveId, benchmarkVersionId, profileName, admitted + 1);
     }
 
     public async Task<ActivationCentre> ReadCentreAsync(string zoneId, CancellationToken cancellationToken)
@@ -288,6 +445,8 @@ public sealed class PostgresWaveAdmission : IWaveAdmission
             throw new InvalidOperationException("A closed person is not admitted.");
         if (joinedAt is null || joinedAt <= openedAt)
             throw new InvalidOperationException("That person joined before this wave opened.");
+
+        await EnsurePersonBenchmarkAsync(connection, transaction, personId, benchmarkVersionId, cancellationToken).ConfigureAwait(false);
 
         await using (var existing = new NpgsqlCommand(
             "SELECT 1 FROM activation.admission WHERE wave_id = $1 AND subject_id = $2",
@@ -517,6 +676,32 @@ public sealed class PostgresWaveAdmission : IWaveAdmission
         }
 
         return new EmployeeRecord(hr, role);
+    }
+
+    private static async Task EnsurePersonBenchmarkAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        string subjectId,
+        Guid benchmarkVersionId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT version.benchmark_version_id
+            FROM workforce.person AS person
+            JOIN benchmark.version AS version
+                ON version.job_profile_id = person.job_profile_id
+               AND version.status = 'published'
+            WHERE person.employee_id = $1
+            """,
+            connection,
+            transaction);
+        command.Parameters.AddWithValue(subjectId);
+        var found = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        if (found is not Guid assigned)
+            return;
+        if (assigned != benchmarkVersionId)
+            throw new InvalidOperationException("That wave measures a different job profile than the one assigned to this person.");
     }
 
     private async Task<string> ProfileName(Guid benchmarkVersionId, CancellationToken cancellationToken)

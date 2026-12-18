@@ -66,7 +66,7 @@ public sealed class WorkforceProofTests
         Assert.Null(await ReadPerson("kept-id"));
         var single = await ReadPerson(FixtureHrFeed.Single);
         Assert.Equal("active", single!.Status);
-        Assert.Equal(FixtureHrFeed.Single, single.DisplayName);
+        Assert.Equal(FixtureHrFeed.SingleDisplayName, single.DisplayName);
         Assert.Null(single.ManagerEmployeeId);
         Assert.True(single.PersonalLearning);
         Assert.Equal(
@@ -216,17 +216,16 @@ public sealed class WorkforceProofTests
         var wrongWorkspace = await SendTeam(api, FixtureHrFeed.Multi, "LE-LOCAL", "employee");
         Assert.Equal(HttpStatusCode.Forbidden, wrongWorkspace.StatusCode);
 
-        using var unmapped = Client();
-        var refused = await SignIn(unmapped, "person-unmapped");
-        Assert.Equal("refused", refused.Status);
-        Assert.Equal("unmapped", refused.Reason);
-        Assert.Equal("/refused?reason=unmapped", Destination(refused));
+        using var ungranted = Client();
+        var noWorkspace = await SignIn(ungranted, "person-unmapped");
+        Assert.Equal("ok", noWorkspace.Status);
+        Assert.Equal("grant", noWorkspace.Reason);
 
         using var anonymous = Client();
         var signIn = await anonymous.GetAsync("/signin");
         var bundle = await ClientBundle(anonymous, await signIn.Content.ReadAsStringAsync());
-        Assert.Contains("Direct reports", bundle, StringComparison.Ordinal);
-        Assert.Contains("Your team", bundle, StringComparison.Ordinal);
+        Assert.Contains("People manager", bundle, StringComparison.Ordinal);
+        Assert.Contains("Yet to be mapped", bundle, StringComparison.Ordinal);
         Assert.DoesNotContain("At risk", bundle, StringComparison.Ordinal);
         Assert.DoesNotContain("Needs me", bundle, StringComparison.Ordinal);
     }
@@ -254,6 +253,15 @@ public sealed class WorkforceProofTests
                 connection);
             relationships.Parameters.AddWithValue(employeeId);
             await relationships.ExecuteNonQueryAsync();
+
+            await using var team = new NpgsqlCommand(
+                """
+                DELETE FROM workforce.person_team_membership
+                WHERE manager_employee_id = $1 OR employee_id = $1
+                """,
+                connection);
+            team.Parameters.AddWithValue(employeeId);
+            await team.ExecuteNonQueryAsync();
 
             await using var grants = new NpgsqlCommand(
                 "DELETE FROM access.workspace_grant WHERE subject_id = $1",
@@ -412,7 +420,7 @@ public sealed class WorkforceProofTests
     private static async Task<ShellDocument> SignIn(HttpClient client, string subjectId)
     {
         var shell = await ReadShell(client);
-        var response = await Post(client, "/api/signin", new { subjectId }, shell.RequestToken);
+        var response = await Post(client, "/api/signin", new { subjectId, password = "password" }, shell.RequestToken);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         return await ReadShell(client);
     }

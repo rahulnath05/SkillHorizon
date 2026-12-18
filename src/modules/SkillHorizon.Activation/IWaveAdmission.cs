@@ -60,6 +60,20 @@ public interface IWaveAdmission
         string correlationId,
         CancellationToken cancellationToken);
 
+    Task<WaveAdmission> OpenWaveAsync(
+        string zoneId,
+        Guid benchmarkVersionId,
+        string actorId,
+        string correlationId,
+        CancellationToken cancellationToken);
+
+    Task<WaveAdmission?> AdmitOnProfileAcceptedAsync(
+        string zoneId,
+        string subjectId,
+        string actorId,
+        string correlationId,
+        CancellationToken cancellationToken);
+
     Task<ActivationCentre> ReadCentreAsync(string zoneId, CancellationToken cancellationToken);
 
     Task<IntakeSummary> ReadIntakeAsync(CancellationToken cancellationToken);

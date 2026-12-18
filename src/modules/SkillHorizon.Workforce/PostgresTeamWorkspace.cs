@@ -61,7 +61,7 @@ public sealed class PostgresTeamWorkspace : ITeamWorkspace
         var members = new List<TeamMember>();
         await using (var command = new NpgsqlCommand(
             """
-            SELECT employee_id, display_name, position, attention
+            SELECT employee_id, display_name, position, attention, assignment_status, declared_skill_count, designation_name
             FROM workforce.team_member
             WHERE manager_employee_id = $1
             ORDER BY display_name, employee_id
@@ -76,7 +76,10 @@ public sealed class PostgresTeamWorkspace : ITeamWorkspace
                     reader.GetString(0),
                     reader.GetString(1),
                     reader.GetString(2),
-                    reader.GetBoolean(3)));
+                    reader.GetBoolean(3),
+                    reader.GetString(4),
+                    reader.GetInt32(5),
+                    reader.GetString(6)));
             }
         }
 
@@ -252,11 +255,26 @@ public sealed class PostgresTeamWorkspace : ITeamWorkspace
         await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var command = new NpgsqlCommand(
             """
-            SELECT member.employee_id, member.display_name, member.position,
+            SELECT member.employee_id, member.display_name, member.position, profile.display_name,
                    target.skill_code, target.skill_name,
-                   COALESCE(person.proficiency_rank, 0), COALESCE(person.proficiency_name, ''),
+                   CASE
+                       WHEN sealed.job_profile_id = report.job_profile_id
+                       THEN COALESCE(proficiency.proficiency_rank, 0)
+                       ELSE 0
+                   END,
+                   CASE
+                       WHEN sealed.job_profile_id = report.job_profile_id
+                       THEN COALESCE(proficiency.proficiency_name, '')
+                       ELSE ''
+                   END,
                    target.proficiency_rank, target.proficiency_name
             FROM workforce.team_member AS member
+            JOIN workforce.person AS report ON report.employee_id = member.employee_id
+            LEFT JOIN job_architecture.job_profile AS profile ON profile.profile_id = report.job_profile_id
+            LEFT JOIN benchmark.version AS published
+                ON published.job_profile_id = report.job_profile_id
+               AND published.status = 'published'
+            LEFT JOIN benchmark.target AS target ON target.benchmark_version_id = published.benchmark_version_id
             LEFT JOIN readiness.sealed_result AS result
                 ON result.subject_id = member.employee_id
                AND result.result_id = (
@@ -266,13 +284,9 @@ public sealed class PostgresTeamWorkspace : ITeamWorkspace
                    ORDER BY latest.sealed_at DESC
                    LIMIT 1)
             LEFT JOIN benchmark.version AS sealed ON sealed.benchmark_version_id = result.benchmark_version_id
-            LEFT JOIN benchmark.version AS published
-                ON published.job_profile_id = sealed.job_profile_id
-               AND published.status = 'published'
-            LEFT JOIN benchmark.target AS target ON target.benchmark_version_id = published.benchmark_version_id
-            LEFT JOIN readiness.proficiency AS person
-                ON person.result_id = result.result_id
-               AND person.skill_code = target.skill_code
+            LEFT JOIN readiness.proficiency AS proficiency
+                ON proficiency.result_id = result.result_id
+               AND proficiency.skill_code = target.skill_code
             WHERE member.manager_employee_id = $1
             ORDER BY member.display_name, member.employee_id, target.skill_name
             """,
@@ -283,6 +297,7 @@ public sealed class PostgresTeamWorkspace : ITeamWorkspace
         string? employeeId = null;
         string displayName = "";
         string position = "";
+        string? profileName = null;
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
@@ -290,27 +305,28 @@ public sealed class PostgresTeamWorkspace : ITeamWorkspace
             if (employeeId != nextId)
             {
                 if (employeeId is not null)
-                    people.Add(new TeamSkillPerson(employeeId, displayName, position, skills.ToArray()));
+                    people.Add(new TeamSkillPerson(employeeId, displayName, position, profileName, skills.ToArray()));
                 employeeId = nextId;
                 displayName = reader.GetString(1);
                 position = reader.GetString(2);
+                profileName = reader.IsDBNull(3) ? null : reader.GetString(3);
                 skills = [];
             }
 
-            if (!reader.IsDBNull(3))
+            if (!reader.IsDBNull(4))
             {
                 skills.Add(new TeamSkillMeasure(
-                    reader.GetString(3),
                     reader.GetString(4),
-                    reader.GetInt32(5),
-                    reader.GetString(6),
-                    reader.GetInt32(7),
-                    reader.GetString(8)));
+                    reader.GetString(5),
+                    reader.GetInt32(6),
+                    reader.GetString(7),
+                    reader.GetInt32(8),
+                    reader.GetString(9)));
             }
         }
 
         if (employeeId is not null)
-            people.Add(new TeamSkillPerson(employeeId, displayName, position, skills.ToArray()));
+            people.Add(new TeamSkillPerson(employeeId, displayName, position, profileName, skills.ToArray()));
         return people;
     }
 
@@ -391,7 +407,7 @@ public sealed class PostgresTeamWorkspace : ITeamWorkspace
     private static async Task Write(NpgsqlConnection connection, string managerEmployeeId, CancellationToken cancellationToken)
     {
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-        var members = new List<(string Id, string Name, string Position, bool Attention)>();
+        var members = new List<(string Id, string Name, string Position, bool Attention, string AssignmentStatus, int DeclaredSkillCount, string DesignationName)>();
         await using (var command = new NpgsqlCommand(
             """
             WITH reports AS (
@@ -429,8 +445,19 @@ public sealed class PostgresTeamWorkspace : ITeamWorkspace
                        WHEN gaps.subject_id IS NOT NULL THEN 'gap'
                        ELSE 'met'
                    END,
-                   gaps.subject_id IS NOT NULL
+                   gaps.subject_id IS NOT NULL,
+                   CASE
+                       WHEN pending.assignment_id IS NOT NULL THEN 'pending'
+                       WHEN person.job_profile_id IS NOT NULL THEN 'assigned'
+                       ELSE 'unassigned'
+                   END,
+                   (SELECT count(*) FROM workforce.person_declared_skill AS declared WHERE declared.employee_id = reports.employee_id),
+                   COALESCE(designation.display_name, '')
             FROM reports
+            JOIN workforce.person AS person ON person.employee_id = reports.employee_id
+            LEFT JOIN workforce.designation AS designation ON designation.designation_code = person.designation_code
+            LEFT JOIN workforce.profile_assignment AS pending
+                ON pending.employee_id = reports.employee_id AND pending.status = 'pending_employee'
             LEFT JOIN latest ON latest.subject_id = reports.employee_id
             LEFT JOIN gaps ON gaps.subject_id = reports.employee_id
             ORDER BY reports.display_name, reports.employee_id
@@ -441,7 +468,14 @@ public sealed class PostgresTeamWorkspace : ITeamWorkspace
             command.Parameters.AddWithValue(managerEmployeeId);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                members.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetBoolean(3)));
+                members.Add((
+                    reader.GetString(0),
+                    reader.GetString(1),
+                    reader.GetString(2),
+                    reader.GetBoolean(3),
+                    reader.GetString(4),
+                    reader.GetInt32(5),
+                    reader.GetString(6)));
         }
 
         await using (var upsert = new NpgsqlCommand(
@@ -475,8 +509,10 @@ public sealed class PostgresTeamWorkspace : ITeamWorkspace
         {
             await using var insert = new NpgsqlCommand(
                 """
-                INSERT INTO workforce.team_member (manager_employee_id, employee_id, display_name, position, attention)
-                VALUES ($1, $2, $3, $4, $5)
+                INSERT INTO workforce.team_member (
+                    manager_employee_id, employee_id, display_name, position, attention,
+                    assignment_status, declared_skill_count, designation_name)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
                 """,
                 connection,
                 transaction);
@@ -485,6 +521,9 @@ public sealed class PostgresTeamWorkspace : ITeamWorkspace
             insert.Parameters.AddWithValue(member.Name);
             insert.Parameters.AddWithValue(member.Position);
             insert.Parameters.AddWithValue(member.Attention);
+            insert.Parameters.AddWithValue(member.AssignmentStatus);
+            insert.Parameters.AddWithValue(member.DeclaredSkillCount);
+            insert.Parameters.AddWithValue(member.DesignationName);
             await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 

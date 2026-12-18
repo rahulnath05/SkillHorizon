@@ -1,0 +1,113 @@
+{
+ "AIM-106": {
+  "correct": {},
+  "distract": {
+   "It makes the model's weights smaller so it runs faster": "It compresses the model's weights so it runs faster on cheaper hardware",
+   "Because vector databases only accept one sentence each": "Because vector databases only accept one sentence per entry, so documents must be split",
+   "A summary written by the model": "A short summary the model writes for each chunk, used for keyword search",
+   "To stop the retriever from running": "To stop the retriever from running again once the first answer is generated",
+   "Language models cannot read company documents": "Language models cannot read company documents unless they were part of training",
+   "Nothing; the index updates automatically": "Nothing; the vector store re-embeds stored text automatically in the background",
+   "The vector database index is corrupted": "The vector database index is corrupted after the upgrade and returns random neighbours",
+   "Cosine similarity must be converted to Euclidean distance": "Cosine scores must first be converted to Euclidean distance before any threshold can be applied",
+   "The separator list must include commas first": "The separator list must include commas first so that table cells are kept together",
+   "The vector database ignores files older than 5 years": "The vector database ignores files older than 5 years unless archiving is switched off",
+   "The LLM randomly chooses numbers": "The LLM picks a number at random when two chunks disagree, because temperature is above 0",
+   "Increase k to 30 so the chunk appears twice": "Increase k to 30 so the chunk appears in the context twice and gets more attention",
+   "Travel chunks always cause hallucinations": "Travel-expense chunks are too long, which always makes the model invent extra allowances",
+   "The intern documents are missing from the index": "The intern policy documents are missing from the index, so nothing relevant can be found",
+   "The model leaked memorised training data": "The model leaked confidential pay data it memorised during its original training",
+   "Switch off the keyword part of hybrid search": "Switch off the keyword part of hybrid search so that only semantic matches reach the model",
+   "Adopt it, because long context always beats RAG on quality": "Adopt it, because long-context models always beat retrieval on quality, whatever the volume",
+   "The refund tool should use a different language model": "The refund tool should run on a separate, smaller language model to keep the costs down",
+   "It should use 19 questions to avoid a round number": "Accuracy above 90% is too strict a pass mark for a first release to 8,000 employees",
+   "Centralise all assistants in one AI team that builds everything": "Centralise all assistants in one AI team that builds and runs everything for every department",
+   "Let the assistant answer clients directly to save adviser time": "Let the assistant answer clients directly, with a disclaimer, to save adviser time and cost",
+   "A manual review board for every change": "A manual review board that approves every change, however small, before it is released",
+   "Adopt everywhere, because newer is better": "Adopt them everywhere now, because newer retrieval patterns are better for every question type",
+   "Tune the prompt to prefer newer documents": "Tune the prompt so the model always prefers the newest-looking document when sources conflict",
+   "Always buy one vendor product for every use case": "Always buy one vendor product for every use case, so there is a single contract to manage",
+   "Index everything, since the model only shows relevant parts": "Index everything, since the model only ever shows the parts that are relevant to each user",
+   "The underlying model scores well on public benchmarks": "The underlying model scores well on public benchmarks for question answering and reasoning"
+  }
+ },
+ "ANL-017": {
+  "correct": {},
+  "distract": {
+   "Filters do not cross relationships": "Filters do not cross relationships at all",
+   "SUMX(Sales, IF(Sales[Amount] > 1000, Sales[Amount]))": "SUMX(Sales, IF(Sales[Amount] > 1000, Sales[Amount])) -- iterating the fact table row by row",
+   "Calculated columns are only evaluated for the first row": "Calculated columns are evaluated only once, for the first row, and the value is copied down",
+   "Calculated columns always double the value of measures": "A calculated column referencing a measure always doubles it because it is evaluated twice",
+   "Product needs a calculated column for Country": "Product needs a calculated column holding Country before a Customer slicer can affect it",
+   "REMOVEFILTERS cannot be used on a dimension table": "REMOVEFILTERS cannot be used on a dimension table, only on the fact table it filters",
+   "VALUES returns text, so dates are not recognised": "VALUES returns text, so the dates are not recognised as dates by time-intelligence functions",
+   "Totals in Power BI always show 0 for IF measures": "Totals in Power BI always show 0 for measures that contain IF, by design of the total row",
+   "Pre-calculate every variant as calculated columns in the fact table": "Pre-calculate every variant as calculated columns in the fact table so the visuals load faster",
+   "CALCULATE(SUM(Inventory[Qty]), LASTDATE('Date'[Date]))": "CALCULATE(SUM(Inventory[Qty]), LASTDATE('Date'[Date])) -- the last calendar date of the period",
+   "LOOKUPVALUE is not allowed in RLS expressions": "LOOKUPVALUE is not allowed in RLS expressions, so the role returns no rows for any user",
+   "CALCULATE must always have a filter argument": "CALCULATE must always have at least one filter argument, so the measure returns an error"
+  }
+ },
+ "PRG-015": {
+  "correct": {},
+  "distract": {
+   "DELETE FROM orders; then re-insert the real orders from a backup": "DELETE FROM orders; then re-insert the real orders from last night's backup straight away",
+   "products.id and discontinued.product_id must have identical column names": "products.id and discontinued.product_id must have identical column names for NOT IN to compare them",
+   "SUM() OVER only works with numeric(10,2) columns": "SUM() OVER only works on numeric(10,2) columns, so the amounts are rounded together",
+   "Composite indexes only help ORDER BY, never WHERE": "Composite indexes only help ORDER BY, never WHERE, so the filter cannot use it",
+   "paid_at should be timestamp without time zone": "paid_at should be timestamp without time zone so all regions store the same local value",
+   "It should use a WHILE loop instead of FOR": "It should use a WHILE loop instead of FOR, which avoids opening a cursor",
+   "Give analysts a lower statement_timeout on the primary": "Give analysts a lower statement_timeout on the primary so that long reports are cancelled early",
+   "Rewrite all SQL into one engine's dialect to avoid confusion": "Rewrite all SQL into one engine's dialect to avoid confusion between teams and tools"
+  }
+ },
+ "SEC-009": {
+  "correct": {},
+  "distract": {
+   "Microsoft 365 groups cannot be used in Entra ID": "Microsoft 365 groups cannot be used in Entra ID; they exist only inside Exchange Online",
+   "Global Administrator cannot reset passwords": "Global Administrator cannot reset passwords or manage users' MFA methods",
+   "A password plus a security question": "A password plus the answer to a security question",
+   "A shared account for reception desks": "A shared account for reception desks and meeting-room screens",
+   "Leave MFA off and rely on strong passwords": "Leave MFA off and rely on long, complex passwords that expire every 30 days",
+   "Users: All users; Session: Sign-in frequency 1 hour": "Users: All users; Resources: all; Session: Sign-in frequency 1 hour",
+   "IMAP sign-ins are exempt from logging": "IMAP sign-ins are exempt from Conditional Access logging, so they only look successful",
+   "Sync always uses onmicrosoft.com for new users": "Entra Connect always uses the onmicrosoft.com suffix for newly synced users",
+   "Teams caches passwords for 24 hours": "Teams caches the user's password for 24 hours, so it keeps signing in",
+   "Grant admin consent for User.Read": "Grant admin consent for User.Read on the app registration",
+   "The users' licences have expired": "The users' licences for the SaaS app have expired in your tenant",
+   "Group removal takes 24 hours to replicate": "Group membership removals take 24 hours to replicate across Entra ID",
+   "Authenticator push notifications expire hourly": "Authenticator push registrations expire every hour on managed laptops",
+   "Delete all policies and start enforcing again later": "Delete all policies and start enforcing a fresh set again later",
+   "Target resources should exclude Office 365": "Target resources should exclude Office 365, where MFA is handled separately",
+   "Increase the number of push prompts per sign-in": "Increase the number of push prompts per sign-in so attackers give up",
+   "Buy a second VPN for redundancy": "Buy a second VPN from another vendor for redundancy and better encryption",
+   "Make all admins exempt from Conditional Access": "Make all admins exempt from Conditional Access so they can never be locked out",
+   "Delete all guests and re-invite whoever complains": "Delete all guests now and re-invite whoever complains about losing access",
+   "A new tenant every year for a clean start": "A new tenant every year for a clean start without leftover objects"
+  }
+ },
+ "SEP-031": {
+  "correct": {},
+  "distract": {
+   "They are saved into the image automatically": "They are saved into the image automatically when the container stops",
+   "docker commit api:1.4.0 then docker upload registry.example.com": "docker commit api:1.4.0 then docker upload registry.example.com/team/api:1.4.0 --all-tags",
+   "docker run -d -p 5432:5432 postgres:16": "docker run -d -p 5432:5432 -e PGDATA=/data postgres:16",
+   "COPY .env /app/.env in the Dockerfile": "COPY .env /app/.env in the Dockerfile, with .env kept out of git",
+   "node:20 is a moving tag, so it changes every build": "node:20 is a moving tag, so the base image changes on every build",
+   "curl cannot be installed in containers": "curl cannot be installed in containers built from minimal Debian images",
+   "CMD must use JSON array form to run at all": "CMD must use the JSON array form or the container will not run at all",
+   "The image needs EXPOSE for signals to work": "The image needs an EXPOSE line, otherwise signals cannot reach the app",
+   "-p must be written as -p 127.0.0.1:5000": "-p must be written as -p 127.0.0.1:5000:5000 to reach the app",
+   "Add VOLUME /app/uploads to the Dockerfile": "Add VOLUME /app/uploads to the Dockerfile so Docker fixes the ownership",
+   "Debian images are always over 1 GB": "Debian base images are always over 1 GB before anything is added to them",
+   "git clone is not allowed in Dockerfiles": "git clone over SSH is not allowed inside Dockerfile RUN steps",
+   "Switch FROM golang:1.23 to ubuntu:24.04 and install Go": "Switch FROM golang:1.23 to ubuntu:24.04 and install only the Go packages that are needed",
+   "The image name should include a registry hostname": "The image name should include a registry hostname so the host can verify where it came from",
+   "Run self-managed Docker Swarm everywhere because it is simpler": "Run self-managed Docker Swarm everywhere, because it is simpler than any managed service",
+   "Do nothing, because Docker is open source": "Do nothing, because Docker is open source and free for any company to use",
+   "Move the registry to a bigger storage tier": "Move the registry to a bigger, faster storage tier to cover the growth",
+   "Whatever each Dockerfile specifies, reviewed yearly": "Whatever each Dockerfile specifies, reviewed by the security team once a year",
+   "ENTRYPOINT python app.py": "ENTRYPOINT python app.py --args"
+  }
+ }
+}

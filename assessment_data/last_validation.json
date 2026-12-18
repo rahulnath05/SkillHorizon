@@ -1,0 +1,18 @@
+{
+ "result": "ALL CHECKS PASSED",
+ "failed": 0,
+ "checks": 35,
+ "counts": {
+  "ai_skill_version": 6,
+  "skill_level_descriptor": 250,
+  "sub_topic": 1103,
+  "question_family": 2500,
+  "question": 2500,
+  "question_option": 10283,
+  "question_rubric": 750,
+  "test_blueprint": 250,
+  "test_blueprint_slot": 1650
+ },
+ "fact_recheck": 132,
+ "at": "2026-12-16 15:58"
+}

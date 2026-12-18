@@ -1,6 +1,13 @@
 namespace SkillHorizon.Workforce;
 
-public sealed record TeamMember(string EmployeeId, string DisplayName, string Position, bool Attention);
+public sealed record TeamMember(
+    string EmployeeId,
+    string DisplayName,
+    string Position,
+    bool Attention,
+    string AssignmentStatus,
+    int DeclaredSkillCount,
+    string DesignationName);
 
 public sealed record TeamSnapshot(DateTimeOffset AsOf, int ReportCount, int AttentionCount, IReadOnlyList<TeamMember> Members);
 
@@ -18,7 +25,7 @@ public sealed record TeamSkillMeasure(
     int TargetRank,
     string TargetName);
 
-public sealed record TeamSkillPerson(string EmployeeId, string DisplayName, string Position, IReadOnlyList<TeamSkillMeasure> Skills);
+public sealed record TeamSkillPerson(string EmployeeId, string DisplayName, string Position, string? ProfileName, IReadOnlyList<TeamSkillMeasure> Skills);
 
 public sealed record CoachingCommitment(Guid CommitmentId, string EmployeeId, string DisplayName, string Title, DateOnly DueOn);
 

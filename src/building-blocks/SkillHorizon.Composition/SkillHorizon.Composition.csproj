@@ -18,6 +18,9 @@
     <ProjectReference Include="..\..\modules\SkillHorizon.Access\SkillHorizon.Access.csproj" />
     <ProjectReference Include="..\..\modules\SkillHorizon.Taxonomy\SkillHorizon.Taxonomy.csproj" />
     <ProjectReference Include="..\..\modules\SkillHorizon.JobArchitecture\SkillHorizon.JobArchitecture.csproj" />
+    <ProjectReference Include="..\..\modules\SkillHorizon.JobRoles\SkillHorizon.JobRoles.csproj" />
+    <ProjectReference Include="..\..\modules\SkillHorizon.SkillAssessment\SkillHorizon.SkillAssessment.csproj" />
+    <ProjectReference Include="..\..\modules\SkillHorizon.LearningPath\SkillHorizon.LearningPath.csproj" />
     <ProjectReference Include="..\..\modules\SkillHorizon.Benchmark\SkillHorizon.Benchmark.csproj" />
     <ProjectReference Include="..\..\modules\SkillHorizon.Attestation\SkillHorizon.Attestation.csproj" />
     <ProjectReference Include="..\..\modules\SkillHorizon.Activation\SkillHorizon.Activation.csproj" />

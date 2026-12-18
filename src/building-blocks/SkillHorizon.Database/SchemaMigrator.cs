@@ -15,8 +15,19 @@ public static class SchemaMigrator
     public static void ApplyCatalogueSeed(string connectionString) =>
         Apply(connectionString, ".Scripts.Seed.");
 
-    public static void ApplyControl(string connectionString) =>
-        Apply(connectionString, ".Scripts.Control.");
+    public static void ApplySkillBankSeed(string connectionString)
+    {
+        EnsureDatabase(connectionString);
+        using var connection = new NpgsqlConnection(connectionString);
+        connection.Open();
+        if (!SchemaPresent(connection, "skill_bank"))
+            return;
+        if (BankPopulated(connection))
+            return;
+        if (!SkillLanguagePresent(connection))
+            return;
+        Apply(connectionString, ".Scripts.SkillBank.", withoutTransaction: true);
+    }
 
     public static void ApplyAssessment(string connectionString) =>
         Apply(connectionString, ".Scripts.Assessment.");
@@ -24,7 +35,7 @@ public static class SchemaMigrator
     public static void ApplyProgress(string connectionString) =>
         Apply(connectionString, ".Scripts.Progress.");
 
-    private static void Apply(string connectionString, string nameSegment)
+    private static void Apply(string connectionString, string nameSegment, bool withoutTransaction = false)
     {
         var assembly = typeof(SchemaMigrator).Assembly;
         var scripts = assembly.GetManifestResourceNames()
@@ -43,8 +54,8 @@ public static class SchemaMigrator
         var builder = DeployChanges.To
             .PostgresqlDatabase(connectionString)
             .WithScripts(scripts)
-            .JournalToPostgresqlTable("public", "schema_versions")
-            .WithTransactionPerScript();
+            .JournalToPostgresqlTable("public", "schema_versions");
+        builder = withoutTransaction ? builder.WithoutTransaction() : builder.WithTransactionPerScript();
         builder.Configure(configuration => configuration.VariablesEnabled = false);
         var upgrade = builder.Build();
 
@@ -55,6 +66,29 @@ public static class SchemaMigrator
                 $"Migration failed on {result.ErrorScript?.Name}: {result.Error?.Message}",
                 result.Error);
         }
+    }
+
+    private static bool SchemaPresent(NpgsqlConnection connection, string schema)
+    {
+        using var command = new NpgsqlCommand(
+            "SELECT 1 FROM information_schema.schemata WHERE schema_name = $1",
+            connection);
+        command.Parameters.AddWithValue(schema);
+        return command.ExecuteScalar() is not null;
+    }
+
+    private static bool BankPopulated(NpgsqlConnection connection)
+    {
+        using var command = new NpgsqlCommand("SELECT EXISTS (SELECT 1 FROM skill_bank.question LIMIT 1)", connection);
+        return (bool)command.ExecuteScalar()!;
+    }
+
+    private static bool SkillLanguagePresent(NpgsqlConnection connection)
+    {
+        using var command = new NpgsqlCommand(
+            "SELECT EXISTS (SELECT 1 FROM skill_language.skill WHERE public_code = 'PRG-015')",
+            connection);
+        return (bool)command.ExecuteScalar()!;
     }
 
     private static void EnsureDatabase(string connectionString)

@@ -29,8 +29,30 @@ export async function getShell(): Promise<ShellState> {
 }
 
 async function postJson(path: string, body: unknown): Promise<Response> {
+  return sendJson("POST", path, body);
+}
+
+async function putJson(path: string, body: unknown): Promise<Response> {
+  return sendJson("PUT", path, body);
+}
+
+async function patchJson(path: string, body: unknown): Promise<Response> {
+  return sendJson("PATCH", path, body);
+}
+
+async function deleteJson(path: string): Promise<Response> {
   return fetch(path, {
-    method: "POST",
+    method: "DELETE",
+    headers: {
+      Accept: "application/json",
+      ...(requestToken ? { RequestVerificationToken: requestToken } : {}),
+    },
+  });
+}
+
+async function sendJson(method: string, path: string, body: unknown): Promise<Response> {
+  return fetch(path, {
+    method,
     headers: {
       Accept: "application/json",
       "Content-Type": "application/json",
@@ -42,7 +64,17 @@ async function postJson(path: string, body: unknown): Promise<Response> {
 
 async function readError(response: Response): Promise<string> {
   try {
-    const body = (await response.json()) as { error?: string; detail?: string };
+    const body = (await response.json()) as {
+      error?: string;
+      detail?: string;
+      message?: string;
+      cooldownUntil?: string;
+    };
+    if (body.cooldownUntil) {
+      const day = body.cooldownUntil.slice(0, 10);
+      return `You can retake this skill from ${day}.`;
+    }
+    if (body.message) return body.message;
     if (body.error) return body.error;
     if (body.detail) return body.detail;
   } catch {
@@ -51,8 +83,8 @@ async function readError(response: Response): Promise<string> {
   return "That request was not accepted.";
 }
 
-export async function signIn(subjectId: string, password: string): Promise<ShellState> {
-  const response = await postJson("/api/signin", { subjectId, password });
+export async function signIn(email: string, password: string): Promise<ShellState> {
+  const response = await postJson("/api/signin", { email, password });
   if (response.status === 204) return getShell();
   throw new Error(await readError(response));
 }
@@ -235,6 +267,49 @@ export type PersonSkill = {
   targetName: string;
 };
 
+export type AssignedJobProfile = {
+  profileId: string;
+  profileCode: string;
+  profileName: string;
+  designationCode: string | null;
+  designationName: string | null;
+  competencyCode: string;
+  competencyName: string;
+  benchmarkVersionId: string;
+  taxonomyVersionNumber: number;
+};
+
+export type DeclaredSkill = {
+  skillCode: string;
+  skillName: string;
+  groupName: string;
+  proficiencyRank: number;
+  proficiencyName: string;
+  note: string | null;
+  recordedAt: string;
+};
+
+export type SkillCatalogEntry = {
+  skillCode: string;
+  skillName: string;
+  areaName: string;
+  groupName: string;
+  alreadyAdded: boolean;
+};
+
+export type ProficiencyLevel = { rank: number; name: string };
+
+export type SkillCatalog = {
+  skills: SkillCatalogEntry[];
+  levels: ProficiencyLevel[];
+};
+
+export type PersonSkillsPayload = {
+  profile: AssignedJobProfile | null;
+  skills: PersonSkill[];
+  declared: DeclaredSkill[];
+};
+
 export type EvidenceDocument = {
   evidenceId: string;
   fileName: string;
@@ -250,13 +325,551 @@ async function readJson<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+async function readNullableJson<T>(path: string): Promise<T | null> {
+  const response = await fetch(path, { headers: { Accept: "application/json" }, cache: "no-store" });
+  if (!response.ok) throw new Error(await readError(response));
+  if (response.status === 204) return null;
+  const text = await response.text();
+  if (!text.trim()) return null;
+  return JSON.parse(text) as T | null;
+}
+
 export function getHome(): Promise<EmployeeHome> {
   return readJson<EmployeeHome>("/api/home");
 }
 
-export async function getSkills(): Promise<PersonSkill[]> {
-  const body = await readJson<{ skills?: PersonSkill[] }>("/api/skills");
-  return body.skills ?? [];
+export async function getSkills(): Promise<PersonSkillsPayload> {
+  return readJson<PersonSkillsPayload>("/api/skills");
+}
+
+export type EmployeeMySkillRow = {
+  skillCode: string;
+  name: string;
+  isCore: boolean;
+  targetLevel: number;
+  verifiedLevel: number | null;
+  status: "not_tested" | "at_target" | "gap" | "not_assessable";
+  cooldownUntil: string | null;
+  lastAssessedAt: string | null;
+};
+
+export type EmployeeMySkills = {
+  displayName: string;
+  roleTitle: string | null;
+  benchmarkAchieved: boolean;
+  coreAtTarget: number;
+  coreAssessable: number;
+  roleSkills: EmployeeMySkillRow[];
+  addedSkills: EmployeeMySkillRow[];
+};
+
+export type EmployeeSkillSittingHistory = {
+  date: string;
+  level: number;
+  passed: boolean;
+};
+
+export function getMySkills(): Promise<EmployeeMySkills> {
+  return readJson<EmployeeMySkills>("/api/my-skills");
+}
+
+export function getMySkillHistory(skillCode: string): Promise<{ history: EmployeeSkillSittingHistory[] }> {
+  return readJson(`/api/my-skills/${encodeURIComponent(skillCode)}/history`);
+}
+
+export type AssessmentIntroLevel = {
+  level: number;
+  questionCount: number;
+  minutes: number;
+  startsHere: boolean;
+};
+
+export type AssessmentIntro = {
+  displayName: string;
+  roleTitle: string | null;
+  mode: "assessment" | "retake";
+  skill: {
+    skillCode: string;
+    name: string;
+    targetLevel: number;
+    verifiedLevel: number | null;
+    status: string;
+    lastAssessedAt: string | null;
+    cooldownUntil: string | null;
+  };
+  startLevel: number;
+  passMarkPercent: number;
+  cooldownDays: number;
+  maxLevelsPerSitting: number;
+  likelyLevels: AssessmentIntroLevel[];
+  totalMinutes: number;
+  maxMinutesIfL5: number;
+  block: {
+    kind: "none" | "cooldown" | "not_assessable" | "open_session";
+    cooldownUntil: string | null;
+    openSessionId: number | null;
+    message: string | null;
+  };
+};
+
+export function getAssessmentIntro(skillCode: string, stepId?: string): Promise<AssessmentIntro> {
+  const query = stepId ? `?step=${encodeURIComponent(stepId)}` : "";
+  return readJson<AssessmentIntro>(`/api/assessment/skills/${encodeURIComponent(skillCode)}/intro${query}`);
+}
+
+export async function startSkillAssessment(skillCode: string): Promise<{ sessionId: number }> {
+  const response = await postJson("/api/assessment/sessions", { skillCode });
+  if (!response.ok) throw new Error(await readError(response));
+  const body = (await response.json()) as { sessionId: number };
+  return body;
+}
+
+export async function startSkillRetake(body: {
+  skillCode: string;
+  learningPathStepId: string;
+  levelToTest: number;
+}): Promise<{ sessionId: number }> {
+  const response = await postJson("/api/assessment/retakes", {
+    skillCode: body.skillCode,
+    learningPathStepId: body.learningPathStepId,
+    levelToTest: body.levelToTest,
+  });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { sessionId: number };
+}
+
+export type LevelTestQuestion = {
+  exposureId: number;
+  slotIndex: number;
+  questionId: string;
+  responseFormat: string;
+  stem: string;
+  codeSnippet: string | null;
+  options: { optionId: string; label: string; text: string }[];
+  selectedOptionIds: string[];
+  justificationText: string | null;
+  answered: boolean;
+};
+
+export type LevelTestActiveAttempt = {
+  attemptId: number;
+  level: number;
+  levelNumberInSitting: number;
+  questionCount: number;
+  timeLimitSeconds: number;
+  secondsLeft: number;
+  questions: LevelTestQuestion[];
+};
+
+export type LevelTestBetweenLevels = {
+  submittedLevel: number;
+  nextLevel: number;
+  nextQuestionCount: number;
+  nextMinutes: number;
+  skillName: string;
+  levelNumberInSitting: number;
+};
+
+export type LevelTestScreen = {
+  sessionId: number;
+  skillCode: string;
+  skillName: string;
+  sessionStatus: string;
+  maxLevelsPerSitting: number;
+  sessionVerifiedLevel: number | null;
+  activeAttempt: LevelTestActiveAttempt | null;
+  betweenLevels: LevelTestBetweenLevels | null;
+};
+
+export function getLevelTestScreen(sessionId: number): Promise<LevelTestScreen> {
+  return readJson<LevelTestScreen>(`/api/assessment/sessions/${sessionId}/level-test`);
+}
+
+export type AssessmentSessionLevelResult = {
+  level: number;
+  correctCount: number | null;
+  questionCount: number;
+  scorePercent: number | null;
+  passed: boolean | null;
+  pendingGrading: boolean;
+};
+
+export type AssessmentSessionFocusArea = {
+  subTopicId: string;
+  name: string;
+};
+
+export type AssessmentSessionResult = {
+  sessionId: number;
+  kind: string;
+  skillCode: string;
+  skillName: string;
+  displayName: string;
+  roleTitle: string | null;
+  targetLevel: number;
+  verifiedLevel: number;
+  previousVerifiedLevel: number | null;
+  gap: number;
+  status: string;
+  retakeFailedKeepsLevel: boolean;
+  l5PendingGrading: boolean;
+  resultSaved: boolean;
+  benchmarkAchieved: boolean;
+  benchmarkJustAchieved: boolean;
+  coreAtTarget: number | null;
+  coreAssessable: number | null;
+  cooldownUntil: string | null;
+  passMarkPercent: number;
+  levels: AssessmentSessionLevelResult[];
+  focusAreas: AssessmentSessionFocusArea[];
+  learningLevel: number | null;
+  learningPathStepId: string | null;
+};
+
+export function getAssessmentSessionResult(sessionId: number): Promise<AssessmentSessionResult> {
+  return readJson<AssessmentSessionResult>(`/api/assessment/sessions/${sessionId}/result`);
+}
+
+export type LearningPathStepCard = {
+  stepId: string;
+  fromLevel: number;
+  toLevel: number;
+  status: string;
+  lessonPercent: number;
+  remainingMinutes: number;
+  cooldownUntil: string | null;
+  focusAreaNames: string[];
+};
+
+export type LearningPathSkillGroup = {
+  skillCode: string;
+  skillName: string;
+  source: string;
+  tagLabel: string;
+  verifiedLevel: number;
+  targetLevel: number;
+  suggestedOrder: number;
+  steps: LearningPathStepCard[];
+};
+
+export type LearningPathScreen = {
+  displayName: string;
+  roleTitle: string | null;
+  stepsToGo: number;
+  readingHoursLeft: number;
+  rolePathId: string | null;
+  weeklyPlan: { hoursPerWeek: number; expectedFinishDate: string } | null;
+  roleSkillGroups: LearningPathSkillGroup[];
+  otherSkillGroups: LearningPathSkillGroup[];
+  notTestedSkills: { skillCode: string; skillName: string }[];
+  completedSteps: {
+    stepId: string;
+    skillCode: string;
+    skillName: string;
+    fromLevel: number;
+    toLevel: number;
+    passedOn: string | null;
+  }[];
+};
+
+export function getLearningPathScreen(): Promise<LearningPathScreen> {
+  return readJson<LearningPathScreen>("/api/learning-path/me");
+}
+
+export async function saveLearningPathWeeklyPlan(pathId: string, hoursPerWeek: number): Promise<void> {
+  const response = await putJson(`/api/learning-path/${pathId}/weekly-plan`, { hoursPerWeek });
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export type LearningPathLessonSectionRow = {
+  sectionId: string;
+  title: string;
+  kind: string;
+  progressState: string;
+  isFocus: boolean;
+};
+
+export type LearningPathStepDetailScreen = {
+  stepId: string;
+  skillCode: string;
+  skillName: string;
+  tagLabel: string;
+  fromLevel: number;
+  toLevel: number;
+  verifiedLevel: number;
+  targetLevel: number;
+  status: string;
+  passedOn: string | null;
+  lessonPreparing: boolean;
+  lesson: {
+    lessonId: string;
+    title: string;
+    estimatedMinutes: number;
+    percentRead: number;
+    resumeSectionId: string | null;
+    sections: LearningPathLessonSectionRow[];
+  } | null;
+  focusSubTopicIds: string[];
+  retake: {
+    level: number;
+    questionCount: number;
+    minutes: number;
+    available: boolean;
+    cooldownUntil: string | null;
+    cooldownEndedOn: string | null;
+  } | null;
+  practice: { total: number; done: number } | null;
+  markedDoneByEmployee: boolean;
+};
+
+export function getLearningPathStepDetail(stepId: string): Promise<LearningPathStepDetailScreen> {
+  return readJson<LearningPathStepDetailScreen>(`/api/learning-path/steps/${stepId}`);
+}
+
+export async function markLearningPathStepDone(stepId: string): Promise<{ status: string; warning: string | null }> {
+  const response = await postJson(`/api/learning-path/steps/${stepId}/done`, {});
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { status: string; warning: string | null };
+}
+
+export async function requestLearningPathStepRetake(stepId: string): Promise<{
+  outcome: string;
+  sessionId: number | null;
+}> {
+  const response = await postJson(`/api/learning-path/steps/${stepId}/retake`, {});
+  if (!response.ok) throw new Error(await readError(response));
+  const payload = (await response.json()) as { outcome: string; sessionId: number | null };
+  return payload;
+}
+
+export type LessonSubTopic = {
+  sub_topic_id: string;
+  title: string;
+  explanation: string;
+  estimated_minutes?: number;
+  worked_example?: {
+    scenario: string;
+    setup: string;
+    language: string;
+    code: string;
+    walkthrough: string;
+  };
+  exercise?: {
+    task: string;
+    expected_outcome: string;
+    model_answer?: { language: string; code: string; explanation: string };
+    solution_hints?: string[];
+  };
+  common_mistakes?: string[];
+};
+
+export type LessonIntroBlock = {
+  what_you_will_be_able_to_do?: string;
+  why_it_matters_at_work?: string;
+  title?: string;
+  body?: string;
+};
+
+export type LessonDemoSection = {
+  type: string;
+  body: string;
+};
+
+export type LessonSubTopicRow = LessonSubTopic & {
+  sections?: LessonDemoSection[];
+};
+
+export type LessonJson = {
+  title?: string;
+  estimated_minutes?: number;
+  intro: LessonIntroBlock;
+  sub_topics: LessonSubTopicRow[];
+  recap?: string[];
+};
+
+export type LessonReaderSection = {
+  sectionId: string;
+  title: string;
+  kind: string;
+  isFocus: boolean;
+  isRead: boolean;
+};
+
+export type LessonPracticeItem = {
+  id: string;
+  sortOrder: number;
+  prompt: string;
+  options: { id: string; label: string; optionText: string; isCorrect: boolean }[];
+};
+
+export type LessonReaderScreen = {
+  status: "preparing" | "live";
+  stepId: string;
+  displayName: string;
+  skillCode: string;
+  skillName: string;
+  tagLabel: string;
+  fromLevel: number;
+  toLevel: number;
+  verifiedLevel: number;
+  stepStatus: string;
+  lessonId: string | null;
+  lesson: LessonJson | null;
+  estimatedMinutes: number;
+  percentRead: number;
+  remainingMinutes: number;
+  resumeSectionId: string | null;
+  sections: LessonReaderSection[];
+  sectionsDone: string[];
+  exercisesDone: string[];
+  retake: LearningPathStepDetailScreen["retake"];
+  practice: { total: number; done: number; items: LessonPracticeItem[] } | null;
+};
+
+export function getLessonReaderScreen(stepId: string): Promise<LessonReaderScreen> {
+  return readJson<LessonReaderScreen>(`/api/learning-path/steps/${stepId}/lesson`);
+}
+
+export async function recordLessonProgress(
+  stepId: string,
+  body: { sectionId: string; markSectionRead?: boolean; exerciseCompleted?: boolean },
+): Promise<{ percentRead: number; remainingMinutes: number; sectionsDone: string[]; exercisesDone: string[] }> {
+  const response = await postJson(`/api/learning-path/steps/${stepId}/progress`, {
+    sectionId: body.sectionId,
+    markSectionRead: body.markSectionRead ?? true,
+    exerciseCompleted: body.exerciseCompleted ?? false,
+  });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as {
+    percentRead: number;
+    remainingMinutes: number;
+    sectionsDone: string[];
+    exercisesDone: string[];
+  };
+}
+
+export async function completeLessonPracticeItem(
+  stepId: string,
+  practiceItemId: string,
+): Promise<{ practiceDone: number }> {
+  const response = await postJson(`/api/learning-path/steps/${stepId}/practice/${practiceItemId}/complete`, {});
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { practiceDone: number };
+}
+
+export async function getLessonExtra(
+  stepId: string,
+  sectionId: string,
+  extraType: string,
+): Promise<{ available: boolean; message?: string; extra?: unknown }> {
+  const response = await fetch(
+    `/api/learning-path/steps/${stepId}/sections/${encodeURIComponent(sectionId)}/extras/${encodeURIComponent(extraType)}`,
+    { credentials: "same-origin" },
+  );
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { available: boolean; message?: string; extra?: unknown };
+}
+
+export async function askLessonSectionQuestion(
+  stepId: string,
+  sectionId: string,
+  question: string,
+): Promise<{ answered: boolean; limitReached?: boolean; message?: string; answer?: unknown }> {
+  const response = await postJson(
+    `/api/learning-path/steps/${stepId}/sections/${encodeURIComponent(sectionId)}/questions`,
+    { question },
+  );
+  if (response.status === 429) {
+    const body = (await response.json()) as { message?: string };
+    return { answered: false, limitReached: true, message: body.message };
+  }
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { answered: boolean; message?: string; answer?: unknown };
+}
+
+export async function getLessonWhereNext(
+  stepId: string,
+): Promise<{ available: boolean; whereNext?: { topics?: string[]; docs?: string[] } }> {
+  const response = await fetch(`/api/learning-path/steps/${stepId}/where-next`, { credentials: "same-origin" });
+  if (!response.ok) throw new Error(await readError(response));
+  const body = (await response.json()) as { available: boolean; whereNext?: { topics?: string[]; docs?: string[] } };
+  return body;
+}
+
+export async function getLearningPreferences(): Promise<{ lessonReferenceNoteDismissed: boolean }> {
+  return readJson(`/api/learning-path/preferences`);
+}
+
+export async function dismissLessonReferenceNote(dismissed: boolean): Promise<void> {
+  const response = await putJson(`/api/learning-path/preferences/lesson-reference-note`, { dismissed });
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function drawLevelTest(sessionId: number, level?: number): Promise<void> {
+  const response = await postJson(
+    `/api/assessment/sessions/${sessionId}/level-tests`,
+    level !== undefined ? { level } : {},
+  );
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function saveLevelTestAnswer(
+  sessionId: number,
+  exposureId: number,
+  body: { selectedOptionIds?: string[]; justificationText?: string | null },
+): Promise<void> {
+  const response = await patchJson(`/api/assessment/sessions/${sessionId}/exposures/${exposureId}/answer`, body);
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export type LevelTestSubmitResult = {
+  sessionId: number;
+  submittedLevel: number;
+  sessionStatus: string;
+  levelTestsCount: number;
+  nextLevel: number | null;
+  nextLevelPreview: { level: number; questionCount: number; minutes: number } | null;
+  sessionVerifiedLevel: number;
+};
+
+export async function submitLevelTest(sessionId: number, attemptId: number): Promise<LevelTestSubmitResult> {
+  const response = await postJson(`/api/assessment/sessions/${sessionId}/level-tests/${attemptId}/submit`, {});
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as LevelTestSubmitResult;
+}
+
+export async function abandonLevelTestSession(sessionId: number): Promise<void> {
+  const response = await postJson(`/api/assessment/sessions/${sessionId}/abandon`, {});
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export function getSkillCatalog(): Promise<SkillCatalog> {
+  return readJson<SkillCatalog>("/api/skill-catalog");
+}
+
+export async function saveDeclaredSkill(body: { skillCode: string; proficiencyRank: number; note?: string }): Promise<DeclaredSkill> {
+  const response = await fetch("/api/declared-skills", {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(requestToken ? { RequestVerificationToken: requestToken } : {}),
+    },
+    body: JSON.stringify({ ...body, note: body.note || undefined }),
+  });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as DeclaredSkill;
+}
+
+export async function removeDeclaredSkill(skillCode: string): Promise<void> {
+  const response = await fetch(`/api/declared-skills/${encodeURIComponent(skillCode)}`, {
+    method: "DELETE",
+    headers: {
+      Accept: "application/json",
+      ...(requestToken ? { RequestVerificationToken: requestToken } : {}),
+    },
+  });
+  if (!response.ok) throw new Error(await readError(response));
 }
 
 export type EmployeeTask = {
@@ -618,6 +1231,9 @@ export type TeamMember = {
   displayName: string;
   position: string;
   attention: boolean;
+  assignmentStatus: string;
+  declaredSkillCount: number;
+  designationName: string;
 };
 
 export type TeamSnapshot = {
@@ -661,6 +1277,7 @@ export type TeamSkillPerson = {
   employeeId: string;
   displayName: string;
   position: string;
+  profileName: string | null;
   skills: TeamSkillMeasure[];
 };
 
@@ -676,10 +1293,40 @@ export function getTeamSnapshot(): Promise<TeamSnapshot | null> {
   return readJson<{ snapshot?: TeamSnapshot | null }>("/api/team/snapshot").then((body) => body.snapshot ?? null);
 }
 
-export function getTeamReviews(): Promise<{ profiles: ProfileReview[]; assessments: AssessmentReviewItem[] }> {
-  return readJson<{ profiles?: ProfileReview[]; assessments?: AssessmentReviewItem[] }>("/api/team/reviews").then((body) => ({
+export type CompletedSkillRequestReview = {
+  requestId: string;
+  employeeId: string;
+  displayName: string;
+  employeeNote: string;
+  completedAt: string;
+  declaredSkillCount: number;
+};
+
+export type ChangeRequestReview = {
+  requestId: string;
+  employeeId: string;
+  displayName: string;
+  recommendedProfileName: string;
+  rationale: string;
+  filedAt: string;
+};
+
+export function getTeamReviews(): Promise<{
+  profiles: ProfileReview[];
+  assessments: AssessmentReviewItem[];
+  skillRequests: CompletedSkillRequestReview[];
+  changeRequests: ChangeRequestReview[];
+}> {
+  return readJson<{
+    profiles?: ProfileReview[];
+    assessments?: AssessmentReviewItem[];
+    skillRequests?: CompletedSkillRequestReview[];
+    changeRequests?: ChangeRequestReview[];
+  }>("/api/team/reviews").then((body) => ({
     profiles: body.profiles ?? [],
     assessments: body.assessments ?? [],
+    skillRequests: body.skillRequests ?? [],
+    changeRequests: body.changeRequests ?? [],
   }));
 }
 
@@ -689,6 +1336,71 @@ export function getTeamEvidence(): Promise<PendingEvidence[]> {
 
 export function getTeamSkills(): Promise<TeamSkillPerson[]> {
   return readJson<{ people?: TeamSkillPerson[] }>("/api/team/skills").then((body) => body.people ?? []);
+}
+
+export type JobProfileOption = {
+  profileId: string;
+  code: string;
+  displayName: string;
+  band: string;
+  typicalForDesignation: boolean;
+  targets: { skillCode: string; skillName: string; targetRank: number; targetName: string }[];
+};
+
+export type SkillRequestView = {
+  requestId: string;
+  managerDisplayName: string;
+  managerNote: string;
+  requestedAt: string;
+};
+
+export type ProfileAssignmentView = {
+  assignmentId: string;
+  jobProfileId: string;
+  profileName: string;
+  profileBand: string;
+  expiresAt: string;
+  managerDisplayName: string;
+};
+
+export function getReportDeclaredSkills(employeeId: string): Promise<DeclaredSkill[]> {
+  return readJson<{ skills?: DeclaredSkill[] }>(`/api/team/${encodeURIComponent(employeeId)}/declared-skills`).then((body) => body.skills ?? []);
+}
+
+export function requestReportSkills(employeeId: string, note: string): Promise<void> {
+  return postOk(`/api/team/${encodeURIComponent(employeeId)}/skill-requests`, { note });
+}
+
+export function listReportJobProfiles(employeeId: string): Promise<JobProfileOption[]> {
+  return readJson<{ profiles?: JobProfileOption[] }>(`/api/team/${encodeURIComponent(employeeId)}/job-profiles`).then((body) => body.profiles ?? []);
+}
+
+export function proposeJobProfile(employeeId: string, jobProfileId: string): Promise<void> {
+  return postOk(`/api/team/${encodeURIComponent(employeeId)}/job-profile`, { jobProfileId });
+}
+
+export function decideChangeRequest(requestId: string, decision: string, note: string, jobProfileId?: string): Promise<void> {
+  return postOk(`/api/team/change-requests/${requestId}/decide`, { decision, note, jobProfileId });
+}
+
+export function getEmployeeSkillRequest(): Promise<SkillRequestView | null> {
+  return readJson<{ request?: SkillRequestView | null }>("/api/skill-request").then((body) => body.request ?? null);
+}
+
+export function completeSkillRequest(requestId: string, note: string): Promise<void> {
+  return postOk(`/api/skill-request/${requestId}/complete`, { note });
+}
+
+export function getProfileAssignment(): Promise<ProfileAssignmentView | null> {
+  return readJson<{ assignment?: ProfileAssignmentView | null }>("/api/profile-assignment").then((body) => body.assignment ?? null);
+}
+
+export function acceptProfileAssignment(assignmentId: string, note: string): Promise<void> {
+  return postOk(`/api/profile-assignment/${assignmentId}/accept`, { note });
+}
+
+export function rejectProfileAssignment(assignmentId: string, note: string): Promise<void> {
+  return postOk(`/api/profile-assignment/${assignmentId}/reject`, { note });
 }
 
 export function getCommitments(): Promise<CoachingCommitment[]> {
@@ -947,13 +1659,13 @@ export type ActivationWave = {
   subjectIds: string[];
 };
 
-export type ActivationCentre = {
+export type AssessmentActivationCentre = {
   sittingBudget: number | null;
   waves: ActivationWave[];
 };
 
-export async function getActivationCentre(): Promise<ActivationCentre> {
-  const body = await readOk<ActivationCentre>("/api/activation/centre");
+export async function getAssessmentActivationCentre(): Promise<AssessmentActivationCentre> {
+  const body = await readOk<AssessmentActivationCentre>("/api/activation/centre");
   return { sittingBudget: body.sittingBudget ?? null, waves: body.waves ?? [] };
 }
 
@@ -1071,6 +1783,527 @@ async function readOk<T>(path: string): Promise<T> {
 
 export function getCatalogueTaxonomy(): Promise<CatalogueTaxonomy> {
   return readOk("/api/catalogue/taxonomy");
+}
+
+export type SkillLanguageCompetency = { name: string; primary: boolean };
+
+export type SkillLanguageSkill = {
+  skillId: string;
+  code: string;
+  name: string;
+  type: string;
+  definition: string;
+  v4Code: string | null;
+  aliases: string[];
+  competencies: SkillLanguageCompetency[];
+};
+
+export type SkillLanguageGroup = {
+  groupId: string;
+  name: string;
+  description: string;
+  skills: SkillLanguageSkill[];
+};
+
+export type SkillLanguageArea = {
+  areaId: string;
+  code: string;
+  name: string;
+  description: string;
+  groups: SkillLanguageGroup[];
+};
+
+export type SkillLanguageLevel = { rank: number; code: string; name: string; meaning: string };
+
+export type SkillLanguageCatalogue = {
+  areas: SkillLanguageArea[];
+  proficiencies: SkillLanguageLevel[];
+};
+
+export function getSkillLanguage(): Promise<SkillLanguageCatalogue> {
+  return readOk("/api/catalogue/skill-language");
+}
+
+export type VariantVersionLine = {
+  variantVersionId: string;
+  version: number;
+  status: string;
+  round: number;
+  scheduledFor: string | null;
+  effectiveFrom: string | null;
+};
+
+export type JobRoleListItem = {
+  id: string;
+  code: string;
+  name: string;
+  summary: string;
+  version: number;
+  status: string;
+  levels: string[];
+  tracks: string[];
+  skillCount: number;
+  pickLabel: string | null;
+  variants: { id: string; competency: string; status: string; version: number; enabledTracks: string[]; versions?: VariantVersionLine[] }[];
+};
+
+export type RoleListSummary = {
+  competency: string | null;
+  fullyBenchmarked: number;
+  totalRoles: number;
+  statusCounts: Record<string, number>;
+};
+
+export type ActivationQueueRow = {
+  variantVersionId: string;
+  variantId: string;
+  roleName: string;
+  roleCode: string;
+  competency: string;
+  version: number;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  replacesLabel: string | null;
+  scheduledFor: string | null;
+};
+
+export type ActivationQueue = {
+  ready: ActivationQueueRow[];
+  scheduled: ActivationQueueRow[];
+  recent: ActivationQueueRow[];
+  readyCount: number;
+  scheduledCount: number;
+  recentCount: number;
+};
+
+export type JobRoleDetail = {
+  id: string;
+  code: string;
+  name: string;
+  summary: string;
+  version: number;
+  status: string;
+  fairnessMode: string;
+  levels: { level: string; rank: number; designationBand: string }[];
+  tracks: { name: string }[];
+  roleSkills: { skillId: string; name: string; track: string | null; isCore: boolean; choiceGroup: string | null; targets: Record<string, number> }[];
+  variants: {
+    id: string;
+    competency: string;
+    version: number;
+    status: string;
+    enabledTracks: string[];
+    disabledTracks: string[];
+    overrides: { skillId: string; level: string; target: number }[];
+    excludedSkills: string[];
+    extraSkills: { skillId: string; name: string; track: string | null; isCore: boolean; targets: Record<string, number> }[];
+    notes: string;
+  }[];
+  validation: { progression: string[]; fairness: string[]; warnings: string[] };
+};
+
+export type JobRoleWrite = {
+  code: string;
+  name: string;
+  summary: string;
+  version?: number;
+  levels: { level: string; designationBand: string }[];
+  tracks: { name: string }[];
+  roleSkills: { skillId: string; track: string | null; isCore: boolean; choiceGroup: string | null; targets: Record<string, number> }[];
+  variants: {
+    competency: string;
+    enabledTracks: string[];
+    disabledTracks: string[];
+    overrides: { skillId: string; level: string; target: number }[];
+    excludedSkills: string[];
+    extraSkills: { skillId: string; track: string | null; isCore: boolean; targets: Record<string, number> }[];
+    notes: string;
+  }[];
+};
+
+export function getJobRoles(status?: string, competency?: string, q?: string): Promise<{ items: JobRoleListItem[] }> {
+  const params = new URLSearchParams();
+  if (status && status !== "All") params.set("status", status);
+  if (competency && competency !== "All") params.set("competency", competency);
+  if (q) params.set("q", q);
+  const query = params.toString();
+  return readOk(`/api/catalogue/roles${query ? `?${query}` : ""}`);
+}
+
+export function getJobRole(id: string): Promise<JobRoleDetail> {
+  return readOk(`/api/catalogue/roles/${id}`);
+}
+
+export async function saveJobRole(id: string | undefined, body: JobRoleWrite): Promise<{ id: string; version: number; status: string; validation: JobRoleDetail["validation"] }> {
+  const response = id ? await putJson(`/api/catalogue/roles/${id}`, body) : await postJson("/api/catalogue/roles", body);
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { id: string; version: number; status: string; validation: JobRoleDetail["validation"] };
+}
+
+export async function submitJobRole(id: string, variantIds: string[], comment: string): Promise<void> {
+  const response = await postJson(`/api/catalogue/roles/${id}/submit`, { variantIds, comment });
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export function getJobRolesSummary(competency?: string): Promise<RoleListSummary> {
+  const query = competency && competency !== "All" ? `?competency=${encodeURIComponent(competency)}` : "";
+  return readOk(`/api/catalogue/roles/summary${query}`);
+}
+
+export async function submitVariantVersions(variantVersionIds: string[], comment: string): Promise<void> {
+  const response = await postJson("/api/catalogue/variant-versions/submit", { variantVersionIds, comment });
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export function getActivationQueue(): Promise<ActivationQueue> {
+  return readOk("/api/catalogue/activation-queue");
+}
+
+export type ActivationCheckItem = {
+  key: string;
+  severity: string;
+  status: string;
+  label: string;
+  detail: string;
+  action: string | null;
+  short: string | null;
+};
+
+export type ActivationDiff = {
+  againstVersion: number;
+  levels: string[];
+  added: { skillId: string; targets: Record<string, number> }[];
+  removed: { skillId: string; targets: Record<string, number> }[];
+  targetChanges: { skillId: string; level: string; from: number; to: number }[];
+};
+
+export type ActivationCheckBundle = {
+  checks: ActivationCheckItem[];
+  diff: ActivationDiff | null;
+  impact: { employeesOnVariant: number; readinessNow: number | null; readinessAfter: number | null } | null;
+};
+
+export type ActivationPendingRow = {
+  variantVersionId: string;
+  variantId: string;
+  roleName: string;
+  roleCode: string;
+  competency: string;
+  version: number;
+  isRevision: boolean;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  approvedWithComments: boolean;
+  approvalNotes: string | null;
+  notesAcknowledged: boolean;
+  replaces: { version: number; effectiveFrom: string | null } | null;
+  managersToNotify: number;
+  employeesOnOlderVersion: number | null;
+  readinessNow: number | null;
+  readinessAfter: number | null;
+  blocked: boolean;
+  blockReason: string | null;
+  checks: ActivationCheckItem[];
+};
+
+export type ActivationScheduledRow = {
+  activationId: string;
+  variantVersionId: string;
+  variantId: string;
+  roleName: string;
+  roleCode: string;
+  competency: string;
+  version: number;
+  goLiveAt: string;
+  notifyScope: string;
+};
+
+export type ActivationRecentRow = {
+  variantVersionId: string;
+  activationId: string | null;
+  roleName: string;
+  roleCode: string;
+  competency: string;
+  version: number;
+  goLiveAt: string;
+  activatedBy: string | null;
+  managersNotified: number;
+  status: string;
+};
+
+export type ActivationCentre = {
+  summary: { readyCount: number; blockedCount: number; scheduledCount: number; recentCount: number };
+  pending: ActivationPendingRow[];
+  scheduled: ActivationScheduledRow[];
+  recent: ActivationRecentRow[];
+};
+
+export function getActivationCentre(): Promise<ActivationCentre> {
+  return readOk("/api/catalogue/activation-centre");
+}
+
+export type ActivationAudienceRow = { competency: string; managers: number; employees: number };
+
+export function getActivationAudience(): Promise<ActivationAudienceRow[]> {
+  return readOk("/api/catalogue/activation-audience");
+}
+
+export function getActivationChecks(variantVersionId: string): Promise<ActivationCheckBundle> {
+  return readOk(`/api/catalogue/variant-versions/${variantVersionId}/activation-checks`);
+}
+
+export async function acknowledgeApprovalNotes(variantVersionId: string): Promise<void> {
+  const response = await postJson(`/api/catalogue/variant-versions/${variantVersionId}/approval-notes/acknowledge`, {});
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export type ActivationCommitResult = {
+  activated: number;
+  scheduled: number;
+  skipped: { variantVersionId: string; reason: string }[];
+  batchId: string | null;
+};
+
+export async function commitActivations(body: {
+  variantVersionIds: string[];
+  mode: "now" | "scheduled";
+  goLiveAt?: string;
+  notifyScope: "competency_managers" | "none";
+  note?: string;
+}): Promise<ActivationCommitResult> {
+  const response = await postJson("/api/catalogue/activations", body);
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as ActivationCommitResult;
+}
+
+export async function rescheduleActivation(activationId: string, goLiveAt: string): Promise<void> {
+  const response = await patchJson(`/api/catalogue/activations/${activationId}`, { goLiveAt });
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function cancelActivation(activationId: string): Promise<void> {
+  const response = await deleteJson(`/api/catalogue/activations/${activationId}`);
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function retireVariantVersion(variantVersionId: string): Promise<void> {
+  const response = await postJson(`/api/catalogue/variant-versions/${variantVersionId}/retire`, {});
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export type LdHomeOverview = {
+  attention: {
+    newRequests: number;
+    waitingLead: number;
+    changesRequested: number;
+    readyToActivate: number;
+    readyToActivateReady?: number;
+    readyToActivateBlocked?: number;
+    scheduledThisWeek: number;
+    scheduledThisWeekItems?: { roleName: string; competency: string; goLiveDate: string }[];
+    reviewsOver7: number;
+  };
+  competencies: {
+    name: string;
+    lead: string | null;
+    rolesLinked: number;
+    activeRoles: number;
+    inReview: number;
+    drafts: number;
+    openRequests: number;
+  }[];
+  cycle: null | {
+    cycleId: string;
+    name: string;
+    deadline: string | null;
+    daysLeft: number;
+    done: number;
+    total: number;
+    competencies: { name: string; confirmed: number; revised: number; pending: number }[];
+  };
+  activity: { at: string; kind: string; text: string }[];
+};
+
+export function getCatalogueHome(): Promise<LdHomeOverview> {
+  return readOk("/api/catalogue/home");
+}
+
+export async function activateVariantVersions(variantVersionIds: string[], effectiveFrom: string): Promise<void> {
+  const response = await postJson("/api/catalogue/variant-versions/activate", { variantVersionIds, effectiveFrom });
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function activateVariantVersion(variantVersionId: string, effectiveFrom: string): Promise<void> {
+  const response = await postJson(`/api/catalogue/variant-versions/${variantVersionId}/activate`, { effectiveFrom });
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function cancelVariantSchedule(variantVersionId: string): Promise<void> {
+  const response = await postJson(`/api/catalogue/variant-versions/${variantVersionId}/cancel-schedule`, {});
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function reviseJobVariant(variantId: string): Promise<void> {
+  const response = await postJson(`/api/catalogue/variants/${variantId}/revise`, {});
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export type BenchmarkCycleResult = {
+  cycleId: string;
+  name: string;
+  draftsCreated: number;
+  skipped: number;
+};
+
+export type StatusHistoryEntry = {
+  id: string;
+  changedAt: string;
+  oldStatus: string | null;
+  newStatus: string;
+  changedBy: string;
+  note: string;
+};
+
+export type ReviewComment = {
+  id: string;
+  type: string;
+  skillCode: string | null;
+  skillName: string | null;
+  level: string | null;
+  currentTarget: number | null;
+  suggestedTarget: number | null;
+  text: string;
+  status: string;
+  authorId: string;
+  createdAt: string;
+};
+
+export async function startBenchmarkCycle(name: string, startDate: string, competencies: string[]): Promise<BenchmarkCycleResult> {
+  const response = await postJson("/api/catalogue/benchmark-cycles", { name, startDate, competencies });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as BenchmarkCycleResult;
+}
+
+export type BenchmarkCycleListItem = {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string | null;
+  status: string;
+  createdAt: string;
+  variantCount: number;
+  statusCounts: Record<string, number>;
+};
+
+export type BenchmarkCycleVariantRow = {
+  variantVersionId: string;
+  roleFamilyId: string;
+  roleName: string;
+  roleCode: string;
+  variantId: string;
+  competency: string;
+  version: number;
+  status: string;
+  round: number;
+  scheduledFor: string | null;
+  effectiveFrom: string | null;
+};
+
+export type BenchmarkCycleDetail = {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string | null;
+  status: string;
+  createdAt: string;
+  createdBy: string;
+  variants: BenchmarkCycleVariantRow[];
+};
+
+export type VariantVersionProfile = {
+  variantVersionId: string;
+  roleFamilyId: string;
+  roleName: string;
+  roleCode: string;
+  variantId: string;
+  competency: string;
+  versionNumber: number;
+  status: string;
+  round: number;
+  scheduledFor: string | null;
+  effectiveFrom: string | null;
+  cycleId: string | null;
+  cycleName: string | null;
+  cycleStartDate: string | null;
+  cycleStatus: string | null;
+  detail: JobRoleDetail;
+};
+
+export function getBenchmarkCycles(): Promise<{ items: BenchmarkCycleListItem[] }> {
+  return readOk("/api/catalogue/benchmark-cycles");
+}
+
+export function getBenchmarkCycle(id: string): Promise<BenchmarkCycleDetail> {
+  return readOk(`/api/catalogue/benchmark-cycles/${id}`);
+}
+
+export function getVariantVersionProfile(variantVersionId: string): Promise<VariantVersionProfile> {
+  return readOk(`/api/catalogue/variant-versions/${variantVersionId}`);
+}
+
+export function getVariantStatusHistory(variantId: string): Promise<{ items: StatusHistoryEntry[] }> {
+  return readOk(`/api/catalogue/variants/${variantId}/status-history`);
+}
+
+export function getVariantComments(variantVersionId: string): Promise<{ items: ReviewComment[] }> {
+  return readOk(`/api/catalogue/variant-versions/${variantVersionId}/comments`);
+}
+
+export async function acceptReviewComment(commentId: string): Promise<void> {
+  const response = await postJson(`/api/catalogue/review-comments/${commentId}/accept`, {});
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function resolveReviewComment(commentId: string): Promise<void> {
+  const response = await postJson(`/api/catalogue/review-comments/${commentId}/resolve`, {});
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function activateJobVariant(id: string, effectiveFrom: string): Promise<void> {
+  const response = await postJson(`/api/catalogue/variants/${id}/activate`, { effectiveFrom });
+  if (!response.ok) throw new Error(await readError(response));
+}
+
+export async function createSkillLanguageArea(body: { name: string; description: string }): Promise<SkillLanguageArea> {
+  const response = await postJson("/api/catalogue/skill-language/areas", body);
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as SkillLanguageArea;
+}
+
+export async function createSkillLanguageGroup(body: { areaId: string; name: string; description: string }): Promise<SkillLanguageGroup> {
+  const response = await postJson("/api/catalogue/skill-language/groups", body);
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as SkillLanguageGroup;
+}
+
+export async function createSkillLanguageSkill(body: {
+  areaId: string;
+  groupId?: string | null;
+  newGroupName?: string;
+  name: string;
+  type: string;
+  definition: string;
+  aliases: string[];
+}): Promise<SkillLanguageSkill> {
+  const response = await postJson("/api/catalogue/skill-language/skills", body);
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as SkillLanguageSkill;
+}
+
+export async function importSkillLanguage(body: { format: "json" | "csv"; text: string }): Promise<{ areas: number; groups: number; skills: number; skipped: number }> {
+  const response = await postJson("/api/catalogue/skill-language/import", body);
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { areas: number; groups: number; skills: number; skipped: number };
 }
 
 export function saveTaxonomyDraft(body: {
@@ -1349,6 +2582,142 @@ export type PersonalMetadata = {
   workspaces: string[];
 };
 
+export type AdminCompetency = {
+  competencyId: string;
+  code: string;
+  displayName: string;
+  employeeCount?: number;
+  leadEmail?: string | null;
+  jobRoleCount?: number;
+};
+
+export type AdminJobRole = {
+  profileId: string;
+  code: string;
+  displayName: string;
+  band: string;
+  competencyCode: string;
+  purpose: string;
+  skills: string[];
+};
+
+export type AdminPerson = {
+  employeeId: string;
+  email: string;
+  displayName: string;
+  employmentStatus: string;
+  personalLearningAssigned: boolean;
+  countryCode: string;
+  managerEmployeeId: string | null;
+  managerEmail: string | null;
+  designationCode: string | null;
+  designationName: string | null;
+  jobProfileId: string | null;
+  jobProfileName: string | null;
+  competencies: string[];
+  workspaces: string[];
+};
+
+export type AdminDesignation = {
+  designationCode: string;
+  displayName: string;
+  rank: number;
+};
+
+export function getAdminCompetencies(): Promise<AdminCompetency[]> {
+  return readOk<{ competencies?: AdminCompetency[] }>("/api/admin/competencies").then((body) => body.competencies ?? []);
+}
+
+export function getAdminDesignations(): Promise<AdminDesignation[]> {
+  return readOk<{ designations?: AdminDesignation[] }>("/api/admin/designations").then((body) => body.designations ?? []);
+}
+
+export function getAdminJobRoles(competencyCode?: string): Promise<AdminJobRole[]> {
+  const query = competencyCode ? `?competencyCode=${encodeURIComponent(competencyCode)}` : "";
+  return readOk<{ jobRoles?: AdminJobRole[] }>(`/api/admin/job-roles${query}`).then((body) => body.jobRoles ?? []);
+}
+
+export function getAdminPeople(params: {
+  competencyId?: string;
+  workspace?: string;
+  q?: string;
+}): Promise<AdminPerson[]> {
+  const query = new URLSearchParams();
+  if (params.competencyId) query.set("competencyId", params.competencyId);
+  if (params.workspace) query.set("workspace", params.workspace);
+  if (params.q) query.set("q", params.q);
+  const suffix = query.toString();
+  return readOk<{ people?: AdminPerson[] }>(`/api/admin/people${suffix ? `?${suffix}` : ""}`).then((body) => body.people ?? []);
+}
+
+export async function createAdminCompetency(name: string, code?: string): Promise<AdminCompetency> {
+  const response = await postJson("/api/admin/competencies", { name, code: code ?? "" });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as AdminCompetency;
+}
+
+export async function updateAdminCompetency(competencyId: string, name: string, code?: string): Promise<AdminCompetency> {
+  const response = await fetch(`/api/admin/competencies/${encodeURIComponent(competencyId)}`, {
+    method: "PATCH",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(requestToken ? { RequestVerificationToken: requestToken } : {}),
+    },
+    body: JSON.stringify({ name, code: code ?? "" }),
+  });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as AdminCompetency;
+}
+
+export async function updateAdminPerson(
+  employeeId: string,
+  displayName: string,
+  managerEmail: string,
+  designationCode?: string,
+): Promise<void> {
+  const response = await fetch(`/api/admin/people/${encodeURIComponent(employeeId)}`, {
+    method: "PATCH",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(requestToken ? { RequestVerificationToken: requestToken } : {}),
+    },
+    body: JSON.stringify({ displayName, managerEmail, designationCode: designationCode || undefined }),
+  });
+  if (!response.ok && response.status !== 204) throw new Error(await readError(response));
+}
+
+export async function createAdminPerson(body: {
+  email: string;
+  displayName: string;
+  managerEmail: string;
+  competencyId: string;
+  designationCode: string;
+}): Promise<{ employeeId: string; email: string; displayName: string }> {
+  const response = await postJson("/api/admin/people", body);
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { employeeId: string; email: string; displayName: string };
+}
+
+export async function assignAdminCompetency(email: string, competencyId: string): Promise<void> {
+  const response = await postJson("/api/admin/people/competencies", { email, competencyId });
+  if (!response.ok && response.status !== 204) throw new Error(await readError(response));
+}
+
+export async function createAdminJobProfile(body: {
+  profileName: string;
+  competencyCode: string;
+  frameworkCode?: string;
+  levelCode?: string;
+  purpose?: string;
+  band?: string;
+  family?: string;
+}): Promise<void> {
+  const response = await postJson("/api/admin/job-profiles", body);
+  if (!response.ok) throw new Error(await readError(response));
+}
+
 export function getAdminGrants(): Promise<AdminGrant[]> {
   return readOk<{ grants?: AdminGrant[] }>("/api/admin/grants").then((body) => body.grants ?? []);
 }
@@ -1406,6 +2775,334 @@ export async function signOut(): Promise<void> {
   const response = await postJson("/api/signout", {});
   if (response.status !== 204) throw new Error(await readError(response));
   requestToken = "";
+}
+
+export type ManagerAttention = {
+  yetToBeMapped: number;
+  profilesPending: number;
+  overdue: number;
+  rolesChanged: number;
+  unread: number;
+};
+
+export type ManagerOverview = {
+  attention: ManagerAttention;
+  newRoles: { noticeId: string; variantId: string | null; role: string; version: number; note: string; message: string; at: string }[];
+  summary: { teamSize: number; mapped: number; yetToBeMapped: number; profilesPending: number; averageReadiness: number };
+  recent: { kind: string; summary: string; at: string }[];
+  competencyName: string;
+};
+
+export type ManagerPerson = {
+  employeeId: string;
+  name: string;
+  designation: string;
+  addedOn: string;
+  daysOnTeam: number;
+  profileStatus: string;
+  profilePending: boolean;
+  roleRetired: boolean;
+  overdue: boolean;
+  provisional: boolean;
+  official: boolean;
+  suggestedLevel: string | null;
+  role: string | null;
+  variantId: string | null;
+  level: string | null;
+  track: string | null;
+  readiness: number | null;
+  changed: boolean;
+  versionLabel: string | null;
+  gaps: string[];
+};
+
+export type ManagerProfileSkill = {
+  skillId: string;
+  code: string;
+  name: string;
+  selfLevel: number;
+  managerLevel: number | null;
+  status: string;
+  reason: string | null;
+};
+
+export type ManagerFit = {
+  readinessPct: number;
+  skills: { skillId: string; name: string; target: number; current: number; gap: number; countsForReadiness: boolean; choiceGroup: string | null }[];
+  gaps: { name: string; target: number; current: number; gap: number }[];
+};
+
+export type ManagerPersonDetail = {
+  person: ManagerPerson;
+  tagged: boolean;
+  profileDone: boolean;
+  roleAssigned: boolean;
+  profileSkills: ManagerProfileSkill[];
+  roleFit: ManagerFit | null;
+  history: { role: string; level: string; track: string | null; type: string; from: string; to: string | null; provisional: boolean; endReason: string | null; reason: string | null }[];
+};
+
+export type ManagerRoleCard = {
+  variantId: string;
+  name: string;
+  code: string;
+  version: number;
+  liveOn: string | null;
+  levels: string[];
+  tracks: string[];
+  holders: number;
+};
+
+export type ManagerRoleDetail = ManagerRoleCard & {
+  summary: string;
+  skills: { code: string; name: string; track: string | null; core: boolean; choiceGroup: string | null; targets: Record<string, number> }[];
+};
+
+export type ManagerRoleChange = {
+  variantId: string;
+  role: string;
+  version: number;
+  changes: string[];
+  people: { employeeId: string; name: string; readinessBefore: number | null; readinessAfter: number }[];
+};
+
+export type ManagerGaps = {
+  unconfirmed: number;
+  skills: { code: string; name: string; below: number; inRole: number; people: { employeeId: string; name: string; current: number; target: number }[] }[];
+};
+
+export type ManagerNotice = { id: string; type: string; message: string; at: string; unread: boolean };
+
+export type ManagerChoice = {
+  variantId: string;
+  level?: string | null;
+  track?: string | null;
+  growthVariantId?: string | null;
+  growthLevel?: string | null;
+  growthTrack?: string | null;
+};
+
+export function getManagerOverview(): Promise<ManagerOverview> {
+  return readJson<ManagerOverview>("/api/manager/overview");
+}
+
+export function getManagerTeam(mapped: boolean): Promise<ManagerPerson[]> {
+  return readJson<ManagerPerson[]>(`/api/manager/team?mapped=${mapped ? "true" : "false"}`);
+}
+
+export function getManagerPerson(employeeId: string): Promise<ManagerPersonDetail> {
+  return readJson<ManagerPersonDetail>(`/api/manager/team/${encodeURIComponent(employeeId)}`);
+}
+
+export function previewManagerRole(employeeId: string, variantId: string, level: string, track: string): Promise<ManagerFit> {
+  const query = new URLSearchParams({ variantId, level, track });
+  return readJson<ManagerFit>(`/api/manager/team/${encodeURIComponent(employeeId)}/preview?${query.toString()}`);
+}
+
+export function getManagerRoles(): Promise<ManagerRoleCard[]> {
+  return readJson<ManagerRoleCard[]>("/api/manager/roles");
+}
+
+export function getManagerRole(variantId: string): Promise<ManagerRoleDetail> {
+  return readJson<ManagerRoleDetail>(`/api/manager/roles/${variantId}`);
+}
+
+export function getManagerRoleChange(variantId: string): Promise<ManagerRoleChange> {
+  return readJson<ManagerRoleChange>(`/api/manager/roles/${variantId}/change`);
+}
+
+export function getManagerGaps(role?: string): Promise<ManagerGaps> {
+  return readJson<ManagerGaps>(role ? `/api/manager/skill-gaps?role=${encodeURIComponent(role)}` : "/api/manager/skill-gaps");
+}
+
+export function getManagerNotices(): Promise<ManagerNotice[]> {
+  return readJson<ManagerNotice[]>("/api/manager/notifications");
+}
+
+function managerPost(path: string, body: unknown) {
+  return postJson(path, body).then(async (response) => {
+    if (!response.ok) throw new Error(await readError(response));
+    return response.json() as Promise<unknown>;
+  });
+}
+
+export function assignManagerRole(employeeId: string, choice: ManagerChoice) {
+  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/assign`, choice);
+}
+
+export function preselectManagerRole(employeeId: string, choice: ManagerChoice) {
+  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/preselect`, choice);
+}
+
+export function changeManagerRole(employeeId: string, choice: ManagerChoice & { reason: string }) {
+  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/change`, choice);
+}
+
+export function removeManagerRole(employeeId: string) {
+  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/remove`, {});
+}
+
+export type RoleMappingAssignmentSummary = {
+  assignmentId: string;
+  decisionStatus: string;
+  roleName: string | null;
+  level: string | null;
+  track: string | null;
+  managerComment: string | null;
+  rejectionReason: string | null;
+  proposedAt: string;
+  decidedAt: string | null;
+  replacesAssignmentId: string | null;
+};
+
+export type RoleMappingReportee = {
+  employeeId: string;
+  name: string;
+  profileStatus: string;
+  hasCompleteProfile: boolean;
+  lastRemindedAt: string | null;
+  latestAssignment: RoleMappingAssignmentSummary | null;
+};
+
+export function getManagerRoleMappingReportees(): Promise<RoleMappingReportee[]> {
+  return readJson<RoleMappingReportee[]>("/api/manager/role-mapping/reportees");
+}
+
+export function nudgeManagerProfile(employeeId: string) {
+  return managerPost(`/api/manager/role-mapping/team/${encodeURIComponent(employeeId)}/nudge`, {});
+}
+
+export function assignRoleMappingRole(
+  employeeId: string,
+  body: { variantId: string; level: string; track: string | null; managerComment: string | null },
+) {
+  return managerPost(`/api/manager/role-mapping/team/${encodeURIComponent(employeeId)}/assign`, body);
+}
+
+export type RoleMappingPendingAssignment = {
+  assignmentId: string;
+  roleName: string;
+  level: string;
+  track: string | null;
+  managerComment: string | null;
+  proposedAt: string;
+  managerDisplayName: string;
+};
+
+function employeePost(path: string, body: unknown) {
+  return postJson(path, body).then(async (response) => {
+    if (!response.ok) throw new Error(await readError(response));
+    return response.json() as Promise<unknown>;
+  });
+}
+
+export type EmployeeRoleSkillRow = {
+  skillCode: string;
+  name: string;
+  benchmark: number;
+  verifiedLevel: number | null;
+  status: string | null;
+  isCore: boolean;
+};
+
+export type EmployeeRolePage = {
+  lifecycle: "none" | "pending" | "pursuing" | "active";
+  pending: RoleMappingPendingAssignment | null;
+  banner: { title: string; detail: string } | null;
+  header: {
+    roleName: string;
+    levelCode: string;
+    trackName: string | null;
+    summary: string;
+    chips: { label: string; value: string }[];
+    showTracks: boolean;
+  } | null;
+  coreAtTarget: number;
+  coreAssessable: number;
+  benchmarkAchieved: boolean;
+  sections: { title: string; hint: string | null; skills: EmployeeRoleSkillRow[] }[];
+};
+
+export function getEmployeeRolePage(): Promise<EmployeeRolePage> {
+  return readJson<EmployeeRolePage>("/api/employee/role");
+}
+
+export type EmployeeHomeScreen = {
+  displayName: string;
+  state: "none" | "pending" | "pursuing";
+  roleTitle: string | null;
+  pending: {
+    managerDisplayName: string;
+    managerComment: string | null;
+    assignedRoleTitle: string;
+  } | null;
+  readiness: { met: number; total: number; gaps: number; notAssessed: number };
+  assessments: { readyNow: number; readyForRetake: number; onCooldown: number; locked: boolean };
+  learningPath: { stepsPassed: number; stepsTotal: number; hoursLeft: number; estFinishDate: string | null };
+  studyPace: { hoursPerWeek: number; estFinishDate: string | null };
+  skills: { addedByYou: number; fromRole: number };
+  upNext: {
+    kind: string;
+    tag: string;
+    title: string;
+    meta: string;
+    detail: string;
+    actionLabel: string;
+    primary: boolean;
+    navigate: string;
+  }[];
+};
+
+export function getEmployeeHomeScreen(): Promise<EmployeeHomeScreen> {
+  return readJson<EmployeeHomeScreen>("/api/employee/home");
+}
+
+export function getEmployeeRoleMappingPending(): Promise<RoleMappingPendingAssignment | null> {
+  return readNullableJson<RoleMappingPendingAssignment>("/api/employee/role-mapping/pending");
+}
+
+export function approveEmployeeRoleMapping(assignmentId: string) {
+  return employeePost(`/api/employee/role-mapping/assignments/${assignmentId}/approve`, {});
+}
+
+export function rejectEmployeeRoleMapping(assignmentId: string, reason: string) {
+  return employeePost(`/api/employee/role-mapping/assignments/${assignmentId}/reject`, { reason });
+}
+
+export type EmployeeInAppNotification = {
+  id: string;
+  type: string;
+  message: string;
+  createdAt: string;
+  unread: boolean;
+};
+
+export function getEmployeeNotifications(): Promise<EmployeeInAppNotification[]> {
+  return readJson<EmployeeInAppNotification[]>("/api/employee/notifications");
+}
+
+export function markEmployeeNotificationRead(noticeId: string) {
+  return employeePost(`/api/employee/notifications/${noticeId}/read`, {});
+}
+
+export function confirmManagerSkill(employeeId: string, skillId: string) {
+  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/skills/${skillId}/confirm`, {});
+}
+
+export function adjustManagerSkill(employeeId: string, skillId: string, level: number, reason: string) {
+  return managerPost(`/api/manager/team/${encodeURIComponent(employeeId)}/skills/${skillId}/adjust`, { level, reason });
+}
+
+export function flagMissingRole(employeeId: string | null, note: string) {
+  return managerPost("/api/manager/flags", { employeeId, note });
+}
+
+export function markManagerNoticeRead(noticeId: string) {
+  return managerPost(`/api/manager/notifications/${noticeId}/read`, {});
+}
+
+export function markManagerRoleSeen(variantId: string) {
+  return managerPost(`/api/manager/roles/${variantId}/seen`, {});
 }
 
 export function useShell() {

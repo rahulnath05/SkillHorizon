@@ -83,7 +83,7 @@ The first build takes 5 to 15 minutes. When it finishes, check:
 docker compose ps
 ```
 
-`postgres`, `redis`, `control`, `api`, `worker`, `learning` and `web` should all show `healthy`. `seed` runs once and exits; that is expected.
+`postgres`, `redis`, `api`, `worker`, `learning` and `web` should all show `healthy`. `seed` runs once and exits; that is expected.
 
 Open http://localhost:8080. You should see the sign-in page. The databases are still nearly empty, so load the data next.
 
@@ -96,19 +96,18 @@ bash ../SkillHorizon-data/restore.sh
 ```
 
 The script:
-1. checks the four dump files against `SHA256SUMS.txt`;
+1. checks the dump files against `SHA256SUMS.txt`;
 2. stops the app services (Postgres keeps running);
-3. drops and recreates the four databases;
-4. loads the four dumps;
+3. drops and recreates the databases;
+4. loads the dumps;
 5. starts everything again.
 
 It replaces your local SkillHorizon data and touches nothing else. It takes about a minute.
 
-The four dumps are four separate databases, and the app needs all of them:
+The app uses three PostgreSQL databases (older snapshots may still include a legacy control database; it is ignored):
 
 | Database | Holds |
 |---|---|
-| `skillhorizon_control` | Which services exist and how they find each other |
 | `skillhorizon_domain` | Skills, job roles and targets, people, assignments, audit |
 | `skillhorizon_assessment` | Questions and right answers, sittings, answers, sealed results |
 | `skillhorizon_progress` | Learning paths, tasks, evidence, HALO conversations |
@@ -141,7 +140,7 @@ Each person can sit an assessment once per round. To try again, use another pers
 | Start again | `docker compose up -d` |
 | Pick up new code after `git pull` | `docker compose up -d --build` |
 | Load a newer snapshot | `git -C ../SkillHorizon-data pull`, then `bash ../SkillHorizon-data/restore.sh` |
-| See a service's log | `docker compose logs -f web` (or `api`, `learning`, `worker`, `control`) |
+| See a service's log | `docker compose logs -f web` (or `api`, `learning`, `worker`) |
 
 Restarting `web` signs everyone out. Sign in again.
 

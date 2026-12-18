@@ -46,7 +46,7 @@ public static class ZoneGateExtensions
                 await context.Response.WriteAsJsonAsync(new
                 {
                     title = "Zone routing unavailable",
-                    detail = "The control registry could not be reached. This sign-in was not placed in another zone.",
+                    detail = "Zone routing is temporarily unavailable. Try again in a moment.",
                     status = StatusCodes.Status503ServiceUnavailable,
                     zone = options.ZoneId,
                     correlationId

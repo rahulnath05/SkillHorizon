@@ -43,7 +43,7 @@ export function SignInPage() {
   const { shell, setShell, problem, reload } = useShell();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [userId, setUserId] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
@@ -68,14 +68,14 @@ export function SignInPage() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (userId.trim().length === 0 || password.length === 0) {
-      setError("Enter your user ID and password.");
+    if (email.trim().length === 0 || password.length === 0) {
+      setError("Enter your email and password.");
       return;
     }
     setPending(true);
     setError(null);
     try {
-      setShell(await signIn(userId.trim(), password));
+      setShell(await signIn(email.trim(), password));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Sign-in did not succeed.");
       setPassword("");
@@ -89,17 +89,18 @@ export function SignInPage() {
         <form className="gate-sso sso-form" onSubmit={(event) => void onSubmit(event)} aria-busy={pending} noValidate>
           <span className="sso-mark" aria-hidden="true">S</span>
           <h2>Sign in to SkillHorizon</h2>
-          <p className="sso-sub">Use the user ID and password you were given.</p>
+          <p className="sso-sub">Use your work email and password.</p>
           {error ? <p className="sso-error" role="alert">{error}</p> : null}
           <label className="sso-field">
-            <span>User ID</span>
+            <span>Email</span>
             <input
               name="username"
+              type="email"
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
-              value={userId}
-              onChange={(event) => setUserId(event.target.value)}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
               disabled={pending}
               autoFocus
             />
@@ -121,7 +122,7 @@ export function SignInPage() {
             </span>
           </label>
           <button type="submit" className="sso-go" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
-          <p className="sso-meta">Test zone · one shared password for now</p>
+          <p className="sso-meta">Local zone · password is <span className="mono">password</span></p>
         </form>
       ) : (
         <div className="gate-sso">
@@ -316,8 +317,8 @@ export function RefusedPage() {
   const text = reason === "grant"
     ? "No workspace is held for this sign-in, so there is nothing to open."
     : reason === "unavailable"
-      ? "Zone routing is unavailable. This sign-in was not placed in another zone."
-      : "You are not mapped to a zone. SkillHorizon will not place an unmapped person into another zone.";
+      ? "Zone routing is temporarily unavailable."
+      : "This sign-in is not recognized in the workforce for this deployment.";
 
   async function onSignOut() {
     setPending(true);
@@ -342,7 +343,7 @@ export function RefusedPage() {
         )}
         <p className="sso-note">
           {reason === "unavailable"
-            ? "The control registry could not be reached. This sign-in was not placed in another zone."
+            ? "Routing could not be confirmed. Try again in a moment or sign out and retry."
             : "Sign out, then try a different identity if you are using the local development provider."}
         </p>
         {shell.correlationId ? <p className="sso-meta">Reference <span className="mono">{shell.correlationId}</span></p> : null}

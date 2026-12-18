@@ -1,18 +1,28 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useParams } from "react-router-dom";
+import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Navigate, useParams } from "react-router-dom";
 import {
+  createAdminCompetency,
+  createAdminPerson,
   exportPersonalMetadata,
   getAdminAudit,
+  getAdminCompetencies,
+  getAdminDesignations,
   getAdminExports,
+  getAdminJobRoles,
   getAdminGrants,
   getAdminIntegrations,
   getAdminModels,
+  getAdminPeople,
   getAdminSecurity,
   getMalpracticeCases,
   grantWorkspace,
   openMalpracticeCase,
   revokeWorkspace,
+  type AdminCompetency,
+  type AdminDesignation,
+  type AdminJobRole,
   type AdminGrant,
+  type AdminPerson,
   type AuditRecord,
   type ConnectorStatus,
   type ExportType,
@@ -26,6 +36,8 @@ import { formatAsOf, useTitle } from "./ui";
 import { workspaceCopy } from "./workspaces";
 
 const screens: RailItem[] = [
+  { id: "competencies", label: "Competencies", icon: "◇", pill: "NEW" },
+  { id: "people", label: "People", icon: "👥", pill: "NEW" },
   { id: "access", label: "Access and roles", icon: "✓", pill: "DR-10" },
   { id: "security", label: "Security", icon: "◫", pill: "SP-01" },
   { id: "ai", label: "Responsible AI", icon: "◇", pill: "SP-07" },
@@ -45,13 +57,14 @@ const workspaceCodes = [
 
 export function AdminHome() {
   const { screen } = useParams();
-  const current = screens.some((item) => item.id === screen) ? screen! : "access";
+  if (screen === "setup") {
+    return <Navigate to="/workspace/competencies" replace />;
+  }
+  const current = screens.some((item) => item.id === screen) ? screen! : "competencies";
   const page = screens.find((item) => item.id === current)?.label ?? "Access and roles";
   return (
     <PersonaFrame
       label="Platform admin"
-      kicker="Trust and admin"
-      mark="PA"
       page={page}
       items={screens}
       currentId={current}
@@ -62,8 +75,491 @@ export function AdminHome() {
       {current === "malpractice" ? <MalpracticePage /> : null}
       {current === "integrations" ? <IntegrationsPage /> : null}
       {current === "exports" ? <ExportsPage /> : null}
+      {current === "competencies" ? <CompetenciesPage /> : null}
+      {current === "people" ? <PeoplePage /> : null}
       {current === "access" ? <AccessPage /> : null}
     </PersonaFrame>
+  );
+}
+
+function AddCompetencyDialog({
+  pending,
+  onClose,
+  onSave,
+}: {
+  pending: boolean;
+  onClose: () => void;
+  onSave: (body: { name: string; code: string }) => void;
+}) {
+  const [name, setName] = useState("");
+  const [code, setCode] = useState("");
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="ld-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className="ld-sheet" role="dialog" aria-modal="true" aria-labelledby="add-competency-title">
+        <header>
+          <div>
+            <p>Competency catalogue</p>
+            <h2 id="add-competency-title">Add competency</h2>
+          </div>
+          <button type="button" className="close-x" aria-label="Close" onClick={onClose}>×</button>
+        </header>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSave({ name, code });
+          }}
+        >
+          <label>Name<input value={name} onChange={(event) => setName(event.target.value)} required autoComplete="off" /></label>
+          <label>Code (optional)<input value={code} onChange={(event) => setCode(event.target.value)} placeholder="Derived from the name when empty" autoComplete="off" /></label>
+          <div className="dialog-actions">
+            <button type="button" className="outline-btn" onClick={onClose}>Cancel</button>
+            <button type="submit" className="fill-btn" disabled={pending || name.trim().length === 0}>Save competency</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+function CompetenciesPage() {
+  useTitle("Competencies");
+  const [rows, setRows] = useState<AdminCompetency[] | null>(null);
+  const [expandedCode, setExpandedCode] = useState("");
+  const [jobRoles, setJobRoles] = useState<AdminJobRole[]>([]);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+
+  const load = useCallback(async () => {
+    const list = await getAdminCompetencies();
+    setRows(list);
+  }, []);
+
+  useEffect(() => {
+    void load().catch((error: unknown) => setProblem(error instanceof Error ? error.message : "Competencies could not be loaded."));
+  }, [load]);
+
+  useEffect(() => {
+    if (!expandedCode) {
+      setJobRoles([]);
+      return;
+    }
+    void getAdminJobRoles(expandedCode)
+      .then(setJobRoles)
+      .catch((error: unknown) => setProblem(error instanceof Error ? error.message : "Job roles could not be loaded."));
+  }, [expandedCode]);
+
+  const rolesByCompetency = useMemo(() => jobRoles, [jobRoles]);
+
+  async function run(action: () => Promise<void>, message: string) {
+    setPending(true);
+    setNotice(null);
+    try {
+      await action();
+      await load();
+      if (expandedCode) setJobRoles(await getAdminJobRoles(expandedCode));
+      setProblem(null);
+      setNotice(message);
+    } catch (error: unknown) {
+      setProblem(error instanceof Error ? error.message : "That change was refused.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section data-screen="competencies">
+      <PageHead
+        eyebrow="Competency catalogue"
+        title="Competencies"
+        lede="Expand a row to review job roles and the skills each role expects. People are managed on the People screen."
+        action={(
+          <button type="button" className="fill-btn" disabled={pending} onClick={() => setAddOpen(true)}>
+            Add competency
+          </button>
+        )}
+      />
+      {problem ? <p className="gate-alert" role="alert">{problem}</p> : null}
+      {notice ? <p className="status-note" role="status">{notice}</p> : null}
+      <div className="stat-row">
+        <div className="stat-card">
+          <span className="kicker">Competencies</span>
+          <strong>{rows?.length ?? "—"}</strong>
+          <span className="hint">In the catalogue</span>
+        </div>
+        <div className="stat-card">
+          <span className="kicker">Employees</span>
+          <strong>{rows ? rows.reduce((sum, row) => sum + (row.employeeCount ?? 0), 0) : "—"}</strong>
+          <span className="hint">On the learning path</span>
+        </div>
+        <div className="stat-card">
+          <span className="kicker">Job roles</span>
+          <strong>{rows ? rows.reduce((sum, row) => sum + (row.jobRoleCount ?? 0), 0) : "—"}</strong>
+          <span className="hint">Published profiles</span>
+        </div>
+        <div className="stat-card ink">
+          <span className="kicker">Detail</span>
+          <strong>{expandedCode || "—"}</strong>
+          <span className="hint">Expanded competency code</span>
+        </div>
+      </div>
+      <article className="surface-card">
+        <header>
+          <div>
+            <h2>Catalogue</h2>
+            <p className="card-note">Expand a row to review job roles and skills.</p>
+          </div>
+        </header>
+        {!rows ? <p className="empty-note">Loading competencies…</p> : null}
+        {rows?.length === 0 ? <p className="empty-note">No competency is stored yet.</p> : null}
+        {rows && rows.length > 0 ? (
+        <div className="team-scroll">
+        <table className="team-table">
+          <thead>
+            <tr>
+              <th scope="col" aria-label="Expand" />
+              <th scope="col">Name</th>
+              <th scope="col">Code</th>
+              <th scope="col">Employees</th>
+              <th scope="col">Lead</th>
+              <th scope="col">Job roles</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(rows ?? []).map((row) => {
+              const open = expandedCode === row.code;
+              return (
+                <Fragment key={row.competencyId}>
+                  <tr>
+                    <td>
+                      <button
+                        type="button"
+                        className="admin-expand-btn"
+                        aria-expanded={open}
+                        aria-label={open ? "Hide job roles" : "Show job roles"}
+                        onClick={() => setExpandedCode(open ? "" : row.code)}
+                      >
+                        {open ? "−" : "+"}
+                      </button>
+                    </td>
+                    <td><strong>{row.displayName}</strong></td>
+                    <td><span className="inline-mono">{row.code}</span></td>
+                    <td>{row.employeeCount ?? 0}</td>
+                    <td><span className="inline-mono">{row.leadEmail ?? "—"}</span></td>
+                    <td>{row.jobRoleCount ?? 0}</td>
+                  </tr>
+                  {open ? (
+                    <tr className="admin-nested-row">
+                      <td colSpan={6}>
+                        <div className="team-scroll admin-nested-scroll">
+                        <table className="team-table">
+                          <thead>
+                            <tr>
+                              <th scope="col">Role</th>
+                              <th scope="col">Code</th>
+                              <th scope="col">Band</th>
+                              <th scope="col">Skills (published benchmark)</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {rolesByCompetency.length === 0 ? (
+                              <tr><td colSpan={4}>No job roles for this competency.</td></tr>
+                            ) : null}
+                            {rolesByCompetency.map((role) => (
+                              <tr key={role.profileId}>
+                                <td>
+                                  <strong>{role.displayName}</strong>
+                                  <p className="card-note">{role.purpose}</p>
+                                </td>
+                                <td><span className="inline-mono">{role.code}</span></td>
+                                <td>{role.band}</td>
+                                <td>
+                                  <div className="skill-pills">
+                                    {role.skills.length === 0 ? <span>—</span> : null}
+                                    {role.skills.map((skill) => <span key={skill}>{skill}</span>)}
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : null}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+        </div>
+        ) : null}
+      </article>
+      {addOpen ? (
+        <AddCompetencyDialog
+          pending={pending}
+          onClose={() => setAddOpen(false)}
+          onSave={(body) => {
+            void run(async () => {
+              await createAdminCompetency(body.name, body.code);
+              setAddOpen(false);
+            }, "The competency is stored.");
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+const workspaceFilters = [
+  { value: "", label: "All roles" },
+  { value: "employee", label: "Employee" },
+  { value: "competency_lead", label: "Competency lead" },
+  { value: "learning_and_development", label: "L&D" },
+  { value: "people_manager", label: "People manager" },
+] as const;
+
+function AddEmployeeDialog({
+  competencies,
+  designations,
+  pending,
+  onClose,
+  onSave,
+}: {
+  competencies: AdminCompetency[];
+  designations: AdminDesignation[];
+  pending: boolean;
+  onClose: () => void;
+  onSave: (body: { email: string; displayName: string; managerEmail: string; competencyId: string; designationCode: string }) => void;
+}) {
+  const employeeDesignations = designations.filter((row) => row.designationCode !== "partner");
+  const [email, setEmail] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [managerEmail, setManagerEmail] = useState("");
+  const [competencyId, setCompetencyId] = useState(competencies[0]?.competencyId ?? "");
+  const [designationCode, setDesignationCode] = useState(
+    employeeDesignations[0]?.designationCode ?? "",
+  );
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="ld-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className="ld-sheet" role="dialog" aria-modal="true" aria-labelledby="add-employee-title">
+        <header>
+          <div>
+            <p>Workforce</p>
+            <h2 id="add-employee-title">Add employee</h2>
+          </div>
+          <button type="button" className="close-x" aria-label="Close" onClick={onClose}>×</button>
+        </header>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSave({ email, displayName, managerEmail, competencyId, designationCode });
+          }}
+        >
+          <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="off" /></label>
+          <label>Display name<input value={displayName} onChange={(event) => setDisplayName(event.target.value)} required autoComplete="off" /></label>
+          <label>Manager email<input type="email" value={managerEmail} onChange={(event) => setManagerEmail(event.target.value)} placeholder="Not a competency lead" autoComplete="off" /></label>
+          <label>Competency
+            <select value={competencyId} required onChange={(event) => setCompetencyId(event.target.value)}>
+              {competencies.map((row) => <option key={row.competencyId} value={row.competencyId}>{row.displayName}</option>)}
+            </select>
+          </label>
+          <label>Designation
+            <select value={designationCode} required onChange={(event) => setDesignationCode(event.target.value)}>
+              {employeeDesignations.map((row) => (
+                <option key={row.designationCode} value={row.designationCode}>{row.displayName}</option>
+              ))}
+            </select>
+          </label>
+          <div className="dialog-actions">
+            <button type="button" className="outline-btn" onClick={onClose}>Cancel</button>
+            <button type="submit" className="fill-btn" disabled={pending || competencies.length === 0 || !designationCode}>Save employee</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+function PeoplePage() {
+  useTitle("People");
+  const [competencies, setCompetencies] = useState<AdminCompetency[]>([]);
+  const [designations, setDesignations] = useState<AdminDesignation[]>([]);
+  const [people, setPeople] = useState<AdminPerson[] | null>(null);
+  const [competencyId, setCompetencyId] = useState("");
+  const [workspace, setWorkspace] = useState("");
+  const [search, setSearch] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+
+  const loadPeople = useCallback(async () => {
+    const list = await getAdminPeople({
+      competencyId: competencyId || undefined,
+      workspace: workspace || undefined,
+      q: search.trim() || undefined,
+    });
+    setPeople(list);
+  }, [competencyId, workspace, search]);
+
+  useEffect(() => {
+    void Promise.all([getAdminCompetencies(), getAdminDesignations()])
+      .then(([compList, desList]) => {
+        setCompetencies(compList);
+        setDesignations(desList);
+      })
+      .catch((error: unknown) => setProblem(error instanceof Error ? error.message : "Reference data could not be loaded."));
+  }, []);
+
+  useEffect(() => {
+    void loadPeople().catch((error: unknown) => setProblem(error instanceof Error ? error.message : "People could not be loaded."));
+  }, [loadPeople]);
+
+  async function run(action: () => Promise<void>, message: string) {
+    setPending(true);
+    setNotice(null);
+    try {
+      await action();
+      await loadPeople();
+      setProblem(null);
+      setNotice(message);
+    } catch (error: unknown) {
+      setProblem(error instanceof Error ? error.message : "That change was refused.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function designationLabel(code: string | null | undefined) {
+    if (!code) return "—";
+    return designations.find((row) => row.designationCode === code)?.displayName ?? code;
+  }
+
+  return (
+    <section data-screen="people">
+      <PageHead
+        eyebrow="Workforce"
+        title="People"
+        lede="The workforce directory for this zone. Designation drives the job role for each competency; competency leads use Partner."
+        action={(
+          <button type="button" className="fill-btn" disabled={pending} onClick={() => setAddOpen(true)}>
+            Add employee
+          </button>
+        )}
+      />
+      {problem ? <p className="gate-alert" role="alert">{problem}</p> : null}
+      {notice ? <p className="status-note" role="status">{notice}</p> : null}
+      <div className="stat-row">
+        <div className="stat-card">
+          <span className="kicker">Listed</span>
+          <strong>{people?.length ?? "—"}</strong>
+          <span className="hint">Matching current filters</span>
+        </div>
+        <div className="stat-card">
+          <span className="kicker">Employees</span>
+          <strong>{people ? people.filter((row) => row.workspaces.includes("employee")).length : "—"}</strong>
+          <span className="hint">Hold the employee workspace</span>
+        </div>
+        <div className="stat-card">
+          <span className="kicker">Managers</span>
+          <strong>{people ? people.filter((row) => row.workspaces.includes("people_manager")).length : "—"}</strong>
+          <span className="hint">Hold people manager</span>
+        </div>
+        <div className="stat-card ink">
+          <span className="kicker">Leads & L&D</span>
+          <strong>{people ? people.filter((row) => row.workspaces.includes("competency_lead") || row.workspaces.includes("learning_and_development")).length : "—"}</strong>
+          <span className="hint">Non-employee workspaces</span>
+        </div>
+      </div>
+      <article className="surface-card">
+        <header>
+          <div>
+            <h2>Directory</h2>
+            <p className="card-note">The people stored for this zone</p>
+          </div>
+        </header>
+        <div className="persona-filters" role="search">
+          <label>Search<input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Email, name, or id" /></label>
+          <label>Competency
+            <select value={competencyId} onChange={(event) => setCompetencyId(event.target.value)}>
+              <option value="">All competencies</option>
+              {competencies.map((row) => <option key={row.competencyId} value={row.competencyId}>{row.displayName}</option>)}
+            </select>
+          </label>
+          <label>Workspace role
+            <select value={workspace} onChange={(event) => setWorkspace(event.target.value)}>
+              {workspaceFilters.map((row) => <option key={row.value || "all"} value={row.value}>{row.label}</option>)}
+            </select>
+          </label>
+        </div>
+        {!people ? <p className="empty-note">Loading people…</p> : null}
+        {people?.length === 0 ? <p className="empty-note">No person matches these filters.</p> : null}
+        {people && people.length > 0 ? (
+        <div className="team-scroll">
+        <table className="team-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Competency</th>
+              <th>Designation</th>
+              <th>Job role</th>
+              <th>Manager</th>
+              <th>Workspaces</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(people ?? []).map((row) => (
+                <tr key={row.employeeId}>
+                  <td><strong>{row.displayName}</strong></td>
+                  <td><span className="inline-mono">{row.email}</span></td>
+                  <td>{row.competencies.join(", ") || "—"}</td>
+                  <td>{designationLabel(row.designationCode)}</td>
+                  <td>{row.jobProfileName || "—"}</td>
+                  <td><span className="inline-mono">{row.managerEmail || "—"}</span></td>
+                  <td><span className="inline-mono">{row.workspaces.join(", ") || "—"}</span></td>
+                </tr>
+            ))}
+          </tbody>
+        </table>
+        </div>
+        ) : null}
+      </article>
+      {addOpen ? (
+        <AddEmployeeDialog
+          competencies={competencies}
+          designations={designations}
+          pending={pending}
+          onClose={() => setAddOpen(false)}
+          onSave={(body) => {
+            void run(async () => {
+              await createAdminPerson(body);
+              setAddOpen(false);
+            }, "The employee is stored.");
+          }}
+        />
+      ) : null}
+    </section>
   );
 }
 
@@ -243,7 +739,7 @@ function SecurityPage() {
       <PageHead
         eyebrow="SP-01 · security"
         title="Residency for this zone"
-        lede="Zone residency and connector status are read from the control registry. This page does not change encryption keys."
+        lede="Zone residency and connector status for this deployment. This page does not change encryption keys."
       />
       {problem ? <p className="gate-alert" role="alert">{problem}</p> : null}
       <article className="surface-card">

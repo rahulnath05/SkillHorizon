@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillHorizon · Job roles (design export v2, sample data)</title>
+<style>
+:root{--green:#1F3B2D;--green2:#2E5442;--cream:#F6F1E4;--card:#FFFDF8;--ink:#1E2A22;--muted:#66705F;--line:#E2D9C3;--chip:#ECE4CF;--warn:#8A4B12;--warnbg:#F7EBD9;--err:#9B2C2C;--errbg:#F6E3DF;--ok:#2E6B45;--okbg:#E3EEDF}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:#fff;font-size:14px;line-height:1.4}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 20px 40px}
+.frame{display:flex;flex-wrap:wrap;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--cream);color:var(--ink);min-height:640px}
+.side{flex:1 1 150px;max-width:190px;background:var(--green);color:var(--cream);padding:14px 10px}
+.side .brand{font-weight:600;font-size:14px;margin-bottom:14px}
+.side .nav{display:block;width:100%;text-align:left;font:inherit;font-size:12px;padding:6px 8px;border:0;border-radius:6px;background:var(--green2);color:var(--cream);cursor:pointer}
+.main{flex:999 1 520px;padding:18px;min-width:0}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.h1{font-size:18px;font-weight:600}
+.sub{font-size:12px;color:var(--muted)}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btn{font:inherit;font-size:12px;line-height:16px;padding:6px 11px;border-radius:8px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);white-space:nowrap;display:inline-block}
+.btn.p{border-color:var(--green);background:var(--green);color:var(--cream)}
+.btn.sm{padding:2px 9px;font-size:11px}
+.btn[disabled]{opacity:.45;cursor:default}
+.link{font:inherit;font-size:12px;color:var(--green2);background:none;border:0;padding:0;cursor:pointer}
+.link.err{color:var(--err);font-size:11px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.counts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.count{flex:1 1 140px;padding:10px}
+.count b{display:block;font-size:18px;font-weight:600}
+.count span{font-size:11px;color:var(--muted)}
+.label{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;display:block}
+.in{width:100%;font:inherit;font-size:12px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+textarea.in{resize:vertical}
+.req{color:var(--err)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.bar .in{flex:1 1 240px;width:auto}
+.frow{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-bottom:6px}
+.frow .fl{font-size:11px;color:var(--muted);width:78px}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--chip);color:var(--ink);font:inherit;font-size:11.5px;margin:0 5px 5px 0;white-space:nowrap;cursor:pointer;border:0}
+.chip.on{background:var(--green);color:var(--cream)}
+.chip.static{cursor:default}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border-radius:999px;font-weight:600;white-space:nowrap;background:var(--chip);color:var(--muted)}
+.pill .pv{font-weight:400;color:var(--ink)}
+.pill.s-in-review{background:var(--warnbg);color:var(--warn)}
+.pill.s-approved{background:#E4ECE3;color:var(--green2)}
+.pill.s-active{background:var(--okbg);color:var(--ok)}
+.tbl{overflow-x:auto;padding:0}
+.tin{min-width:820px}
+.tr{display:flex;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:12px;align-items:flex-start}
+.tr.th{padding:8px 14px;align-items:center}
+.tr:last-child{border-bottom:0}
+.c-role{flex:2.2 1 0;min-width:0}.c-lv{flex:1.1 1 0}.c-tr{flex:1 1 0}.c-var{flex:2.4 1 0;display:flex;flex-direction:column;gap:5px}.c-act{flex:0 0 112px;display:flex;gap:6px;justify-content:flex-end}
+.rname{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rname b{font-size:13px}
+.vrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.vrow .vn{min-width:150px}
+.muted{color:var(--muted)}
+.fs{font-size:11px}
+.empty{font-size:12px;color:var(--muted);padding:14px}
+.stepper{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0;padding:4px;background:var(--chip);border-radius:10px}
+.step{flex:1 1 120px;display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:8px;cursor:pointer;background:none;border:0;font:inherit;text-align:left;color:var(--muted)}
+.step.on{background:var(--card);box-shadow:0 0 0 1px var(--line);color:var(--ink);font-weight:600}
+.step .n{width:20px;height:20px;border-radius:999px;flex:none;font-size:11px;text-align:center;line-height:20px;font-weight:600;background:var(--card);color:var(--muted);border:1px solid var(--line)}
+.step.done .n{background:var(--green2);color:var(--cream);border:0}
+.step.on .n{background:var(--green);color:var(--cream);border:0}
+.step.flag .n{background:var(--err);color:var(--cream);border:0}
+.step span.t{font-size:12px}
+.sec-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:10px}
+.sec-h .t{font-size:15px;font-weight:600}
+.split{display:flex;flex-wrap:wrap;gap:12px}
+.chk{display:flex;align-items:center;gap:8px;padding:7px 4px;border-top:1px solid var(--line);cursor:pointer;font-size:12px;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;font-family:inherit;color:inherit;text-align:left}
+.chk:first-of-type{border-top:0}
+.box{width:15px;height:15px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--cream);font-size:10px;text-align:center;line-height:15px;flex:none}
+.box.on{background:var(--green);border-color:var(--green)}
+.srow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid var(--line);font-size:12px}
+.srow:last-child{border-bottom:0}
+.srow .nm{flex:1 1 200px;min-width:0}
+.srow small{font-size:10px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{font:inherit;font-size:11px;padding:3px 9px;cursor:pointer;background:var(--card);color:var(--ink);border:0}
+.seg button.on{background:var(--green);color:var(--cream)}
+.pick{font:inherit;font-size:11px;padding:3px 9px;border-radius:999px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--muted)}
+.pick.on{border-color:var(--green2);background:var(--chip);color:var(--green2)}
+.x{background:none;border:0;cursor:pointer;color:var(--muted);padding:0 4px;font:inherit}
+.tcards{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}
+.tcard{padding:0;flex:1 1 300px;min-width:0}
+.tcard .th{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.legend{display:flex;border-radius:8px;overflow:hidden;margin-bottom:10px;border:1px solid var(--line)}
+.legend div{flex:1 1 0;font-size:11px;padding:5px 8px}
+.banners{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.banner{flex:1 1 260px;font-size:12px;padding:8px 10px;border-radius:8px}
+.banner.ok{background:var(--okbg);color:var(--ok)}
+.banner.bad{background:var(--errbg);color:var(--err)}
+.banner .m{color:var(--muted)}
+.grid{display:grid;gap:6px;padding:4px 12px;align-items:center;font-size:12px}
+.grid.gh{padding:8px 12px;border-bottom:1px solid var(--line);font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.gsec{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--green2);font-weight:600;padding:10px 12px 2px}
+.gcol{text-align:center}
+.cell{text-align:center;cursor:pointer;font-size:12px;padding:5px 0;border-radius:6px;border:1px solid transparent;user-select:none;font-weight:600;background:none;font-family:inherit;color:var(--ink)}
+.cell.zero{border-color:var(--line);font-weight:400}
+.cell.hi{color:var(--cream)}
+.cell.bad{background:var(--errbg)!important;border-color:var(--err);color:var(--ink)}
+.fair{border-top:1px solid var(--line);margin-top:6px;padding:6px 0}
+.fair .f{text-align:center;border-radius:6px;padding:2px 0;font-size:11.5px}
+.fair .f.bad{background:var(--errbg);color:var(--err)}
+.vcards{display:flex;flex-wrap:wrap;gap:12px}
+.vcard{flex:1 1 320px;min-width:0}
+.vtop{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.tsw{font:inherit;font-size:11.5px;padding:3px 10px;border-radius:8px;cursor:pointer;margin:0 6px 4px 0;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.tsw.on{background:var(--green);border-color:var(--green);color:var(--cream)}
+.ovrow{display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 0}
+.ovrow span{flex:1 1 0}
+.ovform{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ovform .in{width:auto}
+.sumrow{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:12px}
+.sumrow .k{width:110px;color:var(--muted);flex:none}
+.sumrow .bad{color:var(--err)}.sumrow .good{color:var(--ok)}
+.box2{margin-top:8px;font-size:12px;padding:8px 10px;border-radius:8px}
+.box2.bad{background:var(--errbg);color:var(--err)}
+.box2.warn{background:var(--warnbg);color:var(--warn)}
+.lead{padding:7px 0;border-top:1px solid var(--line);font-size:12px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.overlay{position:fixed;inset:0;background:rgba(30,42,34,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;z-index:50;overflow-y:auto}
+.overlay[hidden]{display:none}
+.modal{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px;width:100%;max-width:440px}
+.modal.wide{max-width:640px}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.mh .t{font-size:15px;font-weight:600}
+.mf{display:flex;justify-content:flex-end;gap:6px;margin-top:14px}
+.pk{max-height:380px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:4px}
+.pk .area{display:flex;gap:6px;padding:6px 8px;font-size:12.5px;font-weight:600;cursor:pointer;width:100%;background:none;border:0;font-family:inherit;color:inherit;text-align:left}
+.pk .grp{font-size:11.5px;font-weight:600;color:var(--green2);padding:3px 8px}
+.pk .items{border-left:2px solid var(--line);margin-left:8px}
+.pk .it{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;cursor:pointer;font-size:12px;width:100%;background:none;border:0;font-family:inherit;color:inherit;text-align:left}
+.pk .it.on{background:var(--chip)}
+.pk .it.added{opacity:.5;cursor:default}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--green);color:var(--cream);font-size:12px;padding:8px 14px;border-radius:999px;z-index:60}
+.toast[hidden]{display:none}
+/* ---- v2 additions (review, approval, activation, versioning) ---- */
+.pill.s-changes-requested{background:var(--errbg);color:var(--err)}
+.pill.s-retired{background:#EEE9DC;color:#8C8A7C;font-weight:400}
+.pill.s-scheduled{background:#E4ECE3;color:var(--green2)}
+.lv{display:inline-block;min-width:30px;text-align:center;font-size:11px;font-weight:600;padding:3px 0;border-radius:6px;color:var(--ink)}
+.lv.hi{color:var(--cream)}
+.lv.z{border:1px solid var(--line);font-weight:400;color:var(--muted)}
+.lv.ovr{box-shadow:inset 0 -2px 0 var(--warn)}
+.lv.chg{outline:2px solid var(--warn);outline-offset:-2px}
+.lv.cm{position:relative}
+.lv.cm:after{content:"";position:absolute;top:-3px;right:-3px;width:7px;height:7px;border-radius:99px;background:var(--err)}
+.lv.pk{cursor:pointer}
+.strip{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:12px 0}
+.strip .big{flex:1 1 220px;min-width:0}
+.strip .big b{font-size:18px;font-weight:600}
+.prog{height:6px;background:var(--chip);border-radius:99px;overflow:hidden;margin-top:6px}
+.prog i{display:block;height:100%;background:var(--green2)}
+.stc{display:flex;flex-wrap:wrap;gap:6px;flex:2 1 380px}
+.stc .pill b{color:var(--ink);font-weight:600;margin-left:2px}
+.sc{display:flex;flex-direction:column;gap:4px}
+.sc .ln{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:11.5px}
+.sc .cn{min-width:74px;color:var(--ink)}
+.sc .cn.dim{color:var(--muted)}
+.c-sel{flex:0 0 18px;padding-top:1px}
+.cbx{background:none;border:0;padding:0;cursor:pointer}
+.bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 12px;background:var(--green);color:var(--cream);border-radius:10px;margin-bottom:8px;font-size:12px}
+.bulk .sp{flex:1 1 auto}
+.bulk .btn{border-color:var(--card)}
+.cmpwrap{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px}
+.cmpcol{flex:1 1 0;min-width:270px;padding:0}
+.cmpcol .hd{padding:10px 12px;border-bottom:1px solid var(--line)}
+.rg{display:grid;gap:4px;padding:3px 12px;align-items:center;font-size:12px}
+.rg.gh{padding:8px 12px;border-bottom:1px solid var(--line);font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.rg .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rg .nm small{font-size:10px;color:var(--muted)}
+.rg .c{text-align:center}
+.shared{display:inline-block;width:6px;height:6px;border-radius:99px;background:var(--green2);margin-right:5px;vertical-align:middle}
+.tag{display:inline-block;font-size:10px;padding:1px 7px;border-radius:999px;background:var(--chip);color:var(--muted);font-weight:600;white-space:nowrap}
+.tag.sug{background:var(--warnbg);color:var(--warn)}
+.tag.pin{background:#E4ECE3;color:var(--green2)}
+.tag.ok{background:var(--okbg);color:var(--ok)}
+.tag.cyc{background:#E9E4F3;color:#4B3F72}
+.cmt{padding:9px 12px;border-top:1px solid var(--line);font-size:12px}
+.cmt:first-child{border-top:0}
+.cmt .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin-bottom:3px}
+.cmt.done{opacity:.62}
+.cmt .acts{display:flex;gap:6px;margin-top:6px}
+.crrow{display:grid;grid-template-columns:minmax(170px,1.6fr) minmax(200px,auto) minmax(220px,2fr);gap:10px;padding:8px 12px;border-top:1px solid var(--line);align-items:start;font-size:12px}
+.crrow .lvs{display:flex;gap:4px;flex-wrap:wrap}
+.crrow .lvs span.l{display:flex;flex-direction:column;align-items:center;font-size:9.5px;color:var(--muted);gap:2px}
+.lockt{font-size:11px;color:var(--muted)}
+.ev{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:12px}
+.ev:first-child{border-top:0}
+.ev .d{width:84px;color:var(--muted);flex:none}
+.vh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:5px 0;font-size:12px}
+.vh .dt{color:var(--muted);font-size:11px}
+.persona{display:flex;align-items:center;gap:6px}
+.persona .in{width:auto;min-width:250px}
+.dec{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.btn.warn{border-color:var(--err);color:var(--err)}
+.diff{font-size:12px;padding:3px 0}
+.in.sm{padding:4px 8px;font-size:11.5px;width:auto}
+.lists{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.lists .card{flex:1 1 320px;min-width:0}
+.li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:12px}
+.li:first-of-type{border-top:0}
+.li .m{flex:1 1 180px;min-width:0}
+.c-q1{flex:2 1 0;min-width:0}.c-q2{flex:1.3 1 0}.c-q3{flex:.7 1 0}.c-q4{flex:1.3 1 0}.c-q5{flex:1 1 0}.c-q6{flex:0 0 70px;display:flex;justify-content:flex-end}
+.c-a1{flex:2 1 0;min-width:0}.c-a2{flex:1.4 1 0}.c-a3{flex:1.4 1 0}.c-a4{flex:1.6 1 0}.c-a5{flex:0 0 150px}.c-a6{flex:0 0 78px;display:flex;justify-content:flex-end}
+.tr.sel{background:#F3EEE0}
+.tr.click{cursor:pointer}
+.tr.click:hover{background:#F8F4EA}
+.cbx .box,.chk .box{display:inline-block}
+.c-var.sc{flex:3 1 0}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="frame">
+  <div class="side"><div class="brand">SkillHorizon</div><button class="nav" type="button" data-act="home">Job roles</button></div>
+  <div class="main" id="content"></div>
+</div>
+</div>
+<div class="overlay" id="overlay" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+"use strict";
+/* ==========================================================================
+   SAMPLE DATA  (skill IDs are real rows from taxonomy_v5.csv; roles from job_roles_catalog.json)
+   --------------------------------------------------------------------------
+   INITIAL_ROLES: one object per role family (base role).
+     levels   : booleans for [Junior, Mid, Senior, Lead, Principal]
+     common / tracks[].skills : { id, core, pick, t:[target per level, 0 = not required, 1..5 = L1..L5] }
+     variants : one row per competency VERSION. Stores only differences from the base role:
+                off (tracks switched off), ov [{id, li, target}] overrides, ex (excluded ids), add (extra skills)
+                + lifecycle: status draft|in_review|changes_requested|approved|active|retired, version, round,
+                cycle, unchanged, submittedBy/At, approvedBy/At, effectiveFrom/To, scheduledFor,
+                comments [{id, type general|pin|suggest, by, at, skill, li, from, to, text, resolved}], log [{at, by, action, note}]
+   TO WIRE UP A DATABASE: replace loadRoles() / loadTaxonomy() and fill in the api.* hooks. Nothing else changes.
+   ========================================================================== */
+const INITIAL_ROLES = [
+  {"key":"DE","name":"Data Engineer","code":"RF-DE","summary":"Builds and operates reliable batch and streaming pipelines, models data for analytics and runs a cloud data platform.","levels":[true,true,true,true,true],"pickLabel":"Cloud data platform","common":[{"id":"PRG-015","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"PRG-014","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"DNG-043","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"DNG-016","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"DNG-026","core":true,"pick":false,"t":[1,2,3,3,4]},{"id":"DBS-043","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"DBS-001","core":true,"pick":false,"t":[1,2,3,3,4]},{"id":"DNG-050","core":true,"pick":false,"t":[1,2,3,3,4]},{"id":"SEP-047","core":true,"pick":false,"t":[1,2,3,3,4]},{"id":"DNG-034","core":false,"pick":false,"t":[1,1,2,3,3]},{"id":"DMG-011","core":false,"pick":false,"t":[1,2,3,3,4]},{"id":"DBS-060","core":true,"pick":true,"t":[2,3,3,4,4]},{"id":"DBS-073","core":true,"pick":true,"t":[2,3,3,4,4]},{"id":"DBS-061","core":true,"pick":true,"t":[2,3,3,4,4]},{"id":"DBS-085","core":true,"pick":true,"t":[2,3,3,4,4]}],"tracks":[],"variants":[{"id":"DE-DA-v1","comp":"Data & Analytics","version":1,"status":"active","round":1,"off":[],"ov":[{"id":"DNG-043","li":2,"target":4}],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-03-12","approvedBy":"Meera K.","approvedAt":"2026-03-20","effectiveFrom":"2026-04-01","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-03-12","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-03-20","by":"Meera K.","action":"Approved","note":""},{"at":"2026-04-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Apr 2026"}]},{"id":"DE-DA-v2","comp":"Data & Analytics","version":2,"status":"changes_requested","round":1,"off":[],"ov":[{"id":"DNG-043","li":2,"target":4},{"id":"DNG-016","li":1,"target":3}],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-12-08","approvedBy":"","approvedAt":"","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[{"id":"c1","type":"suggest","by":"Meera K.","at":"2026-12-11","skill":"DNG-026","li":1,"from":2,"to":3,"text":"Orchestration is day-one work in our D&A squads.","resolved":false},{"id":"c2","type":"suggest","by":"Meera K.","at":"2026-12-11","skill":"PRG-015","li":2,"from":4,"to":5,"text":"We expect SQL mastery from Senior.","resolved":false},{"id":"c3","type":"pin","by":"Meera K.","at":"2026-12-11","skill":"DMG-011","li":2,"text":"Seniors own data-quality incidents here. Please make this Core.","resolved":false},{"id":"c4","type":"general","by":"Meera K.","at":"2026-12-11","text":"Otherwise good. Keep Microsoft Fabric in the cloud data platform pick list.","resolved":false}],"log":[{"at":"2026-12-02","by":"Kavya N.","action":"Revised","note":"Draft v2 created from v1"},{"at":"2026-12-08","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-12-11","by":"Meera K.","action":"Changes requested","note":"4 comments"}]},{"id":"DE-AT-v1","comp":"Application Technology","version":1,"status":"in_review","round":1,"off":[],"ov":[{"id":"DNG-043","li":2,"target":2},{"id":"DBS-001","li":2,"target":4},{"id":"DBS-001","li":3,"target":4}],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-12-09","approvedBy":"","approvedAt":"","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-12-09","by":"Kavya N.","action":"Submitted","note":"Round 1"}]},{"id":"DE-MS-v1","comp":"Microsoft","version":1,"status":"approved","round":1,"off":[],"ov":[],"ex":["DBS-060","DBS-061"],"add":[{"id":"DNG-074","track":null,"core":true,"t":[1,2,3,4,4]}],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-12-03","approvedBy":"Rohit S.","approvedAt":"2026-12-10","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[{"id":"c5","type":"general","by":"Rohit S.","at":"2026-12-10","text":"Approved. ADF as core is right for our Azure accounts.","resolved":true}],"log":[{"at":"2026-12-03","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-12-10","by":"Rohit S.","action":"Approved with comments","note":""}]}]},
+  {"key":"BE","name":"Backend Developer","code":"RF-BE","summary":"Designs and builds secure, tested APIs and services in one primary backend stack.","levels":[true,true,true,true,true],"pickLabel":"","common":[{"id":"APP-020","core":true,"pick":false,"t":[2,3,4,5,5]},{"id":"PRG-015","core":true,"pick":false,"t":[2,3,3,4,4]},{"id":"SEP-047","core":true,"pick":false,"t":[2,3,3,3,4]},{"id":"SEP-137","core":true,"pick":false,"t":[2,3,3,4,4]},{"id":"SEP-031","core":false,"pick":false,"t":[1,2,3,3,4]},{"id":"SEP-011","core":false,"pick":false,"t":[0,0,2,3,4]}],"tracks":[{"name":".NET","skills":[{"id":"PRG-031","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"PRG-033","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"PRG-035","core":true,"pick":false,"t":[1,2,3,3,4]}]},{"name":"Python","skills":[{"id":"PRG-014","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"PRG-023","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"APP-048","core":true,"pick":false,"t":[1,2,3,3,4]}]},{"name":"Java","skills":[{"id":"PRG-001","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"PRG-021","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"SEP-119","core":true,"pick":false,"t":[1,2,3,3,4]}]}],"variants":[{"id":"BE-AT-v1","comp":"Application Technology","version":1,"status":"retired","round":1,"off":[],"ov":[],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"Ananya R.","approvedAt":"2025-03-18","effectiveFrom":"2025-04-01","effectiveTo":"2026-03-31","scheduledFor":"","comments":[],"log":[{"at":"2025-03-10","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2025-03-18","by":"Ananya R.","action":"Approved","note":""},{"at":"2025-04-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Apr 2025"},{"at":"2026-04-01","by":"System","action":"Retired","note":"Replaced by v2"}]},{"id":"BE-AT-v2","comp":"Application Technology","version":2,"status":"active","round":1,"off":[],"ov":[],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-03-11","approvedBy":"Ananya R.","approvedAt":"2026-03-19","effectiveFrom":"2026-04-01","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-03-11","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-03-19","by":"Ananya R.","action":"Approved","note":""},{"at":"2026-04-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Apr 2026"}]},{"id":"BE-MS-v1","comp":"Microsoft","version":1,"status":"active","round":1,"off":["Python","Java"],"ov":[],"ex":[],"add":[{"id":"CLD-009","track":".NET","core":false,"t":[0,0,2,3,4]}],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"Rohit S.","approvedAt":"2026-03-21","effectiveFrom":"2026-04-01","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-03-12","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-03-21","by":"Rohit S.","action":"Approved","note":""},{"at":"2026-04-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Apr 2026"}]},{"id":"BE-MS-v2","comp":"Microsoft","version":2,"status":"in_review","round":2,"off":["Python","Java"],"ov":[],"ex":[],"add":[{"id":"CLD-009","track":".NET","core":false,"t":[0,0,2,4,4]}],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-12-12","approvedBy":"","approvedAt":"","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[{"id":"c6","type":"suggest","by":"Rohit S.","at":"2026-11-28","skill":"CLD-009","li":3,"from":3,"to":4,"text":"Leads design App Service landing zones.","resolved":true},{"id":"c7","type":"general","by":"Kavya N.","at":"2026-12-12","text":"Round 2: App Service at Lead raised to L4 as suggested.","resolved":true}],"log":[{"at":"2026-11-20","by":"Kavya N.","action":"Revised","note":"Draft v2 created from v1"},{"at":"2026-11-21","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-11-28","by":"Rohit S.","action":"Changes requested","note":"1 comment"},{"at":"2026-12-12","by":"Kavya N.","action":"Resubmitted","note":"Round 2"}]}]},
+  {"key":"CE","name":"Cloud Engineer","code":"RF-CE","summary":"Provisions, secures and operates cloud infrastructure as code on one primary hyperscaler.","levels":[true,true,true,true,true],"pickLabel":"","common":[{"id":"SEP-071","core":true,"pick":false,"t":[1,3,4,4,5]},{"id":"SEP-031","core":true,"pick":false,"t":[2,3,3,4,4]},{"id":"CLD-124","core":true,"pick":false,"t":[2,3,3,4,4]},{"id":"SEP-032","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"SEP-046","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"CLD-001","core":true,"pick":false,"t":[1,2,3,3,4]},{"id":"SEP-085","core":false,"pick":false,"t":[1,2,3,4,4]},{"id":"CLD-005","core":false,"pick":false,"t":[0,1,2,3,4]}],"tracks":[{"name":"AWS","skills":[{"id":"CLD-049","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"CLD-059","core":true,"pick":false,"t":[1,3,4,4,5]},{"id":"CLD-081","core":true,"pick":false,"t":[1,3,4,4,5]},{"id":"CLD-084","core":true,"pick":false,"t":[1,2,3,3,4]}]},{"name":"Azure","skills":[{"id":"CLD-008","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"CLD-016","core":true,"pick":false,"t":[1,3,4,4,5]},{"id":"SEC-009","core":true,"pick":false,"t":[1,3,4,4,5]},{"id":"CLD-035","core":true,"pick":false,"t":[1,2,3,3,4]}]},{"name":"Google Cloud","skills":[{"id":"CLD-093","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"CLD-110","core":true,"pick":false,"t":[1,3,4,4,5]},{"id":"CLD-109","core":true,"pick":false,"t":[1,3,4,4,5]},{"id":"CLD-111","core":true,"pick":false,"t":[1,2,3,3,4]}]}],"variants":[{"id":"CE-AT-v1","comp":"Application Technology","version":1,"status":"active","round":1,"off":[],"ov":[],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"Ananya R.","approvedAt":"2026-09-22","effectiveFrom":"2026-10-01","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-09-15","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-09-22","by":"Ananya R.","action":"Approved","note":""},{"at":"2026-10-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Oct 2026"}]},{"id":"CE-MS-v1","comp":"Microsoft","version":1,"status":"active","round":1,"off":["AWS","Google Cloud"],"ov":[],"ex":[],"add":[{"id":"CLD-026","track":"Azure","core":false,"t":[1,2,3,4,4]}],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"Rohit S.","approvedAt":"2026-03-21","effectiveFrom":"2026-04-01","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-03-14","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-03-21","by":"Rohit S.","action":"Approved","note":""},{"at":"2026-04-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Apr 2026"}]},{"id":"CE-MS-v2","comp":"Microsoft","version":2,"status":"approved","round":1,"off":["AWS","Google Cloud"],"ov":[{"id":"SEP-071","li":0,"target":2}],"ex":[],"add":[{"id":"CLD-026","track":"Azure","core":false,"t":[1,2,3,4,4]}],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-12-05","approvedBy":"Rohit S.","approvedAt":"2026-12-12","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-12-01","by":"Kavya N.","action":"Revised","note":"Draft v2 created from v1"},{"at":"2026-12-05","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-12-12","by":"Rohit S.","action":"Approved","note":""}]}]},
+  {"key":"FE","name":"Frontend Developer","code":"RF-FE","summary":"Builds accessible, fast, well-tested web UIs in one primary framework.","levels":[true,true,true,true,false],"pickLabel":"","common":[{"id":"PRG-013","core":true,"pick":false,"t":[2,3,4,4,0]},{"id":"PRG-012","core":true,"pick":false,"t":[2,3,4,4,0]},{"id":"PRG-010","core":true,"pick":false,"t":[2,3,3,4,0]},{"id":"PRG-011","core":true,"pick":false,"t":[2,3,3,4,0]},{"id":"PRG-042","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"APP-001","core":true,"pick":false,"t":[1,2,3,3,0]},{"id":"SEP-121","core":true,"pick":false,"t":[1,2,3,3,0]},{"id":"APP-002","core":true,"pick":false,"t":[1,2,3,3,0]},{"id":"APP-003","core":false,"pick":false,"t":[0,1,2,3,0]},{"id":"APP-004","core":false,"pick":false,"t":[1,1,2,3,0]}],"tracks":[{"name":"React","skills":[{"id":"PRG-037","core":true,"pick":false,"t":[2,3,4,4,0]}]},{"name":"Angular","skills":[{"id":"PRG-038","core":true,"pick":false,"t":[2,3,4,4,0]}]}],"variants":[{"id":"FE-AT-v1","comp":"Application Technology","version":1,"status":"draft","round":0,"off":[],"ov":[],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"","approvedAt":"","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-12-13","by":"Kavya N.","action":"Created","note":"Draft v1"}]}]},
+  {"key":"BI","name":"Power BI / BI Developer","code":"RF-BI","summary":"Designs semantic models, DAX measures and reports that business users trust and can self-serve from.","levels":[true,true,true,true,false],"pickLabel":"","common":[{"id":"ANL-015","core":true,"pick":false,"t":[2,3,4,4,0]},{"id":"ANL-016","core":true,"pick":false,"t":[2,3,4,4,0]},{"id":"ANL-017","core":true,"pick":false,"t":[2,3,4,4,0]},{"id":"ANL-018","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"ANL-021","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"ANL-032","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"PRG-015","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"ANL-023","core":true,"pick":false,"t":[1,2,3,3,0]},{"id":"ANL-026","core":true,"pick":false,"t":[1,2,3,3,0]},{"id":"ANL-052","core":false,"pick":false,"t":[1,2,3,4,0]},{"id":"ANL-022","core":false,"pick":false,"t":[1,1,2,3,0]}],"tracks":[],"variants":[{"id":"BI-DA-v1","comp":"Data & Analytics","version":1,"status":"active","round":1,"off":[],"ov":[{"id":"ANL-052","li":2,"target":4}],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"Meera K.","approvedAt":"2026-11-10","effectiveFrom":"2026-11-18","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-11-03","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-11-10","by":"Meera K.","action":"Approved","note":""},{"at":"2026-11-18","by":"Kavya N.","action":"Activated","note":"Effective 18 Nov 2026"}]},{"id":"BI-MS-v1","comp":"Microsoft","version":1,"status":"in_review","round":1,"off":[],"ov":[],"ex":[],"add":[{"id":"DBS-085","track":null,"core":false,"t":[0,1,2,3,0]},{"id":"ANL-019","track":null,"core":false,"t":[0,1,2,3,0]}],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-12-10","approvedBy":"","approvedAt":"","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-12-10","by":"Kavya N.","action":"Submitted","note":"Round 1"}]}]},
+  {"key":"GENAI","name":"Generative AI / LLM Engineer","code":"RF-GENAI","summary":"Builds grounded, evaluated and guarded LLM applications from prompt to production.","levels":[true,true,true,true,true],"pickLabel":"LLM platform","common":[{"id":"PRG-014","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"AIM-095","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"AIM-096","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"AIM-106","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"AIM-107","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"AIM-108","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"AIM-124","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"AIM-125","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"AIM-098","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"AIM-140","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"DBS-030","core":true,"pick":false,"t":[1,2,3,3,4]},{"id":"AIM-136","core":false,"pick":false,"t":[1,2,3,3,4]},{"id":"AIM-137","core":false,"pick":false,"t":[0,1,2,3,4]},{"id":"AIM-079","core":true,"pick":true,"t":[2,3,3,4,4]},{"id":"AIM-128","core":true,"pick":true,"t":[2,3,3,4,4]},{"id":"AIM-129","core":true,"pick":true,"t":[2,3,3,4,4]},{"id":"AIM-130","core":true,"pick":true,"t":[2,3,3,4,4]}],"tracks":[],"variants":[{"id":"GENAI-ET-v1","comp":"Emerging Technology","version":1,"status":"approved","round":1,"off":[],"ov":[{"id":"AIM-140","li":1,"target":3}],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-11-25","approvedBy":"Vikram P.","approvedAt":"2026-12-04","effectiveFrom":"","effectiveTo":"","scheduledFor":"2027-01-01","comments":[],"log":[{"at":"2026-11-25","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-12-04","by":"Vikram P.","action":"Approved","note":""},{"at":"2026-12-05","by":"Kavya N.","action":"Scheduled","note":"Goes live 1 Jan 2027"}]},{"id":"GENAI-DA-v1","comp":"Data & Analytics","version":1,"status":"in_review","round":1,"off":[],"ov":[],"ex":[],"add":[{"id":"AIM-113","track":null,"core":true,"t":[1,2,3,4,4]}],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-12-11","approvedBy":"","approvedAt":"","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[{"id":"c8","type":"pin","by":"Meera K.","at":"2026-12-13","skill":"AIM-113","li":1,"text":"Is L2 enough for Mid? Our RAG projects lean on evaluation.","resolved":false}],"log":[{"at":"2026-12-11","by":"Kavya N.","action":"Submitted","note":"Round 1"}]}]},
+  {"key":"MLOPS","name":"MLOps Engineer","code":"RF-MLOPS","summary":"Automates training, deployment, monitoring and retraining of ML models on a managed ML platform.","levels":[true,true,true,true,false],"pickLabel":"ML platform","common":[{"id":"AIM-055","core":true,"pick":false,"t":[2,3,4,4,0]},{"id":"AIM-058","core":true,"pick":false,"t":[2,3,4,4,0]},{"id":"SEP-031","core":true,"pick":false,"t":[2,3,4,4,0]},{"id":"AIM-052","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"AIM-053","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"AIM-054","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"AIM-064","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"AIM-061","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"SEP-032","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"SEP-046","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"AIM-065","core":true,"pick":false,"t":[1,2,3,3,0]},{"id":"AIM-074","core":true,"pick":false,"t":[1,2,3,3,0]},{"id":"AIM-068","core":false,"pick":false,"t":[1,2,3,3,0]},{"id":"AIM-086","core":true,"pick":true,"t":[2,3,3,4,0]},{"id":"AIM-062","core":true,"pick":true,"t":[2,3,3,4,0]},{"id":"AIM-063","core":true,"pick":true,"t":[2,3,3,4,0]},{"id":"DBS-073","core":true,"pick":true,"t":[2,3,3,4,0]}],"tracks":[],"variants":[{"id":"MLOPS-ET-v1","comp":"Emerging Technology","version":1,"status":"active","round":1,"off":[],"ov":[],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"Vikram P.","approvedAt":"2026-11-24","effectiveFrom":"2026-12-01","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-11-17","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-11-24","by":"Vikram P.","action":"Approved","note":""},{"at":"2026-12-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Dec 2026"}]},{"id":"MLOPS-DA-v1","comp":"Data & Analytics","version":1,"status":"active","round":1,"off":[],"ov":[{"id":"AIM-064","li":2,"target":4}],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"Meera K.","approvedAt":"2026-03-25","effectiveFrom":"2026-04-01","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-03-16","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-03-25","by":"Meera K.","action":"Approved","note":""},{"at":"2026-04-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Apr 2026"}]},{"id":"MLOPS-DA-v2","comp":"Data & Analytics","version":2,"status":"in_review","round":1,"off":[],"ov":[{"id":"AIM-064","li":2,"target":4}],"ex":[],"add":[],"cycle":"FY2027","unchanged":true,"submittedBy":"Kavya N.","submittedAt":"2026-12-12","approvedBy":"","approvedAt":"","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-12-12","by":"Kavya N.","action":"Cycle started","note":"FY2027 · cloned from v1"},{"at":"2026-12-12","by":"Kavya N.","action":"Submitted","note":"FY2027 re-confirmation"}]}]},
+  {"key":"AM","name":"Analytics Manager","code":"RF-AM","summary":"Leads an analytics team: owns the metric layer, prioritises use cases and turns insight into decisions. (Illustrative sample role, not in the seed catalog.)","levels":[false,false,true,true,true],"pickLabel":"BI platform","common":[{"id":"ANL-082","core":true,"pick":false,"t":[0,0,3,4,5]},{"id":"ANL-077","core":true,"pick":false,"t":[0,0,3,4,4]},{"id":"ANL-078","core":true,"pick":false,"t":[0,0,3,4,4]},{"id":"ANL-052","core":true,"pick":false,"t":[0,0,3,4,4]},{"id":"ANL-072","core":true,"pick":false,"t":[0,0,3,4,5]},{"id":"DMG-005","core":true,"pick":false,"t":[0,0,2,3,4]},{"id":"ANL-079","core":false,"pick":false,"t":[0,0,2,3,4]},{"id":"ANL-033","core":false,"pick":false,"t":[0,0,3,3,4]},{"id":"ANL-015","core":true,"pick":true,"t":[0,0,2,3,3]},{"id":"ANL-001","core":true,"pick":true,"t":[0,0,2,3,3]}],"tracks":[],"variants":[{"id":"AM-DA-v1","comp":"Data & Analytics","version":1,"status":"in_review","round":1,"off":[],"ov":[],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-12-13","approvedBy":"","approvedAt":"","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-12-13","by":"Kavya N.","action":"Submitted","note":"Round 1"}]},{"id":"AM-MS-v1","comp":"Microsoft","version":1,"status":"draft","round":0,"off":[],"ov":[{"id":"ANL-015","li":2,"target":3}],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"","approvedAt":"","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-12-13","by":"Kavya N.","action":"Created","note":"Draft v1"}]}]}
+];
+const INITIAL_TAXONOMY_SAMPLE = [
+  {"id": "AIM-052", "skill": "Experiment tracking", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "run tracking"},
+  {"id": "AIM-053", "skill": "MLflow", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": ""},
+  {"id": "AIM-054", "skill": "Model registry management", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "model versioning"},
+  {"id": "AIM-055", "skill": "ML pipeline automation", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "ML CI/CD; continuous training"},
+  {"id": "AIM-058", "skill": "Model serving", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "inference endpoints"},
+  {"id": "AIM-061", "skill": "Containerised model deployment", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "Docker for ML"},
+  {"id": "AIM-062", "skill": "Amazon SageMaker", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "SageMaker"},
+  {"id": "AIM-063", "skill": "Google Vertex AI", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "Vertex AI"},
+  {"id": "AIM-064", "skill": "Model monitoring", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "ML observability"},
+  {"id": "AIM-065", "skill": "Drift detection", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "data drift; concept drift"},
+  {"id": "AIM-068", "skill": "Feature store design", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "feature platform"},
+  {"id": "AIM-074", "skill": "ML model testing", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": ""},
+  {"id": "AIM-079", "skill": "Azure OpenAI", "area": "AI, machine learning & generative AI", "group": "Microsoft Azure AI & machine learning", "aliases": "Azure OpenAI Service"},
+  {"id": "AIM-086", "skill": "Azure Machine Learning", "area": "AI, machine learning & generative AI", "group": "Microsoft Azure AI & machine learning", "aliases": "Azure ML; DP-100"},
+  {"id": "AIM-095", "skill": "Large language model concepts", "area": "AI, machine learning & generative AI", "group": "Generative AI foundations", "aliases": "LLM fundamentals"},
+  {"id": "AIM-096", "skill": "Prompt engineering", "area": "AI, machine learning & generative AI", "group": "Generative AI foundations", "aliases": "prompt design"},
+  {"id": "AIM-098", "skill": "LLM evaluation", "area": "AI, machine learning & generative AI", "group": "Generative AI foundations", "aliases": "evals; LLM-as-judge"},
+  {"id": "AIM-106", "skill": "Retrieval-augmented generation (RAG)", "area": "AI, machine learning & generative AI", "group": "Retrieval-augmented generation", "aliases": "RAG"},
+  {"id": "AIM-107", "skill": "Embeddings", "area": "AI, machine learning & generative AI", "group": "Retrieval-augmented generation", "aliases": "text embeddings"},
+  {"id": "AIM-108", "skill": "Chunking & indexing strategies", "area": "AI, machine learning & generative AI", "group": "Retrieval-augmented generation", "aliases": "document chunking"},
+  {"id": "AIM-113", "skill": "RAG evaluation", "area": "AI, machine learning & generative AI", "group": "Retrieval-augmented generation", "aliases": "retrieval metrics"},
+  {"id": "AIM-124", "skill": "LLM application architecture", "area": "AI, machine learning & generative AI", "group": "Generative AI application development", "aliases": "LLM app patterns"},
+  {"id": "AIM-125", "skill": "Function calling & structured output", "area": "AI, machine learning & generative AI", "group": "Generative AI application development", "aliases": "tool calling; JSON mode"},
+  {"id": "AIM-128", "skill": "OpenAI API", "area": "AI, machine learning & generative AI", "group": "Generative AI application development", "aliases": "GPT API"},
+  {"id": "AIM-129", "skill": "Anthropic Claude API", "area": "AI, machine learning & generative AI", "group": "Generative AI application development", "aliases": "Claude"},
+  {"id": "AIM-130", "skill": "Google Gemini API", "area": "AI, machine learning & generative AI", "group": "Generative AI application development", "aliases": "Gemini"},
+  {"id": "AIM-136", "skill": "LLM observability", "area": "AI, machine learning & generative AI", "group": "LLMOps & guardrails", "aliases": "LLM tracing; LangSmith"},
+  {"id": "AIM-137", "skill": "LLM cost & latency optimisation", "area": "AI, machine learning & generative AI", "group": "LLMOps & guardrails", "aliases": "prompt caching"},
+  {"id": "AIM-140", "skill": "LLM guardrails", "area": "AI, machine learning & generative AI", "group": "LLMOps & guardrails", "aliases": "output filters"},
+  {"id": "ANL-001", "skill": "Tableau", "area": "Analytics & business intelligence", "group": "BI platforms", "aliases": "Tableau Desktop; Tableau Cloud"},
+  {"id": "ANL-003", "skill": "Looker", "area": "Analytics & business intelligence", "group": "BI platforms", "aliases": "LookML"},
+  {"id": "ANL-015", "skill": "Power BI Desktop", "area": "Analytics & business intelligence", "group": "Microsoft Power BI", "aliases": "Power BI; PL-300"},
+  {"id": "ANL-016", "skill": "Power BI semantic models", "area": "Analytics & business intelligence", "group": "Microsoft Power BI", "aliases": "Power BI datasets; tabular models; DP-600"},
+  {"id": "ANL-017", "skill": "DAX", "area": "Analytics & business intelligence", "group": "Microsoft Power BI", "aliases": "Data Analysis Expressions"},
+  {"id": "ANL-018", "skill": "Power Query (M)", "area": "Analytics & business intelligence", "group": "Microsoft Power BI", "aliases": "M language"},
+  {"id": "ANL-019", "skill": "Direct Lake & DirectQuery modelling", "area": "Analytics & business intelligence", "group": "Microsoft Power BI", "aliases": "composite models"},
+  {"id": "ANL-021", "skill": "Power BI report design", "area": "Analytics & business intelligence", "group": "Microsoft Power BI", "aliases": "Power BI dashboards"},
+  {"id": "ANL-022", "skill": "Power BI Service administration", "area": "Analytics & business intelligence", "group": "Microsoft Power BI", "aliases": "Power BI admin; workspaces"},
+  {"id": "ANL-023", "skill": "Power BI row-level security", "area": "Analytics & business intelligence", "group": "Microsoft Power BI", "aliases": "RLS"},
+  {"id": "ANL-026", "skill": "Power BI performance optimisation", "area": "Analytics & business intelligence", "group": "Microsoft Power BI", "aliases": "DAX Studio"},
+  {"id": "ANL-032", "skill": "Dashboard design", "area": "Analytics & business intelligence", "group": "Reporting & dashboard design", "aliases": "dashboard UX"},
+  {"id": "ANL-033", "skill": "Data visualisation", "area": "Analytics & business intelligence", "group": "Reporting & dashboard design", "aliases": "charting; visual analytics"},
+  {"id": "ANL-052", "skill": "KPI & metric definition", "area": "Analytics & business intelligence", "group": "Semantic layer & metrics", "aliases": "KPI design; metric trees"},
+  {"id": "ANL-072", "skill": "Data storytelling", "area": "Analytics & business intelligence", "group": "Data storytelling & analytics translation", "aliases": "narrative with data"},
+  {"id": "ANL-077", "skill": "Analytics use-case prioritisation", "area": "Analytics & business intelligence", "group": "Data storytelling & analytics translation", "aliases": "value framing"},
+  {"id": "ANL-078", "skill": "Data product management", "area": "Analytics & business intelligence", "group": "Data storytelling & analytics translation", "aliases": "data product owner"},
+  {"id": "ANL-079", "skill": "Data literacy coaching", "area": "Analytics & business intelligence", "group": "Data storytelling & analytics translation", "aliases": "data literacy enablement"},
+  {"id": "ANL-082", "skill": "Stakeholder management for analytics", "area": "Analytics & business intelligence", "group": "Data storytelling & analytics translation", "aliases": "stakeholder alignment"},
+  {"id": "APP-001", "skill": "Web accessibility", "area": "Application development & low-code", "group": "Frontend & web engineering", "aliases": "WCAG; a11y"},
+  {"id": "APP-002", "skill": "Responsive web design", "area": "Application development & low-code", "group": "Frontend & web engineering", "aliases": "mobile-first design"},
+  {"id": "APP-003", "skill": "Web performance optimisation", "area": "Application development & low-code", "group": "Frontend & web engineering", "aliases": "Core Web Vitals; Lighthouse"},
+  {"id": "APP-004", "skill": "Design systems", "area": "Application development & low-code", "group": "Frontend & web engineering", "aliases": "component libraries; Storybook"},
+  {"id": "APP-020", "skill": "REST API design", "area": "Application development & low-code", "group": "API design & management", "aliases": "RESTful APIs"},
+  {"id": "APP-048", "skill": "ORM & data access", "area": "Application development & low-code", "group": "Backend engineering practices", "aliases": "Hibernate; JPA"},
+  {"id": "CLD-001", "skill": "Cloud computing fundamentals", "area": "Cloud platforms & infrastructure", "group": "Cloud foundations, architecture & FinOps", "aliases": "IaaS; PaaS; SaaS"},
+  {"id": "CLD-005", "skill": "FinOps & cloud cost optimisation", "area": "Cloud platforms & infrastructure", "group": "Cloud foundations, architecture & FinOps", "aliases": "FinOps; cloud financial management"},
+  {"id": "CLD-008", "skill": "Azure Virtual Machines", "area": "Cloud platforms & infrastructure", "group": "Microsoft Azure compute", "aliases": "Azure VMs"},
+  {"id": "CLD-009", "skill": "Azure App Service", "area": "Cloud platforms & infrastructure", "group": "Microsoft Azure compute", "aliases": "Web Apps"},
+  {"id": "CLD-016", "skill": "Azure Virtual Network design", "area": "Cloud platforms & infrastructure", "group": "Microsoft Azure networking", "aliases": "VNet; hub-and-spoke"},
+  {"id": "CLD-026", "skill": "Bicep", "area": "Cloud platforms & infrastructure", "group": "Microsoft Azure storage, governance & deployment", "aliases": "Azure Bicep"},
+  {"id": "CLD-035", "skill": "Azure Monitor", "area": "Cloud platforms & infrastructure", "group": "Microsoft Azure operations & hybrid", "aliases": "Log Analytics; Application Insights"},
+  {"id": "CLD-049", "skill": "Amazon EC2", "area": "Cloud platforms & infrastructure", "group": "AWS compute & containers", "aliases": "EC2; Elastic Compute Cloud"},
+  {"id": "CLD-050", "skill": "AWS Lambda", "area": "Cloud platforms & infrastructure", "group": "AWS compute & containers", "aliases": "Lambda; AWS serverless"},
+  {"id": "CLD-059", "skill": "Amazon VPC", "area": "Cloud platforms & infrastructure", "group": "AWS storage & networking", "aliases": "VPC; Virtual Private Cloud"},
+  {"id": "CLD-081", "skill": "AWS IAM", "area": "Cloud platforms & infrastructure", "group": "AWS integration, security & operations", "aliases": "Identity and Access Management"},
+  {"id": "CLD-084", "skill": "Amazon CloudWatch", "area": "Cloud platforms & infrastructure", "group": "AWS integration, security & operations", "aliases": "CloudWatch"},
+  {"id": "CLD-093", "skill": "Google Compute Engine", "area": "Cloud platforms & infrastructure", "group": "Google Cloud compute & containers", "aliases": "GCE; Compute Engine"},
+  {"id": "CLD-109", "skill": "Google Cloud IAM", "area": "Cloud platforms & infrastructure", "group": "Google Cloud operations & governance", "aliases": "Cloud IAM"},
+  {"id": "CLD-110", "skill": "Google Cloud VPC", "area": "Cloud platforms & infrastructure", "group": "Google Cloud operations & governance", "aliases": "VPC networks"},
+  {"id": "CLD-111", "skill": "Google Cloud Operations suite", "area": "Cloud platforms & infrastructure", "group": "Google Cloud operations & governance", "aliases": "Cloud Monitoring; Cloud Logging; Stackdriver"},
+  {"id": "CLD-124", "skill": "Linux administration", "area": "Cloud platforms & infrastructure", "group": "Operating systems, virtualisation & networking", "aliases": "RHEL; Ubuntu"},
+  {"id": "DBS-001", "skill": "PostgreSQL", "area": "Databases & data storage", "group": "Relational databases", "aliases": "Postgres"},
+  {"id": "DBS-030", "skill": "Vector databases", "area": "Databases & data storage", "group": "Vector databases & search", "aliases": "vector store; embedding store"},
+  {"id": "DBS-043", "skill": "Dimensional modelling", "area": "Databases & data storage", "group": "Database design & modelling", "aliases": "Kimball; star schema"},
+  {"id": "DBS-060", "skill": "Snowflake", "area": "Databases & data storage", "group": "Cloud data warehouses", "aliases": "Snowflake Data Cloud"},
+  {"id": "DBS-061", "skill": "Google BigQuery", "area": "Databases & data storage", "group": "Cloud data warehouses", "aliases": "BigQuery"},
+  {"id": "DBS-062", "skill": "Amazon Redshift", "area": "Databases & data storage", "group": "Cloud data warehouses", "aliases": "Redshift"},
+  {"id": "DBS-073", "skill": "Databricks", "area": "Databases & data storage", "group": "Lakehouse platforms & data lakes", "aliases": "Databricks Lakehouse; see also Azure Databricks (Microsoft)"},
+  {"id": "DBS-085", "skill": "Microsoft Fabric", "area": "Databases & data storage", "group": "Microsoft Fabric data platform", "aliases": "Fabric; DP-700"},
+  {"id": "DMG-005", "skill": "Data strategy", "area": "Data management & governance", "group": "Data governance", "aliases": "data & analytics strategy"},
+  {"id": "DMG-011", "skill": "Data quality rules & monitoring", "area": "Data management & governance", "group": "Data quality", "aliases": "DQ rules; data validation"},
+  {"id": "DNG-016", "skill": "ELT design", "area": "Data engineering & integration", "group": "Data transformation & analytics engineering", "aliases": "extract-load-transform"},
+  {"id": "DNG-018", "skill": "dbt", "area": "Data engineering & integration", "group": "Data transformation & analytics engineering", "aliases": "data build tool; dbt Core; dbt Cloud"},
+  {"id": "DNG-026", "skill": "Apache Airflow", "area": "Data engineering & integration", "group": "Pipeline orchestration", "aliases": "Airflow; MWAA; Cloud Composer"},
+  {"id": "DNG-034", "skill": "Apache Kafka", "area": "Data engineering & integration", "group": "Streaming & real-time data", "aliases": "Kafka; Confluent"},
+  {"id": "DNG-043", "skill": "Apache Spark", "area": "Data engineering & integration", "group": "Big data processing", "aliases": "Spark; PySpark"},
+  {"id": "DNG-050", "skill": "Data pipeline testing", "area": "Data engineering & integration", "group": "Data platform operations", "aliases": "pipeline unit tests; data tests"},
+  {"id": "DNG-074", "skill": "Azure Data Factory", "area": "Data engineering & integration", "group": "Microsoft Azure data services", "aliases": "ADF"},
+  {"id": "PRG-001", "skill": "Java", "area": "Programming languages & frameworks", "group": "General-purpose programming languages", "aliases": "Java SE"},
+  {"id": "PRG-003", "skill": "Node.js", "area": "Programming languages & frameworks", "group": "General-purpose programming languages", "aliases": "Node"},
+  {"id": "PRG-010", "skill": "HTML", "area": "Programming languages & frameworks", "group": "Web languages & markup", "aliases": "HTML5; semantic HTML"},
+  {"id": "PRG-011", "skill": "CSS", "area": "Programming languages & frameworks", "group": "Web languages & markup", "aliases": "CSS3; Flexbox; Grid"},
+  {"id": "PRG-012", "skill": "JavaScript", "area": "Programming languages & frameworks", "group": "Web languages & markup", "aliases": "JS; ECMAScript"},
+  {"id": "PRG-013", "skill": "TypeScript", "area": "Programming languages & frameworks", "group": "Web languages & markup", "aliases": "TS"},
+  {"id": "PRG-014", "skill": "Python programming", "area": "Programming languages & frameworks", "group": "Data & scripting languages", "aliases": "Python; Python scripting"},
+  {"id": "PRG-015", "skill": "SQL", "area": "Programming languages & frameworks", "group": "Data & scripting languages", "aliases": "structured query language; ANSI SQL"},
+  {"id": "PRG-021", "skill": "Spring Boot", "area": "Programming languages & frameworks", "group": "Backend frameworks", "aliases": "Spring; Spring Framework"},
+  {"id": "PRG-023", "skill": "FastAPI", "area": "Programming languages & frameworks", "group": "Backend frameworks", "aliases": ""},
+  {"id": "PRG-031", "skill": "C#", "area": "Programming languages & frameworks", "group": ".NET development", "aliases": "C sharp"},
+  {"id": "PRG-033", "skill": "ASP.NET Core", "area": "Programming languages & frameworks", "group": ".NET development", "aliases": ""},
+  {"id": "PRG-035", "skill": "Entity Framework Core", "area": "Programming languages & frameworks", "group": ".NET development", "aliases": "EF Core"},
+  {"id": "PRG-037", "skill": "React", "area": "Programming languages & frameworks", "group": "Frontend frameworks & tooling", "aliases": "React.js"},
+  {"id": "PRG-038", "skill": "Angular", "area": "Programming languages & frameworks", "group": "Frontend frameworks & tooling", "aliases": ""},
+  {"id": "PRG-039", "skill": "Vue.js", "area": "Programming languages & frameworks", "group": "Frontend frameworks & tooling", "aliases": "Vue; Nuxt"},
+  {"id": "PRG-040", "skill": "Next.js", "area": "Programming languages & frameworks", "group": "Frontend frameworks & tooling", "aliases": ""},
+  {"id": "PRG-042", "skill": "Frontend state management", "area": "Programming languages & frameworks", "group": "Frontend frameworks & tooling", "aliases": "Redux; NgRx; Zustand"},
+  {"id": "SEC-009", "skill": "Microsoft Entra ID", "area": "Security & identity", "group": "Microsoft Entra identity & access", "aliases": "Azure AD; SC-300"},
+  {"id": "SEP-011", "skill": "System design", "area": "Software engineering, DevOps & quality", "group": "Software architecture", "aliases": "scalability design"},
+  {"id": "SEP-031", "skill": "Docker", "area": "Software engineering, DevOps & quality", "group": "Containers & Kubernetes", "aliases": "containers"},
+  {"id": "SEP-032", "skill": "Kubernetes", "area": "Software engineering, DevOps & quality", "group": "Containers & Kubernetes", "aliases": "K8s"},
+  {"id": "SEP-046", "skill": "CI/CD pipeline design", "area": "Software engineering, DevOps & quality", "group": "CI/CD, Git & GitOps", "aliases": "continuous delivery"},
+  {"id": "SEP-047", "skill": "Git", "area": "Software engineering, DevOps & quality", "group": "CI/CD, Git & GitOps", "aliases": "version control"},
+  {"id": "SEP-064", "skill": "GitHub Actions", "area": "Software engineering, DevOps & quality", "group": "Microsoft Azure DevOps & GitHub", "aliases": "GH-200"},
+  {"id": "SEP-071", "skill": "Terraform", "area": "Software engineering, DevOps & quality", "group": "Infrastructure as code & configuration", "aliases": "OpenTofu; HashiCorp Terraform"},
+  {"id": "SEP-085", "skill": "Incident management", "area": "Software engineering, DevOps & quality", "group": "Observability, SRE & platform engineering", "aliases": "on-call; postmortems"},
+  {"id": "SEP-108", "skill": "Playwright", "area": "Software engineering, DevOps & quality", "group": "Test automation", "aliases": ""},
+  {"id": "SEP-119", "skill": "JUnit", "area": "Software engineering, DevOps & quality", "group": "Test automation", "aliases": ""},
+  {"id": "SEP-120", "skill": "pytest", "area": "Software engineering, DevOps & quality", "group": "Test automation", "aliases": ""},
+  {"id": "SEP-121", "skill": "Jest", "area": "Software engineering, DevOps & quality", "group": "Test automation", "aliases": ""},
+  {"id": "SEP-137", "skill": "Unit testing", "area": "Software engineering, DevOps & quality", "group": "Engineering quality practices", "aliases": "JUnit; pytest; Jest"}
+];
+
+/* ---------------- shared constants + helpers (same in all three SkillHorizon v2 exports) ---------------- */
+const COMPETENCIES = [
+  { name: "Data & Analytics", short: "D&A", lead: "Meera K." },
+  { name: "Microsoft", short: "Microsoft", lead: "Rohit S." },
+  { name: "Application Technology", short: "AppTech", lead: "Ananya R." },
+  { name: "Emerging Technology", short: "Emerging", lead: "Vikram P." }
+];
+const LEVELS = [
+  { name: "Junior", band: "Associate / Engineer · G1–G2" },
+  { name: "Mid", band: "Senior Engineer · G3" },
+  { name: "Senior", band: "Lead Engineer / Specialist · G4" },
+  { name: "Lead", band: "Principal / Architect · G5" },
+  { name: "Principal", band: "Distinguished / Fellow · G6", optional: true }
+];
+const SCALE = ["—", "Awareness", "Working", "Practitioner", "Advanced", "Authority"];
+const SHADE = ["transparent", "#ECE4CF", "#D9CFB2", "#A9B8A0", "#2E5442", "#1F3B2D"];
+/* variant lifecycle: draft -> in_review -> (changes_requested -> in_review round n+1) -> approved -> active -> retired */
+const STATUSES = ["draft", "in_review", "changes_requested", "approved", "active", "retired"];
+const STATUS_LABEL = { draft: "Draft", in_review: "In review", changes_requested: "Changes requested", approved: "Approved", active: "Active", retired: "Retired", scheduled: "Scheduled" };
+const L_AND_D = "Kavya N.";               // signed-in L&D user (sample)
+const TODAY = "2026-12-14";                // sample "today"; use new Date().toISOString().slice(0, 10) in the app
+
+const $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+function copy(x) { return JSON.parse(JSON.stringify(x)); }
+function sum(a) { return a.reduce(function (t, v) { return t + v; }, 0); }
+let tmap = {};
+function sname(id) { return tmap[id] ? tmap[id].skill : id; }
+let toastTimer = 0;
+function toast(msg, bad) {
+  const t = $("toast"); t.textContent = (bad ? "! " : "✓ ") + msg; t.style.background = bad ? "var(--err)" : ""; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 3600);
+}
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function fmt(d) { if (!d) return "—"; const p = d.split("-"); return parseInt(p[2], 10) + " " + MON[parseInt(p[1], 10) - 1] + " " + p[0]; }
+function compShort(c) { const x = COMPETENCIES.find(function (y) { return y.name === c; }); return x ? x.short : c; }
+function leadOf(c) { const x = COMPETENCIES.find(function (y) { return y.name === c; }); return x ? x.lead : ""; }
+function compIdx(c) { return COMPETENCIES.findIndex(function (y) { return y.name === c; }); }
+function pillHtml(status, ver, extra) {
+  return '<span class="pill s-' + status.replace(/_/g, "-") + '">' + (ver ? '<span class="pv">v' + esc(ver) + "</span>" : "") + "● " + esc(STATUS_LABEL[status] || status) + (extra ? " " + esc(extra) : "") + "</span>";
+}
+function boxHtml(on) { return '<span class="box' + (on ? " on" : "") + '">' + (on ? "✓" : "") + "</span>"; }
+function lvChip(v, cls, title, attrs) {
+  return '<span class="lv' + (v ? (v >= 4 ? " hi" : "") : " z") + (cls ? " " + cls : "") + '" style="' + (v ? "background:" + SHADE[v] : "") + '"' + (title ? ' title="' + esc(title) + '"' : "") + (attrs || "") + ">" + (v ? "L" + v : "—") + "</span>";
+}
+function selLevels(r) { const o = []; LEVELS.forEach(function (_, i) { if (r.levels[i]) o.push(i); }); return o; }
+function allSkillRefs(r) {
+  const o = r.common.map(function (s) { return { sec: "c", s: s }; });
+  r.tracks.forEach(function (t) { t.skills.forEach(function (s) { o.push({ sec: "t:" + t.name, s: s }); }); });
+  return o;
+}
+function findSkill(r, id) { const x = allSkillRefs(r).find(function (y) { return y.s.id === id; }); return x ? x.s : null; }
+
+/* Resolved variant = base role − excluded skills − switched-off tracks + extra skills, with overrides applied.
+   Each resolved skill carries ovl:{levelIndex:true} for overridden cells and extra:true for variant-only skills. */
+function resolve(r, v) {
+  const R = copy(r), ex = v.ex || [];
+  R.common = R.common.filter(function (s) { return ex.indexOf(s.id) < 0; });
+  R.tracks = R.tracks.filter(function (t) { return v.off.indexOf(t.name) < 0; });
+  R.tracks.forEach(function (t) { t.skills = t.skills.filter(function (s) { return ex.indexOf(s.id) < 0; }); });
+  (v.add || []).forEach(function (a) {
+    const s = { id: a.id, core: a.core, pick: false, t: a.t.slice(), extra: true };
+    const t = a.track ? R.tracks.find(function (x) { return x.name === a.track; }) : null;
+    if (a.track && !t) return;
+    (t ? t.skills : R.common).push(s);
+  });
+  v.ov.forEach(function (o) { const s = findSkill(R, o.id); if (s) { s.t[o.li] = o.target; s.ovl = s.ovl || {}; s.ovl[o.li] = true; } });
+  return R;
+}
+/* guardrails: progression (targets never drop at a higher level) and track fairness (same skill count + points per level) */
+function guard(r) {
+  const sel = selLevels(r), bad = {}, drops = [];
+  function check(sec, s) {
+    for (let k = 1; k < sel.length; k++) {
+      const a = s.t[sel[k - 1]], b = s.t[sel[k]];
+      if (b < a) { bad[sec + "|" + s.id + "|" + sel[k]] = 1; drops.push(sname(s.id) + ": " + LEVELS[sel[k]].name + " " + (b ? "L" + b : "—") + " is below " + LEVELS[sel[k - 1]].name + " L" + a); }
+    }
+  }
+  r.common.forEach(function (s) { check("c", s); });
+  r.tracks.forEach(function (t) { t.skills.forEach(function (s) { check("t:" + t.name, s); }); });
+  const fair = sel.map(function (li) {
+    const per = r.tracks.map(function (t) { return { name: t.name, n: t.skills.filter(function (s) { return s.t[li] > 0; }).length, pts: sum(t.skills.map(function (s) { return s.t[li]; })) }; });
+    const picks = r.common.filter(function (s) { return s.pick; }).map(function (s) { return s.t[li]; });
+    const common = sum(r.common.filter(function (s) { return !s.pick; }).map(function (s) { return s.t[li]; })) + (picks.length ? Math.max.apply(null, picks) : 0);
+    const ns = {}, ps = {}; per.forEach(function (p) { ns[p.n] = 1; ps[p.pts] = 1; });
+    return { li: li, common: common, per: per, ok: per.length < 2 || (Object.keys(ns).length === 1 && Object.keys(ps).length === 1) };
+  });
+  return { bad: bad, drops: drops, fair: fair, uneven: fair.filter(function (f) { return !f.ok; }).map(function (f) { return LEVELS[f.li].name; }) };
+}
+/* read-only levels × skills grid (L1–L5 chips). opts: { marks:{ "id|li": "chg"|... }, comments:{ "id|li": n }, pickable:bool, only:[ids] } */
+function roGrid(R, opts) {
+  opts = opts || {};
+  const sel = selLevels(R), cols = "minmax(150px,2.2fr) repeat(" + Math.max(1, sel.length) + ",minmax(40px,.6fr))";
+  function rows(list) {
+    return list.filter(function (s) { return !opts.only || opts.only.indexOf(s.id) >= 0; }).map(function (s) {
+      return '<div class="rg" style="grid-template-columns:' + cols + '"><div class="nm" title="' + esc(sname(s.id) + " · " + s.id) + '">' + (opts.shared && opts.shared[s.id] ? '<span class="shared" title="Also in another compared role"></span>' : "") + esc(sname(s.id)) + ' <small>' + (s.core ? "" : "secondary · ") + (s.pick ? "pick 1 · " : "") + (s.extra ? "variant extra · " : "") + esc(s.id) + "</small></div>" +
+        sel.map(function (li) {
+          const k = s.id + "|" + li, cls = [];
+          if (s.ovl && s.ovl[li]) cls.push("ovr");
+          if (opts.marks && opts.marks[k]) cls.push("chg");
+          if (opts.comments && opts.comments[k]) cls.push("cm");
+          if (opts.pickable) cls.push("pk");
+          return '<div class="c">' + lvChip(s.t[li], cls.join(" "), LEVELS[li].name + ": " + (s.t[li] ? "L" + s.t[li] + " " + SCALE[s.t[li]] : "not required") + (s.ovl && s.ovl[li] ? " · competency override" : ""), opts.pickable ? ' data-act="pinCell" data-id="' + esc(s.id) + '" data-li="' + li + '" role="button" tabindex="0"' : "") + "</div>";
+        }).join("") + "</div>";
+    }).join("");
+  }
+  let h = '<div class="rg gh" style="grid-template-columns:' + cols + '"><div>Skill</div>' + sel.map(function (li) { return '<div class="c">' + LEVELS[li].name + "</div>"; }).join("") + "</div>";
+  const c = rows(R.common); if (c) h += '<div class="gsec">Common skills' + (R.pickLabel && R.common.some(function (s) { return s.pick; }) ? " · pick 1: " + esc(R.pickLabel) : "") + "</div>" + c;
+  R.tracks.forEach(function (t) { const x = rows(t.skills); if (x) h += '<div class="gsec">' + esc(t.name) + " track</div>" + x; });
+  return h + '<div style="height:6px"></div>';
+}
+function legendHtml() { return '<div class="legend">' + [1, 2, 3, 4, 5].map(function (v) { return '<div style="background:' + SHADE[v] + ";color:" + (v >= 4 ? "var(--cream)" : "var(--ink)") + '"><b>L' + v + "</b> " + SCALE[v] + "</div>"; }).join("") + "</div>"; }
+function keepFocus(fn) {
+  const a = document.activeElement, id = a && a.id, ss = a && a.selectionStart, se = a && a.selectionEnd;
+  fn();
+  if (id) { const n = $(id); if (n) { n.focus(); try { if (ss != null) n.setSelectionRange(ss, se); } catch (e) { /* not a text field */ } } }
+}
+function suggestionText(c) { return sname(c.skill) + " at " + LEVELS[c.li].name + ": " + (c.from ? "L" + c.from : "—") + " → L" + c.to; }
+
+
+const STEPS = ["Basics & levels", "Common skills", "Tracks", "Benchmarks", "Competencies", "Submit for review"];
+
+/* ----------------------------- data access ----------------------------- */
+function loadRoles() {
+  return Promise.resolve(INITIAL_ROLES);
+  // return fetch('/api/roles?include=variants,comments,log').then(function (r) { return r.json(); });
+}
+function loadTaxonomy() {
+  return Promise.resolve(INITIAL_TAXONOMY_SAMPLE);
+  // return fetch('/api/taxonomy/skills').then(function (r) { return r.json(); });  // [{id, skill, area, group, aliases}]
+}
+// Persistence hooks, called after the UI has accepted the change. Currently no-ops (session only).
+const api = {
+  saveRole: function (role) { /* PUT /api/roles/:key  body: base role + draft variants */ },
+  submitForReview: function (p) { /* POST /api/roles/:key/submit  body: { variantIds:[...] } -> in_review, notifies each competency lead */ },
+  acceptSuggestion: function (p) { /* POST /api/comments/:id/accept  body: { variantId } -> server applies override + re-runs guardrails */ },
+  resolveComment: function (p) { /* POST /api/comments/:id/resolve */ },
+  reviseVariant: function (p) { /* POST /api/variants/:id/revise -> { id, version } new draft cloned from the active version */ },
+  startCycle: function (p) { /* POST /api/cycles  body: { name, effectiveFrom, competencies } -> clones every active variant into a draft */ }
+};
+
+/* -------------------------------- state -------------------------------- */
+let roles = [], taxonomy = [], areas = [];
+let filt = { q: "", status: "all", comp: "All" };
+let picked = [];          // role keys ticked in the list
+let view = "list";        // list | compare
+let cmp = { sharedOnly: false, lens: "Base" };
+let edit = null;          // { role, mode, step, codeTouched, cloneKey, trackName, ovf:{}, ovOpen:{}, crOpen:{}, crAll:{}, sub:{} }
+let dlg = null;           // { type: "picker"|"history"|"cycle", ... }
+let counter = 1;
+
+/* ------------------------------ variant helpers ------------------------------ */
+function comps(r) { const o = []; r.variants.forEach(function (v) { if (o.indexOf(v.comp) < 0) o.push(v.comp); }); return o.sort(function (a, b) { return compIdx(a) - compIdx(b); }); }
+function vlist(r, c) { return r.variants.filter(function (v) { return v.comp === c; }).sort(function (a, b) { return a.version - b.version; }); }
+function liveV(r, c) { return r.variants.find(function (v) { return v.comp === c && v.status === "active"; }) || null; }
+function workV(r, c) { const w = vlist(r, c).filter(function (v) { return ["draft", "in_review", "changes_requested", "approved"].indexOf(v.status) >= 0; }); return w.length ? w[w.length - 1] : null; }
+function editableV(r, c) { const w = workV(r, c); return w && (w.status === "draft" || w.status === "changes_requested") ? w : null; }
+function openComments(v) { return v.comments.filter(function (c) { return !c.resolved; }).length; }
+function nextVersion(r, c) { const l = vlist(r, c); return l.length ? l[l.length - 1].version + 1 : 1; }
+function statusPillFor(v) { return v.status === "approved" && v.scheduledFor ? pillHtml("scheduled", v.version, fmt(v.scheduledFor)) : pillHtml(v.status, v.version, v.status === "in_review" && v.round > 1 ? "· R" + v.round : ""); }
+function logEv(v, action, note) { v.log.push({ at: TODAY, by: L_AND_D, action: action, note: note || "" }); }
+function upsert(r) { const c = copy(r), i = roles.findIndex(function (x) { return x.key === c.key; }); if (i >= 0) roles[i] = c; else roles.unshift(c); }
+function persist() { if (edit && edit.role.name.trim()) upsert(edit.role); }
+function variantDrops(r, v) { return guard(resolve(r, v)); }
+function submitVariant(r, v) {
+  const resub = v.status === "changes_requested";
+  v.round = resub ? v.round + 1 : 1; v.status = "in_review"; v.submittedBy = L_AND_D; v.submittedAt = TODAY;
+  logEv(v, resub ? "Resubmitted" : "Submitted", "Round " + v.round + (v.cycle ? " · " + v.cycle : ""));
+}
+
+/* ------------------------------- render -------------------------------- */
+function render() { keepFocus(function () { $("content").innerHTML = edit ? builderHtml() : view === "compare" ? compareHtml() : listHtml(); }); }
+function renderDlg() {
+  const ov = $("overlay"), m = $("modal");
+  if (!dlg) { ov.hidden = true; m.innerHTML = ""; return; }
+  ov.hidden = false; m.className = "modal" + (dlg.type === "cycle" ? "" : " wide");
+  keepFocus(function () { m.innerHTML = dlg.type === "picker" ? pickerHtml() : dlg.type === "history" ? historyHtml() : cycleHtml(); });
+}
+
+/* ---- Screen A: job roles list ---- */
+function inScope(v) { return filt.comp === "All" || v.comp === filt.comp; }
+function listHtml() {
+  const scopeRoles = filt.comp === "All" ? roles : roles.filter(function (r) { return comps(r).indexOf(filt.comp) >= 0; });
+  const full = scopeRoles.filter(function (r) { const cs = filt.comp === "All" ? comps(r) : [filt.comp]; return cs.length && cs.every(function (c) { return liveV(r, c); }); }).length;
+  const counts = {}; STATUSES.forEach(function (s) { counts[s] = 0; });
+  roles.forEach(function (r) { r.variants.forEach(function (v) { if (inScope(v)) counts[v.status]++; }); });
+  const qn = filt.q.trim().toLowerCase();
+  const shown = roles.filter(function (r) {
+    const vs = r.variants.filter(inScope);
+    if (filt.comp !== "All" && !vs.length) return false;
+    if (filt.status !== "all" && !vs.some(function (v) { return v.status === filt.status; })) return false;
+    return !qn || (r.name + " " + r.code + " " + r.summary + " " + r.tracks.map(function (t) { return t.name; }).join(" ") + " " + comps(r).join(" ")).toLowerCase().indexOf(qn) >= 0;
+  });
+  let h = '<div class="top"><div><div class="h1">Job roles</div><div class="sub">L&amp;D workspace · sample data</div></div><div class="btns"><button class="btn" type="button" data-act="openCycle">Start benchmark cycle</button><button class="btn p" type="button" data-act="new">+ New job role</button></div></div>';
+  const pct = scopeRoles.length ? Math.round(100 * full / scopeRoles.length) : 0;
+  h += '<div class="card strip"><div class="big"><b>' + full + " of " + scopeRoles.length + '</b> <span style="font-size:13px">roles fully benchmarked</span><div class="sub">' + (filt.comp === "All" ? "Every linked competency has an active version" : "Active " + esc(filt.comp) + " version in place") + '</div><div class="prog"><i style="width:' + pct + '%"></i></div></div><div class="stc">' +
+    STATUSES.map(function (s) { return '<button type="button" class="cbx" data-act="status" data-v="' + s + '" title="Filter: ' + STATUS_LABEL[s] + '">' + pillHtml(s, "", "") .replace("</span>", "<b>" + counts[s] + "</b></span>") + "</button>"; }).join("") + "</div></div>";
+  h += '<div class="bar"><input class="in" id="q" type="search" aria-label="Search job roles" placeholder="Search roles, codes, tracks or competencies…" value="' + esc(filt.q) + '" autocomplete="off"></div>';
+  h += '<div class="frow"><span class="fl">Competency</span>' + ["All"].concat(COMPETENCIES.map(function (c) { return c.name; })).map(function (s) { return '<button type="button" class="chip' + (filt.comp === s ? " on" : "") + '" data-act="comp" data-v="' + esc(s) + '">' + esc(s) + "</button>"; }).join("") + "</div>";
+  h += '<div class="frow" style="margin-bottom:10px"><span class="fl">Status</span>' + ["all"].concat(STATUSES).map(function (s) { return '<button type="button" class="chip' + (filt.status === s ? " on" : "") + '" data-act="status" data-v="' + s + '">' + (s === "all" ? "All" : STATUS_LABEL[s]) + "</button>"; }).join("") + "</div>";
+  if (picked.length) {
+    const okCmp = picked.length >= 2 && picked.length <= 4;
+    h += '<div class="bulk"><b>' + picked.length + " selected</b><span class=\"sp\"></span>" + '<button type="button" class="btn sm" data-act="compare"' + (okCmp ? "" : " disabled") + ' title="Pick 2 to 4 roles">Compare' + (okCmp ? "" : " (2–4)") + '</button><button type="button" class="btn sm" data-act="bulkSubmit">Submit for review</button><button type="button" class="link" style="color:var(--cream)" data-act="clearSel">Clear</button></div>';
+  }
+  const allOn = shown.length && shown.every(function (r) { return picked.indexOf(r.key) >= 0; });
+  h += '<div class="card tbl"><div class="tin"><div class="tr th"><div class="c-sel"><button type="button" class="cbx" role="checkbox" aria-checked="' + !!allOn + '" aria-label="Select all" data-act="selAll">' + boxHtml(allOn) + '</button></div><div class="c-role label" style="margin:0">Role family</div><div class="c-lv label" style="margin:0">Levels</div><div class="c-tr label" style="margin:0">Tracks</div><div class="c-var label" style="margin:0;display:block">Status by competency</div><div class="c-act"></div></div>';
+  shown.forEach(function (r) {
+    const sl = selLevels(r), n = r.common.length + sum(r.tracks.map(function (t) { return t.skills.length; })), on = picked.indexOf(r.key) >= 0;
+    h += '<div class="tr' + (on ? " sel" : "") + '" data-key="' + esc(r.key) + '"><div class="c-sel"><button type="button" class="cbx" role="checkbox" aria-checked="' + on + '" aria-label="Select ' + esc(r.name) + '" data-act="pickRow" data-key="' + esc(r.key) + '">' + boxHtml(on) + "</button></div>";
+    h += '<div class="c-role"><div class="rname"><b>' + esc(r.name) + '</b></div><div class="fs muted" style="margin-top:2px">' + esc(r.code) + " · " + n + " skills" + (r.pickLabel && r.common.some(function (s) { return s.pick; }) ? " · pick 1: " + esc(r.pickLabel) : "") + "</div></div>";
+    h += '<div class="c-lv">' + sl.length + ' levels<div class="fs muted">' + (sl.length ? LEVELS[sl[0]].name + " → " + LEVELS[sl[sl.length - 1]].name : "—") + "</div></div>";
+    h += '<div class="c-tr">' + (r.tracks.length ? r.tracks.map(function (t) { return '<span class="chip static">' + esc(t.name) + "</span>"; }).join("") : '<span class="muted">—</span>') + "</div>";
+    h += '<div class="c-var sc">' + (comps(r).length ? comps(r).map(function (c) {
+      const lv = liveV(r, c), wv = workV(r, c), parts = [];
+      if (lv) parts.push(statusPillFor(lv)); if (wv) parts.push(statusPillFor(wv));
+      if (!lv && !wv) { const l = vlist(r, c); parts.push(statusPillFor(l[l.length - 1])); }
+      return '<div class="ln"><span class="cn' + (filt.comp !== "All" && filt.comp !== c ? " dim" : "") + '">' + esc(compShort(c)) + ":</span>" + parts.join('<span class="muted">·</span>') + "</div>";
+    }).join("") : '<span class="muted">No competency linked yet</span>') + "</div>";
+    h += '<div class="c-act"><button type="button" class="btn" data-act="edit" data-key="' + esc(r.key) + '">Open</button><button type="button" class="btn" data-act="clone" data-key="' + esc(r.key) + '">Clone</button></div></div>';
+  });
+  if (!shown.length) h += '<div class="empty">No job roles match.</div>';
+  return h + "</div></div>";
+}
+
+/* ---- Screen C: compare (read-only) ---- */
+function compareHtml() {
+  const list = picked.map(function (k) { return roles.find(function (r) { return r.key === k; }); }).filter(Boolean).slice(0, 4);
+  const resolved = list.map(function (r) {
+    if (cmp.lens === "Base") return { r: r, R: r, note: "Base role" };
+    const v = liveV(r, cmp.lens) || workV(r, cmp.lens);
+    return v ? { r: r, R: resolve(r, v), note: compShort(cmp.lens) + " v" + v.version + " · " + STATUS_LABEL[v.status] } : { r: r, R: null, note: "Not linked to " + cmp.lens };
+  });
+  const seen = {}, shared = {};
+  resolved.forEach(function (x) { if (!x.R) return; const ids = {}; allSkillRefs(x.R).forEach(function (s) { ids[s.s.id] = 1; }); Object.keys(ids).forEach(function (id) { seen[id] = (seen[id] || 0) + 1; if (seen[id] > 1) shared[id] = 1; }); });
+  let h = '<div class="top"><div><button type="button" class="link" data-act="home">← Back to job roles</button><div class="h1" style="margin-top:4px">Compare roles</div><div class="sub">Read-only · ' + list.length + " roles side by side</div></div></div>";
+  h += '<div class="frow" style="margin-top:12px"><span class="fl">Show</span>' + ["Base"].concat(COMPETENCIES.map(function (c) { return c.name; })).map(function (s) { return '<button type="button" class="chip' + (cmp.lens === s ? " on" : "") + '" data-act="lens" data-v="' + esc(s) + '">' + esc(s === "Base" ? "Base role" : s) + "</button>"; }).join("") +
+    '<button type="button" class="chip' + (cmp.sharedOnly ? " on" : "") + '" data-act="sharedOnly" style="margin-left:10px">' + (cmp.sharedOnly ? "✓ " : "") + "Shared skills only</button></div>";
+  h += legendHtml();
+  h += '<div class="cmpwrap">' + resolved.map(function (x) {
+    const head = '<div class="hd"><b style="font-size:13px">' + esc(x.r.name) + '</b><div class="sub">' + esc(x.r.code) + " · " + esc(x.note) + "</div></div>";
+    if (!x.R) return '<div class="card cmpcol">' + head + '<div class="empty">' + esc(x.note) + "</div></div>";
+    const only = cmp.sharedOnly ? Object.keys(shared) : null;
+    return '<div class="card cmpcol">' + head + roGrid(x.R, { shared: shared, only: only }) + "</div>";
+  }).join("") + "</div>";
+  return h + '<div class="sub" style="margin-top:6px"><span class="shared"></span>Skill also appears in another compared role</div>';
+}
+
+/* ---- Screen B: builder ---- */
+function skillRowHtml(s, kind, ti, i) {
+  const t = tmap[s.id];
+  let h = '<div class="srow"><div class="nm">' + esc(sname(s.id)) + " <small>" + esc(s.id) + (t ? " · " + esc(t.group) : "") + "</small></div>";
+  if (kind === "common") {
+    h += '<span class="seg"><button type="button" class="' + (s.core ? "on" : "") + '" data-act="core" data-i="' + i + '" data-v="1">Core</button><button type="button" class="' + (!s.core ? "on" : "") + '" data-act="core" data-i="' + i + '" data-v="0">Secondary</button></span>';
+    h += '<button type="button" class="pick' + (s.pick ? " on" : "") + '" data-act="pick" data-i="' + i + '" title="Interchangeable tools: the person needs any one of them">' + (s.pick ? "✓ " : "") + "Pick any 1</button>";
+    h += '<button type="button" class="x" aria-label="Remove ' + esc(sname(s.id)) + '" data-act="rmCommon" data-i="' + i + '">✕</button>';
+  } else {
+    h += '<button type="button" class="x" aria-label="Remove ' + esc(sname(s.id)) + '" data-act="rmTrackSkill" data-ti="' + ti + '" data-i="' + i + '">✕</button>';
+  }
+  return h + "</div>";
+}
+function secHead(title, sub, right) { return '<div class="sec-h"><div><div class="t">' + title + '</div><div class="sub">' + sub + "</div></div>" + (right || "") + "</div>"; }
+
+function builderChecks(r) {
+  const g = guard(r), sel = selLevels(r), blockers = [], warnings = [];
+  if (!r.name.trim()) blockers.push("Give the role a name (step 1)");
+  if (!sel.length) blockers.push("Select at least one level (step 1)");
+  if (!r.common.length) blockers.push("Add at least one common skill (step 2)");
+  if (!r.variants.length) blockers.push("Link at least one competency (step 5)");
+  if (g.drops.length) blockers.push(g.drops.length + " progression drop" + (g.drops.length > 1 ? "s" : "") + " in benchmarks (step 4)");
+  comps(r).forEach(function (c) {
+    const v = editableV(r, c); if (!v) return;
+    const vg = variantDrops(r, v);
+    if (vg.drops.length > g.drops.length) blockers.push(compShort(c) + " v" + v.version + ": progression drop after competency overrides (step 5)");
+    if (r.tracks.length > 1 && vg.uneven.length) warnings.push(compShort(c) + " v" + v.version + ": tracks uneven at " + vg.uneven.join(", "));
+  });
+  if (g.uneven.length) warnings.push("Tracks are uneven at " + g.uneven.join(", "));
+  r.tracks.forEach(function (t) { if (!t.skills.length) warnings.push("Track " + t.name + " has no skills"); });
+  if (r.common.filter(function (s) { return s.pick; }).length === 1) warnings.push("A pick-any-1 group needs at least two options");
+  return { g: g, sel: sel, blockers: blockers, warnings: warnings };
+}
+function builderHtml() {
+  const e = edit, r = e.role, k = builderChecks(r), g = k.g, sel = k.sel, step = e.step;
+  const pickers = r.common.filter(function (s) { return s.pick; }).length;
+  e.blockers = k.blockers;
+  let h = '<div class="top"><div><button type="button" class="link" data-act="back">← Back to job roles</button><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px"><span class="h1">' + esc(r.name.trim() || "New job role") + "</span>" + (r.code ? '<span class="sub">' + esc(r.code) + "</span>" : "") + '</div></div><div class="btns">' + (r.variants.length ? '<button type="button" class="btn" data-act="openHistory">Versions &amp; history</button>' : "") + '<button type="button" class="btn" data-act="save">Save draft</button></div></div>';
+  r.variants.filter(function (v) { return v.status === "changes_requested"; }).forEach(function (v) { h += crPanel(r, v); });
+  h += '<div class="stepper">' + STEPS.map(function (s, i) {
+    const flag = i === 3 && g.drops.length;
+    return '<button type="button" class="step' + (i === step ? " on" : "") + (i < step ? " done" : "") + (flag ? " flag" : "") + '" data-act="step" data-i="' + i + '"' + (i === step ? ' aria-current="step"' : "") + '><span class="n">' + (flag ? "!" : i < step ? "✓" : i + 1) + '</span><span class="t">' + esc(s) + "</span></button>";
+  }).join("") + "</div>";
+  h += '<div style="min-height:300px">' + [step1, step2, step3, step4, step5, step6][step](r, g, sel, pickers, k.blockers, k.warnings) + "</div>";
+  h += '<div class="foot"><button type="button" class="btn" data-act="prev"' + (step === 0 ? " disabled" : "") + '>← Previous</button><span class="sub">Step ' + (step + 1) + " of " + STEPS.length + " · " + esc(STEPS[step]) + "</span>" + (step < STEPS.length - 1 ? '<button type="button" class="btn p" data-act="next">Next: ' + esc(STEPS[step + 1]) + " →</button>" : '<span style="width:90px"></span>') + "</div>";
+  return h;
+}
+
+/* Changes-requested view: lead comments next to the affected skills, with one-click accept + guardrails */
+function crPanel(r, v) {
+  const open = edit.crOpen[v.id] !== false, R = resolve(r, v), vg = guard(R), total = v.comments.length, done = total - openComments(v);
+  const last = v.log.filter(function (x) { return x.action === "Changes requested"; }).pop();
+  let h = '<div class="card" style="margin-top:12px;padding:0;border-color:var(--err)"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px"><div><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b style="font-size:13px">Changes requested · ' + esc(v.comp) + " v" + v.version + "</b>" + pillHtml(v.status, "", "· Round " + v.round) + '</div><div class="sub">' + esc(last ? last.by : leadOf(v.comp)) + " · " + fmt(last ? last.at : "") + " · " + done + " of " + total + " resolved</div></div>" +
+    '<div class="btns"><button type="button" class="btn p" data-act="resubmit" data-v="' + esc(v.id) + '"' + (done === total && !vg.drops.length ? "" : " disabled") + ">Resubmit as Round " + (v.round + 1) + '</button><button type="button" class="link" data-act="crToggle" data-v="' + esc(v.id) + '">' + (open ? "Hide" : "Show") + "</button></div></div>";
+  if (!open) return h + "</div>";
+  h += '<div class="banners" style="padding:0 12px;margin-bottom:6px"><div class="banner ' + (vg.drops.length ? "bad" : "ok") + '"><b>' + (vg.drops.length ? "✕ Progression: " + vg.drops.length + " drop" + (vg.drops.length > 1 ? "s" : "") : "✓ Progression holds") + "</b>" + vg.drops.slice(0, 2).map(function (d) { return "<div>• " + esc(d) + "</div>"; }).join("") + "</div>" + (R.tracks.length > 1 ? '<div class="banner ' + (vg.uneven.length ? "bad" : "ok") + '"><b>' + (vg.uneven.length ? "✕ Track fairness: uneven at " + vg.uneven.join(", ") : "✓ Track fairness holds") + "</b></div>" : "") + "</div>";
+  const sel = selLevels(R);
+  v.comments.filter(function (c) { return c.skill; }).forEach(function (c) {
+    const s = findSkill(R, c.skill);
+    h += '<div class="crrow' + (c.resolved ? " muted" : "") + '"><div><b>' + esc(sname(c.skill)) + '</b><div class="fs muted">' + esc(c.skill) + (s && !s.core ? " · secondary" : "") + "</div></div>";
+    h += '<div class="lvs">' + sel.map(function (li) { return '<span class="l">' + lvChip(s ? s.t[li] : 0, li === c.li ? "chg" : "", "") + LEVELS[li].name.slice(0, 3) + "</span>"; }).join("") + "</div>";
+    h += "<div>" + commentBody(c) + '<div class="cmt acts" style="padding:0;border:0;margin-top:6px;display:flex;gap:6px">' +
+      (c.resolved ? '<span class="tag ok">✓ ' + (c.accepted ? "Accepted" : "Resolved") + "</span>" :
+        (c.type === "suggest" ? '<button type="button" class="btn p sm" data-act="accept" data-v="' + esc(v.id) + '" data-c="' + esc(c.id) + '">Accept suggestion</button>' : "") + '<button type="button" class="btn sm" data-act="resolve" data-v="' + esc(v.id) + '" data-c="' + esc(c.id) + '">Mark resolved</button>') + "</div></div></div>";
+  });
+  v.comments.filter(function (c) { return !c.skill; }).forEach(function (c) {
+    h += '<div class="crrow"><div><b>General</b></div><div></div><div>' + commentBody(c) + '<div style="margin-top:6px;display:flex;gap:6px">' + (c.resolved ? '<span class="tag ok">✓ Resolved</span>' : '<button type="button" class="btn sm" data-act="resolve" data-v="' + esc(v.id) + '" data-c="' + esc(c.id) + '">Mark resolved</button>') + "</div></div></div>";
+  });
+  return h + "</div>";
+}
+function commentBody(c) {
+  const tag = c.type === "suggest" ? '<span class="tag sug">Suggested change</span>' : c.type === "pin" ? '<span class="tag pin">' + esc(LEVELS[c.li].name) + "</span>" : '<span class="tag">General</span>';
+  return '<div class="meta">' + tag + "<span>" + esc(c.by) + " · " + fmt(c.at) + "</span></div>" + (c.type === "suggest" ? '<div style="font-weight:600">' + esc(suggestionText(c)) + "</div>" : "") + "<div>" + esc(c.text) + "</div>";
+}
+
+function step1(r) {
+  const e = edit;
+  let h = secHead("Basics &amp; levels", "Name the role family and choose the levels it covers.");
+  h += '<div class="split"><div class="card" style="flex:3 1 320px"><div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px"><div style="flex:3 1 200px"><label class="label" for="rn">Role name <span class="req">*</span></label><input class="in" id="rn" value="' + esc(r.name) + '" placeholder="e.g. Backend Developer" autocomplete="off"></div><div style="flex:1 1 110px"><label class="label" for="rc">Short code</label><input class="in" id="rc" value="' + esc(r.code) + '" placeholder="RF-…" autocomplete="off"></div></div>';
+  h += '<label class="label" for="rsum">Summary</label><textarea class="in" id="rsum" rows="2" placeholder="Two lines on what this role does">' + esc(r.summary) + "</textarea>";
+  if (e.mode === "new") h += '<div style="margin-top:10px"><label class="label" for="cf">Clone from existing role (optional)</label><select class="in" id="cf"><option value="">Start from scratch</option>' + roles.map(function (x) { return '<option value="' + esc(x.key) + '"' + (e.cloneKey === x.key ? " selected" : "") + ">" + esc(x.name) + " (" + esc(x.code) + ")</option>"; }).join("") + "</select></div>";
+  h += '</div><div class="card" style="flex:2 1 260px"><span class="label">Levels · mapped designation bands (sample)</span>' + LEVELS.map(function (l, i) {
+    return '<button type="button" class="chk" role="checkbox" aria-checked="' + r.levels[i] + '" data-act="level" data-i="' + i + '">' + boxHtml(r.levels[i]) + '<b style="width:70px">' + l.name + '</b><span class="muted fs">' + esc(l.band) + (l.optional ? " · optional" : "") + "</span></button>";
+  }).join("") + "</div></div>";
+  return h;
+}
+function step2(r, g, sel, pickers) {
+  let h = secHead("Common skills", "Required for everyone in this role, whatever their track.", '<button type="button" class="btn p" data-act="openPicker" data-target="common">+ Add skills from taxonomy</button>');
+  if (pickers) h += '<div class="card" style="margin-bottom:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px"><span style="font-size:12px">Pick-any-1 group (' + pickers + ' options):</span><input class="in" id="pl" aria-label="Pick any 1 group label" style="width:240px" value="' + esc(r.pickLabel) + '" placeholder="e.g. Cloud data platform" autocomplete="off"><span class="muted fs">Use only for interchangeable single tools.</span></div>';
+  h += '<div class="card" style="padding:0">' + r.common.map(function (s, i) { return skillRowHtml(s, "common", 0, i); }).join("") + (r.common.length ? "" : '<div class="empty">No common skills yet. Add them from the skill taxonomy.</div>') + "</div>";
+  return h;
+}
+function step3(r) {
+  let h = secHead("Tracks (optional)", "Bundles of stack-specific skills. A person is assigned one track.");
+  if (!r.tracks.length) h += '<div class="card empty" style="text-align:center;padding:24px;margin-bottom:10px">No tracks — everyone in this role shares the common skill list. Add tracks only if the role splits by tech stack.</div>';
+  else h += '<div class="tcards">' + r.tracks.map(function (t, ti) {
+    return '<div class="card tcard"><div class="th"><span><b style="font-size:13px">' + esc(t.name) + ' track</b> <span class="muted fs">' + t.skills.length + ' skills</span></span><button type="button" class="link err" data-act="rmTrack" data-ti="' + ti + '">Remove track</button></div>' +
+      t.skills.map(function (s, i) { return skillRowHtml(s, "track", ti, i); }).join("") + (t.skills.length ? "" : '<div class="empty">No skills in this track yet.</div>') +
+      '<div style="padding:10px"><button type="button" class="btn" data-act="openPicker" data-target="track:' + ti + '">+ Add skills from taxonomy</button></div></div>';
+  }).join("") + "</div>";
+  h += '<div class="bar" style="margin-bottom:0"><input class="in" id="tn" aria-label="New track name" style="flex:0 1 240px" placeholder="Track name, e.g. .NET, Python" value="' + esc(edit.trackName) + '" autocomplete="off"><button type="button" class="btn" data-act="addTrack"' + (edit.trackName.trim() ? "" : " disabled") + ">+ Add track</button></div>";
+  return h;
+}
+function gridCols(sel) { return "minmax(190px,2.4fr) repeat(" + Math.max(1, sel.length) + ",minmax(58px,1fr))"; }
+function gridRows(secKey, list, g, sel) {
+  const pins = {};
+  edit.role.variants.forEach(function (v) { if (v.status === "changes_requested") v.comments.forEach(function (c) { if (c.skill && !c.resolved) pins[c.skill + "|" + c.li] = 1; }); });
+  return list.map(function (s) {
+    return '<div class="grid" style="grid-template-columns:' + gridCols(sel) + '"><div style="min-width:0">' + esc(sname(s.id)) + ' <small class="muted" style="font-size:10px">' + esc(s.id) + (secKey === "c" && !s.core ? " · secondary" : "") + (s.pick ? " · pick 1" : "") + "</small></div>" +
+      sel.map(function (li) {
+        const v = s.t[li], bad = g.bad[secKey + "|" + s.id + "|" + li], pin = pins[s.id + "|" + li];
+        return '<button type="button" class="cell' + (bad ? " bad" : v ? "" : " zero") + (!bad && v >= 4 ? " hi" : "") + '" style="' + (bad ? "" : "background:" + SHADE[v]) + (pin ? ";box-shadow:inset 0 0 0 2px var(--err)" : "") + '" data-act="cell" data-sec="' + esc(secKey) + '" data-id="' + esc(s.id) + '" data-li="' + li + '" title="' + LEVELS[li].name + ": " + (v ? "L" + v + " " + SCALE[v] : "not required") + (pin ? " · lead comment open" : "") + ' · click to change">' + (v ? "L" + v : "—") + "</button>";
+      }).join("") + "</div>";
+  }).join("");
+}
+function step4(r, g, sel) {
+  const live = r.variants.some(function (v) { return ["in_review", "approved", "active"].indexOf(v.status) >= 0; });
+  let h = secHead("Benchmarks (L1–L5)", "Click a cell to step — → L1 → … → L5. Targets should hold or rise with seniority." + (live ? " Edits apply to the next submitted versions; versions in review or live keep their snapshot." : ""));
+  h += legendHtml();
+  h += '<div class="banners"><div class="banner ' + (g.drops.length ? "bad" : "ok") + '"><b>' + (g.drops.length ? "✕ Progression: " + g.drops.length + " drop" + (g.drops.length > 1 ? "s" : "") : "✓ Progression: every target holds or rises") + "</b>" + g.drops.slice(0, 3).map(function (d) { return "<div>• " + esc(d) + "</div>"; }).join("") + (g.drops.length > 3 ? "<div>• and " + (g.drops.length - 3) + " more</div>" : "") + "</div>";
+  if (r.tracks.length > 1) h += '<div class="banner ' + (g.uneven.length ? "bad" : "ok") + '"><b>' + (g.uneven.length ? "✕ Track fairness: uneven at " + g.uneven.join(", ") : "✓ Track fairness: tracks carry the same demand") + '</b><div class="m">Same skill count and total points per level across tracks.</div></div>';
+  h += "</div>";
+  if (!sel.length) return h + '<div class="card muted" style="font-size:12px">Select at least one level in step 1.</div>';
+  h += '<div class="card" style="padding:0;overflow-x:auto"><div style="min-width:' + (200 + sel.length * 70) + 'px"><div class="grid gh" style="grid-template-columns:' + gridCols(sel) + '"><div>Skill</div>' + sel.map(function (li) { return '<div class="gcol">' + LEVELS[li].name + "</div>"; }).join("") + "</div>";
+  h += '<div class="gsec">Common skills</div>' + gridRows("c", r.common, g, sel);
+  r.tracks.forEach(function (t) { h += '<div class="gsec">' + esc(t.name) + " track</div>" + gridRows("t:" + t.name, t.skills, g, sel); });
+  if (r.tracks.length > 1) {
+    h += '<div class="fair"><div class="gsec">Fairness check · skills / points per level</div>' + r.tracks.map(function (t) {
+      return '<div class="grid" style="grid-template-columns:' + gridCols(sel) + ';font-size:11.5px"><div>' + esc(t.name) + " track</div>" + g.fair.map(function (f) { const p = f.per.find(function (x) { return x.name === t.name; }); return '<div class="f' + (f.ok ? "" : " bad") + '">' + (p ? p.n + " · " + p.pts : "") + "</div>"; }).join("") + "</div>";
+    }).join("") + '<div class="grid" style="grid-template-columns:' + gridCols(sel) + ';font-size:11.5px;font-weight:600"><div>Each person (common + 1 track)</div>' + g.fair.map(function (f) { return '<div class="gcol">' + (f.ok && f.per.length ? (f.common + f.per[0].pts) + " pts" : "—") + "</div>"; }).join("") + "</div></div>";
+  }
+  return h + "</div></div>";
+}
+function variantSummary(r, v) {
+  const on = r.tracks.filter(function (t) { return v.off.indexOf(t.name) < 0; }).map(function (t) { return t.name; });
+  const bits = [];
+  if (r.tracks.length) bits.push("Tracks: " + (on.join(", ") || "none"));
+  bits.push(v.ov.length ? v.ov.length + " custom benchmark" + (v.ov.length > 1 ? "s" : "") : "Inherits all base benchmarks");
+  if ((v.add || []).length) bits.push((v.add || []).length + " extra skill" + (v.add.length > 1 ? "s" : ""));
+  if ((v.ex || []).length) bits.push(v.ex.length + " excluded");
+  return bits.join(" · ");
+}
+function step5(r, g, sel) {
+  const e = edit;
+  let h = secHead("Competencies", "Each competency gets its own versioned variant. Only differences from the base role are stored.");
+  h += '<div class="bar" style="gap:8px">' + COMPETENCIES.map(function (c) {
+    const on = comps(r).indexOf(c.name) >= 0, removable = !on || vlist(r, c.name).every(function (v) { return v.status === "draft"; });
+    return '<button type="button" class="card chk" role="checkbox" aria-checked="' + on + '" data-act="comp-toggle" data-c="' + esc(c.name) + '"' + (removable ? "" : ' disabled title="Has submitted or live versions"') + ' style="width:auto;border-top:1px solid ' + (on ? "var(--green2)" : "var(--line)") + ";border-color:" + (on ? "var(--green2)" : "var(--line)") + ";padding:8px 12px" + (removable ? "" : ";cursor:default") + '">' + boxHtml(on) + esc(c.name) + "</button>";
+  }).join("") + "</div>";
+  h += '<div class="vcards">' + comps(r).map(function (comp) {
+    const lv = liveV(r, comp), wv = workV(r, comp), ev = editableV(r, comp);
+    let c = '<div class="card vcard"><div class="vtop"><div><b style="font-size:13px">' + esc(comp) + '</b><div class="sub">Lead: ' + esc(leadOf(comp)) + ' (sample)</div></div><div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">' + (lv ? statusPillFor(lv) : "") + (wv ? statusPillFor(wv) : "") + "</div></div>";
+    if (lv && !wv) {
+      c += '<div class="box2" style="background:var(--okbg);color:var(--ok)">Live v' + lv.version + " since " + fmt(lv.effectiveFrom) + ' · read-only</div><div class="fs muted" style="margin-top:6px">' + esc(variantSummary(r, lv)) + '</div><div style="margin-top:10px"><button type="button" class="btn" data-act="revise" data-c="' + esc(comp) + '">Revise → draft v' + nextVersion(r, comp) + "</button></div>";
+    } else if (wv && !ev) {
+      c += '<div class="box2 warn">' + (wv.status === "in_review" ? "Locked · in review with " + esc(leadOf(comp)) + " (round " + wv.round + ")" : "Locked · approved by " + esc(wv.approvedBy) + " on " + fmt(wv.approvedAt) + (wv.scheduledFor ? " · goes live " + fmt(wv.scheduledFor) : " · waiting for activation")) + '</div><div class="fs muted" style="margin-top:6px">v' + wv.version + " · " + esc(variantSummary(r, wv)) + "</div>";
+      if (lv) c += '<div class="fs muted" style="margin-top:4px">Live v' + lv.version + " stays active until v" + wv.version + " is activated.</div>";
+    } else if (ev) {
+      const open = !!e.ovOpen[comp], n = ev.ov.length;
+      const f = e.ovf[comp] || [allSkillRefs(r).length ? allSkillRefs(r)[0].s.id : "", sel.length ? sel[0] : 0, 3];
+      c += '<div class="fs muted" style="margin-top:6px">Editing ' + STATUS_LABEL[ev.status].toLowerCase() + " v" + ev.version + (ev.cycle ? " · " + esc(ev.cycle) + " cycle" + (ev.unchanged ? " · unchanged from live" : "") : "") + (lv ? " · live v" + lv.version + " stays until this is activated" : "") + "</div>";
+      if (r.tracks.length) c += '<div style="margin-top:10px"><span class="label">Tracks for this competency</span>' + r.tracks.map(function (t) { const on = ev.off.indexOf(t.name) < 0; return '<button type="button" class="tsw' + (on ? " on" : "") + '" role="switch" aria-checked="' + on + '" data-act="trackSw" data-c="' + esc(comp) + '" data-t="' + esc(t.name) + '">' + (on ? "✓ " : "○ ") + esc(t.name) + "</button>"; }).join("") + "</div>";
+      if ((ev.add || []).length || (ev.ex || []).length) c += '<div class="fs muted" style="margin-top:6px">' + (ev.add || []).map(function (a) { return "+ " + esc(sname(a.id)); }).concat((ev.ex || []).map(function (x) { return "− " + esc(sname(x)); })).join(" · ") + "</div>";
+      c += '<div style="margin-top:8px"><button type="button" class="link" data-act="ovToggle" data-c="' + esc(comp) + '" aria-expanded="' + open + '">' + (open ? "▾ " : "▸ ") + (n ? "Customize benchmarks (" + n + " custom)" : "Customize a benchmark (optional)") + "</button></div>";
+      if (open) {
+        c += '<div style="margin-top:8px">' + (n ? ev.ov.map(function (o, oi) { const b = findSkill(r, o.id); return '<div class="ovrow"><span>' + esc(sname(o.id)) + " · " + LEVELS[o.li].name + ": base " + (b ? "L" + b.t[o.li] : "—") + " → <b>L" + o.target + '</b></span><button type="button" class="x" aria-label="Remove override" data-act="ovRm" data-c="' + esc(comp) + '" data-i="' + oi + '">✕</button></div>'; }).join("") : '<div class="muted fs">No custom benchmarks yet.</div>');
+        if (allSkillRefs(r).length && sel.length) {
+          const k = compIdx(comp);
+          c += '<div class="ovform"><select class="in" id="ovs-' + k + '" aria-label="Override skill" style="flex:2 1 150px">' + allSkillRefs(r).map(function (x) { return '<option value="' + esc(x.s.id) + '"' + (x.s.id === f[0] ? " selected" : "") + ">" + esc(sname(x.s.id)) + "</option>"; }).join("") + '</select><select class="in" id="ovl-' + k + '" aria-label="Override level" style="flex:1 1 80px">' + sel.map(function (li) { return '<option value="' + li + '"' + (li === f[1] ? " selected" : "") + ">" + LEVELS[li].name + "</option>"; }).join("") + '</select><select class="in" id="ovt-' + k + '" aria-label="Override target" style="flex:1 1 70px">' + [1, 2, 3, 4, 5].map(function (x) { return '<option value="' + x + '"' + (x === f[2] ? " selected" : "") + ">L" + x + "</option>"; }).join("") + '</select><button type="button" class="btn" data-act="ovAdd" data-c="' + esc(comp) + '">Add</button></div>';
+        }
+        c += "</div>";
+      }
+    }
+    return c + "</div>";
+  }).join("") + (r.variants.length ? "" : '<div class="card muted" style="flex:1 1 100%;font-size:12px">Tick at least one competency. Its lead approves that competency\'s variant.</div>') + "</div>";
+  return h;
+}
+function step6(r, g, sel, pickers, blockers, warnings) {
+  const nCore = r.common.filter(function (s) { return s.core; }).length;
+  const rows = [
+    ["Role", (r.name || "—") + " · " + (r.code || "—")],
+    ["Levels", sel.map(function (li) { return LEVELS[li].name; }).join(" · ") || "—"],
+    ["Common skills", r.common.length + " (" + nCore + " core, " + (r.common.length - nCore) + " secondary)" + (pickers ? " · pick 1 of " + pickers + (r.pickLabel ? ": " + r.pickLabel : "") : "")],
+    ["Tracks", r.tracks.length ? r.tracks.map(function (t) { return t.name + " (" + t.skills.length + ")"; }).join(" · ") : "None"],
+    ["Progression", g.drops.length ? "✕ " + g.drops.length + " drop" + (g.drops.length > 1 ? "s" : "") : "✓ No drops"],
+    ["Track fairness", r.tracks.length > 1 ? (g.uneven.length ? "✕ Uneven at " + g.uneven.join(", ") : "✓ Even at every level") : "n/a"]
+  ];
+  let h = secHead("Submit for review", "Tick the competencies to send. Each lead reviews their own variant.");
+  h += '<div class="split"><div class="card" style="flex:3 1 340px"><span class="label">Pre-flight summary</span>' + rows.map(function (x) { return '<div class="sumrow"><span class="k">' + x[0] + '</span><span class="' + (x[1].charAt(0) === "✕" ? "bad" : x[1].charAt(0) === "✓" ? "good" : "") + '">' + esc(x[1]) + "</span></div>"; }).join("");
+  if (blockers.length) h += '<div class="box2 bad"><b>Fix before submitting</b>' + blockers.map(function (b) { return "<div>• " + esc(b) + "</div>"; }).join("") + "</div>";
+  if (warnings.length) h += '<div class="box2 warn"><b>Worth a look</b>' + warnings.map(function (b) { return "<div>• " + esc(b) + "</div>"; }).join("") + "</div>";
+  let nSel = 0;
+  h += '</div><div class="card" style="flex:2 1 280px"><span class="label">Competencies</span>' + (comps(r).length ? comps(r).map(function (comp) {
+    const ev = editableV(r, comp), wv = workV(r, comp), lv = liveV(r, comp);
+    if (ev) {
+      const open = openComments(ev), ok = !open, on = ok && edit.sub[comp] !== false;
+      if (on) nSel++;
+      const label = ev.status === "changes_requested" ? "v" + ev.version + " · resubmit as Round " + (ev.round + 1) : "v" + ev.version + (ev.cycle ? " · " + ev.cycle + (ev.unchanged ? " re-confirmation" : "") : " · Round 1");
+      return '<button type="button" class="chk" role="checkbox" aria-checked="' + on + '" data-act="subTog" data-c="' + esc(comp) + '"' + (ok ? "" : " disabled") + ">" + boxHtml(on) + '<span style="flex:1 1 0"><b>' + esc(comp) + '</b><span class="muted fs"> · ' + esc(label) + "</span>" + (ok ? '<div class="fs muted">' + esc(leadOf(comp)) + " reviews</div>" : '<div class="fs" style="color:var(--err)">Resolve ' + open + " open comment" + (open > 1 ? "s" : "") + " first</div>") + "</span></button>";
+    }
+    const txt = wv ? (wv.status === "in_review" ? "Locked · in review (round " + wv.round + ")" : "Locked · approved, waiting for activation") : lv ? "Live v" + lv.version + " · use Revise in step 5 to change" : "Nothing to submit";
+    return '<div class="chk" style="cursor:default">' + '<span class="box" style="background:var(--chip)"></span><span style="flex:1 1 0"><b>' + esc(comp) + '</b><div class="lockt">' + esc(txt) + "</div></span>" + (wv ? statusPillFor(wv) : lv ? statusPillFor(lv) : "") + "</div>";
+  }).join("") : '<div class="muted" style="font-size:12px">No competency linked yet.</div>') + '<div style="margin-top:12px"><button type="button" class="btn p" style="display:block;width:100%" data-act="submit"' + (blockers.length || !nSel ? " disabled" : "") + ">Submit for review" + (nSel ? " (" + nSel + ")" : "") + "</button></div></div></div>";
+  return h;
+}
+
+/* ---- dialogs ---- */
+function historyHtml() {
+  const r = edit.role, evs = [];
+  r.variants.forEach(function (v) { v.log.forEach(function (e) { evs.push({ e: e, v: v }); }); });
+  evs.sort(function (a, b) { return a.e.at < b.e.at ? 1 : a.e.at > b.e.at ? -1 : 0; });
+  let h = '<div class="mh"><div class="t">Versions &amp; history · ' + esc(r.name) + '</div><button type="button" class="x" data-act="closeDlg" aria-label="Close">✕</button></div>';
+  h += '<div class="split"><div style="flex:1 1 260px"><span class="label">Versions</span>' + comps(r).map(function (c) {
+    return '<div style="margin-bottom:8px"><b style="font-size:12.5px">' + esc(c) + "</b>" + vlist(r, c).slice().reverse().map(function (v) {
+      const dates = v.status === "active" ? "since " + fmt(v.effectiveFrom) : v.status === "retired" ? fmt(v.effectiveFrom) + " → " + fmt(v.effectiveTo) : v.scheduledFor ? "goes live " + fmt(v.scheduledFor) : v.submittedAt ? "submitted " + fmt(v.submittedAt) : "not submitted";
+      return '<div class="vh">' + statusPillFor(v) + '<span class="dt">' + esc(dates) + "</span></div>";
+    }).join("") + "</div>";
+  }).join("") + '</div><div style="flex:1.4 1 300px"><span class="label">Status history</span><div style="max-height:360px;overflow-y:auto">' + evs.map(function (x) {
+    return '<div class="ev"><span class="d">' + fmt(x.e.at) + '</span><span><b>' + esc(compShort(x.v.comp)) + " v" + x.v.version + "</b> · " + esc(x.e.action) + (x.e.note ? ' <span class="muted">· ' + esc(x.e.note) + "</span>" : "") + '<div class="fs muted">' + esc(x.e.by) + "</div></span></div>";
+  }).join("") + "</div></div></div>";
+  return h;
+}
+function cycleCandidates(compList) {
+  const out = [];
+  roles.forEach(function (r) { comps(r).forEach(function (c) { if (compList.indexOf(c) < 0) return; const lv = liveV(r, c); if (lv && !workV(r, c)) out.push({ r: r, v: lv }); }); });
+  return out;
+}
+function cycleHtml() {
+  const cand = cycleCandidates(dlg.comps), skipped = [];
+  roles.forEach(function (r) { comps(r).forEach(function (c) { if (dlg.comps.indexOf(c) >= 0 && liveV(r, c) && workV(r, c)) skipped.push(r.name); }); });
+  return '<div class="mh"><div class="t">Start benchmark cycle</div><button type="button" class="x" data-act="closeDlg" aria-label="Close">✕</button></div>' +
+    '<div style="display:flex;gap:10px;margin-bottom:10px"><div style="flex:1 1 0"><label class="label" for="cyName">Cycle</label><input class="in" id="cyName" value="' + esc(dlg.name) + '" autocomplete="off"></div><div style="flex:1 1 0"><label class="label" for="cyDate">Effective from</label><input class="in" id="cyDate" type="date" value="' + esc(dlg.date) + '"></div></div>' +
+    '<span class="label">Competencies</span>' + COMPETENCIES.map(function (c) { const on = dlg.comps.indexOf(c.name) >= 0; return '<button type="button" class="chk" role="checkbox" aria-checked="' + on + '" data-act="cyComp" data-c="' + esc(c.name) + '">' + boxHtml(on) + esc(c.name) + "</button>"; }).join("") +
+    '<div class="box2" style="background:var(--chip)"><b>' + cand.length + " active variant" + (cand.length === 1 ? "" : "s") + "</b> will be cloned into draft versions for " + esc(dlg.name || "the cycle") + ". Live versions stay active until the new ones are activated." + (skipped.length ? '<div class="fs muted" style="margin-top:4px">' + skipped.length + " skipped: a newer version is already open.</div>" : "") + "</div>" +
+    '<div class="mf"><button type="button" class="btn" data-act="closeDlg">Cancel</button><button type="button" class="btn p" data-act="doCycle"' + (cand.length && dlg.name.trim() && dlg.date ? "" : " disabled") + ">Create " + cand.length + " drafts</button></div>";
+}
+function pickRow(t) {
+  const added = allSkillRefs(edit.role).some(function (x) { return x.s.id === t.id; }), on = dlg.sel.indexOf(t.id) >= 0;
+  return '<button type="button" class="it' + (on ? " on" : "") + (added ? " added" : "") + '" role="checkbox" aria-checked="' + on + '"' + (added ? " disabled" : ' data-act="pkSel" data-id="' + esc(t.id) + '"') + ">" + boxHtml(on) + '<span style="flex:1 1 0;min-width:0">' + esc(t.skill) + ' <small class="muted" style="font-size:10px">' + esc(t.id) + (t.aliases ? " · " + esc(t.aliases) : "") + "</small></span>" + (added ? '<small class="muted">in role</small>' : "") + "</button>";
+}
+function pickerHtml() {
+  const qn = dlg.q.trim().toLowerCase(), r = edit.role;
+  const target = dlg.target === "common" ? "Common skills" : r.tracks[parseInt(dlg.target.split(":")[1], 10)].name + " track";
+  let body = "";
+  if (qn) {
+    const hits = taxonomy.filter(function (t) { return (t.id + " " + t.skill + " " + t.aliases + " " + t.group).toLowerCase().indexOf(qn) >= 0; });
+    body = hits.length ? hits.map(pickRow).join("") : '<div class="empty">No skills match “' + esc(dlg.q) + "”.</div>";
+  } else {
+    body = areas.map(function (a) {
+      const open = dlg.open.indexOf(a.area) >= 0;
+      return '<div><button type="button" class="area" data-act="pkArea" data-a="' + esc(a.area) + '"><span style="width:12px;color:var(--muted)">' + (open ? "▾" : "▸") + '</span><span style="flex:1 1 0">' + esc(a.area) + '</span><span class="muted fs" style="font-weight:400">' + sum(a.groups.map(function (x) { return x.items.length; })) + "</span></button>" +
+        (open ? a.groups.map(function (gr) { return '<div style="margin:0 0 4px 22px"><div class="grp">' + esc(gr.group) + '</div><div class="items">' + gr.items.map(pickRow).join("") + "</div></div>"; }).join("") : "") + "</div>";
+    }).join("");
+  }
+  return '<div class="mh"><div class="t">Add skills to ' + esc(target) + '</div><button type="button" class="x" data-act="closeDlg" aria-label="Close">✕</button></div><input class="in" id="pk-q" aria-label="Search skills" value="' + esc(dlg.q) + '" placeholder="Search by name, alias or ID, e.g. &quot;Postgres&quot;, &quot;K8s&quot;" autocomplete="off"><div class="sub" style="margin:6px 0 8px">Skill taxonomy v5 · sample of ' + taxonomy.length + ' skills · browse Technology area › Skill group</div><div class="pk">' + body + '</div><div class="mf"><button type="button" class="btn" data-act="closeDlg">Cancel</button><button type="button" class="btn p" data-act="pkAdd"' + (dlg.sel.length ? "" : " disabled") + ">Add " + (dlg.sel.length || "") + " skill" + (dlg.sel.length === 1 ? "" : "s") + "</button></div>";
+}
+
+/* ------------------------------- actions ------------------------------- */
+function newEdit(role, mode) { edit = { role: role, mode: mode, step: 0, codeTouched: mode !== "new", cloneKey: "", trackName: "", ovf: {}, ovOpen: {}, crOpen: {}, sub: {} }; render(); window.scrollTo(0, 0); }
+function blankRole() { return { key: "new" + (counter++), name: "", code: "", summary: "", levels: [true, true, true, true, false], common: [], pickLabel: "", tracks: [], variants: [] }; }
+function mkVariant(r, comp) {
+  return { id: r.key + "-" + compShort(comp) + "-v1", comp: comp, version: 1, status: "draft", round: 0, off: [], ov: [], ex: [], add: [], cycle: "", unchanged: false, submittedBy: "", submittedAt: "", approvedBy: "", approvedAt: "", effectiveFrom: "", effectiveTo: "", scheduledFor: "", comments: [], log: [{ at: TODAY, by: L_AND_D, action: "Created", note: "Draft v1" }] };
+}
+function cloneVariant(r, src, note, cycle) {
+  const v = copy(src);
+  v.version = nextVersion(r, src.comp); v.id = r.key + "-" + compShort(src.comp) + "-v" + v.version; v.status = "draft"; v.round = 0; v.comments = [];
+  v.submittedBy = v.submittedAt = v.approvedBy = v.approvedAt = v.effectiveFrom = v.effectiveTo = v.scheduledFor = "";
+  v.cycle = cycle || ""; v.unchanged = !!cycle; v.log = [{ at: TODAY, by: L_AND_D, action: cycle ? "Cycle started" : "Revised", note: note }];
+  r.variants.push(v); return v;
+}
+function touch(v) { if (v) v.unchanged = false; }
+function saveDraft() {
+  const r = edit.role;
+  if (!r.name.trim()) { toast("Give the role a name before saving", true); return; }
+  upsert(r); api.saveRole(copy(r));
+  toast("Draft saved: " + r.name);
+  if (edit.mode !== "edit") { edit.mode = "edit"; render(); }
+}
+function submitFromBuilder() {
+  const r = edit.role; if (edit.blockers.length) return;
+  const sent = [];
+  comps(r).forEach(function (c) { const v = editableV(r, c); if (v && !openComments(v) && edit.sub[c] !== false) { submitVariant(r, v); sent.push(v); } });
+  if (!sent.length) return;
+  upsert(r); api.submitForReview({ roleKey: r.key, variantIds: sent.map(function (v) { return v.id; }) });
+  edit = null; render();
+  toast(r.name + " · " + sent.length + " variant" + (sent.length > 1 ? "s" : "") + " sent for review (" + sent.map(function (v) { return compShort(v.comp); }).join(", ") + ")");
+}
+function bulkSubmit() {
+  let sent = 0, skipped = 0; const touched = [];
+  picked.forEach(function (k) {
+    const r = roles.find(function (x) { return x.key === k; }); if (!r) return;
+    const ids = [];
+    comps(r).forEach(function (c) {
+      if (filt.comp !== "All" && c !== filt.comp) return;
+      const v = editableV(r, c); if (!v) return;
+      if (openComments(v) || guard(r).drops.length || variantDrops(r, v).drops.length) { skipped++; return; }
+      submitVariant(r, v); ids.push(v.id); sent++;
+    });
+    if (ids.length) { api.submitForReview({ roleKey: r.key, variantIds: ids }); touched.push(r.name); }
+  });
+  picked = []; render();
+  if (sent) toast(sent + " variant" + (sent > 1 ? "s" : "") + " sent for review" + (skipped ? " · " + skipped + " skipped (open comments or guardrails)" : ""));
+  else toast(skipped ? skipped + " skipped: resolve open comments or guardrail issues first" : "Nothing to submit: selected roles have no draft versions", true);
+}
+function acceptSuggestion(vid, cid) {
+  const r = edit.role, v = r.variants.find(function (x) { return x.id === vid; }), c = v && v.comments.find(function (x) { return x.id === cid; }); if (!c) return;
+  const before = variantDrops(r, v).drops.length, prev = copy(v.ov), base = findSkill(r, c.skill);
+  v.ov = v.ov.filter(function (o) { return !(o.id === c.skill && o.li === c.li); });
+  const baseT = base ? base.t[c.li] : null;
+  if (baseT !== c.to) {
+    if (base) v.ov.push({ id: c.skill, li: c.li, target: c.to });
+    else (v.add || []).forEach(function (a) { if (a.id === c.skill) a.t[c.li] = c.to; });
+  }
+  const after = guard(resolve(r, v));
+  if (after.drops.length > before) {
+    v.ov = prev; (v.add || []).forEach(function (a) { if (a.id === c.skill && c.from != null) a.t[c.li] = c.from; });
+    toast("Not applied · progression check: " + after.drops[0], true); render(); return;
+  }
+  c.resolved = true; c.accepted = true; touch(v); logEv(v, "Suggestion accepted", suggestionText(c));
+  persist(); api.acceptSuggestion({ variantId: v.id, commentId: c.id });
+  toast("Applied " + suggestionText(c) + " · progression ✓" + (resolve(r, v).tracks.length > 1 ? (after.uneven.length ? " · fairness ✕ " + after.uneven.join(", ") : " · fairness ✓") : ""));
+  render();
+}
+function revise(comp) {
+  const r = edit.role, lv = liveV(r, comp); if (!lv) return;
+  const v = cloneVariant(r, lv, "Draft v" + nextVersion(r, comp) + " created from v" + lv.version);
+  persist(); api.reviseVariant({ variantId: lv.id, newVariantId: v.id });
+  edit.ovOpen[comp] = true; render(); toast(comp + " · draft v" + v.version + " created. Live v" + lv.version + " stays active");
+}
+function doCycle() {
+  const cand = cycleCandidates(dlg.comps), name = dlg.name.trim(); if (!cand.length || !name) return;
+  cand.forEach(function (x) { cloneVariant(x.r, x.v, name + " · cloned from v" + x.v.version, name); });
+  api.startCycle({ name: name, effectiveFrom: dlg.date, competencies: dlg.comps.slice() });
+  toast(name + " started · " + cand.length + " draft version" + (cand.length > 1 ? "s" : "") + " created");
+  dlg = null; renderDlg(); filt.status = "draft"; render();
+}
+function cloneFrom(key) {
+  const src = roles.find(function (x) { return x.key === key; }); if (!src) return;
+  const r = edit.role, c = copy(src);
+  r.levels = c.levels; r.common = c.common; r.pickLabel = c.pickLabel; r.tracks = c.tracks;
+  r.variants = comps(c).map(function (cn) { const l = vlist(c, cn), v = mkVariant(r, cn), s = l[l.length - 1]; v.off = s.off; v.ov = s.ov; v.ex = s.ex || []; v.add = s.add || []; return v; });
+  r.summary = r.summary || c.summary;
+}
+function readOvf(k) {
+  const comp = COMPETENCIES[k].name, s = $("ovs-" + k), l = $("ovl-" + k), t = $("ovt-" + k);
+  if (s && l && t) edit.ovf[comp] = [s.value, parseInt(l.value, 10), parseInt(t.value, 10)];
+}
+
+document.addEventListener("click", function (ev) {
+  if (ev.target === $("overlay")) { dlg = null; renderDlg(); return; }
+  const t = ev.target.closest ? ev.target.closest("[data-act]") : null; if (!t || t.disabled) return;
+  const a = t.getAttribute("data-act"), d = function (k) { return t.getAttribute(k); }, n = function (k) { return parseInt(t.getAttribute(k), 10); };
+  const r = edit ? edit.role : null;
+  switch (a) {
+    case "home": case "back": edit = null; view = "list"; render(); break;
+    case "new": newEdit(blankRole(), "new"); break;
+    case "edit": { const x = roles.find(function (y) { return y.key === d("data-key"); }); if (x) newEdit(copy(x), "edit"); break; }
+    case "clone": {
+      const x = roles.find(function (y) { return y.key === d("data-key"); }); if (!x) break;
+      const c = copy(x); c.key = "new" + (counter++); c.name = c.name + " (copy)"; c.code = c.code + "-2";
+      c.variants = comps(x).map(function (cn) { const l = vlist(x, cn), s = l[l.length - 1], v = mkVariant(c, cn); v.off = copy(s.off); v.ov = copy(s.ov); v.ex = copy(s.ex || []); v.add = copy(s.add || []); return v; });
+      newEdit(c, "clone"); break;
+    }
+    case "status": filt.status = d("data-v") === filt.status && d("data-v") !== "all" ? "all" : d("data-v"); render(); break;
+    case "comp": filt.comp = d("data-v"); render(); break;
+    case "pickRow": { const k = d("data-key"), i = picked.indexOf(k); if (i >= 0) picked.splice(i, 1); else picked.push(k); render(); break; }
+    case "selAll": {
+      const rows = Array.prototype.map.call(document.querySelectorAll(".tr[data-key]"), function (x) { return x.getAttribute("data-key"); });
+      const all = rows.every(function (k) { return picked.indexOf(k) >= 0; });
+      picked = all ? picked.filter(function (k) { return rows.indexOf(k) < 0; }) : picked.concat(rows.filter(function (k) { return picked.indexOf(k) < 0; }));
+      render(); break;
+    }
+    case "clearSel": picked = []; render(); break;
+    case "compare": if (picked.length >= 2 && picked.length <= 4) { view = "compare"; render(); window.scrollTo(0, 0); } break;
+    case "lens": cmp.lens = d("data-v"); render(); break;
+    case "sharedOnly": cmp.sharedOnly = !cmp.sharedOnly; render(); break;
+    case "bulkSubmit": bulkSubmit(); break;
+    case "openCycle": dlg = { type: "cycle", name: "FY2027", date: "2027-04-01", comps: COMPETENCIES.map(function (c) { return c.name; }) }; renderDlg(); break;
+    case "cyComp": { const c = d("data-c"), i = dlg.comps.indexOf(c); if (i >= 0) dlg.comps.splice(i, 1); else dlg.comps.push(c); renderDlg(); break; }
+    case "doCycle": doCycle(); break;
+    case "openHistory": dlg = { type: "history" }; renderDlg(); break;
+    case "closeDlg": dlg = null; renderDlg(); break;
+    case "save": saveDraft(); break;
+    case "submit": submitFromBuilder(); break;
+    case "subTog": edit.sub[d("data-c")] = edit.sub[d("data-c")] === false; render(); break;
+    case "crToggle": edit.crOpen[d("data-v")] = edit.crOpen[d("data-v")] === false; render(); break;
+    case "accept": acceptSuggestion(d("data-v"), d("data-c")); break;
+    case "resolve": {
+      const v = r.variants.find(function (x) { return x.id === d("data-v"); }), c = v && v.comments.find(function (x) { return x.id === d("data-c"); });
+      if (c) { c.resolved = true; logEv(v, "Comment resolved", c.type === "suggest" ? suggestionText(c) : sname(c.skill || "") || "General"); persist(); api.resolveComment({ variantId: v.id, commentId: c.id }); render(); toast("Marked resolved"); }
+      break;
+    }
+    case "resubmit": {
+      const v = r.variants.find(function (x) { return x.id === d("data-v"); }); if (!v || openComments(v) || variantDrops(r, v).drops.length) break;
+      submitVariant(r, v); upsert(r); api.submitForReview({ roleKey: r.key, variantIds: [v.id] });
+      toast(v.comp + " v" + v.version + " resubmitted as Round " + v.round + " · " + leadOf(v.comp) + " notified"); render(); break;
+    }
+    case "revise": revise(d("data-c")); break;
+    case "step": edit.step = n("data-i"); render(); break;
+    case "prev": if (edit.step > 0) { edit.step--; render(); } break;
+    case "next": if (edit.step < STEPS.length - 1) { edit.step++; render(); } break;
+    case "level": r.levels[n("data-i")] = !r.levels[n("data-i")]; render(); break;
+    case "core": r.common[n("data-i")].core = d("data-v") === "1"; render(); break;
+    case "pick": r.common[n("data-i")].pick = !r.common[n("data-i")].pick; render(); break;
+    case "rmCommon": r.common.splice(n("data-i"), 1); render(); break;
+    case "rmTrackSkill": r.tracks[n("data-ti")].skills.splice(n("data-i"), 1); render(); break;
+    case "rmTrack": { const nm = r.tracks[n("data-ti")].name; r.tracks.splice(n("data-ti"), 1); r.variants.forEach(function (v) { v.off = v.off.filter(function (x) { return x !== nm; }); }); render(); break; }
+    case "addTrack": {
+      const nm = edit.trackName.trim();
+      if (!nm || r.tracks.some(function (x) { return x.name.toLowerCase() === nm.toLowerCase(); })) { if (nm) toast("A track named " + nm + " already exists", true); break; }
+      r.tracks.push({ name: nm, skills: [] }); edit.trackName = ""; render(); break;
+    }
+    case "cell": {
+      const sec = d("data-sec"), id = d("data-id"), li = n("data-li");
+      const list = sec === "c" ? r.common : (r.tracks.find(function (x) { return "t:" + x.name === sec; }) || { skills: [] }).skills;
+      const s = list.find(function (x) { return x.id === id; }); if (s) { s.t[li] = (s.t[li] + 1) % 6; render(); } break;
+    }
+    case "comp-toggle": {
+      const c = d("data-c");
+      if (comps(r).indexOf(c) >= 0) r.variants = r.variants.filter(function (v) { return v.comp !== c; });
+      else r.variants.push(mkVariant(r, c));
+      render(); break;
+    }
+    case "trackSw": { const v = editableV(r, d("data-c")), tn = d("data-t"); if (v) { v.off = v.off.indexOf(tn) >= 0 ? v.off.filter(function (x) { return x !== tn; }) : v.off.concat([tn]); touch(v); render(); } break; }
+    case "ovToggle": edit.ovOpen[d("data-c")] = !edit.ovOpen[d("data-c")]; render(); break;
+    case "ovAdd": {
+      readOvf(compIdx(d("data-c")));
+      const v = editableV(r, d("data-c")), f = edit.ovf[d("data-c")]; if (!v || !f) break;
+      v.ov = v.ov.filter(function (o) { return !(o.id === f[0] && o.li === f[1]); }); v.ov.push({ id: f[0], li: f[1], target: f[2] }); touch(v); render(); break;
+    }
+    case "ovRm": { const v = editableV(r, d("data-c")); if (v) { v.ov.splice(n("data-i"), 1); touch(v); render(); } break; }
+    case "openPicker": dlg = { type: "picker", target: d("data-target"), q: "", sel: [], open: [] }; renderDlg(); { const i = $("pk-q"); if (i) i.focus(); } break;
+    case "pkArea": { const x = d("data-a"), i = dlg.open.indexOf(x); if (i >= 0) dlg.open.splice(i, 1); else dlg.open.push(x); renderDlg(); break; }
+    case "pkSel": { const x = d("data-id"), i = dlg.sel.indexOf(x); if (i >= 0) dlg.sel.splice(i, 1); else dlg.sel.push(x); renderDlg(); break; }
+    case "pkAdd": {
+      if (!dlg.sel.length) break;
+      const add = dlg.sel.map(function (id) { return { id: id, core: true, pick: false, t: [1, 2, 3, 3, 4] }; });
+      if (dlg.target === "common") r.common = r.common.concat(add); else { const ti = parseInt(dlg.target.split(":")[1], 10); r.tracks[ti].skills = r.tracks[ti].skills.concat(add); }
+      toast(add.length + " skill" + (add.length > 1 ? "s" : "") + " added");
+      dlg = null; renderDlg(); render(); break;
+    }
+  }
+});
+document.addEventListener("input", function (ev) {
+  const id = ev.target.id, v = ev.target.value;
+  if (id === "q") { filt.q = v; render(); return; }
+  if (id === "pk-q" && dlg) { dlg.q = v; renderDlg(); return; }
+  if (id === "cyName" && dlg) { dlg.name = v; renderDlg(); return; }
+  if (id === "cyDate" && dlg) { dlg.date = v; renderDlg(); return; }
+  if (!edit) return;
+  const r = edit.role;
+  if (id === "rn") { r.name = v; if (!edit.codeTouched) r.code = autoCode(v); render(); }
+  else if (id === "rc") { edit.codeTouched = true; r.code = v.toUpperCase(); render(); }
+  else if (id === "rsum") r.summary = v;
+  else if (id === "pl") r.pickLabel = v;
+  else if (id === "tn") { edit.trackName = v; render(); }
+});
+document.addEventListener("change", function (ev) {
+  const id = ev.target.id || "";
+  if (id === "cf" && edit) { edit.cloneKey = ev.target.value; cloneFrom(ev.target.value); render(); return; }
+  const m = /^ov[slt]-(\d+)$/.exec(id); if (m && edit) readOvf(parseInt(m[1], 10));
+});
+document.addEventListener("keydown", function (ev) {
+  if (ev.key === "Escape" && dlg) { dlg = null; renderDlg(); return; }
+  if (ev.key === "Enter" && ev.target.id === "tn" && edit) { ev.preventDefault(); const b = document.querySelector('[data-act="addTrack"]'); if (b) b.click(); }
+});
+function autoCode(name) {
+  const w = name.trim().split(/\s+/).filter(Boolean); if (!w.length) return "";
+  const s = w.length === 1 ? w[0].slice(0, 2) : w.slice(0, 3).map(function (x) { return x[0]; }).join("");
+  return "RF-" + s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+/* -------------------------------- start -------------------------------- */
+Promise.all([loadRoles(), loadTaxonomy()]).then(function (res) {
+  roles = copy(res[0]); taxonomy = res[1];
+  taxonomy.forEach(function (t) { tmap[t.id] = t; });
+  taxonomy.forEach(function (t) {
+    let a = areas.find(function (x) { return x.area === t.area; }); if (!a) { a = { area: t.area, groups: [] }; areas.push(a); }
+    let g = a.groups.find(function (x) { return x.group === t.group; }); if (!g) { g = { group: t.group, items: [] }; a.groups.push(g); }
+    g.items.push(t);
+  });
+  areas.sort(function (p, q) { return p.area.localeCompare(q.area); });
+  render();
+}).catch(function (err) { $("content").innerHTML = '<div class="card empty">Could not load job roles: ' + esc(err.message) + "</div>"; });
+</script>
+</body>
+</html>

@@ -11,6 +11,7 @@ public static class TaxonomyModule
     public static IServiceCollection AddTaxonomyModule(this IServiceCollection services)
     {
         services.AddSingleton<ITaxonomyAuthoring, PostgresTaxonomyAuthoring>();
+        services.AddSingleton<ISkillLanguage, PostgresSkillLanguage>();
         return services;
     }
 }

@@ -123,8 +123,19 @@ public sealed class CatalogueBoards
         var counts = new BoardCounts(
             requests.Count(request => request.RequestStatus is "new" or "needs-context"),
             competencies.Count(competency => competency.ApprovalStatus == "changes-requested" || ReadyToSend(competency)),
-            competencies.Count(competency => competency.ApprovalStatus == "approved"));
+            await JobRoleActivationReadyCount(cancellationToken).ConfigureAwait(false));
         return new CatalogueBoard(competencies, withSkills, taxonomy, requests, overlaps, cycle, baselines, snapshots, attention, counts);
+    }
+
+    private async Task<int> JobRoleActivationReadyCount(CancellationToken cancellationToken)
+    {
+        await using var command = _dataSource.CreateCommand(
+            """
+            SELECT count(*)::int
+            FROM job_roles.variant_version
+            WHERE status = 'approved' AND scheduled_for IS NULL
+            """);
+        return Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
     }
 
     public async Task<IReadOnlyList<SkillAverageRow>> SkillAveragesAsync(CancellationToken cancellationToken)

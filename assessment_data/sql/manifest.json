@@ -1,0 +1,110 @@
+[
+ {
+  "file": "seed_01_ai_machine_learning_generative_ai.sql",
+  "area": "AI, machine learning & generative AI",
+  "skill_level_descriptor": 65,
+  "sub_topic": 278,
+  "question_family": 650,
+  "question": 650,
+  "question_option": 2670,
+  "question_rubric": 195,
+  "test_blueprint": 65,
+  "test_blueprint_slot": 429
+ },
+ {
+  "file": "seed_02_analytics_business_intelligence.sql",
+  "area": "Analytics & business intelligence",
+  "skill_level_descriptor": 30,
+  "sub_topic": 134,
+  "question_family": 300,
+  "question": 300,
+  "question_option": 1235,
+  "question_rubric": 90,
+  "test_blueprint": 30,
+  "test_blueprint_slot": 198
+ },
+ {
+  "file": "seed_03_application_development_low_code.sql",
+  "area": "Application development & low-code",
+  "skill_level_descriptor": 30,
+  "sub_topic": 128,
+  "question_family": 300,
+  "question": 300,
+  "question_option": 1230,
+  "question_rubric": 90,
+  "test_blueprint": 30,
+  "test_blueprint_slot": 198
+ },
+ {
+  "file": "seed_04_data_engineering_integration.sql",
+  "area": "Data engineering & integration",
+  "skill_level_descriptor": 15,
+  "sub_topic": 66,
+  "question_family": 150,
+  "question": 150,
+  "question_option": 615,
+  "question_rubric": 45,
+  "test_blueprint": 15,
+  "test_blueprint_slot": 99
+ },
+ {
+  "file": "seed_05_data_management_governance.sql",
+  "area": "Data management & governance",
+  "skill_level_descriptor": 25,
+  "sub_topic": 105,
+  "question_family": 250,
+  "question": 250,
+  "question_option": 1025,
+  "question_rubric": 75,
+  "test_blueprint": 25,
+  "test_blueprint_slot": 165
+ },
+ {
+  "file": "seed_06_databases_data_storage.sql",
+  "area": "Databases & data storage",
+  "skill_level_descriptor": 40,
+  "sub_topic": 185,
+  "question_family": 400,
+  "question": 400,
+  "question_option": 1648,
+  "question_rubric": 120,
+  "test_blueprint": 40,
+  "test_blueprint_slot": 264
+ },
+ {
+  "file": "seed_07_programming_languages_frameworks.sql",
+  "area": "Programming languages & frameworks",
+  "skill_level_descriptor": 35,
+  "sub_topic": 157,
+  "question_family": 350,
+  "question": 350,
+  "question_option": 1440,
+  "question_rubric": 105,
+  "test_blueprint": 35,
+  "test_blueprint_slot": 231
+ },
+ {
+  "file": "seed_08_security_identity.sql",
+  "area": "Security & identity",
+  "skill_level_descriptor": 5,
+  "sub_topic": 25,
+  "question_family": 50,
+  "question": 50,
+  "question_option": 210,
+  "question_rubric": 15,
+  "test_blueprint": 5,
+  "test_blueprint_slot": 33
+ },
+ {
+  "file": "seed_09_software_engineering_devops_quality.sql",
+  "area": "Software engineering, DevOps & quality",
+  "skill_level_descriptor": 5,
+  "sub_topic": 25,
+  "question_family": 50,
+  "question": 50,
+  "question_option": 210,
+  "question_rubric": 15,
+  "test_blueprint": 5,
+  "test_blueprint_slot": 33
+ }
+]

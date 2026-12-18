@@ -1,0 +1,2649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillHorizon · Overview (design export, sample data)</title>
+<style>
+:root{--green:#1F3B2D;--green2:#2E5442;--cream:#F6F1E4;--card:#FFFDF8;--ink:#1E2A22;--muted:#66705F;--line:#E2D9C3;--chip:#ECE4CF;--warn:#8A4B12;--warnbg:#F7EBD9;--err:#9B2C2C;--errbg:#F6E3DF;--ok:#2E6B45;--okbg:#E3EEDF}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:#fff;font-size:14px;line-height:1.4}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 20px 40px}
+.frame{display:flex;flex-wrap:wrap;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--cream);color:var(--ink);min-height:640px}
+.side{flex:1 1 150px;max-width:190px;background:var(--green);color:var(--cream);padding:14px 10px}
+.side .brand{font-weight:600;font-size:14px;margin-bottom:14px}
+.side .nav{display:block;width:100%;text-align:left;font:inherit;font-size:12px;padding:6px 8px;border:0;border-radius:6px;background:var(--green2);color:var(--cream);cursor:pointer}
+.main{flex:999 1 520px;padding:18px;min-width:0}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.h1{font-size:18px;font-weight:600}
+.sub{font-size:12px;color:var(--muted)}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btn{font:inherit;font-size:12px;line-height:16px;padding:6px 11px;border-radius:8px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);white-space:nowrap;display:inline-block}
+.btn.p{border-color:var(--green);background:var(--green);color:var(--cream)}
+.btn.sm{padding:2px 9px;font-size:11px}
+.btn[disabled]{opacity:.45;cursor:default}
+.link{font:inherit;font-size:12px;color:var(--green2);background:none;border:0;padding:0;cursor:pointer}
+.link.err{color:var(--err);font-size:11px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.counts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.count{flex:1 1 140px;padding:10px}
+.count b{display:block;font-size:18px;font-weight:600}
+.count span{font-size:11px;color:var(--muted)}
+.label{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;display:block}
+.in{width:100%;font:inherit;font-size:12px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+textarea.in{resize:vertical}
+.req{color:var(--err)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.bar .in{flex:1 1 240px;width:auto}
+.frow{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-bottom:6px}
+.frow .fl{font-size:11px;color:var(--muted);width:78px}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--chip);color:var(--ink);font:inherit;font-size:11.5px;margin:0 5px 5px 0;white-space:nowrap;cursor:pointer;border:0}
+.chip.on{background:var(--green);color:var(--cream)}
+.chip.static{cursor:default}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border-radius:999px;font-weight:600;white-space:nowrap;background:var(--chip);color:var(--muted)}
+.pill .pv{font-weight:400;color:var(--ink)}
+.pill.s-in-review{background:var(--warnbg);color:var(--warn)}
+.pill.s-approved{background:#E4ECE3;color:var(--green2)}
+.pill.s-active{background:var(--okbg);color:var(--ok)}
+.tbl{overflow-x:auto;padding:0}
+.tin{min-width:820px}
+.tr{display:flex;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:12px;align-items:flex-start}
+.tr.th{padding:8px 14px;align-items:center}
+.tr:last-child{border-bottom:0}
+.c-role{flex:2.2 1 0;min-width:0}.c-lv{flex:1.1 1 0}.c-tr{flex:1 1 0}.c-var{flex:2.4 1 0;display:flex;flex-direction:column;gap:5px}.c-act{flex:0 0 112px;display:flex;gap:6px;justify-content:flex-end}
+.rname{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rname b{font-size:13px}
+.vrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.vrow .vn{min-width:150px}
+.muted{color:var(--muted)}
+.fs{font-size:11px}
+.empty{font-size:12px;color:var(--muted);padding:14px}
+.stepper{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0;padding:4px;background:var(--chip);border-radius:10px}
+.step{flex:1 1 120px;display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:8px;cursor:pointer;background:none;border:0;font:inherit;text-align:left;color:var(--muted)}
+.step.on{background:var(--card);box-shadow:0 0 0 1px var(--line);color:var(--ink);font-weight:600}
+.step .n{width:20px;height:20px;border-radius:999px;flex:none;font-size:11px;text-align:center;line-height:20px;font-weight:600;background:var(--card);color:var(--muted);border:1px solid var(--line)}
+.step.done .n{background:var(--green2);color:var(--cream);border:0}
+.step.on .n{background:var(--green);color:var(--cream);border:0}
+.step.flag .n{background:var(--err);color:var(--cream);border:0}
+.step span.t{font-size:12px}
+.sec-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:10px}
+.sec-h .t{font-size:15px;font-weight:600}
+.split{display:flex;flex-wrap:wrap;gap:12px}
+.chk{display:flex;align-items:center;gap:8px;padding:7px 4px;border-top:1px solid var(--line);cursor:pointer;font-size:12px;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;font-family:inherit;color:inherit;text-align:left}
+.chk:first-of-type{border-top:0}
+.box{width:15px;height:15px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--cream);font-size:10px;text-align:center;line-height:15px;flex:none}
+.box.on{background:var(--green);border-color:var(--green)}
+.srow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid var(--line);font-size:12px}
+.srow:last-child{border-bottom:0}
+.srow .nm{flex:1 1 200px;min-width:0}
+.srow small{font-size:10px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{font:inherit;font-size:11px;padding:3px 9px;cursor:pointer;background:var(--card);color:var(--ink);border:0}
+.seg button.on{background:var(--green);color:var(--cream)}
+.pick{font:inherit;font-size:11px;padding:3px 9px;border-radius:999px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--muted)}
+.pick.on{border-color:var(--green2);background:var(--chip);color:var(--green2)}
+.x{background:none;border:0;cursor:pointer;color:var(--muted);padding:0 4px;font:inherit}
+.tcards{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}
+.tcard{padding:0;flex:1 1 300px;min-width:0}
+.tcard .th{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.legend{display:flex;border-radius:8px;overflow:hidden;margin-bottom:10px;border:1px solid var(--line)}
+.legend div{flex:1 1 0;font-size:11px;padding:5px 8px}
+.banners{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.banner{flex:1 1 260px;font-size:12px;padding:8px 10px;border-radius:8px}
+.banner.ok{background:var(--okbg);color:var(--ok)}
+.banner.bad{background:var(--errbg);color:var(--err)}
+.banner .m{color:var(--muted)}
+.grid{display:grid;gap:6px;padding:4px 12px;align-items:center;font-size:12px}
+.grid.gh{padding:8px 12px;border-bottom:1px solid var(--line);font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.gsec{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--green2);font-weight:600;padding:10px 12px 2px}
+.gcol{text-align:center}
+.cell{text-align:center;cursor:pointer;font-size:12px;padding:5px 0;border-radius:6px;border:1px solid transparent;user-select:none;font-weight:600;background:none;font-family:inherit;color:var(--ink)}
+.cell.zero{border-color:var(--line);font-weight:400}
+.cell.hi{color:var(--cream)}
+.cell.bad{background:var(--errbg)!important;border-color:var(--err);color:var(--ink)}
+.fair{border-top:1px solid var(--line);margin-top:6px;padding:6px 0}
+.fair .f{text-align:center;border-radius:6px;padding:2px 0;font-size:11.5px}
+.fair .f.bad{background:var(--errbg);color:var(--err)}
+.vcards{display:flex;flex-wrap:wrap;gap:12px}
+.vcard{flex:1 1 320px;min-width:0}
+.vtop{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.tsw{font:inherit;font-size:11.5px;padding:3px 10px;border-radius:8px;cursor:pointer;margin:0 6px 4px 0;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.tsw.on{background:var(--green);border-color:var(--green);color:var(--cream)}
+.ovrow{display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 0}
+.ovrow span{flex:1 1 0}
+.ovform{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ovform .in{width:auto}
+.sumrow{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:12px}
+.sumrow .k{width:110px;color:var(--muted);flex:none}
+.sumrow .bad{color:var(--err)}.sumrow .good{color:var(--ok)}
+.box2{margin-top:8px;font-size:12px;padding:8px 10px;border-radius:8px}
+.box2.bad{background:var(--errbg);color:var(--err)}
+.box2.warn{background:var(--warnbg);color:var(--warn)}
+.lead{padding:7px 0;border-top:1px solid var(--line);font-size:12px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.overlay{position:fixed;inset:0;background:rgba(30,42,34,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;z-index:50;overflow-y:auto}
+.overlay[hidden]{display:none}
+.modal{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px;width:100%;max-width:440px}
+.modal.wide{max-width:640px}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.mh .t{font-size:15px;font-weight:600}
+.mf{display:flex;justify-content:flex-end;gap:6px;margin-top:14px}
+.pk{max-height:380px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:4px}
+.pk .area{display:flex;gap:6px;padding:6px 8px;font-size:12.5px;font-weight:600;cursor:pointer;width:100%;background:none;border:0;font-family:inherit;color:inherit;text-align:left}
+.pk .grp{font-size:11.5px;font-weight:600;color:var(--green2);padding:3px 8px}
+.pk .items{border-left:2px solid var(--line);margin-left:8px}
+.pk .it{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;cursor:pointer;font-size:12px;width:100%;background:none;border:0;font-family:inherit;color:inherit;text-align:left}
+.pk .it.on{background:var(--chip)}
+.pk .it.added{opacity:.5;cursor:default}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--green);color:var(--cream);font-size:12px;padding:8px 14px;border-radius:999px;z-index:60}
+.toast[hidden]{display:none}
+/* ---- v2 additions (review, approval, activation, versioning) ---- */
+.pill.s-changes-requested{background:var(--errbg);color:var(--err)}
+.pill.s-retired{background:#EEE9DC;color:#8C8A7C;font-weight:400}
+.pill.s-scheduled{background:#E4ECE3;color:var(--green2)}
+.lv{display:inline-block;min-width:30px;text-align:center;font-size:11px;font-weight:600;padding:3px 0;border-radius:6px;color:var(--ink)}
+.lv.hi{color:var(--cream)}
+.lv.z{border:1px solid var(--line);font-weight:400;color:var(--muted)}
+.lv.ovr{box-shadow:inset 0 -2px 0 var(--warn)}
+.lv.chg{outline:2px solid var(--warn);outline-offset:-2px}
+.lv.cm{position:relative}
+.lv.cm:after{content:"";position:absolute;top:-3px;right:-3px;width:7px;height:7px;border-radius:99px;background:var(--err)}
+.lv.pk{cursor:pointer}
+.strip{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:12px 0}
+.strip .big{flex:1 1 220px;min-width:0}
+.strip .big b{font-size:18px;font-weight:600}
+.prog{height:6px;background:var(--chip);border-radius:99px;overflow:hidden;margin-top:6px}
+.prog i{display:block;height:100%;background:var(--green2)}
+.stc{display:flex;flex-wrap:wrap;gap:6px;flex:2 1 380px}
+.stc .pill b{color:var(--ink);font-weight:600;margin-left:2px}
+.sc{display:flex;flex-direction:column;gap:4px}
+.sc .ln{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:11.5px}
+.sc .cn{min-width:74px;color:var(--ink)}
+.sc .cn.dim{color:var(--muted)}
+.c-sel{flex:0 0 18px;padding-top:1px}
+.cbx{background:none;border:0;padding:0;cursor:pointer}
+.bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 12px;background:var(--green);color:var(--cream);border-radius:10px;margin-bottom:8px;font-size:12px}
+.bulk .sp{flex:1 1 auto}
+.bulk .btn{border-color:var(--card)}
+.cmpwrap{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px}
+.cmpcol{flex:1 1 0;min-width:270px;padding:0}
+.cmpcol .hd{padding:10px 12px;border-bottom:1px solid var(--line)}
+.rg{display:grid;gap:4px;padding:3px 12px;align-items:center;font-size:12px}
+.rg.gh{padding:8px 12px;border-bottom:1px solid var(--line);font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.rg .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rg .nm small{font-size:10px;color:var(--muted)}
+.rg .c{text-align:center}
+.shared{display:inline-block;width:6px;height:6px;border-radius:99px;background:var(--green2);margin-right:5px;vertical-align:middle}
+.tag{display:inline-block;font-size:10px;padding:1px 7px;border-radius:999px;background:var(--chip);color:var(--muted);font-weight:600;white-space:nowrap}
+.tag.sug{background:var(--warnbg);color:var(--warn)}
+.tag.pin{background:#E4ECE3;color:var(--green2)}
+.tag.ok{background:var(--okbg);color:var(--ok)}
+.tag.cyc{background:#E9E4F3;color:#4B3F72}
+.cmt{padding:9px 12px;border-top:1px solid var(--line);font-size:12px}
+.cmt:first-child{border-top:0}
+.cmt .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin-bottom:3px}
+.cmt.done{opacity:.62}
+.cmt .acts{display:flex;gap:6px;margin-top:6px}
+.crrow{display:grid;grid-template-columns:minmax(170px,1.6fr) minmax(200px,auto) minmax(220px,2fr);gap:10px;padding:8px 12px;border-top:1px solid var(--line);align-items:start;font-size:12px}
+.crrow .lvs{display:flex;gap:4px;flex-wrap:wrap}
+.crrow .lvs span.l{display:flex;flex-direction:column;align-items:center;font-size:9.5px;color:var(--muted);gap:2px}
+.lockt{font-size:11px;color:var(--muted)}
+.ev{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:12px}
+.ev:first-child{border-top:0}
+.ev .d{width:84px;color:var(--muted);flex:none}
+.vh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:5px 0;font-size:12px}
+.vh .dt{color:var(--muted);font-size:11px}
+.persona{display:flex;align-items:center;gap:6px}
+.persona .in{width:auto;min-width:250px}
+.dec{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.btn.warn{border-color:var(--err);color:var(--err)}
+.diff{font-size:12px;padding:3px 0}
+.in.sm{padding:4px 8px;font-size:11.5px;width:auto}
+.lists{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.lists .card{flex:1 1 320px;min-width:0}
+.li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:12px}
+.li:first-of-type{border-top:0}
+.li .m{flex:1 1 180px;min-width:0}
+.c-q1{flex:2 1 0;min-width:0}.c-q2{flex:1.3 1 0}.c-q3{flex:.7 1 0}.c-q4{flex:1.3 1 0}.c-q5{flex:1 1 0}.c-q6{flex:0 0 70px;display:flex;justify-content:flex-end}
+.c-a1{flex:2 1 0;min-width:0}.c-a2{flex:1.4 1 0}.c-a3{flex:1.4 1 0}.c-a4{flex:1.6 1 0}.c-a5{flex:0 0 150px}.c-a6{flex:0 0 78px;display:flex;justify-content:flex-end}
+.tr.sel{background:#F3EEE0}
+.tr.click{cursor:pointer}
+.tr.click:hover{background:#F8F4EA}
+.cbx .box,.chk .box{display:inline-block}
+.c-var.sc{flex:3 1 0}
+/* ---- profile requests + overview ---- */
+.pill.s-new{background:#E9E4F3;color:#4B3F72}
+.pill.s-needs-info{background:var(--warnbg);color:var(--warn)}
+.pill.s-in-progress{background:#DDE8E0;color:var(--green2)}
+.pill.s-fulfilled{background:var(--okbg);color:var(--ok)}
+.pill.s-declined{background:var(--errbg);color:var(--err)}
+button.count,a.count{font:inherit;text-align:left;color:inherit;text-decoration:none;display:block;cursor:pointer}
+button.count:hover,a.count:hover{border-color:var(--green2)}
+.count.on{border-color:var(--green2);box-shadow:0 0 0 1px var(--green2)}
+.count .go{display:block;font-size:10.5px;color:var(--green2);margin-top:4px}
+.count.zero b{color:var(--muted);font-weight:500}
+.rq{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-bottom:8px;cursor:pointer}
+.rq:hover{border-color:var(--green2)}
+.rq .rqm{flex:1 1 380px;min-width:0}
+.rq .rqs{flex:0 0 auto;display:flex;gap:6px}
+.rq .reason{font-size:12px;margin-top:4px;color:var(--ink)}
+.rq .line{font-size:11.5px;margin-top:3px}
+.rq .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.tag.dup{background:var(--warnbg);color:var(--warn)}
+.tag.lnk{background:#E4ECE3;color:var(--green2)}
+a.btn{text-decoration:none}
+.drawer-ov{position:fixed;inset:0;background:rgba(30,42,34,.45);z-index:45;display:flex;justify-content:flex-end}
+.drawer-ov[hidden]{display:none}
+.drawer{background:var(--cream);width:100%;max-width:600px;height:100%;overflow-y:auto;padding:16px;border-left:1px solid var(--line)}
+.drawer .blk{margin-bottom:10px}
+.kv{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:12px}
+.kv div{min-width:130px}
+.kv .k{display:block;font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.sk{display:inline-flex;align-items:center;gap:6px;cursor:default}
+.sk .lv{padding:1px 0;min-width:24px;font-size:10px}
+.bubble{padding:8px 10px;border-radius:10px;font-size:12px;margin-bottom:6px;background:var(--chip)}
+.bubble.ld{background:var(--card);border:1px solid var(--line)}
+.bubble .meta{font-size:10.5px;color:var(--muted);margin-bottom:2px}
+pre.jd{white-space:pre-wrap;font:inherit;font-size:12px;margin:6px 0 0;color:var(--ink)}
+details summary{cursor:pointer;font-size:12px;color:var(--green2)}
+.pv2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;padding:3px 0}
+.hello{font-size:20px;font-weight:600}
+.bar3{display:flex;height:6px;border-radius:99px;overflow:hidden;background:var(--chip);margin:5px 0 3px}
+.bar3 i{display:block;height:100%}
+.cc{flex:1 1 200px;min-width:0}
+.cc .nums{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;margin-top:8px;color:var(--muted)}
+.cc .nums b{color:var(--ink)}
+.ph{font-size:11px;color:var(--muted);padding:8px 12px;margin-top:12px;border-style:dashed;background:transparent}
+.cyr{padding:7px 0;border-top:1px solid var(--line);font-size:12px}
+.cyr:first-of-type{border-top:0}
+.act{display:flex;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:12px;align-items:baseline}
+.act:first-of-type{border-top:0}
+.act .t{flex:0 0 74px;color:var(--muted);font-size:11px}
+.act .dot{flex:0 0 8px;width:8px;height:8px;border-radius:99px;background:var(--green2);align-self:center}
+.act .dot.request_raised{background:#4B3F72}.act .dot.changes_requested{background:var(--err)}.act .dot.activated{background:var(--ok)}
+/* ---- activation centre ---- */
+.count.bad b{color:var(--err)}
+.tag.bad{background:var(--errbg);color:var(--err)}
+.shd{display:flex;align-items:center;gap:8px;margin:12px 0 6px}
+.ar{padding:0;margin-bottom:8px}
+.ar.sel{border-color:var(--green2)}
+.arh{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-start;padding:12px 14px}
+.arh .arm{flex:1 1 200px;min-width:0}
+.arh .kv{flex:2 1 340px;min-width:0}
+.ara{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex:0 0 auto}
+.why{padding:0 14px 10px 46px;font-size:11.5px;color:var(--err)}
+.det{border-top:1px solid var(--line);padding:12px 14px;background:#FBF8EF;border-radius:0 0 10px 10px;display:flex;flex-wrap:wrap;gap:8px 24px}
+.det>div{flex:1 1 320px;min-width:0}
+.ck{display:flex;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:12px;align-items:flex-start}
+.ck .bd{flex:1 1 0;min-width:0}
+.ck .ic{flex:0 0 18px;height:18px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700}
+.ck.pass .ic{background:var(--okbg);color:var(--ok)}
+.ck.warn .ic{background:var(--warnbg);color:var(--warn)}
+.ck.block .ic{background:var(--errbg);color:var(--err)}
+.ck .sv{font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-left:4px}
+.df{font-size:12px;margin-bottom:8px}
+.dfi{padding:2px 0 2px 12px;font-size:12px}
+.lvl{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
+.lvl .lv{min-width:24px;padding:1px 0;font-size:10px}
+.impact{font-size:12px;padding:8px 10px;border-radius:8px;background:var(--chip);margin-top:6px}
+.notif{white-space:pre-wrap;font-size:12px;line-height:1.5;background:var(--cream);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:190px;overflow-y:auto}
+.rad{display:flex;gap:6px;align-items:center;font-size:12.5px;padding:3px 0}
+.rad input{margin:0}
+.rel{position:relative;display:inline-block}
+.mnu{position:absolute;right:0;top:100%;margin-top:3px;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px;min-width:150px;box-shadow:0 4px 14px rgba(30,42,34,.15)}
+.mnu button{display:block;width:100%;text-align:left;font:inherit;font-size:12px;background:none;border:0;padding:6px 8px;border-radius:6px;cursor:pointer;color:var(--ink)}
+.mnu button:hover{background:var(--chip)}
+.li.ret{opacity:.6}
+.count .dt{display:block;font-size:10.5px;color:var(--ink);margin-top:3px;line-height:1.3}
+.count .dt+.go{margin-top:6px}
+/* ---- my team (people manager) ---- */
+.who{display:flex;align-items:center;gap:10px}
+.usr{font-size:12px;text-align:right}
+.bell{position:relative;font:inherit;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:999px;width:34px;height:34px;cursor:pointer}
+.bell[aria-pressed=true]{border-color:var(--green2)}
+.bell .bdg{position:absolute;top:-4px;right:-4px;background:var(--err);color:#fff;font-size:10px;font-weight:700;border-radius:999px;min-width:16px;height:16px;line-height:16px;padding:0 4px}
+.nts{margin-top:12px;padding:10px 14px}
+.nt{display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px}
+.nt:nth-of-type(1){border-top:0}
+.nt .m{flex:1 1 0;min-width:0}
+.nt.rd{opacity:.6}
+.ch{display:flex;align-items:baseline;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.ch b{font-size:13px}
+.um{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:flex-start}
+.um:last-child{border-bottom:0}
+.um .m{flex:1 1 380px;min-width:0;font-size:12.5px}
+.um .acts{display:flex;gap:6px;flex-wrap:wrap}
+.link.nm{font-size:13px;font-weight:600;color:var(--ink)}
+.tag.rs{background:#E9E4F3;color:#4B3F72}
+.trk{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px;font-size:11px}
+.trk .st{padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.trk .st.done{background:var(--okbg);border-color:var(--okbg);color:var(--ok)}
+.trk .st.cur{border-color:var(--green2);color:var(--green2);font-weight:600}
+.trk .ar{color:var(--muted)}
+.prov{font-size:12px;margin-top:6px;padding:5px 8px;border-radius:8px;background:var(--warnbg);color:var(--warn)}
+.tm{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px;border-top:1px solid var(--line);font-size:12px;align-items:flex-start}
+.tm .c1{flex:1.2 1 150px;min-width:0}.tm .c2{flex:1.6 1 200px;min-width:0}.tm .c3{flex:1 1 140px}.tm .c4{flex:2 1 230px;display:flex;flex-wrap:wrap;gap:4px}
+.tag.chg{border:0;cursor:pointer;font:inherit;font-size:10px;font-weight:600;margin-top:4px}
+.rb{display:flex;align-items:center;gap:6px}
+.rb .prog{flex:1 1 auto;margin:0;min-width:70px}
+.rb b{font-size:12px;min-width:34px}
+.gaps .gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px 24px;margin-top:8px}
+.gp .gl{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+.rs-row{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:12px;border-top:1px solid var(--line)}
+.rs-row:first-of-type{border-top:0}
+.rs-row .n{flex:1 1 0;min-width:0}
+.rs-row .gap{min-width:26px;text-align:center}
+.pr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 0;border-top:1px solid var(--line);font-size:12px}
+.pr .n{flex:1 1 170px;min-width:0}
+.pr .lab{font-size:10.5px;color:var(--muted);display:inline-flex;align-items:center;gap:4px}
+.pr .pa{display:inline-flex;align-items:center;gap:8px}
+.mk{font-size:10.5px;color:var(--warn);margin-top:2px}
+.adj{padding:8px 10px;margin:2px 0 6px;border-radius:8px;background:var(--chip)}
+.afl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.pvw{margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:300px;overflow-y:auto}
+.pvh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;font-size:12px}
+.act .dot.assignment{background:#4B3F72}.act .dot.golive{background:var(--ok)}.act .dot.adjusted{background:var(--warn)}
+.rl{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px;border-top:1px solid var(--line);font-size:12px;align-items:flex-start}
+.rl .c1{flex:1.6 1 190px;min-width:0}.rl .c2{flex:.8 1 90px}.rl .c3{flex:1.2 1 150px}.rl .c4{flex:1.6 1 190px;display:flex;flex-wrap:wrap;gap:4px}.rl .c5{flex:.9 1 100px}
+.sgh{display:flex;align-items:center;gap:12px;width:100%;font:inherit;font-size:12px;background:none;border:0;border-top:1px solid var(--line);padding:9px 14px;cursor:pointer;color:var(--ink);text-align:left}
+.sgh .n{flex:1.4 1 0;min-width:0}.sgh .prog{flex:1 1 0;margin:0}.sgh .c{flex:0 0 100px;text-align:right;color:var(--muted)}
+.sgl{padding:2px 14px 10px 28px;background:#FBF8EF}
+.sgr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:4px 0;font-size:12px}
+.sgr .link{min-width:130px}
+.sgr .cv{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
+a.bell{display:inline-block;text-align:center;line-height:32px;text-decoration:none;color:inherit}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="frame">
+  <div class="side"><div class="brand">SkillHorizon</div><button class="nav" type="button" data-act="home">Overview</button></div>
+  <div class="main" id="content"></div>
+</div>
+</div>
+<div class="drawer-ov" id="dov" hidden><aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Person detail"></aside></div>
+<div class="overlay" id="overlay" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+"use strict";
+/* ---------------- shared constants + helpers (same in all three SkillHorizon v2 exports) ---------------- */
+const COMPETENCIES = [
+  { name: "Data & Analytics", short: "D&A", lead: "Meera K." },
+  { name: "Microsoft", short: "Microsoft", lead: "Rohit S." },
+  { name: "Application Technology", short: "AppTech", lead: "Ananya R." },
+  { name: "Emerging Technology", short: "Emerging", lead: "Vikram P." }
+];
+const LEVELS = [
+  { name: "Junior", band: "Associate / Engineer · G1–G2" },
+  { name: "Mid", band: "Senior Engineer · G3" },
+  { name: "Senior", band: "Lead Engineer / Specialist · G4" },
+  { name: "Lead", band: "Principal / Architect · G5" },
+  { name: "Principal", band: "Distinguished / Fellow · G6", optional: true }
+];
+const SCALE = ["—", "Awareness", "Working", "Practitioner", "Advanced", "Authority"];
+const SHADE = ["transparent", "#ECE4CF", "#D9CFB2", "#A9B8A0", "#2E5442", "#1F3B2D"];
+/* variant lifecycle: draft -> in_review -> (changes_requested -> in_review round n+1) -> approved -> active -> retired */
+const STATUSES = ["draft", "in_review", "changes_requested", "approved", "active", "retired"];
+const STATUS_LABEL = { draft: "Draft", in_review: "In review", changes_requested: "Changes requested", approved: "Approved", active: "Active", retired: "Retired", scheduled: "Scheduled", new: "New", needs_info: "Needs info", in_progress: "In progress", fulfilled: "Fulfilled", declined: "Declined" };
+const L_AND_D = "Kavya N.";               // signed-in L&D user (sample)
+const TODAY = "2026-12-14";                // sample "today"; use new Date().toISOString().slice(0, 10) in the app
+
+const $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+function copy(x) { return JSON.parse(JSON.stringify(x)); }
+function sum(a) { return a.reduce(function (t, v) { return t + v; }, 0); }
+let tmap = {};
+function sname(id) { return tmap[id] ? tmap[id].skill : id; }
+let toastTimer = 0;
+function toast(msg, bad) {
+  const t = $("toast"); t.textContent = (bad ? "! " : "✓ ") + msg; t.style.background = bad ? "var(--err)" : ""; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 3600);
+}
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function fmt(d) { if (!d) return "—"; const p = d.split("-"); return parseInt(p[2], 10) + " " + MON[parseInt(p[1], 10) - 1] + " " + p[0]; }
+function compShort(c) { const x = COMPETENCIES.find(function (y) { return y.name === c; }); return x ? x.short : c; }
+function leadOf(c) { const x = COMPETENCIES.find(function (y) { return y.name === c; }); return x ? x.lead : ""; }
+function compIdx(c) { return COMPETENCIES.findIndex(function (y) { return y.name === c; }); }
+function pillHtml(status, ver, extra) {
+  return '<span class="pill s-' + status.replace(/_/g, "-") + '">' + (ver ? '<span class="pv">v' + esc(ver) + "</span>" : "") + "● " + esc(STATUS_LABEL[status] || status) + (extra ? " " + esc(extra) : "") + "</span>";
+}
+function boxHtml(on) { return '<span class="box' + (on ? " on" : "") + '">' + (on ? "✓" : "") + "</span>"; }
+function lvChip(v, cls, title, attrs) {
+  return '<span class="lv' + (v ? (v >= 4 ? " hi" : "") : " z") + (cls ? " " + cls : "") + '" style="' + (v ? "background:" + SHADE[v] : "") + '"' + (title ? ' title="' + esc(title) + '"' : "") + (attrs || "") + ">" + (v ? "L" + v : "—") + "</span>";
+}
+function selLevels(r) { const o = []; LEVELS.forEach(function (_, i) { if (r.levels[i]) o.push(i); }); return o; }
+function allSkillRefs(r) {
+  const o = r.common.map(function (s) { return { sec: "c", s: s }; });
+  r.tracks.forEach(function (t) { t.skills.forEach(function (s) { o.push({ sec: "t:" + t.name, s: s }); }); });
+  return o;
+}
+function findSkill(r, id) { const x = allSkillRefs(r).find(function (y) { return y.s.id === id; }); return x ? x.s : null; }
+
+/* Resolved variant = base role − excluded skills − switched-off tracks + extra skills, with overrides applied.
+   Each resolved skill carries ovl:{levelIndex:true} for overridden cells and extra:true for variant-only skills. */
+function resolve(r, v) {
+  const R = copy(r), ex = v.ex || [];
+  R.common = R.common.filter(function (s) { return ex.indexOf(s.id) < 0; });
+  R.tracks = R.tracks.filter(function (t) { return v.off.indexOf(t.name) < 0; });
+  R.tracks.forEach(function (t) { t.skills = t.skills.filter(function (s) { return ex.indexOf(s.id) < 0; }); });
+  (v.add || []).forEach(function (a) {
+    const s = { id: a.id, core: a.core, pick: false, t: a.t.slice(), extra: true };
+    const t = a.track ? R.tracks.find(function (x) { return x.name === a.track; }) : null;
+    if (a.track && !t) return;
+    (t ? t.skills : R.common).push(s);
+  });
+  v.ov.forEach(function (o) { const s = findSkill(R, o.id); if (s) { s.t[o.li] = o.target; s.ovl = s.ovl || {}; s.ovl[o.li] = true; } });
+  return R;
+}
+/* guardrails: progression (targets never drop at a higher level) and track fairness (same skill count + points per level) */
+function guard(r) {
+  const sel = selLevels(r), bad = {}, drops = [];
+  function check(sec, s) {
+    for (let k = 1; k < sel.length; k++) {
+      const a = s.t[sel[k - 1]], b = s.t[sel[k]];
+      if (b < a) { bad[sec + "|" + s.id + "|" + sel[k]] = 1; drops.push(sname(s.id) + ": " + LEVELS[sel[k]].name + " " + (b ? "L" + b : "—") + " is below " + LEVELS[sel[k - 1]].name + " L" + a); }
+    }
+  }
+  r.common.forEach(function (s) { check("c", s); });
+  r.tracks.forEach(function (t) { t.skills.forEach(function (s) { check("t:" + t.name, s); }); });
+  const fair = sel.map(function (li) {
+    const per = r.tracks.map(function (t) { return { name: t.name, n: t.skills.filter(function (s) { return s.t[li] > 0; }).length, pts: sum(t.skills.map(function (s) { return s.t[li]; })) }; });
+    const picks = r.common.filter(function (s) { return s.pick; }).map(function (s) { return s.t[li]; });
+    const common = sum(r.common.filter(function (s) { return !s.pick; }).map(function (s) { return s.t[li]; })) + (picks.length ? Math.max.apply(null, picks) : 0);
+    const ns = {}, ps = {}; per.forEach(function (p) { ns[p.n] = 1; ps[p.pts] = 1; });
+    return { li: li, common: common, per: per, ok: per.length < 2 || (Object.keys(ns).length === 1 && Object.keys(ps).length === 1) };
+  });
+  return { bad: bad, drops: drops, fair: fair, uneven: fair.filter(function (f) { return !f.ok; }).map(function (f) { return LEVELS[f.li].name; }) };
+}
+/* read-only levels × skills grid (L1–L5 chips). opts: { marks:{ "id|li": "chg"|... }, comments:{ "id|li": n }, pickable:bool, only:[ids] } */
+function roGrid(R, opts) {
+  opts = opts || {};
+  const sel = selLevels(R), cols = "minmax(150px,2.2fr) repeat(" + Math.max(1, sel.length) + ",minmax(40px,.6fr))";
+  function rows(list) {
+    return list.filter(function (s) { return !opts.only || opts.only.indexOf(s.id) >= 0; }).map(function (s) {
+      return '<div class="rg" style="grid-template-columns:' + cols + '"><div class="nm" title="' + esc(sname(s.id) + " · " + s.id) + '">' + (opts.shared && opts.shared[s.id] ? '<span class="shared" title="Also in another compared role"></span>' : "") + esc(sname(s.id)) + ' <small>' + (s.core ? "" : "secondary · ") + (s.pick ? "pick 1 · " : "") + (s.extra ? "variant extra · " : "") + esc(s.id) + "</small></div>" +
+        sel.map(function (li) {
+          const k = s.id + "|" + li, cls = [];
+          if (s.ovl && s.ovl[li]) cls.push("ovr");
+          if (opts.marks && opts.marks[k]) cls.push("chg");
+          if (opts.comments && opts.comments[k]) cls.push("cm");
+          if (opts.pickable) cls.push("pk");
+          return '<div class="c">' + lvChip(s.t[li], cls.join(" "), LEVELS[li].name + ": " + (s.t[li] ? "L" + s.t[li] + " " + SCALE[s.t[li]] : "not required") + (s.ovl && s.ovl[li] ? " · competency override" : ""), opts.pickable ? ' data-act="pinCell" data-id="' + esc(s.id) + '" data-li="' + li + '" role="button" tabindex="0"' : "") + "</div>";
+        }).join("") + "</div>";
+    }).join("");
+  }
+  let h = '<div class="rg gh" style="grid-template-columns:' + cols + '"><div>Skill</div>' + sel.map(function (li) { return '<div class="c">' + LEVELS[li].name + "</div>"; }).join("") + "</div>";
+  const c = rows(R.common); if (c) h += '<div class="gsec">Common skills' + (R.pickLabel && R.common.some(function (s) { return s.pick; }) ? " · pick 1: " + esc(R.pickLabel) : "") + "</div>" + c;
+  R.tracks.forEach(function (t) { const x = rows(t.skills); if (x) h += '<div class="gsec">' + esc(t.name) + " track</div>" + x; });
+  return h + '<div style="height:6px"></div>';
+}
+function legendHtml() { return '<div class="legend">' + [1, 2, 3, 4, 5].map(function (v) { return '<div style="background:' + SHADE[v] + ";color:" + (v >= 4 ? "var(--cream)" : "var(--ink)") + '"><b>L' + v + "</b> " + SCALE[v] + "</div>"; }).join("") + "</div>"; }
+function keepFocus(fn) {
+  const a = document.activeElement, id = a && a.id, ss = a && a.selectionStart, se = a && a.selectionEnd;
+  fn();
+  if (id) { const n = $(id); if (n) { n.focus(); try { if (ss != null) n.setSelectionRange(ss, se); } catch (e) { /* not a text field */ } } }
+}
+function suggestionText(c) { return sname(c.skill) + " at " + LEVELS[c.li].name + ": " + (c.from ? "L" + c.from : "—") + " → L" + c.to; }
+
+/* ==========================================================================
+   PEOPLE MANAGER pages (Priya Menon · Data & Analytics) · shared module · sample data
+   Hooks: loadManagerTeam, loadAvailableRoles, loadNotifications, loadTaxonomy, loadManagerOverview, loadTeamSkillGaps, loadRoleDetail
+   api.assignRole, preselectRole, sendProfileReminder, confirmSkill, adjustSkill, changeAssignment, removeAssignment, flagMissingRole, markNotificationRead
+   (shapes are documented next to each hook below). Each page keeps its changes in memory only.
+   ========================================================================== */
+const SAMPLE_ROLES = [
+  {"key":"DE","name":"Data Engineer","code":"RF-DE","summary":"Builds and operates reliable batch and streaming pipelines, models data for analytics and runs a cloud data platform.","levels":[true,true,true,true,true],"pickLabel":"Cloud data platform","common":[{"id":"PRG-015","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"PRG-014","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"DNG-043","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"DNG-016","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"DNG-026","core":true,"pick":false,"t":[1,2,3,3,4]},{"id":"DBS-043","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"DBS-001","core":true,"pick":false,"t":[1,2,3,3,4]},{"id":"DNG-050","core":true,"pick":false,"t":[1,2,3,3,4]},{"id":"SEP-047","core":true,"pick":false,"t":[1,2,3,3,4]},{"id":"DNG-034","core":false,"pick":false,"t":[1,1,2,3,3]},{"id":"DMG-011","core":false,"pick":false,"t":[1,2,3,3,4]},{"id":"DBS-060","core":true,"pick":true,"t":[2,3,3,4,4]},{"id":"DBS-073","core":true,"pick":true,"t":[2,3,3,4,4]},{"id":"DBS-061","core":true,"pick":true,"t":[2,3,3,4,4]},{"id":"DBS-085","core":true,"pick":true,"t":[2,3,3,4,4]}],"tracks":[],"variants":[{"id":"DE-DA-v1","comp":"Data & Analytics","version":1,"status":"active","round":1,"off":[],"ov":[{"id":"DNG-043","li":2,"target":4}],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-03-12","approvedBy":"Meera K.","approvedAt":"2026-03-20","effectiveFrom":"2026-04-01","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-03-12","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-03-20","by":"Meera K.","action":"Approved","note":""},{"at":"2026-04-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Apr 2026"}]},{"id":"DE-DA-v2","comp":"Data & Analytics","version":2,"status":"changes_requested","round":1,"off":[],"ov":[{"id":"DNG-043","li":2,"target":4},{"id":"DNG-016","li":1,"target":3}],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-12-08","approvedBy":"","approvedAt":"","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[{"id":"c1","type":"suggest","by":"Meera K.","at":"2026-12-11","skill":"DNG-026","li":1,"from":2,"to":3,"text":"Orchestration is day-one work in our D&A squads.","resolved":false},{"id":"c2","type":"suggest","by":"Meera K.","at":"2026-12-11","skill":"PRG-015","li":2,"from":4,"to":5,"text":"We expect SQL mastery from Senior.","resolved":false},{"id":"c3","type":"pin","by":"Meera K.","at":"2026-12-11","skill":"DMG-011","li":2,"text":"Seniors own data-quality incidents here. Please make this Core.","resolved":false},{"id":"c4","type":"general","by":"Meera K.","at":"2026-12-11","text":"Otherwise good. Keep Microsoft Fabric in the cloud data platform pick list.","resolved":false}],"log":[{"at":"2026-12-02","by":"Kavya N.","action":"Revised","note":"Draft v2 created from v1"},{"at":"2026-12-08","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-12-11","by":"Meera K.","action":"Changes requested","note":"4 comments"}]},{"id":"DE-AT-v1","comp":"Application Technology","version":1,"status":"in_review","round":1,"off":[],"ov":[{"id":"DNG-043","li":2,"target":2},{"id":"DBS-001","li":2,"target":4},{"id":"DBS-001","li":3,"target":4}],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-12-04","approvedBy":"","approvedAt":"","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-12-04","by":"Kavya N.","action":"Submitted","note":"Round 1"}]},{"id":"DE-MS-v1","comp":"Microsoft","version":1,"status":"approved","round":1,"off":[],"ov":[],"ex":["DBS-060","DBS-061"],"add":[{"id":"DNG-074","track":null,"core":true,"t":[1,2,3,4,4]}],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-12-03","approvedBy":"Rohit S.","approvedAt":"2026-12-10","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[{"id":"c5","type":"general","by":"Rohit S.","at":"2026-12-10","text":"Approved. ADF as core is right for our Azure accounts.","resolved":true}],"log":[{"at":"2026-12-03","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-12-10","by":"Rohit S.","action":"Approved with comments","note":""}]}]},
+  {"key":"BE","name":"Backend Developer","code":"RF-BE","summary":"Designs and builds secure, tested APIs and services in one primary backend stack.","levels":[true,true,true,true,true],"pickLabel":"","common":[{"id":"APP-020","core":true,"pick":false,"t":[2,3,4,5,5]},{"id":"PRG-015","core":true,"pick":false,"t":[2,3,3,4,4]},{"id":"SEP-047","core":true,"pick":false,"t":[2,3,3,3,4]},{"id":"SEP-137","core":true,"pick":false,"t":[2,3,3,4,4]},{"id":"SEP-031","core":false,"pick":false,"t":[1,2,3,3,4]},{"id":"SEP-011","core":false,"pick":false,"t":[0,0,2,3,4]}],"tracks":[{"name":".NET","skills":[{"id":"PRG-031","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"PRG-033","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"PRG-035","core":true,"pick":false,"t":[1,2,3,3,4]}]},{"name":"Python","skills":[{"id":"PRG-014","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"PRG-023","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"APP-048","core":true,"pick":false,"t":[1,2,3,3,4]}]},{"name":"Java","skills":[{"id":"PRG-001","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"PRG-021","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"SEP-119","core":true,"pick":false,"t":[1,2,3,3,4]}]}],"variants":[{"id":"BE-AT-v1","comp":"Application Technology","version":1,"status":"retired","round":1,"off":[],"ov":[],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"Ananya R.","approvedAt":"2025-03-18","effectiveFrom":"2025-04-01","effectiveTo":"2026-03-31","scheduledFor":"","comments":[],"log":[{"at":"2025-03-10","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2025-03-18","by":"Ananya R.","action":"Approved","note":""},{"at":"2025-04-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Apr 2025"},{"at":"2026-04-01","by":"System","action":"Retired","note":"Replaced by v2"}]},{"id":"BE-AT-v2","comp":"Application Technology","version":2,"status":"active","round":1,"off":[],"ov":[],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-03-11","approvedBy":"Ananya R.","approvedAt":"2026-03-19","effectiveFrom":"2026-04-01","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-03-11","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-03-19","by":"Ananya R.","action":"Approved","note":""},{"at":"2026-04-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Apr 2026"}]},{"id":"BE-MS-v1","comp":"Microsoft","version":1,"status":"active","round":1,"off":["Python","Java"],"ov":[],"ex":[],"add":[{"id":"CLD-009","track":".NET","core":false,"t":[0,0,2,3,4]}],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"Rohit S.","approvedAt":"2026-03-21","effectiveFrom":"2026-04-01","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-03-12","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-03-21","by":"Rohit S.","action":"Approved","note":""},{"at":"2026-04-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Apr 2026"}]},{"id":"BE-MS-v2","comp":"Microsoft","version":2,"status":"in_review","round":2,"off":["Python","Java"],"ov":[],"ex":[],"add":[{"id":"CLD-009","track":".NET","core":false,"t":[0,0,2,4,4]}],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-12-12","approvedBy":"","approvedAt":"","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[{"id":"c6","type":"suggest","by":"Rohit S.","at":"2026-11-28","skill":"CLD-009","li":3,"from":3,"to":4,"text":"Leads design App Service landing zones.","resolved":true},{"id":"c7","type":"general","by":"Kavya N.","at":"2026-12-12","text":"Round 2: App Service at Lead raised to L4 as suggested.","resolved":true}],"log":[{"at":"2026-11-20","by":"Kavya N.","action":"Revised","note":"Draft v2 created from v1"},{"at":"2026-11-21","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-11-28","by":"Rohit S.","action":"Changes requested","note":"1 comment"},{"at":"2026-12-12","by":"Kavya N.","action":"Resubmitted","note":"Round 2"}]}]},
+  {"key":"CE","name":"Cloud Engineer","code":"RF-CE","summary":"Provisions, secures and operates cloud infrastructure as code on one primary hyperscaler.","levels":[true,true,true,true,true],"pickLabel":"","common":[{"id":"SEP-071","core":true,"pick":false,"t":[1,3,4,4,5]},{"id":"SEP-031","core":true,"pick":false,"t":[2,3,3,4,4]},{"id":"CLD-124","core":true,"pick":false,"t":[2,3,3,4,4]},{"id":"SEP-032","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"SEP-046","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"CLD-001","core":true,"pick":false,"t":[1,2,3,3,4]},{"id":"SEP-085","core":false,"pick":false,"t":[1,2,3,4,4]},{"id":"CLD-005","core":false,"pick":false,"t":[0,1,2,3,4]}],"tracks":[{"name":"AWS","skills":[{"id":"CLD-049","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"CLD-059","core":true,"pick":false,"t":[1,3,4,4,5]},{"id":"CLD-081","core":true,"pick":false,"t":[1,3,4,4,5]},{"id":"CLD-084","core":true,"pick":false,"t":[1,2,3,3,4]}]},{"name":"Azure","skills":[{"id":"CLD-008","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"CLD-016","core":true,"pick":false,"t":[1,3,4,4,5]},{"id":"SEC-009","core":true,"pick":false,"t":[1,3,4,4,5]},{"id":"CLD-035","core":true,"pick":false,"t":[1,2,3,3,4]}]},{"name":"Google Cloud","skills":[{"id":"CLD-093","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"CLD-110","core":true,"pick":false,"t":[1,3,4,4,5]},{"id":"CLD-109","core":true,"pick":false,"t":[1,3,4,4,5]},{"id":"CLD-111","core":true,"pick":false,"t":[1,2,3,3,4]}]}],"variants":[{"id":"CE-AT-v1","comp":"Application Technology","version":1,"status":"active","round":1,"off":[],"ov":[],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"Ananya R.","approvedAt":"2026-09-22","effectiveFrom":"2026-10-01","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-09-15","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-09-22","by":"Ananya R.","action":"Approved","note":""},{"at":"2026-10-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Oct 2026"}]},{"id":"CE-DA-v1","comp":"Data & Analytics","version":1,"status":"active","round":1,"off":["Google Cloud"],"ov":[],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"Meera K.","approvedAt":"2026-03-24","effectiveFrom":"2026-04-01","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-03-16","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-03-24","by":"Meera K.","action":"Approved","note":""},{"at":"2026-04-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Apr 2026"}]},{"id":"CE-MS-v1","comp":"Microsoft","version":1,"status":"active","round":1,"off":["AWS","Google Cloud"],"ov":[],"ex":[],"add":[{"id":"CLD-026","track":"Azure","core":false,"t":[1,2,3,4,4]}],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"Rohit S.","approvedAt":"2026-03-21","effectiveFrom":"2026-04-01","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-03-14","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-03-21","by":"Rohit S.","action":"Approved","note":""},{"at":"2026-04-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Apr 2026"}]},{"id":"CE-MS-v2","comp":"Microsoft","version":2,"status":"approved","round":1,"off":["AWS","Google Cloud"],"ov":[{"id":"SEP-071","li":0,"target":2}],"ex":["CLD-005"],"add":[{"id":"CLD-026","track":"Azure","core":false,"t":[1,2,3,4,4]},{"id":"CLD-009","track":"Azure","core":false,"t":[1,2,3,3,4]},{"id":"CLD-010","track":"Azure","core":false,"t":[1,2,3,3,4]}],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-12-05","approvedBy":"Rohit S.","approvedAt":"2026-12-12","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-12-01","by":"Kavya N.","action":"Revised","note":"Draft v2 created from v1"},{"at":"2026-12-05","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-12-12","by":"Rohit S.","action":"Approved","note":""}]}]},
+  {"key":"FE","name":"Frontend Developer","code":"RF-FE","summary":"Builds accessible, fast, well-tested web UIs in one primary framework.","levels":[true,true,true,true,false],"pickLabel":"","common":[{"id":"PRG-013","core":true,"pick":false,"t":[2,3,4,4,0]},{"id":"PRG-012","core":true,"pick":false,"t":[2,3,4,4,0]},{"id":"PRG-010","core":true,"pick":false,"t":[2,3,3,4,0]},{"id":"PRG-011","core":true,"pick":false,"t":[2,3,3,4,0]},{"id":"PRG-042","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"APP-001","core":true,"pick":false,"t":[1,2,3,3,0]},{"id":"SEP-121","core":true,"pick":false,"t":[1,2,3,3,0]},{"id":"APP-002","core":true,"pick":false,"t":[1,2,3,3,0]},{"id":"APP-003","core":false,"pick":false,"t":[0,1,2,3,0]},{"id":"APP-004","core":false,"pick":false,"t":[1,1,2,3,0]}],"tracks":[{"name":"React","skills":[{"id":"PRG-037","core":true,"pick":false,"t":[2,3,4,4,0]}]},{"name":"Angular","skills":[{"id":"PRG-038","core":true,"pick":false,"t":[2,3,4,4,0]}]}],"variants":[{"id":"FE-AT-v1","comp":"Application Technology","version":1,"status":"draft","round":0,"off":[],"ov":[],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"","approvedAt":"","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-12-13","by":"Kavya N.","action":"Created","note":"Draft v1"}]},{"id":"FE-MS-v1","comp":"Microsoft","version":1,"status":"approved","round":1,"off":[],"ov":[],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-12-01","approvedBy":"Rohit S.","approvedAt":"2026-12-08","effectiveFrom":"","effectiveTo":"","scheduledFor":"2026-12-17","comments":[],"log":[{"at":"2026-12-01","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-12-08","by":"Rohit S.","action":"Approved","note":""},{"at":"2026-12-09","by":"Kavya N.","action":"Scheduled","note":"Goes live 17 Dec 2026"}]}]},
+  {"key":"BI","name":"Power BI / BI Developer","code":"RF-BI","summary":"Designs semantic models, DAX measures and reports that business users trust and can self-serve from.","levels":[true,true,true,true,false],"pickLabel":"","common":[{"id":"ANL-015","core":true,"pick":false,"t":[2,3,4,4,0]},{"id":"ANL-016","core":true,"pick":false,"t":[2,3,4,4,0]},{"id":"ANL-017","core":true,"pick":false,"t":[2,3,4,4,0]},{"id":"ANL-018","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"ANL-021","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"ANL-032","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"PRG-015","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"ANL-023","core":true,"pick":false,"t":[1,2,3,3,0]},{"id":"ANL-026","core":true,"pick":false,"t":[1,2,3,3,0]},{"id":"ANL-052","core":false,"pick":false,"t":[1,2,3,4,0]},{"id":"ANL-022","core":false,"pick":false,"t":[1,1,2,3,0]}],"tracks":[],"variants":[{"id":"BI-DA-v1","comp":"Data & Analytics","version":1,"status":"active","round":1,"off":[],"ov":[{"id":"ANL-052","li":2,"target":4}],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"Meera K.","approvedAt":"2026-11-10","effectiveFrom":"2026-11-18","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-11-03","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-11-10","by":"Meera K.","action":"Approved","note":""},{"at":"2026-11-18","by":"Kavya N.","action":"Activated","note":"Effective 18 Nov 2026"}]},{"id":"BI-MS-v1","comp":"Microsoft","version":1,"status":"in_review","round":1,"off":[],"ov":[],"ex":[],"add":[{"id":"DBS-085","track":null,"core":false,"t":[0,1,2,3,0]},{"id":"ANL-019","track":null,"core":false,"t":[0,1,2,3,0]}],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-12-05","approvedBy":"","approvedAt":"","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-12-05","by":"Kavya N.","action":"Submitted","note":"Round 1"}]}]},
+  {"key":"GENAI","name":"Generative AI / LLM Engineer","code":"RF-GENAI","summary":"Builds grounded, evaluated and guarded LLM applications from prompt to production.","levels":[true,true,true,true,true],"pickLabel":"LLM platform","common":[{"id":"PRG-014","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"AIM-095","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"AIM-096","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"AIM-106","core":true,"pick":false,"t":[2,3,4,4,5]},{"id":"AIM-107","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"AIM-108","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"AIM-124","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"AIM-125","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"AIM-098","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"AIM-140","core":true,"pick":false,"t":[1,2,3,4,4]},{"id":"DBS-030","core":true,"pick":false,"t":[1,2,3,3,4]},{"id":"AIM-136","core":false,"pick":false,"t":[1,2,3,3,4]},{"id":"AIM-137","core":false,"pick":false,"t":[0,1,2,3,4]},{"id":"AIM-079","core":true,"pick":true,"t":[2,3,3,4,4]},{"id":"AIM-128","core":true,"pick":true,"t":[2,3,3,4,4]},{"id":"AIM-129","core":true,"pick":true,"t":[2,3,3,4,4]},{"id":"AIM-130","core":true,"pick":true,"t":[2,3,3,4,4]}],"tracks":[],"variants":[{"id":"GENAI-ET-v1","comp":"Emerging Technology","version":1,"status":"approved","round":1,"off":[],"ov":[{"id":"AIM-140","li":1,"target":3}],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-11-25","approvedBy":"Vikram P.","approvedAt":"2026-12-04","effectiveFrom":"","effectiveTo":"","scheduledFor":"2026-12-18","comments":[],"log":[{"at":"2026-11-25","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-12-04","by":"Vikram P.","action":"Approved","note":""},{"at":"2026-12-05","by":"Kavya N.","action":"Scheduled","note":"Goes live 18 Dec 2026"}]},{"id":"GENAI-DA-v1","comp":"Data & Analytics","version":1,"status":"in_review","round":1,"off":[],"ov":[],"ex":[],"add":[{"id":"AIM-113","track":null,"core":true,"t":[1,2,3,4,4]}],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-12-11","approvedBy":"","approvedAt":"","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[{"id":"c8","type":"pin","by":"Meera K.","at":"2026-12-13","skill":"AIM-113","li":1,"text":"Is L2 enough for Mid? Our RAG projects lean on evaluation.","resolved":false}],"log":[{"at":"2026-12-11","by":"Kavya N.","action":"Submitted","note":"Round 1"}]}]},
+  {"key":"MLOPS","name":"MLOps Engineer","code":"RF-MLOPS","summary":"Automates training, deployment, monitoring and retraining of ML models on a managed ML platform.","levels":[true,true,true,true,false],"pickLabel":"ML platform","common":[{"id":"AIM-055","core":true,"pick":false,"t":[2,3,4,4,0]},{"id":"AIM-058","core":true,"pick":false,"t":[2,3,4,4,0]},{"id":"SEP-031","core":true,"pick":false,"t":[2,3,4,4,0]},{"id":"AIM-052","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"AIM-053","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"AIM-054","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"AIM-064","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"AIM-061","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"SEP-032","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"SEP-046","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"AIM-065","core":true,"pick":false,"t":[1,2,3,3,0]},{"id":"AIM-074","core":true,"pick":false,"t":[1,2,3,3,0]},{"id":"AIM-068","core":false,"pick":false,"t":[1,2,3,3,0]},{"id":"AIM-086","core":true,"pick":true,"t":[2,3,3,4,0]},{"id":"AIM-062","core":true,"pick":true,"t":[2,3,3,4,0]},{"id":"AIM-063","core":true,"pick":true,"t":[2,3,3,4,0]},{"id":"DBS-073","core":true,"pick":true,"t":[2,3,3,4,0]}],"tracks":[],"variants":[{"id":"MLOPS-ET-v1","comp":"Emerging Technology","version":1,"status":"active","round":1,"off":[],"ov":[],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"Vikram P.","approvedAt":"2026-11-24","effectiveFrom":"2026-12-01","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-11-17","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-11-24","by":"Vikram P.","action":"Approved","note":""},{"at":"2026-12-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Dec 2026"}]},{"id":"MLOPS-DA-v1","comp":"Data & Analytics","version":1,"status":"active","round":1,"off":[],"ov":[{"id":"AIM-064","li":2,"target":4}],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"Meera K.","approvedAt":"2026-03-25","effectiveFrom":"2026-04-01","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-03-16","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-03-25","by":"Meera K.","action":"Approved","note":""},{"at":"2026-04-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Apr 2026"}]},{"id":"MLOPS-DA-v2","comp":"Data & Analytics","version":2,"status":"in_review","round":1,"off":[],"ov":[{"id":"AIM-064","li":2,"target":4}],"ex":[],"add":[],"cycle":"FY2027","unchanged":true,"submittedBy":"Kavya N.","submittedAt":"2026-12-12","approvedBy":"","approvedAt":"","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-12-12","by":"Kavya N.","action":"Cycle started","note":"FY2027 · cloned from v1"},{"at":"2026-12-12","by":"Kavya N.","action":"Submitted","note":"FY2027 re-confirmation"}]},{"id":"MLOPS-MS-v1","comp":"Microsoft","version":1,"status":"approved","round":1,"off":[],"ov":[],"ex":[],"add":[{"id":"AIM-069","track":null,"core":false,"t":[1,2,3,3,0]}],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-12-02","approvedBy":"Rohit S.","approvedAt":"2026-12-11","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-12-02","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-12-11","by":"Rohit S.","action":"Approved","note":""}]}]},
+  {"key":"AM","name":"Analytics Manager","code":"RF-AM","summary":"Leads an analytics team: owns the metric layer, prioritises use cases and turns insight into decisions. (Illustrative sample role, not in the seed catalog.)","levels":[false,false,true,true,true],"pickLabel":"BI platform","common":[{"id":"ANL-082","core":true,"pick":false,"t":[0,0,3,4,5]},{"id":"ANL-077","core":true,"pick":false,"t":[0,0,3,4,4]},{"id":"ANL-078","core":true,"pick":false,"t":[0,0,3,4,4]},{"id":"ANL-052","core":true,"pick":false,"t":[0,0,3,4,4]},{"id":"ANL-072","core":true,"pick":false,"t":[0,0,3,4,5]},{"id":"DMG-005","core":true,"pick":false,"t":[0,0,2,3,4]},{"id":"ANL-079","core":false,"pick":false,"t":[0,0,2,3,4]},{"id":"ANL-033","core":false,"pick":false,"t":[0,0,3,3,4]},{"id":"ANL-015","core":true,"pick":true,"t":[0,0,2,3,3]},{"id":"ANL-001","core":true,"pick":true,"t":[0,0,2,3,3]}],"tracks":[],"variants":[{"id":"AM-DA-v1","comp":"Data & Analytics","version":1,"status":"in_review","round":1,"off":[],"ov":[],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-12-13","approvedBy":"","approvedAt":"","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-12-13","by":"Kavya N.","action":"Submitted","note":"Round 1"}]},{"id":"AM-MS-v1","comp":"Microsoft","version":1,"status":"draft","round":0,"off":[],"ov":[{"id":"ANL-015","li":2,"target":3}],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"","approvedAt":"","effectiveFrom":"","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-12-13","by":"Kavya N.","action":"Created","note":"Draft v1"}]}]},
+  {"key":"DS","name":"Data Scientist","code":"RF-DS","summary":"Frames business problems as models and experiments, builds and validates ML and communicates impact.","levels":[true,true,true,true,false],"pickLabel":"","common":[{"id":"PRG-014","core":true,"pick":false,"t":[2,3,4,4,0]},{"id":"AIM-044","core":true,"pick":false,"t":[2,3,4,4,0]},{"id":"PRG-015","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"AIM-046","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"AIM-011","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"AIM-013","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"AIM-014","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"AIM-001","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"AIM-002","core":true,"pick":false,"t":[1,2,3,4,0]},{"id":"ANL-072","core":true,"pick":false,"t":[1,2,3,3,0]},{"id":"AIM-047","core":false,"pick":false,"t":[1,2,3,3,0]},{"id":"AIM-053","core":false,"pick":false,"t":[1,1,2,3,0]}],"tracks":[],"variants":[{"id":"DS-DA-v1","comp":"Data & Analytics","version":1,"status":"retired","round":1,"off":[],"ov":[{"id":"AIM-002","li":2,"target":4}],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"Meera K.","approvedAt":"2025-03-20","effectiveFrom":"2025-04-01","effectiveTo":"2026-12-09","scheduledFor":"","comments":[],"log":[{"at":"2025-03-12","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2025-03-20","by":"Meera K.","action":"Approved","note":""},{"at":"2025-04-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Apr 2025"},{"at":"2026-12-10","by":"System","action":"Retired","note":"Replaced by v2"}]},{"id":"DS-DA-v2","comp":"Data & Analytics","version":2,"status":"active","round":1,"off":[],"ov":[{"id":"AIM-002","li":2,"target":4}],"ex":["AIM-053"],"add":[{"id":"AIM-095","track":null,"core":true,"t":[1,2,3,3,0]},{"id":"AIM-113","track":null,"core":true,"t":[0,2,3,4,0]}],"cycle":"","unchanged":false,"submittedBy":"Kavya N.","submittedAt":"2026-11-26","approvedBy":"Meera K.","approvedAt":"2026-12-03","effectiveFrom":"2026-12-10","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-11-20","by":"Kavya N.","action":"Revised","note":"Draft v2 created from v1"},{"at":"2026-11-26","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-12-03","by":"Meera K.","action":"Approved","note":""},{"at":"2026-12-10","by":"Kavya N.","action":"Activated","note":"Effective 10 Dec 2026"}]},{"id":"DS-ET-v1","comp":"Emerging Technology","version":1,"status":"active","round":1,"off":[],"ov":[],"ex":[],"add":[{"id":"AIM-095","track":null,"core":true,"t":[1,2,3,4,0]},{"id":"AIM-106","track":null,"core":false,"t":[0,1,2,3,0]}],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"Vikram P.","approvedAt":"2026-03-25","effectiveFrom":"2026-04-01","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-03-17","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-03-25","by":"Vikram P.","action":"Approved","note":""},{"at":"2026-04-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Apr 2026"}]},{"id":"DS-MS-v1","comp":"Microsoft","version":1,"status":"active","round":1,"off":[],"ov":[],"ex":[],"add":[],"cycle":"","unchanged":false,"submittedBy":"","submittedAt":"","approvedBy":"Rohit S.","approvedAt":"2026-05-22","effectiveFrom":"2026-06-01","effectiveTo":"","scheduledFor":"","comments":[],"log":[{"at":"2026-05-15","by":"Kavya N.","action":"Submitted","note":"Round 1"},{"at":"2026-05-22","by":"Rohit S.","action":"Approved","note":""},{"at":"2026-06-01","by":"Kavya N.","action":"Activated","note":"Effective 1 Jun 2026"}]}]}
+];
+const SAMPLE_TAX = [
+  {"id": "AIM-001", "skill": "Inferential statistics", "area": "AI, machine learning & generative AI", "group": "Statistics & experimentation", "aliases": "hypothesis testing; confidence intervals"},
+  {"id": "AIM-002", "skill": "A/B testing", "area": "AI, machine learning & generative AI", "group": "Statistics & experimentation", "aliases": "online experiments; split testing"},
+  {"id": "AIM-011", "skill": "Supervised learning", "area": "AI, machine learning & generative AI", "group": "Machine learning", "aliases": "classification; regression models"},
+  {"id": "AIM-013", "skill": "Feature engineering", "area": "AI, machine learning & generative AI", "group": "Machine learning", "aliases": "feature creation"},
+  {"id": "AIM-014", "skill": "Model evaluation & validation", "area": "AI, machine learning & generative AI", "group": "Machine learning", "aliases": "cross-validation; model metrics"},
+  {"id": "AIM-023", "skill": "Convolutional neural networks", "area": "AI, machine learning & generative AI", "group": "Deep learning", "aliases": "CNN"},
+  {"id": "AIM-027", "skill": "PyTorch", "area": "AI, machine learning & generative AI", "group": "Deep learning", "aliases": ""},
+  {"id": "AIM-033", "skill": "Computer vision", "area": "AI, machine learning & generative AI", "group": "Natural language, vision & applied ML", "aliases": "image recognition"},
+  {"id": "AIM-041", "skill": "Object detection", "area": "AI, machine learning & generative AI", "group": "Natural language, vision & applied ML", "aliases": ""},
+  {"id": "AIM-044", "skill": "pandas", "area": "AI, machine learning & generative AI", "group": "Data science tools", "aliases": ""},
+  {"id": "AIM-046", "skill": "scikit-learn", "area": "AI, machine learning & generative AI", "group": "Data science tools", "aliases": "sklearn"},
+  {"id": "AIM-047", "skill": "Jupyter notebooks", "area": "AI, machine learning & generative AI", "group": "Data science tools", "aliases": "JupyterLab"},
+  {"id": "AIM-052", "skill": "Experiment tracking", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "run tracking"},
+  {"id": "AIM-053", "skill": "MLflow", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": ""},
+  {"id": "AIM-054", "skill": "Model registry management", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "model versioning"},
+  {"id": "AIM-055", "skill": "ML pipeline automation", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "ML CI/CD; continuous training"},
+  {"id": "AIM-058", "skill": "Model serving", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "inference endpoints"},
+  {"id": "AIM-060", "skill": "Inference optimisation", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "model latency optimisation"},
+  {"id": "AIM-061", "skill": "Containerised model deployment", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "Docker for ML"},
+  {"id": "AIM-062", "skill": "Amazon SageMaker", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "SageMaker"},
+  {"id": "AIM-063", "skill": "Google Vertex AI", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "Vertex AI"},
+  {"id": "AIM-064", "skill": "Model monitoring", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "ML observability"},
+  {"id": "AIM-065", "skill": "Drift detection", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "data drift; concept drift"},
+  {"id": "AIM-068", "skill": "Feature store design", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": "feature platform"},
+  {"id": "AIM-069", "skill": "Feast", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": ""},
+  {"id": "AIM-074", "skill": "ML model testing", "area": "AI, machine learning & generative AI", "group": "MLOps & model operations", "aliases": ""},
+  {"id": "AIM-079", "skill": "Azure OpenAI", "area": "AI, machine learning & generative AI", "group": "Microsoft Azure AI & machine learning", "aliases": "Azure OpenAI Service"},
+  {"id": "AIM-086", "skill": "Azure Machine Learning", "area": "AI, machine learning & generative AI", "group": "Microsoft Azure AI & machine learning", "aliases": "Azure ML; DP-100"},
+  {"id": "AIM-095", "skill": "Large language model concepts", "area": "AI, machine learning & generative AI", "group": "Generative AI foundations", "aliases": "LLM fundamentals"},
+  {"id": "AIM-096", "skill": "Prompt engineering", "area": "AI, machine learning & generative AI", "group": "Generative AI foundations", "aliases": "prompt design"},
+  {"id": "AIM-098", "skill": "LLM evaluation", "area": "AI, machine learning & generative AI", "group": "Generative AI foundations", "aliases": "evals; LLM-as-judge"},
+  {"id": "AIM-106", "skill": "Retrieval-augmented generation (RAG)", "area": "AI, machine learning & generative AI", "group": "Retrieval-augmented generation", "aliases": "RAG"},
+  {"id": "AIM-107", "skill": "Embeddings", "area": "AI, machine learning & generative AI", "group": "Retrieval-augmented generation", "aliases": "text embeddings"},
+  {"id": "AIM-108", "skill": "Chunking & indexing strategies", "area": "AI, machine learning & generative AI", "group": "Retrieval-augmented generation", "aliases": "document chunking"},
+  {"id": "AIM-113", "skill": "RAG evaluation", "area": "AI, machine learning & generative AI", "group": "Retrieval-augmented generation", "aliases": "retrieval metrics"},
+  {"id": "AIM-124", "skill": "LLM application architecture", "area": "AI, machine learning & generative AI", "group": "Generative AI application development", "aliases": "LLM app patterns"},
+  {"id": "AIM-125", "skill": "Function calling & structured output", "area": "AI, machine learning & generative AI", "group": "Generative AI application development", "aliases": "tool calling; JSON mode"},
+  {"id": "AIM-128", "skill": "OpenAI API", "area": "AI, machine learning & generative AI", "group": "Generative AI application development", "aliases": "GPT API"},
+  {"id": "AIM-129", "skill": "Anthropic Claude API", "area": "AI, machine learning & generative AI", "group": "Generative AI application development", "aliases": "Claude"},
+  {"id": "AIM-130", "skill": "Google Gemini API", "area": "AI, machine learning & generative AI", "group": "Generative AI application development", "aliases": "Gemini"},
+  {"id": "AIM-136", "skill": "LLM observability", "area": "AI, machine learning & generative AI", "group": "LLMOps & guardrails", "aliases": "LLM tracing; LangSmith"},
+  {"id": "AIM-137", "skill": "LLM cost & latency optimisation", "area": "AI, machine learning & generative AI", "group": "LLMOps & guardrails", "aliases": "prompt caching"},
+  {"id": "AIM-140", "skill": "LLM guardrails", "area": "AI, machine learning & generative AI", "group": "LLMOps & guardrails", "aliases": "output filters"},
+  {"id": "AIM-145", "skill": "AI agent architecture", "area": "AI, machine learning & generative AI", "group": "Agentic AI", "aliases": "autonomous agents"},
+  {"id": "AIM-148", "skill": "Agent tool integration", "area": "AI, machine learning & generative AI", "group": "Agentic AI", "aliases": "tool use"},
+  {"id": "AIM-152", "skill": "Model Context Protocol (MCP)", "area": "AI, machine learning & generative AI", "group": "Agentic AI", "aliases": "MCP servers"},
+  {"id": "AIM-153", "skill": "Agentic workflow design", "area": "AI, machine learning & generative AI", "group": "Agentic AI", "aliases": "agentic process design"},
+  {"id": "AIM-158", "skill": "Agent evaluation", "area": "AI, machine learning & generative AI", "group": "Agentic AI", "aliases": "agent benchmarks"},
+  {"id": "ANL-001", "skill": "Tableau", "area": "Analytics & business intelligence", "group": "BI platforms", "aliases": "Tableau Desktop; Tableau Cloud"},
+  {"id": "ANL-003", "skill": "Looker", "area": "Analytics & business intelligence", "group": "BI platforms", "aliases": "LookML"},
+  {"id": "ANL-015", "skill": "Power BI Desktop", "area": "Analytics & business intelligence", "group": "Microsoft Power BI", "aliases": "Power BI; PL-300"},
+  {"id": "ANL-016", "skill": "Power BI semantic models", "area": "Analytics & business intelligence", "group": "Microsoft Power BI", "aliases": "Power BI datasets; tabular models; DP-600"},
+  {"id": "ANL-017", "skill": "DAX", "area": "Analytics & business intelligence", "group": "Microsoft Power BI", "aliases": "Data Analysis Expressions"},
+  {"id": "ANL-018", "skill": "Power Query (M)", "area": "Analytics & business intelligence", "group": "Microsoft Power BI", "aliases": "M language"},
+  {"id": "ANL-019", "skill": "Direct Lake & DirectQuery modelling", "area": "Analytics & business intelligence", "group": "Microsoft Power BI", "aliases": "composite models"},
+  {"id": "ANL-021", "skill": "Power BI report design", "area": "Analytics & business intelligence", "group": "Microsoft Power BI", "aliases": "Power BI dashboards"},
+  {"id": "ANL-022", "skill": "Power BI Service administration", "area": "Analytics & business intelligence", "group": "Microsoft Power BI", "aliases": "Power BI admin; workspaces"},
+  {"id": "ANL-023", "skill": "Power BI row-level security", "area": "Analytics & business intelligence", "group": "Microsoft Power BI", "aliases": "RLS"},
+  {"id": "ANL-026", "skill": "Power BI performance optimisation", "area": "Analytics & business intelligence", "group": "Microsoft Power BI", "aliases": "DAX Studio"},
+  {"id": "ANL-032", "skill": "Dashboard design", "area": "Analytics & business intelligence", "group": "Reporting & dashboard design", "aliases": "dashboard UX"},
+  {"id": "ANL-033", "skill": "Data visualisation", "area": "Analytics & business intelligence", "group": "Reporting & dashboard design", "aliases": "charting; visual analytics"},
+  {"id": "ANL-052", "skill": "KPI & metric definition", "area": "Analytics & business intelligence", "group": "Semantic layer & metrics", "aliases": "KPI design; metric trees"},
+  {"id": "ANL-072", "skill": "Data storytelling", "area": "Analytics & business intelligence", "group": "Data storytelling & analytics translation", "aliases": "narrative with data"},
+  {"id": "ANL-077", "skill": "Analytics use-case prioritisation", "area": "Analytics & business intelligence", "group": "Data storytelling & analytics translation", "aliases": "value framing"},
+  {"id": "ANL-078", "skill": "Data product management", "area": "Analytics & business intelligence", "group": "Data storytelling & analytics translation", "aliases": "data product owner"},
+  {"id": "ANL-079", "skill": "Data literacy coaching", "area": "Analytics & business intelligence", "group": "Data storytelling & analytics translation", "aliases": "data literacy enablement"},
+  {"id": "ANL-082", "skill": "Stakeholder management for analytics", "area": "Analytics & business intelligence", "group": "Data storytelling & analytics translation", "aliases": "stakeholder alignment"},
+  {"id": "APP-001", "skill": "Web accessibility", "area": "Application development & low-code", "group": "Frontend & web engineering", "aliases": "WCAG; a11y"},
+  {"id": "APP-002", "skill": "Responsive web design", "area": "Application development & low-code", "group": "Frontend & web engineering", "aliases": "mobile-first design"},
+  {"id": "APP-003", "skill": "Web performance optimisation", "area": "Application development & low-code", "group": "Frontend & web engineering", "aliases": "Core Web Vitals; Lighthouse"},
+  {"id": "APP-004", "skill": "Design systems", "area": "Application development & low-code", "group": "Frontend & web engineering", "aliases": "component libraries; Storybook"},
+  {"id": "APP-020", "skill": "REST API design", "area": "Application development & low-code", "group": "API design & management", "aliases": "RESTful APIs"},
+  {"id": "APP-048", "skill": "ORM & data access", "area": "Application development & low-code", "group": "Backend engineering practices", "aliases": "Hibernate; JPA"},
+  {"id": "APP-074", "skill": "Power Automate cloud flows", "area": "Application development & low-code", "group": "Microsoft Power Platform", "aliases": "cloud flows"},
+  {"id": "APP-079", "skill": "Microsoft Dataverse", "area": "Application development & low-code", "group": "Microsoft Power Platform", "aliases": "Common Data Service"},
+  {"id": "APP-085", "skill": "Microsoft Copilot Studio", "area": "Application development & low-code", "group": "Microsoft Power Platform", "aliases": "Power Virtual Agents; AB-620"},
+  {"id": "APP-086", "skill": "Copilot Studio agent design", "area": "Application development & low-code", "group": "Microsoft Power Platform", "aliases": "topics; generative answers"},
+  {"id": "APP-087", "skill": "AI Builder", "area": "Application development & low-code", "group": "Microsoft Power Platform", "aliases": ""},
+  {"id": "APP-088", "skill": "Copilot Studio integrations", "area": "Application development & low-code", "group": "Microsoft Power Platform", "aliases": "agent actions; connectors"},
+  {"id": "CLD-001", "skill": "Cloud computing fundamentals", "area": "Cloud platforms & infrastructure", "group": "Cloud foundations, architecture & FinOps", "aliases": "IaaS; PaaS; SaaS"},
+  {"id": "CLD-005", "skill": "FinOps & cloud cost optimisation", "area": "Cloud platforms & infrastructure", "group": "Cloud foundations, architecture & FinOps", "aliases": "FinOps; cloud financial management"},
+  {"id": "CLD-008", "skill": "Azure Virtual Machines", "area": "Cloud platforms & infrastructure", "group": "Microsoft Azure compute", "aliases": "Azure VMs"},
+  {"id": "CLD-009", "skill": "Azure App Service", "area": "Cloud platforms & infrastructure", "group": "Microsoft Azure compute", "aliases": "Web Apps"},
+  {"id": "CLD-010", "skill": "Azure Functions", "area": "Cloud platforms & infrastructure", "group": "Microsoft Azure compute", "aliases": "serverless functions"},
+  {"id": "CLD-016", "skill": "Azure Virtual Network design", "area": "Cloud platforms & infrastructure", "group": "Microsoft Azure networking", "aliases": "VNet; hub-and-spoke"},
+  {"id": "CLD-026", "skill": "Bicep", "area": "Cloud platforms & infrastructure", "group": "Microsoft Azure storage, governance & deployment", "aliases": "Azure Bicep"},
+  {"id": "CLD-035", "skill": "Azure Monitor", "area": "Cloud platforms & infrastructure", "group": "Microsoft Azure operations & hybrid", "aliases": "Log Analytics; Application Insights"},
+  {"id": "CLD-049", "skill": "Amazon EC2", "area": "Cloud platforms & infrastructure", "group": "AWS compute & containers", "aliases": "EC2; Elastic Compute Cloud"},
+  {"id": "CLD-050", "skill": "AWS Lambda", "area": "Cloud platforms & infrastructure", "group": "AWS compute & containers", "aliases": "Lambda; AWS serverless"},
+  {"id": "CLD-059", "skill": "Amazon VPC", "area": "Cloud platforms & infrastructure", "group": "AWS storage & networking", "aliases": "VPC; Virtual Private Cloud"},
+  {"id": "CLD-081", "skill": "AWS IAM", "area": "Cloud platforms & infrastructure", "group": "AWS integration, security & operations", "aliases": "Identity and Access Management"},
+  {"id": "CLD-084", "skill": "Amazon CloudWatch", "area": "Cloud platforms & infrastructure", "group": "AWS integration, security & operations", "aliases": "CloudWatch"},
+  {"id": "CLD-093", "skill": "Google Compute Engine", "area": "Cloud platforms & infrastructure", "group": "Google Cloud compute & containers", "aliases": "GCE; Compute Engine"},
+  {"id": "CLD-109", "skill": "Google Cloud IAM", "area": "Cloud platforms & infrastructure", "group": "Google Cloud operations & governance", "aliases": "Cloud IAM"},
+  {"id": "CLD-110", "skill": "Google Cloud VPC", "area": "Cloud platforms & infrastructure", "group": "Google Cloud operations & governance", "aliases": "VPC networks"},
+  {"id": "CLD-111", "skill": "Google Cloud Operations suite", "area": "Cloud platforms & infrastructure", "group": "Google Cloud operations & governance", "aliases": "Cloud Monitoring; Cloud Logging; Stackdriver"},
+  {"id": "CLD-124", "skill": "Linux administration", "area": "Cloud platforms & infrastructure", "group": "Operating systems, virtualisation & networking", "aliases": "RHEL; Ubuntu"},
+  {"id": "DBS-001", "skill": "PostgreSQL", "area": "Databases & data storage", "group": "Relational databases", "aliases": "Postgres"},
+  {"id": "DBS-030", "skill": "Vector databases", "area": "Databases & data storage", "group": "Vector databases & search", "aliases": "vector store; embedding store"},
+  {"id": "DBS-043", "skill": "Dimensional modelling", "area": "Databases & data storage", "group": "Database design & modelling", "aliases": "Kimball; star schema"},
+  {"id": "DBS-060", "skill": "Snowflake", "area": "Databases & data storage", "group": "Cloud data warehouses", "aliases": "Snowflake Data Cloud"},
+  {"id": "DBS-061", "skill": "Google BigQuery", "area": "Databases & data storage", "group": "Cloud data warehouses", "aliases": "BigQuery"},
+  {"id": "DBS-062", "skill": "Amazon Redshift", "area": "Databases & data storage", "group": "Cloud data warehouses", "aliases": "Redshift"},
+  {"id": "DBS-073", "skill": "Databricks", "area": "Databases & data storage", "group": "Lakehouse platforms & data lakes", "aliases": "Databricks Lakehouse; see also Azure Databricks (Microsoft)"},
+  {"id": "DBS-085", "skill": "Microsoft Fabric", "area": "Databases & data storage", "group": "Microsoft Fabric data platform", "aliases": "Fabric; DP-700"},
+  {"id": "DMG-005", "skill": "Data strategy", "area": "Data management & governance", "group": "Data governance", "aliases": "data & analytics strategy"},
+  {"id": "DMG-011", "skill": "Data quality rules & monitoring", "area": "Data management & governance", "group": "Data quality", "aliases": "DQ rules; data validation"},
+  {"id": "DNG-016", "skill": "ELT design", "area": "Data engineering & integration", "group": "Data transformation & analytics engineering", "aliases": "extract-load-transform"},
+  {"id": "DNG-018", "skill": "dbt", "area": "Data engineering & integration", "group": "Data transformation & analytics engineering", "aliases": "data build tool; dbt Core; dbt Cloud"},
+  {"id": "DNG-026", "skill": "Apache Airflow", "area": "Data engineering & integration", "group": "Pipeline orchestration", "aliases": "Airflow; MWAA; Cloud Composer"},
+  {"id": "DNG-033", "skill": "Event streaming", "area": "Data engineering & integration", "group": "Streaming & real-time data", "aliases": "event-driven data; pub/sub"},
+  {"id": "DNG-034", "skill": "Apache Kafka", "area": "Data engineering & integration", "group": "Streaming & real-time data", "aliases": "Kafka; Confluent"},
+  {"id": "DNG-035", "skill": "Apache Flink", "area": "Data engineering & integration", "group": "Streaming & real-time data", "aliases": "Flink"},
+  {"id": "DNG-036", "skill": "Spark Structured Streaming", "area": "Data engineering & integration", "group": "Streaming & real-time data", "aliases": "Spark streaming"},
+  {"id": "DNG-037", "skill": "Stream processing design", "area": "Data engineering & integration", "group": "Streaming & real-time data", "aliases": "windowing; exactly-once semantics"},
+  {"id": "DNG-043", "skill": "Apache Spark", "area": "Data engineering & integration", "group": "Big data processing", "aliases": "Spark; PySpark"},
+  {"id": "DNG-050", "skill": "Data pipeline testing", "area": "Data engineering & integration", "group": "Data platform operations", "aliases": "pipeline unit tests; data tests"},
+  {"id": "DNG-064", "skill": "Streaming data architecture", "area": "Data engineering & integration", "group": "Data architecture patterns", "aliases": "lambda architecture; kappa architecture"},
+  {"id": "DNG-074", "skill": "Azure Data Factory", "area": "Data engineering & integration", "group": "Microsoft Azure data services", "aliases": "ADF"},
+  {"id": "PRG-001", "skill": "Java", "area": "Programming languages & frameworks", "group": "General-purpose programming languages", "aliases": "Java SE"},
+  {"id": "PRG-002", "skill": "Go", "area": "Programming languages & frameworks", "group": "General-purpose programming languages", "aliases": "Golang"},
+  {"id": "PRG-003", "skill": "Node.js", "area": "Programming languages & frameworks", "group": "General-purpose programming languages", "aliases": "Node"},
+  {"id": "PRG-010", "skill": "HTML", "area": "Programming languages & frameworks", "group": "Web languages & markup", "aliases": "HTML5; semantic HTML"},
+  {"id": "PRG-011", "skill": "CSS", "area": "Programming languages & frameworks", "group": "Web languages & markup", "aliases": "CSS3; Flexbox; Grid"},
+  {"id": "PRG-012", "skill": "JavaScript", "area": "Programming languages & frameworks", "group": "Web languages & markup", "aliases": "JS; ECMAScript"},
+  {"id": "PRG-013", "skill": "TypeScript", "area": "Programming languages & frameworks", "group": "Web languages & markup", "aliases": "TS"},
+  {"id": "PRG-014", "skill": "Python programming", "area": "Programming languages & frameworks", "group": "Data & scripting languages", "aliases": "Python; Python scripting"},
+  {"id": "PRG-015", "skill": "SQL", "area": "Programming languages & frameworks", "group": "Data & scripting languages", "aliases": "structured query language; ANSI SQL"},
+  {"id": "PRG-021", "skill": "Spring Boot", "area": "Programming languages & frameworks", "group": "Backend frameworks", "aliases": "Spring; Spring Framework"},
+  {"id": "PRG-023", "skill": "FastAPI", "area": "Programming languages & frameworks", "group": "Backend frameworks", "aliases": ""},
+  {"id": "PRG-030", "skill": "Gin (Go)", "area": "Programming languages & frameworks", "group": "Backend frameworks", "aliases": "Gin framework"},
+  {"id": "PRG-031", "skill": "C#", "area": "Programming languages & frameworks", "group": ".NET development", "aliases": "C sharp"},
+  {"id": "PRG-033", "skill": "ASP.NET Core", "area": "Programming languages & frameworks", "group": ".NET development", "aliases": ""},
+  {"id": "PRG-035", "skill": "Entity Framework Core", "area": "Programming languages & frameworks", "group": ".NET development", "aliases": "EF Core"},
+  {"id": "PRG-037", "skill": "React", "area": "Programming languages & frameworks", "group": "Frontend frameworks & tooling", "aliases": "React.js"},
+  {"id": "PRG-038", "skill": "Angular", "area": "Programming languages & frameworks", "group": "Frontend frameworks & tooling", "aliases": ""},
+  {"id": "PRG-039", "skill": "Vue.js", "area": "Programming languages & frameworks", "group": "Frontend frameworks & tooling", "aliases": "Vue; Nuxt"},
+  {"id": "PRG-040", "skill": "Next.js", "area": "Programming languages & frameworks", "group": "Frontend frameworks & tooling", "aliases": ""},
+  {"id": "PRG-042", "skill": "Frontend state management", "area": "Programming languages & frameworks", "group": "Frontend frameworks & tooling", "aliases": "Redux; NgRx; Zustand"},
+  {"id": "SEC-009", "skill": "Microsoft Entra ID", "area": "Security & identity", "group": "Microsoft Entra identity & access", "aliases": "Azure AD; SC-300"},
+  {"id": "SEP-011", "skill": "System design", "area": "Software engineering, DevOps & quality", "group": "Software architecture", "aliases": "scalability design"},
+  {"id": "SEP-031", "skill": "Docker", "area": "Software engineering, DevOps & quality", "group": "Containers & Kubernetes", "aliases": "containers"},
+  {"id": "SEP-032", "skill": "Kubernetes", "area": "Software engineering, DevOps & quality", "group": "Containers & Kubernetes", "aliases": "K8s"},
+  {"id": "SEP-046", "skill": "CI/CD pipeline design", "area": "Software engineering, DevOps & quality", "group": "CI/CD, Git & GitOps", "aliases": "continuous delivery"},
+  {"id": "SEP-047", "skill": "Git", "area": "Software engineering, DevOps & quality", "group": "CI/CD, Git & GitOps", "aliases": "version control"},
+  {"id": "SEP-064", "skill": "GitHub Actions", "area": "Software engineering, DevOps & quality", "group": "Microsoft Azure DevOps & GitHub", "aliases": "GH-200"},
+  {"id": "SEP-071", "skill": "Terraform", "area": "Software engineering, DevOps & quality", "group": "Infrastructure as code & configuration", "aliases": "OpenTofu; HashiCorp Terraform"},
+  {"id": "SEP-074", "skill": "Platform engineering", "area": "Software engineering, DevOps & quality", "group": "Infrastructure as code & configuration", "aliases": "internal developer platform; Backstage"},
+  {"id": "SEP-078", "skill": "Crossplane", "area": "Software engineering, DevOps & quality", "group": "Infrastructure as code & configuration", "aliases": ""},
+  {"id": "SEP-085", "skill": "Incident management", "area": "Software engineering, DevOps & quality", "group": "Observability, SRE & platform engineering", "aliases": "on-call; postmortems"},
+  {"id": "SEP-096", "skill": "Backstage", "area": "Software engineering, DevOps & quality", "group": "Observability, SRE & platform engineering", "aliases": "Spotify Backstage"},
+  {"id": "SEP-108", "skill": "Playwright", "area": "Software engineering, DevOps & quality", "group": "Test automation", "aliases": ""},
+  {"id": "SEP-119", "skill": "JUnit", "area": "Software engineering, DevOps & quality", "group": "Test automation", "aliases": ""},
+  {"id": "SEP-120", "skill": "pytest", "area": "Software engineering, DevOps & quality", "group": "Test automation", "aliases": ""},
+  {"id": "SEP-121", "skill": "Jest", "area": "Software engineering, DevOps & quality", "group": "Test automation", "aliases": ""},
+  {"id": "SEP-137", "skill": "Unit testing", "area": "Software engineering, DevOps & quality", "group": "Engineering quality practices", "aliases": "JUnit; pytest; Jest"}
+];
+const SAMPLE_TEAM = {
+ "manager": {
+  "name": "Priya Menon",
+  "title": "People Manager",
+  "competency": "Data & Analytics",
+  "lead": "Meera K."
+ },
+ "designationLevels": {
+  "Associate Consultant": 0,
+  "Consultant": 1,
+  "Senior Consultant": 2,
+  "Lead Consultant": 3,
+  "Principal Consultant": 4
+ },
+ "people": [
+  {
+   "id": "E101",
+   "name": "Arjun Rao",
+   "designation": "Senior Consultant",
+   "addedToTeamOn": "2022-07-11",
+   "reason": "",
+   "previousRole": "",
+   "profile": {
+    "status": "done",
+    "completedAt": "2026-03-20",
+    "reminderSentAt": ""
+   },
+   "skills": [
+    {
+     "id": "PRG-015",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "PRG-014",
+     "self": 4,
+     "mgr": 4,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DNG-043",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DNG-016",
+     "self": 4,
+     "mgr": null,
+     "status": "pending",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DNG-026",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DBS-043",
+     "self": 3,
+     "mgr": 2,
+     "status": "adjusted",
+     "reason": "Has not yet owned a production pipeline migration.",
+     "by": "Priya Menon",
+     "at": "2026-11-28"
+    },
+    {
+     "id": "DBS-001",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DNG-050",
+     "self": 4,
+     "mgr": 4,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "SEP-047",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DNG-034",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DMG-011",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DBS-073",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    }
+   ],
+   "assignment": {
+    "roleKey": "DE",
+    "comp": "Data & Analytics",
+    "level": 2,
+    "track": "",
+    "growth": "",
+    "assignedAt": "2026-04-06",
+    "assignedBy": "Priya Menon",
+    "seenVersion": 1
+   },
+   "provisional": null,
+   "history": [
+    {
+     "at": "2026-04-06",
+     "by": "Priya Menon",
+     "text": "Assigned Data Engineer · Senior (D&A v1)"
+    }
+   ]
+  },
+  {
+   "id": "E102",
+   "name": "Neha Gupta",
+   "designation": "Consultant",
+   "addedToTeamOn": "2023-01-16",
+   "reason": "",
+   "previousRole": "",
+   "profile": {
+    "status": "done",
+    "completedAt": "2026-03-20",
+    "reminderSentAt": ""
+   },
+   "skills": [
+    {
+     "id": "PRG-015",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "PRG-014",
+     "self": 2,
+     "mgr": null,
+     "status": "pending",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DNG-043",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DNG-016",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DNG-026",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DBS-043",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DBS-001",
+     "self": 4,
+     "mgr": null,
+     "status": "pending",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DNG-050",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "SEP-047",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DNG-034",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DMG-011",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DBS-061",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    }
+   ],
+   "assignment": {
+    "roleKey": "DE",
+    "comp": "Data & Analytics",
+    "level": 1,
+    "track": "",
+    "growth": "MLOPS",
+    "assignedAt": "2026-04-06",
+    "assignedBy": "Priya Menon",
+    "seenVersion": 1
+   },
+   "provisional": null,
+   "history": [
+    {
+     "at": "2026-04-06",
+     "by": "Priya Menon",
+     "text": "Assigned Data Engineer · Junior (D&A v1)"
+    },
+    {
+     "at": "2026-10-01",
+     "by": "Priya Menon",
+     "text": "Level changed Junior → Mid (Promotion) · growth role MLOps Engineer"
+    }
+   ]
+  },
+  {
+   "id": "E103",
+   "name": "Sameer Khan",
+   "designation": "Associate Consultant",
+   "addedToTeamOn": "2024-08-05",
+   "reason": "",
+   "previousRole": "",
+   "profile": {
+    "status": "done",
+    "completedAt": "2026-03-20",
+    "reminderSentAt": ""
+   },
+   "skills": [
+    {
+     "id": "ANL-015",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-016",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-017",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-018",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-021",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-032",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "PRG-015",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-023",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-026",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-052",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-022",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    }
+   ],
+   "assignment": {
+    "roleKey": "BI",
+    "comp": "Data & Analytics",
+    "level": 0,
+    "track": "",
+    "growth": "",
+    "assignedAt": "2026-11-20",
+    "assignedBy": "Priya Menon",
+    "seenVersion": 1
+   },
+   "provisional": null,
+   "history": [
+    {
+     "at": "2026-11-20",
+     "by": "Priya Menon",
+     "text": "Assigned Power BI / BI Developer · Junior (D&A v1)"
+    }
+   ]
+  },
+  {
+   "id": "E104",
+   "name": "Fatima Sheikh",
+   "designation": "Senior Consultant",
+   "addedToTeamOn": "2021-03-01",
+   "reason": "",
+   "previousRole": "",
+   "profile": {
+    "status": "done",
+    "completedAt": "2026-03-20",
+    "reminderSentAt": ""
+   },
+   "skills": [
+    {
+     "id": "PRG-014",
+     "self": 4,
+     "mgr": 4,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-044",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "PRG-015",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-046",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-011",
+     "self": 4,
+     "mgr": 4,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-013",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-014",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-001",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-002",
+     "self": 4,
+     "mgr": 4,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-072",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-047",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-053",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-095",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    }
+   ],
+   "assignment": {
+    "roleKey": "DS",
+    "comp": "Data & Analytics",
+    "level": 2,
+    "track": "",
+    "growth": "",
+    "assignedAt": "2026-04-06",
+    "assignedBy": "Priya Menon",
+    "seenVersion": 1
+   },
+   "provisional": null,
+   "history": [
+    {
+     "at": "2026-04-06",
+     "by": "Priya Menon",
+     "text": "Assigned Data Scientist · Senior (D&A v1)"
+    },
+    {
+     "at": "2026-12-10",
+     "by": "System",
+     "text": "Moved to v2 when Data Scientist · D&A v2 went live"
+    }
+   ]
+  },
+  {
+   "id": "E105",
+   "name": "Karthik Iyer",
+   "designation": "Consultant",
+   "addedToTeamOn": "2023-09-18",
+   "reason": "",
+   "previousRole": "",
+   "profile": {
+    "status": "done",
+    "completedAt": "2026-03-20",
+    "reminderSentAt": ""
+   },
+   "skills": [
+    {
+     "id": "PRG-014",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-044",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "PRG-015",
+     "self": 3,
+     "mgr": null,
+     "status": "pending",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-046",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-011",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-013",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-014",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-001",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-002",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-072",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-047",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-053",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    }
+   ],
+   "assignment": {
+    "roleKey": "DS",
+    "comp": "Data & Analytics",
+    "level": 1,
+    "track": "",
+    "growth": "MLOPS",
+    "assignedAt": "2026-04-06",
+    "assignedBy": "Priya Menon",
+    "seenVersion": 1
+   },
+   "provisional": null,
+   "history": [
+    {
+     "at": "2026-04-06",
+     "by": "Priya Menon",
+     "text": "Assigned Data Scientist · Mid (D&A v1)"
+    },
+    {
+     "at": "2026-12-10",
+     "by": "System",
+     "text": "Moved to v2 when Data Scientist · D&A v2 went live"
+    }
+   ]
+  },
+  {
+   "id": "E106",
+   "name": "Vivek Nair",
+   "designation": "Lead Consultant",
+   "addedToTeamOn": "2019-11-04",
+   "reason": "",
+   "previousRole": "",
+   "profile": {
+    "status": "done",
+    "completedAt": "2026-03-20",
+    "reminderSentAt": ""
+   },
+   "skills": [
+    {
+     "id": "AIM-055",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-058",
+     "self": 4,
+     "mgr": 4,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "SEP-031",
+     "self": 5,
+     "mgr": 5,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-052",
+     "self": 4,
+     "mgr": 4,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-053",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-054",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-064",
+     "self": 4,
+     "mgr": 4,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-061",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "SEP-032",
+     "self": 4,
+     "mgr": 4,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "SEP-046",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-065",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-074",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-068",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "AIM-063",
+     "self": 4,
+     "mgr": 4,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    }
+   ],
+   "assignment": {
+    "roleKey": "MLOPS",
+    "comp": "Data & Analytics",
+    "level": 3,
+    "track": "",
+    "growth": "",
+    "assignedAt": "2026-04-06",
+    "assignedBy": "Priya Menon",
+    "seenVersion": 1
+   },
+   "provisional": null,
+   "history": [
+    {
+     "at": "2026-04-06",
+     "by": "Priya Menon",
+     "text": "Assigned MLOps Engineer · Lead (D&A v1)"
+    }
+   ]
+  },
+  {
+   "id": "E107",
+   "name": "Tanvi Kulkarni",
+   "designation": "Consultant",
+   "addedToTeamOn": "2022-02-14",
+   "reason": "",
+   "previousRole": "",
+   "profile": {
+    "status": "done",
+    "completedAt": "2026-03-20",
+    "reminderSentAt": ""
+   },
+   "skills": [
+    {
+     "id": "SEP-071",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "SEP-031",
+     "self": 4,
+     "mgr": 4,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "CLD-124",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "SEP-032",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "SEP-046",
+     "self": 2,
+     "mgr": null,
+     "status": "pending",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "CLD-001",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "SEP-085",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "CLD-005",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "CLD-008",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "CLD-016",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "SEC-009",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "CLD-035",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    }
+   ],
+   "assignment": {
+    "roleKey": "CE",
+    "comp": "Data & Analytics",
+    "level": 1,
+    "track": "Azure",
+    "growth": "",
+    "assignedAt": "2026-04-06",
+    "assignedBy": "Priya Menon",
+    "seenVersion": 1
+   },
+   "provisional": null,
+   "history": [
+    {
+     "at": "2026-04-06",
+     "by": "Priya Menon",
+     "text": "Assigned Cloud Engineer · Mid · Azure track (D&A v1)"
+    }
+   ]
+  },
+  {
+   "id": "E108",
+   "name": "Ishaan Kapoor",
+   "designation": "Associate Consultant",
+   "addedToTeamOn": "2026-12-01",
+   "reason": "",
+   "previousRole": "",
+   "profile": {
+    "status": "done",
+    "completedAt": "2026-12-09",
+    "reminderSentAt": ""
+   },
+   "skills": [
+    {
+     "id": "ANL-015",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-016",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-017",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-018",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-021",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-032",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "PRG-015",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-023",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-026",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-052",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-022",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "PRG-014",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    }
+   ],
+   "assignment": null,
+   "provisional": null,
+   "history": [
+    {
+     "at": "2026-12-01",
+     "by": "SkillHorizon",
+     "text": "Added to your team"
+    },
+    {
+     "at": "2026-12-09",
+     "by": "Ishaan Kapoor",
+     "text": "Skill profile completed"
+    }
+   ]
+  },
+  {
+   "id": "E109",
+   "name": "Pooja Reddy",
+   "designation": "Senior Consultant",
+   "addedToTeamOn": "2026-11-25",
+   "reason": "",
+   "previousRole": "",
+   "profile": {
+    "status": "done",
+    "completedAt": "2026-11-27",
+    "reminderSentAt": ""
+   },
+   "skills": [
+    {
+     "id": "SEP-071",
+     "self": 4,
+     "mgr": 4,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "SEP-031",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "CLD-124",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "SEP-032",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "SEP-046",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "CLD-001",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "SEP-085",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "CLD-005",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "CLD-008",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "CLD-016",
+     "self": 4,
+     "mgr": 4,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "SEC-009",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "CLD-035",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "CLD-026",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DNG-074",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DBS-085",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "PRG-015",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    }
+   ],
+   "assignment": null,
+   "provisional": null,
+   "history": [
+    {
+     "at": "2026-11-25",
+     "by": "SkillHorizon",
+     "text": "Added to your team"
+    }
+   ]
+  },
+  {
+   "id": "E110",
+   "name": "Rohan Mehta",
+   "designation": "Lead Consultant",
+   "addedToTeamOn": "2026-04-06",
+   "reason": "role_retired",
+   "previousRole": "Hadoop Developer",
+   "profile": {
+    "status": "done",
+    "completedAt": "2025-05-12",
+    "reminderSentAt": ""
+   },
+   "skills": [
+    {
+     "id": "PRG-015",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "PRG-014",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DNG-043",
+     "self": 4,
+     "mgr": 4,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DNG-016",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DNG-026",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DBS-043",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DBS-001",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DNG-050",
+     "self": 1,
+     "mgr": 1,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "SEP-047",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DNG-034",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DMG-011",
+     "self": 2,
+     "mgr": 2,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "DBS-061",
+     "self": 4,
+     "mgr": 4,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-082",
+     "self": 4,
+     "mgr": 4,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-077",
+     "self": 4,
+     "mgr": 4,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    },
+    {
+     "id": "ANL-052",
+     "self": 3,
+     "mgr": 3,
+     "status": "confirmed",
+     "reason": "",
+     "by": "",
+     "at": ""
+    }
+   ],
+   "assignment": null,
+   "provisional": null,
+   "history": [
+    {
+     "at": "2026-10-15",
+     "by": "System",
+     "text": "Hadoop Developer (D&A) retired · assignment ended"
+    }
+   ],
+   "retiredOn": "2026-10-15"
+  },
+  {
+   "id": "E111",
+   "name": "Sneha Pillai",
+   "designation": "Associate Consultant",
+   "addedToTeamOn": "2026-11-05",
+   "reason": "",
+   "previousRole": "",
+   "profile": {
+    "status": "not_started",
+    "completedAt": "",
+    "reminderSentAt": "2026-11-20"
+   },
+   "skills": [],
+   "assignment": null,
+   "provisional": null,
+   "history": [
+    {
+     "at": "2026-11-05",
+     "by": "SkillHorizon",
+     "text": "Added to your team"
+    },
+    {
+     "at": "2026-11-20",
+     "by": "Priya Menon",
+     "text": "Profile reminder sent"
+    }
+   ]
+  },
+  {
+   "id": "E112",
+   "name": "Aditya Joshi",
+   "designation": "Consultant",
+   "addedToTeamOn": "2026-12-08",
+   "reason": "",
+   "previousRole": "",
+   "profile": {
+    "status": "not_started",
+    "completedAt": "",
+    "reminderSentAt": ""
+   },
+   "skills": [],
+   "assignment": null,
+   "provisional": {
+    "roleKey": "DE",
+    "comp": "Data & Analytics",
+    "level": 1,
+    "track": "",
+    "growth": "",
+    "at": "2026-12-09",
+    "by": "Priya Menon"
+   },
+   "history": [
+    {
+     "at": "2026-12-08",
+     "by": "SkillHorizon",
+     "text": "Added to your team"
+    },
+    {
+     "at": "2026-12-09",
+     "by": "Priya Menon",
+     "text": "Pre-selected Data Engineer · Mid (provisional)"
+    }
+   ]
+  }
+ ],
+ "notifications": [
+  {
+   "id": "N-301",
+   "kind": "role_live",
+   "roleKey": "DS",
+   "variantId": "DS-DA-v2",
+   "role": "Data Scientist",
+   "version": 2,
+   "goLiveAt": "2026-12-10",
+   "read": false,
+   "by": "Kavya N.",
+   "note": "v2 adds LLM concepts and RAG evaluation; MLflow moves to the MLOps Engineer role. Please review the gaps with your data scientists."
+  },
+  {
+   "id": "N-302",
+   "kind": "role_live",
+   "roleKey": "BI",
+   "variantId": "BI-DA-v1",
+   "role": "Power BI / BI Developer",
+   "version": 1,
+   "goLiveAt": "2026-11-18",
+   "read": false,
+   "by": "Kavya N.",
+   "note": "New role for report and semantic-model developers. Use it for people who mainly build Power BI content."
+  },
+  {
+   "id": "N-290",
+   "kind": "role_live",
+   "roleKey": "MLOPS",
+   "variantId": "MLOPS-DA-v1",
+   "role": "MLOps Engineer",
+   "version": 1,
+   "goLiveAt": "2026-04-01",
+   "read": true,
+   "by": "Kavya N.",
+   "note": ""
+  }
+ ]
+};
+
+
+/* ----------------------------- data access ----------------------------- */
+function loadManagerTeam() {
+  return Promise.resolve({ manager: SAMPLE_TEAM.manager, designationLevels: SAMPLE_TEAM.designationLevels, people: SAMPLE_TEAM.people });
+  // return fetch('/api/managers/me/team').then(function (r) { return r.json(); });
+}
+function loadAvailableRoles() {
+  const c = SAMPLE_TEAM.manager.competency, out = [];
+  SAMPLE_ROLES.forEach(function (r) { r.variants.forEach(function (v) { if (v.comp === c && v.status === "active") out.push({ variantId: v.id, roleKey: r.key, name: r.name, code: r.code, version: v.version, goLiveAt: v.effectiveFrom }); }); });
+  return Promise.resolve(out);
+  // return fetch('/api/roles/available?competency=' + encodeURIComponent(c)).then(function (r) { return r.json(); });  // ACTIVE variants only
+}
+function loadNotifications() {
+  return Promise.resolve(SAMPLE_TEAM.notifications);
+  // return fetch('/api/notifications?for=me').then(function (r) { return r.json(); });
+}
+function loadTaxonomy() {
+  return Promise.resolve(SAMPLE_TAX);
+  // return fetch('/api/taxonomy/skills').then(function (r) { return r.json(); });
+}
+// Persistence hooks, called after the UI has accepted the change. Currently no-ops (session only).
+const api = {
+  assignRole: function (p) { /* POST /api/assignments  { personId, roleKey, competency, level, track, growthRoleKey }  (requires a completed profile) */ },
+  preselectRole: function (p) { /* POST /api/assignments  { ...same, provisional: true }  becomes official when the profile is done */ },
+  sendProfileReminder: function (p) { /* POST /api/people/:id/profile-reminder */ },
+  confirmSkill: function (p) { /* POST /api/people/:id/skills/:skillId/confirm  { level } */ },
+  adjustSkill: function (p) { /* POST /api/people/:id/skills/:skillId/adjust  { level, reason }  reason required */ },
+  changeAssignment: function (p) { /* PATCH /api/assignments/:personId  { roleKey, level, track, growthRoleKey, reason } */ },
+  removeAssignment: function (p) { /* DELETE /api/assignments/:personId  { reason: moved_out } */ },
+  flagMissingRole: function (p) { /* POST /api/missing-role-flags  { personId, competency, text } -> note to the competency lead */ },
+  markNotificationRead: function (p) { /* POST /api/notifications/:id/read */ }
+};
+
+/* -------------------------------- state -------------------------------- */
+let mgr = {}, DL = {}, people = [], avail = [], notes = [], showAll = false, filt = { q: "", role: "All", changed: false }, uf = "all", openId = "", adj = null, dlg = null, ds = {};
+let IS_OVERVIEW = false;
+const COMP = function () { return mgr.competency; };
+const TAG = { role_retired: "Role retired" };
+function reasonTag(p) { return p.reason === "role_retired" ? "role_retired" : ""; }
+function addedOn(p) { return p.addedToTeamOn; }
+function overdue(p) { return !p.assignment && !!addedOn(p) && daysSince(addedOn(p)) > 30; }
+const CHANGE_REASONS = ["Promotion", "Correction", "Track change", "Role change"];
+
+/* ------------------------------- domain -------------------------------- */
+function roleOf(k) { return SAMPLE_ROLES.find(function (r) { return r.key === k; }); }
+function variantOf(k, ver) { return roleOf(k).variants.find(function (v) { return v.comp === COMP() && (ver ? v.version === ver : v.status === "active"); }); }
+function liveVer(k) { const v = variantOf(k); return v ? v.version : 0; }
+function roleName(k) { const r = roleOf(k); return r ? r.name : k; }
+function person(id) { return people.find(function (p) { return p.id === id; }); }
+function cur(p, id) { const s = p.skills.find(function (k) { return k.id === id; }); return s ? (s.mgr != null ? s.mgr : s.self) : 0; }
+function enabledTracks(k) { const r = roleOf(k); return resolve(r, variantOf(k)).tracks.map(function (t) { return t.name; }); }
+function suggestLevel(p, k) {
+  const want = DL[p.designation], lv = selLevels(roleOf(k));
+  if (want == null || !lv.length) return { li: lv[0], want: want, exact: false };
+  if (lv.indexOf(want) >= 0) return { li: want, want: want, exact: true };
+  const near = lv.slice().sort(function (a, b) { return Math.abs(a - want) - Math.abs(b - want); })[0];
+  return { li: near, want: want, exact: false };
+}
+/* resolved role skills at a level for a track; pick-1 groups collapse to the person's best option */
+function reqSkills(k, li, track, p, ver) {
+  const R = resolve(roleOf(k), variantOf(k, ver)); let list = R.common.slice();
+  const t = R.tracks.find(function (x) { return x.name === track; }); if (t) list = list.concat(t.skills);
+  list = list.filter(function (s) { return s.t[li] > 0; }).map(function (s) { return { id: s.id, core: s.core, pick: s.pick, target: s.t[li], cur: p ? cur(p, s.id) : 0 }; });
+  const picks = list.filter(function (s) { return s.pick; });
+  if (picks.length) {
+    const best = picks.slice().sort(function (a, b) { return Math.min(b.cur, b.target) - Math.min(a.cur, a.target) || a.target - b.target || (a.id < b.id ? -1 : 1); })[0];
+    list = list.filter(function (s) { return !s.pick || s === best; });
+  }
+  return list;
+}
+function readiness(list) { const core = list.filter(function (s) { return s.core; }); const t = sum(core.map(function (s) { return s.target; })); return t ? Math.round(100 * sum(core.map(function (s) { return Math.min(s.cur, s.target); })) / t) : 0; }
+function gapsOf(list) { return list.filter(function (s) { return s.cur < s.target; }).sort(function (a, b) { return (b.target - b.cur) - (a.target - a.cur) || (b.core ? 1 : 0) - (a.core ? 1 : 0); }); }
+function teamList(p) { const a = p.assignment; return reqSkills(a.roleKey, a.level, a.track, p); }
+function mapped() { return people.filter(function (p) { return p.assignment; }); }
+function unmapped() { return people.filter(function (p) { return !p.assignment; }); }
+function daysSince(d) { return Math.round((new Date(TODAY) - new Date(d)) / 86400000); }
+function changed(p) { return p.assignment && p.assignment.seenVersion < liveVer(p.assignment.roleKey); }
+function asgText(a) { return roleName(a.roleKey) + " · " + LEVELS[a.level].name + (a.track ? " · " + a.track : ""); }
+function first(n) { return n.split(" ")[0]; }
+
+
+/* ------------------------------- render -------------------------------- */
+function render() {
+  keepFocus(function () {
+    $("content").innerHTML = pageHtml();
+    const ov = $("dov"); if (openId && person(openId)) { ov.hidden = false; $("drawer").innerHTML = drawerHtml(person(openId)); } else { ov.hidden = true; $("drawer").innerHTML = ""; }
+    const mo = $("overlay"); if (dlg) { mo.hidden = false; $("modal").className = "modal" + (dlg.type === "assign" || dlg.type === "changed" ? " wide" : ""); $("modal").innerHTML = dlgHtml(); } else { mo.hidden = true; $("modal").innerHTML = ""; }
+  });
+}
+function unreadCount() { return notes.filter(function (n) { return !n.read; }).length; }
+function headerHtml(title, sub) {
+  const unread = unreadCount();
+  return '<div class="top"><div><div class="h1">' + title + '</div><div class="sub">' + sub + "</div></div>" +
+    '<div class="who"><a class="bell" data-act="bell" href="' + PAGES.overview + '#notifications" aria-label="Notifications, ' + unread + ' unread">🔔' + (unread ? '<span class="bdg" id="bellCount">' + unread + "</span>" : "") + "</a>" +
+    '<div class="usr"><b>' + esc(mgr.name) + "</b> · " + esc(mgr.title) + '<div class="fs muted">' + esc(mgr.competency) + " competency team</div></div></div></div>";
+}
+const PAGES = { overview: "skillhorizon-manager-overview.html", unmapped: "skillhorizon-manager-unmapped.html", team: "skillhorizon-manager-team.html", skills: "skillhorizon-manager-skills.html", roles: "skillhorizon-manager-roles.html" };
+function relDay(d) { const n = daysSince(d.slice(0, 10)); return n <= 0 ? "today" : n === 1 ? "yesterday" : n + " days ago"; }
+function mappedByRole(k) { return mapped().filter(function (p) { return p.assignment.roleKey === k; }); }
+
+/* ---- sample implementations of the extra hooks (computed from the sample team; the server does this in the app) ---- */
+function loadManagerOverview() {
+  // GET /api/managers/me/overview
+  const M = mapped(), U = unmapped();
+  const events = [];
+  people.forEach(function (p) {
+    p.history.forEach(function (e) { if (/reminder/.test(e.text)) return; events.push({ at: e.at, kind: /Moved to v/.test(e.text) ? "golive" : "assignment", text: p.name + ": " + e.text }); });
+    p.skills.forEach(function (s) { if (s.status === "adjusted") events.push({ at: s.at, kind: "adjusted", text: "You adjusted " + sname(s.id) + " for " + p.name + " to L" + s.mgr }); });
+  });
+  const seen = {};
+  M.forEach(function (p) { const k = p.assignment.roleKey, v = variantOf(k); if (v && v.version > 1 && !seen[k]) { seen[k] = 1; events.push({ at: v.effectiveFrom, kind: "golive", text: roleName(k) + " v" + v.version + " went live · " + mappedByRole(k).length + " on your team affected" }); } });
+  events.sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
+  return Promise.resolve({
+    attention: { unmapped: U.length, pending: people.filter(function (p) { return p.profile.status !== "done"; }).length, overdue: U.filter(overdue).length, changed: M.filter(changed).length, unread: unreadCount() },
+    summary: { size: people.length, mapped: M.length, unmapped: U.length, pending: people.filter(function (p) { return p.profile.status !== "done"; }).length, readiness: M.length ? Math.round(sum(M.map(function (p) { return readiness(teamList(p)); })) / M.length) : 0 },
+    recent: events.slice(0, 8)
+  });
+}
+function loadTeamSkillGaps() {
+  // GET /api/managers/me/skill-gaps -> one row per mapped person × role skill
+  const rows = [];
+  mapped().forEach(function (p) { teamList(p).forEach(function (s) { rows.push({ personId: p.id, name: p.name, roleKey: p.assignment.roleKey, level: p.assignment.level, skillId: s.id, core: s.core, current: s.cur, target: s.target }); }); });
+  return Promise.resolve(rows);
+}
+function loadRoleDetail(roleKey) {
+  // GET /api/roles/:key?competency=...  -> the resolved ACTIVE variant (levels × skills × targets)
+  const r = roleOf(roleKey), v = variantOf(roleKey), R = resolve(r, v);
+  return Promise.resolve({ role: R, name: r.name, code: r.code, summary: r.summary, version: v.version, goLiveAt: v.effectiveFrom, disabledTracks: r.tracks.map(function (t) { return t.name; }).filter(function (n) { return v.off.indexOf(n) >= 0; }),
+    people: mappedByRole(roleKey).map(function (p) { return { id: p.id, name: p.name, level: p.assignment.level, track: p.assignment.track }; }) });
+}
+/* ---- start: every page calls boot(callback) ---- */
+function applyHash() {
+  const h = decodeURIComponent((location.hash || "").slice(1));
+  h.split("&").forEach(function (kv) {
+    const a = kv.split("="); if (a[0] === "person" && person(a[1])) openId = a[1];
+    else if (a[0] === "filter") { uf = a[1]; filt.changed = a[1] === "changed"; }
+    else if (kv === "notifications") showAll = true;
+  });
+}
+function boot(after) {
+  Promise.all([loadManagerTeam(), loadAvailableRoles(), loadNotifications(), loadTaxonomy()]).then(function (res) {
+    mgr = res[0].manager; DL = res[0].designationLevels; people = copy(res[0].people); avail = res[1]; notes = copy(res[2]); res[3].forEach(function (t) { tmap[t.id] = t; });
+    applyHash(); return after ? after() : null;
+  }).then(render).catch(function (err) { $("content").innerHTML = '<div class="card empty">Could not load: ' + esc(err.message) + "</div>"; });
+}
+
+function tagsHtml(p) {
+  let h = "";
+  const rt = !p.assignment ? reasonTag(p) : "";
+  if (rt) h += '<span class="tag rs" data-tag="' + rt + '">' + TAG[rt] + "</span> ";
+  if (p.profile.status !== "done") h += '<span class="tag sug" data-tag="profile_pending">Profile pending</span> ';
+  if (overdue(p)) h += '<span class="tag bad" data-tag="overdue">Overdue · ' + daysSince(addedOn(p)) + " days</span> ";
+  if (p.flagged) h += '<span class="tag pin">Missing role flagged</span> ';
+  return h;
+}
+function barHtml(v) { return '<span class="rb"><span class="prog"><i style="width:' + v + '%"></i></span><b>' + v + "%</b></span>"; }
+function gapChip(s) { return '<span class="tag sug">' + esc(sname(s.id)) + " L" + s.cur + "→L" + s.target + "</span>"; }
+
+/* ------------------------------- drawer -------------------------------- */
+function drawerHtml(p) {
+  const a = p.assignment, done = p.profile.status === "done";
+  let h = '<div class="mh"><div><span class="t">' + esc(p.name) + '</span><div class="fs muted">' + esc(p.designation) + " · " + esc(mgr.competency) + "</div><div style=\"margin-top:4px\">" + tagsHtml(p) + "</div></div>" + '<button type="button" class="link" data-act="closeDrawer" aria-label="Close">✕</button></div>';
+  if (a) { const list = teamList(p); h += '<div class="card blk"><span class="label">Assignment</span><b>' + esc(asgText(a)) + '</b> <span class="muted fs">v' + liveVer(a.roleKey) + " live" + (a.growth ? " · growth role " + esc(roleName(a.growth)) : "") + "</span>" + (changed(p) ? ' <button type="button" class="tag cyc chg" data-act="whatChanged" data-key="' + esc(a.roleKey) + '">Changed: v' + liveVer(a.roleKey) + " live</button>" : "") + '<div style="margin-top:8px" data-ready="1">Readiness ' + barHtml(readiness(list)) + "</div></div>"; }
+  else if (p.provisional) h += '<div class="card blk prov">Provisional: <b>' + esc(asgText(p.provisional)) + "</b> · becomes official when the profile is done</div>";
+  h += '<div class="btns blk">' + (a ? '<button type="button" class="btn sm" data-act="change" data-id="' + p.id + '">Change role / level / track</button><button type="button" class="btn sm warn" data-act="remove" data-id="' + p.id + '">Remove assignment</button>'
+    : done ? '<button type="button" class="btn p sm" data-act="assign" data-id="' + p.id + '">Assign role</button>' : '<button type="button" class="btn sm" data-act="preselect" data-id="' + p.id + '">' + (p.provisional ? "Edit pre-selection" : "Pre-select role") + '</button><button type="button" class="btn sm" data-act="remind" data-id="' + p.id + '"' + (p.profile.reminderSentAt === TODAY ? " disabled" : "") + ">Send reminder</button>") +
+    '<button type="button" class="btn sm" data-act="flag" data-id="' + p.id + '">Flag missing role</button></div>';
+  if (a) {
+    const list = teamList(p);
+    h += '<div class="card blk"><span class="label">Role skills vs targets · ' + esc(LEVELS[a.level].name) + "</span>" + list.map(function (s) {
+      const g = s.target - s.cur;
+      return '<div class="rs-row" data-rs="' + s.id + '"><span class="n">' + esc(sname(s.id)) + (s.core ? "" : ' <small class="muted">secondary</small>') + (s.pick ? ' <small class="muted">pick 1</small>' : "") + "</span>" + lvChip(s.target, "", "Target") + lvChip(s.cur, "", "Current") + (g > 0 ? '<span class="tag sug gap">−' + g + "</span>" : '<span class="tag ok gap">✓</span>') + "</div>";
+    }).join("") + '<div class="fs muted" style="margin-top:4px">Target · current · gap</div></div>';
+  }
+  h += '<div class="card blk"><span class="label">Skill profile · from the taxonomy</span>';
+  if (!done) h += '<div class="fs muted">Profile not started. ' + (p.profile.reminderSentAt ? "Last reminder " + fmt(p.profile.reminderSentAt) + "." : "") + "</div>";
+  else h += p.skills.map(function (s) { return skRow(p, s); }).join("");
+  h += "</div>";
+  h += '<div class="card blk"><span class="label">Assignment history</span>' + (p.history.length ? p.history.slice().reverse().map(function (e) { return '<div class="ev"><span class="d">' + fmt(e.at) + "</span><span>" + esc(e.text) + ' <span class="muted fs">· ' + esc(e.by) + "</span></span></div>"; }).join("") : '<div class="fs muted">No history.</div>') + "</div>";
+  return h;
+}
+function skRow(p, s) {
+  const editing = adj && adj.pid === p.id && adj.id === s.id;
+  let h = '<div class="pr" data-sk="' + s.id + '"><div class="n">' + esc(sname(s.id)) + ' <small class="muted">' + esc(s.id) + "</small>" +
+    (s.status === "adjusted" ? '<div class="mk">Adjusted by manager · ' + esc(s.reason) + "</div>" : "") + "</div>" +
+    '<span class="lab">Self ' + lvChip(s.self, "", "Self-rated") + "</span>" + '<span class="lab">Manager ' + (s.mgr != null ? lvChip(s.mgr, s.status === "adjusted" ? "ovr" : "", s.status === "adjusted" ? "Adjusted by manager" : "Confirmed") : '<span class="lv z">—</span>') + "</span>" +
+    '<span class="pa">' + (s.status === "pending" ? '<button type="button" class="btn sm" data-act="confirm" data-id="' + s.id + '">Confirm</button>' : '<span class="tag ' + (s.status === "adjusted" ? "sug" : "ok") + '">' + (s.status === "adjusted" ? "Adjusted" : "Confirmed") + "</span>") +
+    '<button type="button" class="link" data-act="adjust" data-id="' + s.id + '">Adjust</button></span></div>';
+  if (editing) h += '<div class="adj"><label class="label" for="adj-level">Manager level</label><select class="in sm" id="adj-level">' + [0, 1, 2, 3, 4, 5].map(function (l) { return '<option value="' + l + '"' + (adj.level === l ? " selected" : "") + ">" + (l ? "L" + l + " " + SCALE[l] : "— Not yet") + "</option>"; }).join("") + "</select>" +
+    '<label class="label" for="adj-reason" style="margin-top:6px">Reason (required, visible to ' + esc(first(p.name)) + ')</label><textarea class="in" id="adj-reason" rows="2">' + esc(adj.reason) + "</textarea>" +
+    '<div class="mf" style="margin-top:6px"><button type="button" class="btn sm" data-act="adjCancel">Cancel</button><button type="button" class="btn p sm" data-act="adjSave"' + (adj.reason.trim() ? "" : " disabled") + ">Save adjustment</button></div></div>";
+  return h;
+}
+
+/* ------------------------------- dialogs ------------------------------- */
+function dlgHtml() {
+  const p = person(dlg.pid), close = '<button type="button" class="link" data-act="closeDlg" aria-label="Close">✕</button>';
+  if (dlg.type === "changed") return changedHtml(close);
+  if (dlg.type === "remove") return '<div class="mh"><span class="t">Remove ' + esc(p.name) + "’s assignment?</span>" + close + '</div><div style="font-size:12.5px;line-height:1.5">Use this when ' + esc(first(p.name)) + " moves out of your team. The assignment (" + esc(asgText(p.assignment)) + ") ends today and " + esc(first(p.name)) + " leaves My team. Their new manager sees them under Yet to be mapped, with the date they were added to that team.</div>" +
+    '<div class="mf"><button type="button" class="btn" data-act="closeDlg">Cancel</button><button type="button" class="btn warn" data-act="doRemove">Remove assignment</button></div>';
+  if (dlg.type === "flag") return '<div class="mh"><span class="t">Flag a missing role</span>' + close + '</div><div class="fs muted" style="margin-bottom:8px">For ' + esc(p.name) + " · " + esc(p.designation) + ". Sent as a note to " + esc(mgr.lead) + ", competency lead for " + esc(mgr.competency) + ".</div>" +
+    '<label class="label" for="fl-text">What role is missing, and why?</label><textarea class="in" id="fl-text" rows="3" placeholder="e.g. Rohan leads a team of analysts; Analytics Manager is not live for Data &amp; Analytics yet.">' + esc(ds.text) + "</textarea>" +
+    '<div class="mf"><button type="button" class="btn" data-act="closeDlg">Cancel</button><button type="button" class="btn p" data-act="doFlag"' + (ds.text.trim() ? "" : " disabled") + ">Send to " + esc(mgr.lead) + "</button></div>";
+  return assignHtml(p, close);
+}
+function assignHtml(p, close) {
+  const mode = dlg.mode, title = mode === "preselect" ? "Pre-select role" : mode === "change" ? "Change role, level or track" : "Assign role";
+  let h = '<div class="mh"><div><span class="t">' + title + '</span><div class="fs muted">' + esc(p.name) + " · " + esc(p.designation) + "</div></div>" + close + "</div>";
+  if (mode === "preselect") h += '<div class="box2 warn" style="margin:0 0 8px">Provisional: becomes official when ' + esc(first(p.name)) + "’s profile is done.</div>";
+  if (mode === "change") h += '<div class="fs muted" style="margin-bottom:8px">Current: ' + esc(asgText(p.assignment)) + "</div>";
+  h += '<div class="afl"><div><label class="label" for="as-role">Role · active in ' + esc(mgr.competency) + '</label><select class="in" id="as-role"><option value="">Choose a role…</option>' + avail.map(function (r) { return '<option value="' + r.roleKey + '"' + (ds.roleKey === r.roleKey ? " selected" : "") + ">" + esc(r.name) + " · v" + r.version + "</option>"; }).join("") + "</select></div>";
+  if (ds.roleKey) {
+    const sug = suggestLevel(p, ds.roleKey), lv = selLevels(roleOf(ds.roleKey)), tr = enabledTracks(ds.roleKey), base = roleOf(ds.roleKey).tracks.map(function (t) { return t.name; });
+    h += '<div><label class="label" for="as-level">Level</label><select class="in" id="as-level">' + lv.map(function (li) { return '<option value="' + li + '"' + (ds.level === li ? " selected" : "") + ">" + LEVELS[li].name + (li === sug.li ? " (suggested)" : "") + "</option>"; }).join("") + '</select><div class="fs muted" id="as-sug" style="margin-top:3px">' +
+      (sug.want != null ? "Suggested from designation: " + esc(p.designation) + " → " + LEVELS[sug.want].name + (sug.exact ? "" : "; this role has no " + LEVELS[sug.want].name + " level, nearest is " + LEVELS[sug.li].name) : "No level mapped for this designation") + "</div></div>";
+    if (base.length) h += '<div><label class="label" for="as-track">Track</label><select class="in" id="as-track"><option value="">Choose a track…</option>' + tr.map(function (t) { return '<option' + (ds.track === t ? " selected" : "") + ">" + esc(t) + "</option>"; }).join("") + '</select><div class="fs muted" id="as-trhint" style="margin-top:3px">' + (base.length > tr.length ? base.filter(function (t) { return tr.indexOf(t) < 0; }).join(", ") + " not enabled for " + esc(mgr.competency) : "All tracks enabled") + "</div></div>";
+    h += '<div><label class="label" for="as-growth">Growth role (optional)</label><select class="in" id="as-growth"><option value="">None</option>' + avail.filter(function (r) { return r.roleKey !== ds.roleKey; }).map(function (r) { return '<option value="' + r.roleKey + '"' + (ds.growth === r.roleKey ? " selected" : "") + ">" + esc(r.name) + "</option>"; }).join("") + "</select></div>";
+    if (mode === "change") h += '<div><label class="label" for="as-reason">Reason for change</label><select class="in" id="as-reason"><option value="">Choose…</option>' + CHANGE_REASONS.map(function (r) { return "<option" + (ds.reason === r ? " selected" : "") + ">" + r + "</option>"; }).join("") + "</select></div>";
+  }
+  h += "</div>";
+  const needTrack = ds.roleKey && roleOf(ds.roleKey).tracks.length && !ds.track;
+  if (ds.roleKey && !needTrack) {
+    const hasProf = p.profile.status === "done", list = reqSkills(ds.roleKey, ds.level, ds.track, hasProf ? p : null);
+    h += '<div class="pvw"><div class="pvh"><span class="label" style="margin:0">Resolved skills · ' + esc(LEVELS[ds.level].name) + (ds.track ? " · " + esc(ds.track) : "") + "</span>" + (hasProf ? '<span id="as-ready">Expected readiness <b>' + readiness(list) + "%</b></span>" : '<span class="fs muted">Readiness appears once the profile is done</span>') + "</div>" +
+      list.map(function (s) { const g = s.target - s.cur; return '<div class="rs-row"><span class="n">' + esc(sname(s.id)) + (s.core ? "" : ' <small class="muted">secondary</small>') + (s.pick ? ' <small class="muted">pick 1</small>' : "") + "</span>" + lvChip(s.target, "", "Target") + (hasProf ? lvChip(s.cur, "", "Current") + (g > 0 ? '<span class="tag sug gap">−' + g + "</span>" : '<span class="tag ok gap">✓</span>') : "") + "</div>"; }).join("") +
+      '<div class="fs muted" style="margin-top:4px">' + (hasProf ? "Target · current · gap" : "Target") + "</div></div>";
+  }
+  const ready = ds.roleKey && !needTrack && (mode !== "change" || ds.reason);
+  h += '<div class="mf" style="justify-content:space-between"><button type="button" class="link" data-act="flag" data-id="' + p.id + '">Can’t find the right role? Flag it</button><span style="display:flex;gap:6px"><button type="button" class="btn" data-act="closeDlg">Cancel</button><button type="button" class="btn p" data-act="doAssign"' + (ready ? "" : " disabled") + ">" + (mode === "preselect" ? "Save pre-selection" : mode === "change" ? "Save change" : "Assign role") + "</button></span></div>";
+  return h;
+}
+function changedHtml(close) {
+  const k = dlg.key, r = roleOf(k), live = variantOf(k), prev = r.variants.find(function (v) { return v.comp === COMP() && v.version === live.version - 1; });
+  const N = resolve(r, live), O = resolve(r, prev), ns = {}, os = {};
+  allSkillRefs(N).forEach(function (x) { ns[x.s.id] = x.s; }); allSkillRefs(O).forEach(function (x) { os[x.s.id] = x.s; });
+  const added = Object.keys(ns).filter(function (id) { return !os[id]; }), removed = Object.keys(os).filter(function (id) { return !ns[id]; });
+  const aff = mapped().filter(function (p) { return p.assignment.roleKey === k; });
+  let h = '<div class="mh"><div><span class="t">What changed · ' + esc(r.name) + " v" + live.version + '</span><div class="fs muted">Live ' + fmt(live.effectiveFrom) + " · replaces v" + prev.version + " · your team moved automatically</div></div>" + close + "</div>";
+  h += '<div class="df" data-diff="added"><b>' + added.length + " skill" + (added.length === 1 ? "" : "s") + " added</b>" + added.map(function (id) { return '<div class="dfi">+ ' + esc(sname(id)) + "</div>"; }).join("") + "</div>";
+  h += '<div class="df" data-diff="removed"><b>' + removed.length + " skill" + (removed.length === 1 ? "" : "s") + " removed</b>" + removed.map(function (id) { return '<div class="dfi">− ' + esc(sname(id)) + "</div>"; }).join("") + "</div>";
+  h += '<span class="label" style="margin-top:8px">Who on your team is affected · ' + aff.length + "</span>" + aff.map(function (p) {
+    const a = p.assignment, b = readiness(reqSkills(k, a.level, a.track, p, prev.version)), n = readiness(reqSkills(k, a.level, a.track, p));
+    return '<div class="li" data-aff="' + p.id + '"><span class="m"><b>' + esc(p.name) + "</b> · " + esc(LEVELS[a.level].name) + '</span><span>Readiness ' + b + "% → <b>" + n + "%</b></span></div>";
+  }).join("") + (aff.length ? "" : '<div class="fs muted">No one on your team holds this role.</div>');
+  h += '<div class="mf"><button type="button" class="btn p" data-act="gotIt" data-key="' + esc(k) + '">Got it</button></div>';
+  return h;
+}
+
+/* ------------------------------- actions ------------------------------- */
+function openAssign(mode, p) {
+  const src = mode === "change" ? p.assignment : p.provisional;
+  if (mode === "assign" && p.profile.status !== "done") { toast("A skill profile is needed before a role can be assigned", true); return; }
+  dlg = { type: "assign", mode: mode, pid: p.id };
+  ds = src ? { roleKey: src.roleKey, level: src.level, track: src.track || "", growth: src.growth || "", reason: "" } : { roleKey: "", level: 0, track: "", growth: "", reason: "" };
+  if (mode === "assign" && p.provisional) ds.roleKey = p.provisional.roleKey;
+  render();
+}
+function setRole(k) {
+  const p = person(dlg.pid); ds.roleKey = k; ds.growth = ds.growth === k ? "" : ds.growth;
+  if (k) { ds.level = suggestLevel(p, k).li; const tr = enabledTracks(k); ds.track = tr.length === 1 ? tr[0] : ""; }
+}
+function doAssign() {
+  const p = person(dlg.pid), mode = dlg.mode, a = { roleKey: ds.roleKey, comp: COMP(), level: ds.level, track: ds.track, growth: ds.growth };
+  if (mode === "preselect") {
+    p.provisional = Object.assign(a, { at: TODAY, by: mgr.name }); api.preselectRole(Object.assign({ personId: p.id, provisional: true }, a));
+    p.history.push({ at: TODAY, by: mgr.name, text: "Pre-selected " + asgText(a) + " (provisional)" }); dlg = null; render(); toast("Pre-selected " + asgText(a) + " for " + p.name + " · provisional"); return;
+  }
+  if (mode === "change") {
+    const from = asgText(p.assignment);
+    p.assignment = Object.assign({}, p.assignment, a, { assignedAt: TODAY, assignedBy: mgr.name, seenVersion: liveVer(a.roleKey) });
+    api.changeAssignment(Object.assign({ personId: p.id, reason: ds.reason }, a));
+    p.history.push({ at: TODAY, by: mgr.name, text: "Changed " + from + " → " + asgText(a) + " (" + ds.reason + ")" }); dlg = null; render(); toast(p.name + ": " + asgText(a)); return;
+  }
+  if (p.profile.status !== "done") return;
+  p.assignment = Object.assign(a, { assignedAt: TODAY, assignedBy: mgr.name, seenVersion: liveVer(a.roleKey) }); p.provisional = null;
+  api.assignRole(Object.assign({ personId: p.id }, a));
+  p.history.push({ at: TODAY, by: mgr.name, text: "Assigned " + asgText(a) + " (" + compShort(COMP()) + " v" + liveVer(a.roleKey) + ")" + (a.growth ? " · growth role " + roleName(a.growth) : "") });
+  dlg = null; render(); toast(p.name + " assigned to " + asgText(a));
+}
+document.addEventListener("click", function (ev) {
+  if (ev.target === $("overlay")) { dlg = null; render(); return; }
+  if (ev.target === $("dov")) { openId = ""; adj = null; render(); return; }
+  const t = ev.target.closest ? ev.target.closest("[data-act]") : null; if (!t || t.disabled) return;
+  const a = t.getAttribute("data-act"), id = t.getAttribute("data-id");
+  const p = id ? person(id) || person(openId) : null;
+  switch (a) {
+    case "home": window.scrollTo(0, 0); break;
+    case "bell": if (IS_OVERVIEW) { ev.preventDefault(); showAll = !showAll; render(); } break;
+    case "dismiss": { const n = notes.find(function (x) { return x.id === id; }); n.read = true; api.markNotificationRead({ id: id }); render(); break; }
+    case "openPerson": openId = id; adj = null; render(); break;
+    case "closeDrawer": openId = ""; adj = null; render(); break;
+    case "assign": openAssign("assign", person(id)); break;
+    case "preselect": openAssign("preselect", person(id)); break;
+    case "change": openAssign("change", person(id)); break;
+    case "doAssign": doAssign(); break;
+    case "remind": { const x = person(id); x.profile.reminderSentAt = TODAY; x.history.push({ at: TODAY, by: mgr.name, text: "Profile reminder sent" }); api.sendProfileReminder({ personId: id }); render(); toast("Reminder sent to " + x.name); break; }
+    case "remove": dlg = { type: "remove", pid: id }; render(); break;
+    case "doRemove": { const x = person(dlg.pid); api.removeAssignment({ personId: x.id, reason: "moved_out" }); people = people.filter(function (y) { return y !== x; }); dlg = null; openId = ""; render(); toast(x.name + " removed from your team"); break; }
+    case "flag": dlg = { type: "flag", pid: id }; ds = { text: "" }; render(); break;
+    case "doFlag": { const x = person(dlg.pid); api.flagMissingRole({ personId: x.id, competency: COMP(), to: mgr.lead, text: ds.text.trim() }); x.flagged = true; x.history.push({ at: TODAY, by: mgr.name, text: "Flagged a missing role to " + mgr.lead }); dlg = null; render(); toast("Sent to " + mgr.lead + " (competency lead)"); break; }
+    case "confirm": { const x = person(openId), s = x.skills.find(function (k) { return k.id === id; }); s.mgr = s.self; s.status = "confirmed"; s.by = mgr.name; s.at = TODAY; api.confirmSkill({ personId: x.id, skillId: id, level: s.mgr }); render(); toast(sname(id) + " confirmed at L" + s.mgr); break; }
+    case "adjust": { const x = person(openId), s = x.skills.find(function (k) { return k.id === id; }); adj = { pid: x.id, id: id, level: s.mgr != null ? s.mgr : s.self, reason: "" }; render(); break; }
+    case "adjCancel": adj = null; render(); break;
+    case "adjSave": {
+      if (!adj.reason.trim()) break;
+      const x = person(adj.pid), s = x.skills.find(function (k) { return k.id === adj.id; });
+      s.mgr = adj.level; s.status = "adjusted"; s.reason = adj.reason.trim(); s.by = mgr.name; s.at = TODAY;
+      api.adjustSkill({ personId: x.id, skillId: s.id, level: s.mgr, reason: s.reason }); adj = null; render(); toast(sname(s.id) + " adjusted to " + (s.mgr ? "L" + s.mgr : "—")); break;
+    }
+    case "whatChanged": dlg = { type: "changed", key: t.getAttribute("data-key") }; render(); break;
+    case "gotIt": {
+      const k = t.getAttribute("data-key"), v = liveVer(k);
+      mapped().forEach(function (x) { if (x.assignment.roleKey === k) x.assignment.seenVersion = v; });
+      notes.forEach(function (n) { if (n.roleKey === k && !n.read) { n.read = true; api.markNotificationRead({ id: n.id }); } });
+      dlg = null; render(); break;
+    }
+    case "closeDlg": dlg = null; render(); break;
+    default: if (typeof pageClick === "function") pageClick(a, t, id);
+  }
+});
+document.addEventListener("change", function (ev) {
+  const id = ev.target.id, v = ev.target.value;
+  if (id === "as-role") setRole(v);
+  else if (id === "as-level") ds.level = parseInt(v, 10);
+  else if (id === "as-track") ds.track = v;
+  else if (id === "as-growth") ds.growth = v;
+  else if (id === "as-reason") ds.reason = v;
+  else if (id === "adj-level") adj.level = parseInt(v, 10);
+  else return;
+  render();
+});
+document.addEventListener("input", function (ev) {
+  const id = ev.target.id;
+  if (id === "q") { filt.q = ev.target.value; render(); }
+  else if (id === "adj-reason") { adj.reason = ev.target.value; render(); }
+  else if (id === "fl-text") { ds.text = ev.target.value; render(); }
+});
+document.addEventListener("keydown", function (ev) { if (ev.key !== "Escape") return; if (dlg) dlg = null; else if (openId) { openId = ""; adj = null; } render(); });
+
+
+
+/* OVERVIEW (People Manager home). Hooks used: loadManagerOverview (attention counts, team summary, recent changes), loadNotifications, api.markNotificationRead */
+IS_OVERVIEW = true;
+let ov = null;
+const TILES = [
+  { key: "unmapped", label: "Yet to be mapped", page: "Yet to be mapped", href: PAGES.unmapped },
+  { key: "pending", label: "Profiles pending", page: "Yet to be mapped", href: PAGES.unmapped + "#filter=pending" },
+  { key: "overdue", label: "Overdue setup · over 30 days", page: "Yet to be mapped", href: PAGES.unmapped + "#filter=overdue" },
+  { key: "changed", label: "Roles changed · need a look", page: "My team", href: PAGES.team + "#filter=changed" },
+  { key: "unread", label: "Unread notifications", page: "Available roles", href: PAGES.roles }
+];
+function greet() { const h = parseInt(NOW_TIME.slice(0, 2), 10); return (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + ", " + first(mgr.name); }
+const NOW_TIME = "22:38";
+function ntHtml(n) {
+  return '<div class="nt' + (n.read ? " rd" : "") + '" data-note="' + esc(n.id) + '"><div class="m"><b>' + esc(n.role) + "</b> v" + n.version + ' <span class="tag ' + (n.version > 1 ? "cyc" : "ok") + '">' + (n.version > 1 ? "New version live" : "New role") + '</span><div class="fs muted">Live ' + fmt(n.goLiveAt) + " · from L&amp;D" + (n.read ? " · read" : "") + "</div>" +
+    (n.note ? '<div class="fs" style="margin-top:3px">“' + esc(n.note) + "”</div>" : "") + "</div>" +
+    '<a class="link" href="' + PAGES.roles + '#role=' + esc(n.roleKey) + '">View in Available roles</a>' +
+    (n.version > 1 ? '<button type="button" class="link" data-act="whatChanged" data-key="' + esc(n.roleKey) + '">What changed</button>' : "") +
+    (n.read ? "" : '<button type="button" class="link" data-act="dismiss" data-id="' + esc(n.id) + '" aria-label="Dismiss">✕</button>') + "</div>";
+}
+function pageHtml() {
+  const at = { unmapped: unmapped().length, pending: people.filter(function (p) { return p.profile.status !== "done"; }).length, overdue: unmapped().filter(overdue).length, changed: mapped().filter(changed).length, unread: unreadCount() };
+  const sm = ov.summary, total = at.unmapped + at.changed + at.unread;
+  let h = headerHtml('<span class="hello">' + esc(greet()) + "</span>", esc(WD[new Date(TODAY).getDay()] + " " + fmt(TODAY)) + " · " + esc(mgr.competency) + " · sample data");
+  h += '<div style="margin-top:14px"><span class="label">Needs your attention</span></div><div class="counts" style="margin-top:0">' + TILES.map(function (t) {
+    return '<a class="card count' + (at[t.key] ? "" : " zero") + '" href="' + esc(t.href) + '" data-tile="' + t.key + '"><b>' + at[t.key] + "</b><span>" + esc(t.label) + '</span><span class="go">' + esc(t.page) + " →</span></a>";
+  }).join("") + "</div>";
+  const shown = notes.filter(function (n) { return showAll || !n.read; });
+  h += '<div class="card nts" id="notifications"><span class="label">New roles available' + (showAll ? " · all notifications" : "") + "</span>" + (shown.length ? shown.map(ntHtml).join("") : '<div class="fs muted">Nothing new.</div>') + '<div style="margin-top:6px"><a class="link" href="' + PAGES.roles + '">See all available roles →</a></div></div>';
+  h += '<div class="counts">' + [["size", sm.size, "Team size"], ["mapped", sm.mapped, "Mapped"], ["unmapped", sm.unmapped, "Yet to be mapped"], ["pending", sm.pending, "Profiles pending"]].map(function (k) { return '<div class="card count" data-count="' + k[0] + '"><b>' + k[1] + "</b><span>" + k[2] + "</span></div>"; }).join("") +
+    '<div class="card count" data-count="readiness"><b>' + sm.readiness + '%</b><span>Average team readiness</span><div class="prog"><i style="width:' + sm.readiness + '%"></i></div></div></div>';
+  h += '<div class="card"><b style="font-size:13px">Recent changes</b><div style="margin-top:6px">' + ov.recent.map(function (e) { return '<div class="act" data-kind="' + e.kind + '"><span class="dot ' + e.kind + '"></span><span style="flex:1 1 0;min-width:0">' + esc(e.text) + '</span><span class="t">' + esc(relDay(e.at)) + "</span></div>"; }).join("") + "</div></div>";
+  return h;
+}
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+boot(function () { return loadManagerOverview().then(function (o) { ov = o; if (showAll) setTimeout(function () { const n = $("notifications"); if (n && n.scrollIntoView) n.scrollIntoView(); }, 0); }); });
+</script>
+</body>
+</html>

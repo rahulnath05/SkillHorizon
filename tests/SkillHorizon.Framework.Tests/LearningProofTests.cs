@@ -31,6 +31,7 @@ public sealed class LearningProofTests
     public async Task A_sitting_seals_a_gap_without_copying_item_text_into_the_domain()
     {
         await ClearDrafts();
+        await FrameworkWaveTestHelper.PrepareAsync(_infrastructure);
         using var api = _infrastructure.Api.CreateClient();
         var budget = await Send(api, HttpMethod.Post, "/commands/activation/budget", "person-ld", "learning_and_development", new { sittingBudget = 1 });
         Assert.Equal(HttpStatusCode.NoContent, budget.StatusCode);
@@ -221,36 +222,16 @@ public sealed class LearningProofTests
         Assert.DoesNotContain(Prompt, teamBody, StringComparison.Ordinal);
         Assert.DoesNotContain(Choice, teamBody, StringComparison.Ordinal);
 
-        using var unmapped = WebClient();
-        var refusedPerson = await SignIn(unmapped, "person-unmapped");
-        Assert.Equal("refused", refusedPerson.GetProperty("status").GetString());
+        using var ungranted = WebClient();
+        var shell = await SignIn(ungranted, "person-unmapped");
+        Assert.Equal("ok", shell.GetProperty("status").GetString());
+        Assert.Equal("grant", shell.GetProperty("reason").GetString());
     }
 
     private string Code(string name) => name + "-" + _suffix;
 
-    /// <summary>Three graded items, because a skill needs three answers to be measured.</summary>
-    private async Task InsertItem(string skillCode)
-    {
-        await using var connection = new NpgsqlConnection(_infrastructure.AssessmentConnection);
-        await connection.OpenAsync();
-        for (var difficulty = 1; difficulty <= 3; difficulty++)
-        {
-            var itemId = Guid.NewGuid();
-            await using (var item = new NpgsqlCommand("INSERT INTO assessment.item (item_id, skill_code, prompt, difficulty, kind) VALUES ($1, $2, $3, $4, 'graded')", connection))
-            {
-                item.Parameters.AddWithValue(itemId);
-                item.Parameters.AddWithValue(skillCode);
-                item.Parameters.AddWithValue(Prompt);
-                item.Parameters.AddWithValue(difficulty);
-                await item.ExecuteNonQueryAsync();
-            }
-
-            await using var choice = new NpgsqlCommand("INSERT INTO assessment.choice (item_id, rank, label) VALUES ($1, 1, $2), ($1, 2, 'Later')", connection);
-            choice.Parameters.AddWithValue(itemId);
-            choice.Parameters.AddWithValue(Choice);
-            await choice.ExecuteNonQueryAsync();
-        }
-    }
+    private Task InsertItem(string skillCode) =>
+        FrameworkWaveTestHelper.InsertGradedItems(_infrastructure, skillCode, Prompt, Choice);
 
     private async Task<HttpResponseMessage> Send(HttpClient client, HttpMethod method, string path, string subjectId, string workspace, object? body, string? correlationId = null)
     {
@@ -303,7 +284,7 @@ public sealed class LearningProofTests
     private static async Task<JsonElement> SignIn(HttpClient client, string subjectId)
     {
         var shell = await Read(client, "/api/shell");
-        var response = await Post(client, "/api/signin", new { subjectId }, shell.GetProperty("requestToken").GetString()!);
+        var response = await Post(client, "/api/signin", new { subjectId, password = "password" }, shell.GetProperty("requestToken").GetString()!);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         return await Read(client, "/api/shell");
     }

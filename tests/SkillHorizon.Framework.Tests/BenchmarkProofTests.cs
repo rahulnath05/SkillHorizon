@@ -173,9 +173,10 @@ public sealed class BenchmarkProofTests
         Assert.Contains(foundation.Name, employeeStandards.GetRawText(), StringComparison.Ordinal);
         Assert.Contains(summit.Name, employeeStandards.GetRawText(), StringComparison.Ordinal);
 
-        using var unmapped = WebClient();
-        var refused = await SignIn(unmapped, "person-unmapped");
-        Assert.Equal("refused", refused.GetProperty("status").GetString());
+        using var ungranted = WebClient();
+        var shell = await SignIn(ungranted, "person-unmapped");
+        Assert.Equal("ok", shell.GetProperty("status").GetString());
+        Assert.Equal("grant", shell.GetProperty("reason").GetString());
     }
 
     private TaxonomyDraft TaxonomyBody(string skillName) => new(
@@ -291,7 +292,7 @@ public sealed class BenchmarkProofTests
     private static async Task<JsonElement> SignIn(HttpClient client, string subjectId)
     {
         var shell = await ReadShell(client);
-        var response = await Post(client, "/api/signin", new { subjectId }, shell.GetProperty("requestToken").GetString()!);
+        var response = await Post(client, "/api/signin", new { subjectId, password = "password" }, shell.GetProperty("requestToken").GetString()!);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         return await ReadShell(client);
     }

@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SkillHorizon.Access\SkillHorizon.Access.csproj" />
+    <ProjectReference Include="..\SkillHorizon.Audit\SkillHorizon.Audit.csproj" />
   </ItemGroup>
 
 </Project>

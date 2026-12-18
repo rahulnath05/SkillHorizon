@@ -7,6 +7,8 @@ export type RailItem = {
   icon: string;
   count?: number;
   pill?: string;
+  /** Small attention marker (e.g. role proposal pending). */
+  marker?: boolean;
 };
 
 export type StudioItem = {
@@ -18,22 +20,15 @@ export type StudioItem = {
 
 export function PersonaFrame({
   label,
-  kicker,
-  mark,
-  section,
-  page,
   items,
   currentId,
   highlightId,
   studio,
-  crumb,
   navLabel = "Screens",
   railAction,
   children,
 }: {
   label: string;
-  kicker: string;
-  mark: string;
   section?: string;
   page: string;
   items: RailItem[];
@@ -51,24 +46,11 @@ export function PersonaFrame({
   children: ReactNode;
 }) {
   const assistantOn = label === "Employee";
-  const today = new Date().toLocaleDateString("en-GB", {
-    timeZone: "Asia/Kolkata",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
   const highlighted = highlightId ?? currentId;
 
   return (
     <div className="persona-app">
       <aside className="persona-rail" aria-label={`${label} screens`}>
-        <div className="persona-who">
-          <span className="persona-av" aria-hidden="true">{mark}</span>
-          <div>
-            <b>{label}</b>
-            <span>{kicker}</span>
-          </div>
-        </div>
         <p className="persona-navlab">{navLabel}</p>
         <nav className="persona-nav">
           {items.map((item) => {
@@ -84,6 +66,9 @@ export function PersonaFrame({
                 >
                   <i aria-hidden="true">{item.icon}</i>
                   <span>{item.label}</span>
+                  {item.marker ? (
+                    <span className="persona-nav-marker" aria-label="Needs your attention" />
+                  ) : null}
                   {item.pill ? <small>{item.pill}</small> : null}
                   {item.count && item.count > 0 ? <em>{item.count}</em> : null}
                 </Link>
@@ -130,18 +115,6 @@ export function PersonaFrame({
         </div>
       </aside>
       <div className="persona-main">
-        <header className="persona-top">
-          <p className="persona-crumb">
-            <b>{crumb ?? label}</b>
-            {section ? <> / {section}</> : null}
-            {" / "}
-            {page}
-          </p>
-          <div className="persona-top-actions">
-
-            <span className="persona-date">{today}</span>
-          </div>
-        </header>
         <div className="persona-page">{children}</div>
       </div>
     </div>
@@ -154,7 +127,7 @@ export function PageHead({
   lede,
   action,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   lede?: string;
   action?: ReactNode;
@@ -162,7 +135,7 @@ export function PageHead({
   return (
     <header className="page-head">
       <div>
-        <p className="eyebrow">{eyebrow}</p>
+        {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
         <h1>{title}</h1>
         {lede ? <p className="lede">{lede}</p> : null}
       </div>

@@ -6,7 +6,10 @@
 **/TestResults
 tests
 docs
+!docs/plans/learning-path/
+!docs/plans/learning-path/**
 **/*.md
+!docs/plans/learning-path/*.md
 .env
 .env.*
 !.env.example

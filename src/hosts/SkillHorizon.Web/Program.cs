@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Npgsql;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Options;
@@ -11,8 +12,12 @@ if (string.IsNullOrWhiteSpace(options.ApiUrl))
     throw new InvalidOperationException("SkillHorizon:ApiUrl is required.");
 if (string.IsNullOrWhiteSpace(options.LearningUrl))
     throw new InvalidOperationException("SkillHorizon:LearningUrl is required.");
+if (string.IsNullOrWhiteSpace(options.DomainConnectionString))
+    throw new InvalidOperationException("SkillHorizon:DomainConnectionString is required.");
 
 builder.AddSkillHorizonTelemetry("skillhorizon-web");
+builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(options.DomainConnectionString));
+builder.Services.AddSingleton<WorkforceSignInStore>();
 builder.Services.AddSkillHorizonSecrets();
 builder.Services.AddSkillHorizonIdentity(options);
 builder.Services.AddAntiforgery(antiforgery =>
@@ -74,7 +79,8 @@ builder.Services.AddHttpClient<CoreApiClient>((serviceProvider, client) =>
 {
     var apiUrl = serviceProvider.GetRequiredService<IOptions<SkillHorizonOptions>>().Value.ApiUrl;
     client.BaseAddress = new Uri(apiUrl.TrimEnd('/') + "/");
-    client.Timeout = TimeSpan.FromSeconds(10);
+    // Lesson generation can call Gemini on the API for several minutes.
+    client.Timeout = TimeSpan.FromMinutes(10);
 }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
 {
     PooledConnectionLifetime = TimeSpan.FromMinutes(2),

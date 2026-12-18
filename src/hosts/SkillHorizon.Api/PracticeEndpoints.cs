@@ -4,6 +4,7 @@ using SkillHorizon.Attestation;
 using SkillHorizon.Benchmark;
 using SkillHorizon.Hosting;
 using SkillHorizon.Readiness;
+using SkillHorizon.Workforce;
 
 namespace SkillHorizon.Api;
 
@@ -28,6 +29,7 @@ public static class PracticeEndpoints
         app.MapPost("/commands/cohorts/limit", SetLimit);
         app.MapPost("/commands/cohorts", CreateCohort);
         app.MapGet("/practice/readiness", ReadSnapshot);
+        app.MapGet("/practice/profile-assignments", ProfileAssignments);
         return app;
     }
 
@@ -425,6 +427,25 @@ public static class PracticeEndpoints
             && await grants.HasGrantAsync(Subject(context), workspace, cancellationToken).ConfigureAwait(false))
             return null;
         return Results.Problem(title: "Grant required", detail: "This command is refused for the active workspace.", statusCode: StatusCodes.Status403Forbidden);
+    }
+
+    private static async Task<IResult> ProfileAssignments(
+        HttpContext context,
+        IGrantCheck grants,
+        IPracticeScope scope,
+        IManagerProfileWorkflow workflow,
+        CancellationToken cancellationToken)
+    {
+        var refused = await Refuse(context, grants, Workspaces.CompetencyLead, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        var practice = context.Request.Query["practice"].ToString();
+        if (string.IsNullOrWhiteSpace(practice))
+            return Results.Problem(title: "Practice required", detail: "Name the practice to read.", statusCode: StatusCodes.Status400BadRequest);
+        if (!await scope.HoldsAsync(Subject(context), practice, cancellationToken).ConfigureAwait(false))
+            return Results.Problem(title: "Scope required", detail: "That practice is outside this lead's scope.", statusCode: StatusCodes.Status403Forbidden);
+        var profiles = await workflow.ReadPracticeProfilePopulationAsync(practice, cancellationToken).ConfigureAwait(false);
+        return Results.Ok(new { profiles });
     }
 
     private static string Subject(HttpContext context) => context.User.FindFirst("sub")?.Value ?? "";

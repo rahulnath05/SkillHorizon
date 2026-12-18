@@ -73,7 +73,7 @@ public static class AdminEndpoints
             var zoneId = options.Value.ZoneId;
             var residency = await directory.ReadResidencyAsync(zoneId, cancellationToken).ConfigureAwait(false);
             if (residency is null)
-                return Results.Problem(title: "Zone missing", detail: "This zone is not in the control registry.", statusCode: StatusCodes.Status404NotFound);
+                return Results.Problem(title: "Zone missing", detail: "This zone could not be read.", statusCode: StatusCodes.Status404NotFound);
             var connectors = await directory.ListConnectorsAsync(zoneId, cancellationToken).ConfigureAwait(false);
             return Results.Ok(new { residency, connectors });
         }

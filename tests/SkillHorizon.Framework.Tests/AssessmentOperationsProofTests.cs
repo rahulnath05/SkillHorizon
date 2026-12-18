@@ -33,6 +33,7 @@ public sealed class AssessmentOperationsProofTests
         try
         {
             await ClearDrafts();
+            await FrameworkWaveTestHelper.PrepareAsync(_infrastructure);
             _benchmarkId = await PublishBenchmark();
             await InsertItem(skill, prompt);
             using var api = _infrastructure.Api.CreateClient();
@@ -63,9 +64,10 @@ public sealed class AssessmentOperationsProofTests
             Assert.Equal(prompt, single.Item.GetProperty("prompt").GetString());
             await Open(learning, api, "person-multi");
             await Task.Delay(1100);
-            var answered = await Answer(learning, single, 1);
-            Assert.True(answered.Ready);
-            var sealedResult = await LearningSend(learning, HttpMethod.Post, $"/sittings/{single.SittingId}/seal", single.Token, null);
+            var answered = single;
+            while (!answered.Ready)
+                answered = await Answer(learning, answered, 1);
+            var sealedResult = await LearningSend(learning, HttpMethod.Post, $"/sittings/{answered.SittingId}/seal", answered.Token, null);
             Assert.Equal(HttpStatusCode.OK, sealedResult.StatusCode);
             Assert.DoesNotContain(prompt, await sealedResult.Content.ReadAsStringAsync(), StringComparison.Ordinal);
 
@@ -161,7 +163,10 @@ public sealed class AssessmentOperationsProofTests
                 await Assessment("DELETE FROM assessment.sealed_proficiency WHERE result_id IN (SELECT result_id FROM assessment.sealed_result WHERE sitting_id IN (SELECT sitting_id FROM assessment.sitting WHERE benchmark_version_id = $1))", _benchmarkId);
                 await Assessment("DELETE FROM assessment.sealed_result WHERE sitting_id IN (SELECT sitting_id FROM assessment.sitting WHERE benchmark_version_id = $1)", _benchmarkId);
                 await Assessment("DELETE FROM assessment.response WHERE sitting_id IN (SELECT sitting_id FROM assessment.sitting WHERE benchmark_version_id = $1)", _benchmarkId);
+                await Assessment("DELETE FROM assessment.served WHERE sitting_id IN (SELECT sitting_id FROM assessment.sitting WHERE benchmark_version_id = $1)", _benchmarkId);
+                await Assessment("DELETE FROM assessment.skill_estimate WHERE sitting_id IN (SELECT sitting_id FROM assessment.sitting WHERE benchmark_version_id = $1)", _benchmarkId);
                 await Assessment("DELETE FROM assessment.sitting WHERE benchmark_version_id = $1", _benchmarkId);
+                await Assessment("DELETE FROM assessment.subject_seen WHERE item_id IN (SELECT item_id FROM assessment.item WHERE skill_code = $1)", skill);
                 await Assessment("DELETE FROM assessment.choice WHERE item_id IN (SELECT item_id FROM assessment.item WHERE skill_code = $1)", skill);
                 await Assessment("DELETE FROM assessment.item WHERE skill_code = $1", skill);
             }
@@ -244,23 +249,8 @@ public sealed class AssessmentOperationsProofTests
         return published.BenchmarkVersionId;
     }
 
-    private async Task InsertItem(string skillCode, string prompt)
-    {
-        await using var connection = new NpgsqlConnection(_infrastructure.AssessmentConnection);
-        await connection.OpenAsync();
-        var itemId = Guid.NewGuid();
-        await using (var item = new NpgsqlCommand("INSERT INTO assessment.item (item_id, skill_code, prompt, difficulty) VALUES ($1, $2, $3, 2)", connection))
-        {
-            item.Parameters.AddWithValue(itemId);
-            item.Parameters.AddWithValue(skillCode);
-            item.Parameters.AddWithValue(prompt);
-            await item.ExecuteNonQueryAsync();
-        }
-
-        await using var choice = new NpgsqlCommand("INSERT INTO assessment.choice (item_id, rank, label) VALUES ($1, 1, 'Held'), ($1, 2, 'Reached')", connection);
-        choice.Parameters.AddWithValue(itemId);
-        await choice.ExecuteNonQueryAsync();
-    }
+    private Task InsertItem(string skillCode, string prompt) =>
+        FrameworkWaveTestHelper.InsertGradedItems(_infrastructure, skillCode, prompt, "Held", rankTwoLabel: "Reached");
 
     private async Task InsertJoiner(string employeeId)
     {
@@ -295,12 +285,13 @@ public sealed class AssessmentOperationsProofTests
         var answered = await LearningSend(learning, HttpMethod.Post, $"/sittings/{sitting.SittingId}/responses", sitting.Token, new
         {
             itemId = sitting.Item.GetProperty("itemId").GetGuid(),
-            rank
+            choiceId = SittingTestHelpers.ChoiceIdForGradedRank(sitting.Item, rank)
         });
         var body = await answered.Content.ReadAsStringAsync();
         Assert.Equal(HttpStatusCode.OK, answered.StatusCode);
         var json = JsonSerializer.Deserialize<JsonElement>(body);
-        return new Opened(sitting.SittingId, sitting.Token, sitting.Item, json.GetProperty("readyToSeal").GetBoolean());
+        var item = json.TryGetProperty("item", out var found) && found.ValueKind == JsonValueKind.Object ? found : sitting.Item;
+        return new Opened(sitting.SittingId, sitting.Token, item, json.GetProperty("readyToSeal").GetBoolean());
     }
 
     private string Code(string name) => name + "-" + _suffix;
@@ -336,7 +327,7 @@ public sealed class AssessmentOperationsProofTests
     private static async Task SignIn(HttpClient client, string subjectId)
     {
         var shell = await Read(client, "/api/shell");
-        var response = await Post(client, "/api/signin", new { subjectId }, shell.GetProperty("requestToken").GetString()!);
+        var response = await Post(client, "/api/signin", new { subjectId, password = "password" }, shell.GetProperty("requestToken").GetString()!);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 

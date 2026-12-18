@@ -12,10 +12,10 @@ if (string.IsNullOrWhiteSpace(options.DomainConnectionString))
 
 builder.AddSkillHorizonTelemetry("skillhorizon-worker");
 builder.Services.AddSkillHorizonSecrets();
-builder.Services.AddSkillHorizonZoneDirectory(options);
+builder.Services.AddSkillHorizonZoneDirectory();
 builder.Services.AddSingleton(services =>
     NpgsqlDataSource.Create(services.GetRequiredService<Microsoft.Extensions.Options.IOptions<SkillHorizonOptions>>().Value.DomainConnectionString));
-builder.Services.AddSkillHorizonModules();
+builder.Services.AddSkillHorizonModules(builder.Configuration);
 builder.Services.AddSkillHorizonMessaging(options);
 builder.Services.AddHostedService<WorkforceSyncWorker>();
 builder.Services.AddHostedService<ReferenceReplicationWorker>();
@@ -24,6 +24,8 @@ builder.Services.AddHostedService<ReferenceInboxWorker>();
 builder.Services.AddHostedService<OutboxPublishWorker>();
 builder.Services.AddHostedService<PracticeProjectionWorker>();
 builder.Services.AddHostedService<TeamProjectionWorker>();
+builder.Services.AddHostedService<ProfileAssignmentExpiryWorker>();
+builder.Services.AddHostedService<VariantActivationWorker>();
 builder.Services.AddHealthChecks()
     .AddNpgSql(options.DomainConnectionString, name: "domain-postgres")
     .AddRedis(options.Redis, name: "redis");
@@ -33,8 +35,8 @@ var app = builder.Build();
 if (options.MigrateOnStartup)
 {
     SchemaMigrator.ApplyDomain(options.DomainConnectionString);
-    if (options.LoadLearningFixture)
-        SchemaMigrator.ApplyCatalogueSeed(options.DomainConnectionString);
+    SchemaMigrator.ApplyCatalogueSeed(options.DomainConnectionString);
+    SchemaMigrator.ApplySkillBankSeed(options.DomainConnectionString);
 }
 
 app.UseDevelopmentSwagger();
