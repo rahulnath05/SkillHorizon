@@ -1,6 +1,7 @@
 using SkillHorizon.Access;
 using SkillHorizon.Hosting;
 using SkillHorizon.JobRoles;
+using SkillHorizon.LearningPath;
 using SkillHorizon.SkillAssessment;
 
 namespace SkillHorizon.Api;
@@ -14,6 +15,7 @@ public static class RoleMappingEndpoints
         app.MapPost("/manager/role-mapping/team/{employeeId}/reassign", Reassign);
         app.MapPost("/manager/role-mapping/team/{employeeId}/nudge", Nudge);
         app.MapGet("/employee/role", EmployeeRolePage);
+        app.MapGet("/employee/home", EmployeeHomeScreen);
         app.MapGet("/employee/role-mapping/pending", Pending);
         app.MapPost("/employee/role-mapping/assignments/{assignmentId:guid}/approve", Approve);
         app.MapPost("/employee/role-mapping/assignments/{assignmentId:guid}/reject", Reject);
@@ -56,6 +58,18 @@ public static class RoleMappingEndpoints
             context,
             grants,
             employee => rolePage.LoadAsync(employee, asOf ?? DateOnly.FromDateTime(DateTime.UtcNow), cancellationToken),
+            cancellationToken);
+
+    private static Task<IResult> EmployeeHomeScreen(
+        HttpContext context,
+        IGrantCheck grants,
+        IEmployeeHomeScreen homeScreen,
+        DateOnly? asOf,
+        CancellationToken cancellationToken) =>
+        EmployeeRead(
+            context,
+            grants,
+            employee => homeScreen.LoadAsync(employee, asOf ?? DateOnly.FromDateTime(DateTime.UtcNow), cancellationToken),
             cancellationToken);
 
     private static Task<IResult> Pending(HttpContext context, IGrantCheck grants, IRoleMappingFlow flow, CancellationToken cancellationToken) =>

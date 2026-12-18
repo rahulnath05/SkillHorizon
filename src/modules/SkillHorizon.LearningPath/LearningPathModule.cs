@@ -37,6 +37,7 @@ public static class LearningPathModule
         services.AddSingleton<IWeeklyPlanReader, PostgresWeeklyPlanReader>();
         services.AddSingleton<IWeeklyPlanWriter, PostgresWeeklyPlanWriter>();
         services.AddSingleton<ILearningPathScreenView, PostgresLearningPathScreenView>();
+        services.AddSingleton<IEmployeeHomeScreen, PostgresEmployeeHomeScreen>();
         services.AddSingleton<ILearningPathStepDetailView, PostgresLearningPathStepDetailView>();
         services.AddSingleton<ILessonReaderView, PostgresLessonReaderView>();
         services.AddSingleton<PostgresLessonExtenderStepResolver>();
