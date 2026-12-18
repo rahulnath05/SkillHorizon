@@ -25,6 +25,7 @@ public sealed class ExpansionV2SeedTests
     [Fact]
     public async Task Expansion_v2_skill_bank_roles_and_demo_personas_load_idempotently()
     {
+        await SimulateExistingDbExpansionUpgradeAsync();
         await EnsureExpansionSeedsAsync();
 
         Assert.Equal(50, await Count(
@@ -136,6 +137,86 @@ public sealed class ExpansionV2SeedTests
         {
             SeedGate.Release();
         }
+    }
+
+    private async Task SimulateExistingDbExpansionUpgradeAsync()
+    {
+        var root = FindRepoRoot();
+        var scriptPath = Path.Combine(
+            root,
+            "src/building-blocks/SkillHorizon.Database/Scripts/SkillBank/0012_seed_expansion_v2_skill_bank.sql");
+        var sql = await File.ReadAllTextAsync(scriptPath);
+        Assert.Contains(
+            "SET search_path TO skill_bank, public;",
+            sql,
+            StringComparison.OrdinalIgnoreCase);
+
+        Assert.True(
+            await Count("SELECT count(*) FROM skill_bank.question WHERE skill_id = 'PRG-015'") > 0,
+            "Starter bank must exist before simulating an upgrade.");
+
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await PurgeExpansionSkillBankAsync(connection);
+        await DeleteSkillBankJournalEntryAsync(connection, "0012_seed_expansion_v2_skill_bank");
+
+        await using (var resetPath = new NpgsqlCommand("SET search_path TO public", connection))
+            await resetPath.ExecuteNonQueryAsync();
+        await using (var apply = new NpgsqlCommand(sql, connection))
+            await apply.ExecuteNonQueryAsync();
+
+        Assert.Equal(
+            1,
+            await Count("SELECT count(*) FROM skill_bank.skill_level_descriptor WHERE id = 'PRG-032-L3'"));
+
+        await PurgeExpansionSkillBankAsync(connection);
+        await DeleteSkillBankJournalEntryAsync(connection, "0012_seed_expansion_v2_skill_bank");
+        Assert.Equal(
+            0,
+            await Count("SELECT count(*) FROM skill_bank.skill_level_descriptor WHERE id = 'PRG-032-L3'"));
+
+        SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
+
+        Assert.Equal(
+            1,
+            await Count("SELECT count(*) FROM skill_bank.skill_level_descriptor WHERE id = 'PRG-032-L3'"));
+        Assert.Equal(50, await Count(
+            "SELECT count(*) FROM skill_bank.question WHERE skill_id = 'PRG-032' AND status = 'active'"));
+    }
+
+    private static async Task PurgeExpansionSkillBankAsync(NpgsqlConnection connection)
+    {
+        const string purge = """
+            DELETE FROM skill_bank.lesson_progress
+            WHERE lesson_id IN (SELECT id FROM skill_bank.lesson WHERE skill_id IN ('PRG-032', 'SEP-007'));
+            UPDATE skill_bank.learning_path_step
+            SET lesson_id = NULL
+            WHERE lesson_id IN (SELECT id FROM skill_bank.lesson WHERE skill_id IN ('PRG-032', 'SEP-007'));
+            DELETE FROM skill_bank.lesson WHERE skill_id IN ('PRG-032', 'SEP-007');
+            DELETE FROM skill_bank.question_rubric
+            WHERE question_id IN (SELECT id FROM skill_bank.question WHERE skill_id IN ('PRG-032', 'SEP-007'));
+            DELETE FROM skill_bank.question_option
+            WHERE question_id IN (SELECT id FROM skill_bank.question WHERE skill_id IN ('PRG-032', 'SEP-007'));
+            DELETE FROM skill_bank.question WHERE skill_id IN ('PRG-032', 'SEP-007');
+            DELETE FROM skill_bank.test_blueprint_slot
+            WHERE blueprint_id IN (
+                SELECT id FROM skill_bank.test_blueprint WHERE skill_id IN ('PRG-032', 'SEP-007'));
+            DELETE FROM skill_bank.test_blueprint WHERE skill_id IN ('PRG-032', 'SEP-007');
+            DELETE FROM skill_bank.question_family WHERE skill_id IN ('PRG-032', 'SEP-007');
+            DELETE FROM skill_bank.sub_topic WHERE skill_id IN ('PRG-032', 'SEP-007');
+            DELETE FROM skill_bank.skill_level_descriptor WHERE skill_id IN ('PRG-032', 'SEP-007');
+            """;
+        await using var command = new NpgsqlCommand(purge, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    private static async Task DeleteSkillBankJournalEntryAsync(NpgsqlConnection connection, string scriptSuffix)
+    {
+        await using var command = new NpgsqlCommand(
+            "DELETE FROM public.schema_versions WHERE scriptname LIKE '%' || $1 || '%'",
+            connection);
+        command.Parameters.AddWithValue(scriptSuffix);
+        await command.ExecuteNonQueryAsync();
     }
 
     private async Task ExecuteSqlFilesAsync(params string[] relativePaths)
