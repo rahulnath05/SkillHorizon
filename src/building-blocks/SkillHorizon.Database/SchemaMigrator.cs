@@ -22,8 +22,6 @@ public static class SchemaMigrator
         connection.Open();
         if (!SchemaPresent(connection, "skill_bank"))
             return;
-        if (BankPopulated(connection))
-            return;
         if (!SkillLanguagePresent(connection))
             return;
         Apply(connectionString, ".Scripts.SkillBank.", withoutTransaction: true);
@@ -75,12 +73,6 @@ public static class SchemaMigrator
             connection);
         command.Parameters.AddWithValue(schema);
         return command.ExecuteScalar() is not null;
-    }
-
-    private static bool BankPopulated(NpgsqlConnection connection)
-    {
-        using var command = new NpgsqlCommand("SELECT EXISTS (SELECT 1 FROM skill_bank.question LIMIT 1)", connection);
-        return (bool)command.ExecuteScalar()!;
     }
 
     private static bool SkillLanguagePresent(NpgsqlConnection connection)
