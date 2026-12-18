@@ -4341,9 +4341,21 @@
                 "Lead": 3,
                 "Principal": 4
               }
+            },
+            {
+              "skill_id": "PRG-032",
+              "track": ".NET",
+              "is_core": true,
+              "targets": {
+                "Junior": 1,
+                "Mid": 2,
+                "Senior": 3,
+                "Lead": 4,
+                "Principal": 5
+              }
             }
           ],
-          "notes": "Microsoft: .NET only, Azure App Service from Senior."
+          "notes": "Microsoft: .NET only, Azure App Service from Senior. expansion_v2: .NET platform skill (PRG-032) added as .NET-track core."
         }
       ]
     },
@@ -4371,6 +4383,11 @@
           "level": "Lead",
           "rank": 4,
           "designation_band": "Principal / Architect - G5"
+        },
+        {
+          "level": "Principal",
+          "rank": 5,
+          "designation_band": "Distinguished / Fellow - G6"
         }
       ],
       "tracks": [
@@ -4388,7 +4405,8 @@
             "Junior": 2,
             "Mid": 3,
             "Senior": 4,
-            "Lead": 4
+            "Lead": 4,
+            "Principal": 5
           }
         },
         {
@@ -4400,7 +4418,8 @@
             "Junior": 2,
             "Mid": 3,
             "Senior": 4,
-            "Lead": 4
+            "Lead": 4,
+            "Principal": 4
           }
         },
         {
@@ -4412,7 +4431,8 @@
             "Junior": 2,
             "Mid": 3,
             "Senior": 3,
-            "Lead": 4
+            "Lead": 4,
+            "Principal": 4
           }
         },
         {
@@ -4424,7 +4444,8 @@
             "Junior": 2,
             "Mid": 3,
             "Senior": 3,
-            "Lead": 4
+            "Lead": 4,
+            "Principal": 4
           }
         },
         {
@@ -4436,7 +4457,8 @@
             "Junior": 1,
             "Mid": 2,
             "Senior": 3,
-            "Lead": 4
+            "Lead": 4,
+            "Principal": 5
           }
         },
         {
@@ -4448,7 +4470,8 @@
             "Junior": 1,
             "Mid": 2,
             "Senior": 3,
-            "Lead": 3
+            "Lead": 3,
+            "Principal": 4
           }
         },
         {
@@ -4460,7 +4483,8 @@
             "Junior": 1,
             "Mid": 2,
             "Senior": 3,
-            "Lead": 3
+            "Lead": 3,
+            "Principal": 4
           }
         },
         {
@@ -4472,7 +4496,8 @@
             "Junior": 1,
             "Mid": 2,
             "Senior": 3,
-            "Lead": 3
+            "Lead": 3,
+            "Principal": 4
           }
         },
         {
@@ -4484,7 +4509,8 @@
             "Junior": 0,
             "Mid": 1,
             "Senior": 2,
-            "Lead": 3
+            "Lead": 3,
+            "Principal": 4
           }
         },
         {
@@ -4496,7 +4522,8 @@
             "Junior": 1,
             "Mid": 1,
             "Senior": 2,
-            "Lead": 3
+            "Lead": 3,
+            "Principal": 4
           }
         },
         {
@@ -4508,7 +4535,8 @@
             "Junior": 2,
             "Mid": 3,
             "Senior": 4,
-            "Lead": 4
+            "Lead": 4,
+            "Principal": 5
           }
         },
         {
@@ -4520,7 +4548,34 @@
             "Junior": 2,
             "Mid": 3,
             "Senior": 4,
-            "Lead": 4
+            "Lead": 4,
+            "Principal": 5
+          }
+        },
+        {
+          "skill_id": "APP-005",
+          "track": null,
+          "is_core": false,
+          "choice_group_label": null,
+          "targets": {
+            "Junior": 0,
+            "Mid": 0,
+            "Senior": 2,
+            "Lead": 3,
+            "Principal": 4
+          }
+        },
+        {
+          "skill_id": "SEP-011",
+          "track": null,
+          "is_core": false,
+          "choice_group_label": null,
+          "targets": {
+            "Junior": 0,
+            "Mid": 0,
+            "Senior": 1,
+            "Lead": 2,
+            "Principal": 4
           }
         }
       ],
@@ -4539,7 +4594,7 @@
           "overrides": [],
           "excluded_skills": [],
           "extra_skills": [],
-          "notes": ""
+          "notes": "expansion_v2: Principal level enabled; micro-frontends (APP-005) and system design (SEP-011) added as secondary skills for Lead/Principal."
         }
       ]
     },

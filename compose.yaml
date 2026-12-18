@@ -163,6 +163,8 @@ services:
       - ./deploy/local/seed-manager-team.sql:/seed-manager-team.sql:ro
       - ./deploy/local/seed-employee-journey.sql:/seed-employee-journey.sql:ro
       - ./deploy/local/seed-employee-demo-journey.sql:/seed-employee-demo-journey.sql:ro
+      - ./deploy/local/seed-expansion-v2-job-roles.sql:/seed-expansion-v2-job-roles.sql:ro
+      - ./deploy/local/seed-employee-expansion-v2-demo.sql:/seed-employee-expansion-v2-demo.sql:ro
     entrypoint:
       - sh
       - -c
@@ -173,10 +175,14 @@ services:
         psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-workforce-demo.sql
         psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-activation-centre-demo.sql
         psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-manager-team.sql
+        psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-expansion-v2-job-roles.sql
         psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 -f /seed-employee-journey.sql
         psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 \
           -c "SELECT set_config('skillhorizon.demo_offline_lessons', '${SKILLHORIZON_DEMO_OFFLINE_LESSONS:-true}', false);" \
           -f /seed-employee-demo-journey.sql
+        psql -h postgres -U skillhorizon -d skillhorizon_domain -v ON_ERROR_STOP=1 \
+          -c "SELECT set_config('skillhorizon.demo_offline_lessons', '${SKILLHORIZON_DEMO_OFFLINE_LESSONS:-true}', false);" \
+          -f /seed-employee-expansion-v2-demo.sql
     restart: "no"
 
 volumes:

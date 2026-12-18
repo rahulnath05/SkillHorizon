@@ -1,0 +1,3174 @@
+{
+ "_note": "SkillHorizon expansion_v2: Lead and Principal roles for .NET, React, AI and Solution architecture. Same schema as job_roles_catalog.json for proficiency_scale, levels, competencies, skills and role_families; role_families holds the four families as they should look after this expansion (full replacement of those families). Lead and Principal are levels within a family in this catalog, so no new family codes are introduced. Extra keys: changes (what differs from the current catalog) and lead_principal_roles (the 8 Lead/Principal roles with resolved benchmarks).",
+ "proficiency_scale": [
+  {
+   "level": 1,
+   "name": "Awareness",
+   "description": "Explains core concepts and completes defined tasks with close guidance"
+  },
+  {
+   "level": 2,
+   "name": "Working",
+   "description": "Applies the skill independently in familiar, well-scoped situations"
+  },
+  {
+   "level": 3,
+   "name": "Practitioner",
+   "description": "Owns varied work, resolves common ambiguity and produces reliable outcomes"
+  },
+  {
+   "level": 4,
+   "name": "Advanced",
+   "description": "Designs approaches, governs quality and guides others through complex work"
+  },
+  {
+   "level": 5,
+   "name": "Authority",
+   "description": "Shapes enterprise standards, strategy and external market practice"
+  }
+ ],
+ "levels": [
+  {
+   "level": "Junior",
+   "rank": 1,
+   "designation_band": "Associate / Engineer - G1-G2"
+  },
+  {
+   "level": "Mid",
+   "rank": 2,
+   "designation_band": "Senior Engineer - G3"
+  },
+  {
+   "level": "Senior",
+   "rank": 3,
+   "designation_band": "Lead Engineer / Specialist - G4"
+  },
+  {
+   "level": "Lead",
+   "rank": 4,
+   "designation_band": "Principal / Architect - G5"
+  },
+  {
+   "level": "Principal",
+   "rank": 5,
+   "designation_band": "Distinguished / Fellow - G6"
+  }
+ ],
+ "competencies": [
+  {
+   "code": "DA",
+   "name": "Data & Analytics"
+  },
+  {
+   "code": "MS",
+   "name": "Microsoft"
+  },
+  {
+   "code": "AT",
+   "name": "Application Technology"
+  },
+  {
+   "code": "ET",
+   "name": "Emerging Technology"
+  }
+ ],
+ "skills": [
+  {
+   "skill_id": "AIM-079",
+   "skill": "Azure OpenAI",
+   "technology_area": "AI, machine learning & generative AI",
+   "skill_group": "Microsoft Azure AI & machine learning"
+  },
+  {
+   "skill_id": "AIM-095",
+   "skill": "Large language model concepts",
+   "technology_area": "AI, machine learning & generative AI",
+   "skill_group": "Generative AI foundations"
+  },
+  {
+   "skill_id": "AIM-096",
+   "skill": "Prompt engineering",
+   "technology_area": "AI, machine learning & generative AI",
+   "skill_group": "Generative AI foundations"
+  },
+  {
+   "skill_id": "AIM-098",
+   "skill": "LLM evaluation",
+   "technology_area": "AI, machine learning & generative AI",
+   "skill_group": "Generative AI foundations"
+  },
+  {
+   "skill_id": "AIM-106",
+   "skill": "Retrieval-augmented generation (RAG)",
+   "technology_area": "AI, machine learning & generative AI",
+   "skill_group": "Retrieval-augmented generation"
+  },
+  {
+   "skill_id": "AIM-107",
+   "skill": "Embeddings",
+   "technology_area": "AI, machine learning & generative AI",
+   "skill_group": "Retrieval-augmented generation"
+  },
+  {
+   "skill_id": "AIM-108",
+   "skill": "Chunking & indexing strategies",
+   "technology_area": "AI, machine learning & generative AI",
+   "skill_group": "Retrieval-augmented generation"
+  },
+  {
+   "skill_id": "AIM-113",
+   "skill": "RAG evaluation",
+   "technology_area": "AI, machine learning & generative AI",
+   "skill_group": "Retrieval-augmented generation"
+  },
+  {
+   "skill_id": "AIM-124",
+   "skill": "LLM application architecture",
+   "technology_area": "AI, machine learning & generative AI",
+   "skill_group": "Generative AI application development"
+  },
+  {
+   "skill_id": "AIM-125",
+   "skill": "Function calling & structured output",
+   "technology_area": "AI, machine learning & generative AI",
+   "skill_group": "Generative AI application development"
+  },
+  {
+   "skill_id": "AIM-128",
+   "skill": "OpenAI API",
+   "technology_area": "AI, machine learning & generative AI",
+   "skill_group": "Generative AI application development"
+  },
+  {
+   "skill_id": "AIM-129",
+   "skill": "Anthropic Claude API",
+   "technology_area": "AI, machine learning & generative AI",
+   "skill_group": "Generative AI application development"
+  },
+  {
+   "skill_id": "AIM-130",
+   "skill": "Google Gemini API",
+   "technology_area": "AI, machine learning & generative AI",
+   "skill_group": "Generative AI application development"
+  },
+  {
+   "skill_id": "AIM-136",
+   "skill": "LLM observability",
+   "technology_area": "AI, machine learning & generative AI",
+   "skill_group": "LLMOps & guardrails"
+  },
+  {
+   "skill_id": "AIM-137",
+   "skill": "LLM cost & latency optimisation",
+   "technology_area": "AI, machine learning & generative AI",
+   "skill_group": "LLMOps & guardrails"
+  },
+  {
+   "skill_id": "AIM-140",
+   "skill": "LLM guardrails",
+   "technology_area": "AI, machine learning & generative AI",
+   "skill_group": "LLMOps & guardrails"
+  },
+  {
+   "skill_id": "APP-001",
+   "skill": "Web accessibility",
+   "technology_area": "Application development & low-code",
+   "skill_group": "Frontend & web engineering"
+  },
+  {
+   "skill_id": "APP-002",
+   "skill": "Responsive web design",
+   "technology_area": "Application development & low-code",
+   "skill_group": "Frontend & web engineering"
+  },
+  {
+   "skill_id": "APP-003",
+   "skill": "Web performance optimisation",
+   "technology_area": "Application development & low-code",
+   "skill_group": "Frontend & web engineering"
+  },
+  {
+   "skill_id": "APP-004",
+   "skill": "Design systems",
+   "technology_area": "Application development & low-code",
+   "skill_group": "Frontend & web engineering"
+  },
+  {
+   "skill_id": "APP-005",
+   "skill": "Micro-frontends",
+   "technology_area": "Application development & low-code",
+   "skill_group": "Frontend & web engineering"
+  },
+  {
+   "skill_id": "APP-020",
+   "skill": "REST API design",
+   "technology_area": "Application development & low-code",
+   "skill_group": "API design & management"
+  },
+  {
+   "skill_id": "APP-032",
+   "skill": "Enterprise integration patterns",
+   "technology_area": "Application development & low-code",
+   "skill_group": "Application integration & messaging"
+  },
+  {
+   "skill_id": "APP-048",
+   "skill": "ORM & data access",
+   "technology_area": "Application development & low-code",
+   "skill_group": "Backend engineering practices"
+  },
+  {
+   "skill_id": "CLD-009",
+   "skill": "Azure App Service",
+   "technology_area": "Cloud platforms & infrastructure",
+   "skill_group": "Microsoft Azure compute"
+  },
+  {
+   "skill_id": "CLD-039",
+   "skill": "Azure Well-Architected Framework",
+   "technology_area": "Cloud platforms & infrastructure",
+   "skill_group": "Microsoft Azure operations & hybrid"
+  },
+  {
+   "skill_id": "CLD-047",
+   "skill": "Azure Solutions Architecture",
+   "technology_area": "Cloud platforms & infrastructure",
+   "skill_group": "Microsoft Azure migration & architecture"
+  },
+  {
+   "skill_id": "DBS-030",
+   "skill": "Vector databases",
+   "technology_area": "Databases & data storage",
+   "skill_group": "Vector databases & search"
+  },
+  {
+   "skill_id": "PRG-001",
+   "skill": "Java",
+   "technology_area": "Programming languages & frameworks",
+   "skill_group": "General-purpose programming languages"
+  },
+  {
+   "skill_id": "PRG-010",
+   "skill": "HTML",
+   "technology_area": "Programming languages & frameworks",
+   "skill_group": "Web languages & markup"
+  },
+  {
+   "skill_id": "PRG-011",
+   "skill": "CSS",
+   "technology_area": "Programming languages & frameworks",
+   "skill_group": "Web languages & markup"
+  },
+  {
+   "skill_id": "PRG-012",
+   "skill": "JavaScript",
+   "technology_area": "Programming languages & frameworks",
+   "skill_group": "Web languages & markup"
+  },
+  {
+   "skill_id": "PRG-013",
+   "skill": "TypeScript",
+   "technology_area": "Programming languages & frameworks",
+   "skill_group": "Web languages & markup"
+  },
+  {
+   "skill_id": "PRG-014",
+   "skill": "Python programming",
+   "technology_area": "Programming languages & frameworks",
+   "skill_group": "Data & scripting languages"
+  },
+  {
+   "skill_id": "PRG-015",
+   "skill": "SQL",
+   "technology_area": "Programming languages & frameworks",
+   "skill_group": "Data & scripting languages"
+  },
+  {
+   "skill_id": "PRG-021",
+   "skill": "Spring Boot",
+   "technology_area": "Programming languages & frameworks",
+   "skill_group": "Backend frameworks"
+  },
+  {
+   "skill_id": "PRG-023",
+   "skill": "FastAPI",
+   "technology_area": "Programming languages & frameworks",
+   "skill_group": "Backend frameworks"
+  },
+  {
+   "skill_id": "PRG-031",
+   "skill": "C#",
+   "technology_area": "Programming languages & frameworks",
+   "skill_group": ".NET development"
+  },
+  {
+   "skill_id": "PRG-032",
+   "skill": ".NET",
+   "technology_area": "Programming languages & frameworks",
+   "skill_group": ".NET development"
+  },
+  {
+   "skill_id": "PRG-033",
+   "skill": "ASP.NET Core",
+   "technology_area": "Programming languages & frameworks",
+   "skill_group": ".NET development"
+  },
+  {
+   "skill_id": "PRG-035",
+   "skill": "Entity Framework Core",
+   "technology_area": "Programming languages & frameworks",
+   "skill_group": ".NET development"
+  },
+  {
+   "skill_id": "PRG-037",
+   "skill": "React",
+   "technology_area": "Programming languages & frameworks",
+   "skill_group": "Frontend frameworks & tooling"
+  },
+  {
+   "skill_id": "PRG-038",
+   "skill": "Angular",
+   "technology_area": "Programming languages & frameworks",
+   "skill_group": "Frontend frameworks & tooling"
+  },
+  {
+   "skill_id": "PRG-042",
+   "skill": "Frontend state management",
+   "technology_area": "Programming languages & frameworks",
+   "skill_group": "Frontend frameworks & tooling"
+  },
+  {
+   "skill_id": "SEC-003",
+   "skill": "Security architecture design",
+   "technology_area": "Security & identity",
+   "skill_group": "Security foundations & architecture"
+  },
+  {
+   "skill_id": "SEP-001",
+   "skill": "Microservices architecture",
+   "technology_area": "Software engineering, DevOps & quality",
+   "skill_group": "Software architecture"
+  },
+  {
+   "skill_id": "SEP-002",
+   "skill": "Event-driven architecture",
+   "technology_area": "Software engineering, DevOps & quality",
+   "skill_group": "Software architecture"
+  },
+  {
+   "skill_id": "SEP-007",
+   "skill": "Solution architecture",
+   "technology_area": "Software engineering, DevOps & quality",
+   "skill_group": "Software architecture"
+  },
+  {
+   "skill_id": "SEP-009",
+   "skill": "Architecture decision records",
+   "technology_area": "Software engineering, DevOps & quality",
+   "skill_group": "Software architecture"
+  },
+  {
+   "skill_id": "SEP-010",
+   "skill": "Non-functional requirements",
+   "technology_area": "Software engineering, DevOps & quality",
+   "skill_group": "Software architecture"
+  },
+  {
+   "skill_id": "SEP-011",
+   "skill": "System design",
+   "technology_area": "Software engineering, DevOps & quality",
+   "skill_group": "Software architecture"
+  },
+  {
+   "skill_id": "SEP-016",
+   "skill": "Cloud-native architecture",
+   "technology_area": "Software engineering, DevOps & quality",
+   "skill_group": "Software architecture"
+  },
+  {
+   "skill_id": "SEP-017",
+   "skill": "C4 model",
+   "technology_area": "Software engineering, DevOps & quality",
+   "skill_group": "Software architecture"
+  },
+  {
+   "skill_id": "SEP-018",
+   "skill": "Architecture governance",
+   "technology_area": "Software engineering, DevOps & quality",
+   "skill_group": "Software architecture"
+  },
+  {
+   "skill_id": "SEP-031",
+   "skill": "Docker",
+   "technology_area": "Software engineering, DevOps & quality",
+   "skill_group": "Containers & Kubernetes"
+  },
+  {
+   "skill_id": "SEP-047",
+   "skill": "Git",
+   "technology_area": "Software engineering, DevOps & quality",
+   "skill_group": "CI/CD, Git & GitOps"
+  },
+  {
+   "skill_id": "SEP-119",
+   "skill": "JUnit",
+   "technology_area": "Software engineering, DevOps & quality",
+   "skill_group": "Test automation"
+  },
+  {
+   "skill_id": "SEP-121",
+   "skill": "Jest",
+   "technology_area": "Software engineering, DevOps & quality",
+   "skill_group": "Test automation"
+  },
+  {
+   "skill_id": "SEP-137",
+   "skill": "Unit testing",
+   "technology_area": "Software engineering, DevOps & quality",
+   "skill_group": "Engineering quality practices"
+  }
+ ],
+ "role_families": [
+  {
+   "role_family_code": "RF-BE",
+   "name": "Backend Developer",
+   "summary": "Designs and builds secure, tested APIs and services in one primary backend stack.",
+   "levels": [
+    {
+     "level": "Junior",
+     "rank": 1,
+     "designation_band": "Associate / Engineer - G1-G2"
+    },
+    {
+     "level": "Mid",
+     "rank": 2,
+     "designation_band": "Senior Engineer - G3"
+    },
+    {
+     "level": "Senior",
+     "rank": 3,
+     "designation_band": "Lead Engineer / Specialist - G4"
+    },
+    {
+     "level": "Lead",
+     "rank": 4,
+     "designation_band": "Principal / Architect - G5"
+    },
+    {
+     "level": "Principal",
+     "rank": 5,
+     "designation_band": "Distinguished / Fellow - G6"
+    }
+   ],
+   "tracks": [
+    ".NET",
+    "Python",
+    "Java"
+   ],
+   "choice_groups": [],
+   "role_skills": [
+    {
+     "skill_id": "APP-020",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 4,
+      "Lead": 5,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "PRG-015",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "SEP-047",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 3,
+      "Lead": 3,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "SEP-137",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "SEP-031",
+     "track": null,
+     "is_core": false,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 1,
+      "Mid": 2,
+      "Senior": 3,
+      "Lead": 3,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "SEP-011",
+     "track": null,
+     "is_core": false,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 0,
+      "Mid": 0,
+      "Senior": 2,
+      "Lead": 3,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "PRG-031",
+     "track": ".NET",
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 4,
+      "Lead": 4,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "PRG-033",
+     "track": ".NET",
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 4,
+      "Lead": 4,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "PRG-035",
+     "track": ".NET",
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 1,
+      "Mid": 2,
+      "Senior": 3,
+      "Lead": 3,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "PRG-014",
+     "track": "Python",
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 4,
+      "Lead": 4,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "PRG-023",
+     "track": "Python",
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 4,
+      "Lead": 4,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "APP-048",
+     "track": "Python",
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 1,
+      "Mid": 2,
+      "Senior": 3,
+      "Lead": 3,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "PRG-001",
+     "track": "Java",
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 4,
+      "Lead": 4,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "PRG-021",
+     "track": "Java",
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 4,
+      "Lead": 4,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "SEP-119",
+     "track": "Java",
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 1,
+      "Mid": 2,
+      "Senior": 3,
+      "Lead": 3,
+      "Principal": 4
+     }
+    }
+   ],
+   "variants": [
+    {
+     "variant_code": "RF-BE-AT",
+     "competency": "Application Technology",
+     "version": 1,
+     "status": "Draft",
+     "effective_from": null,
+     "enabled_tracks": [
+      ".NET",
+      "Python",
+      "Java"
+     ],
+     "disabled_tracks": [],
+     "overrides": [],
+     "excluded_skills": [],
+     "extra_skills": [],
+     "notes": "All three stacks enabled."
+    },
+    {
+     "variant_code": "RF-BE-MS",
+     "competency": "Microsoft",
+     "version": 1,
+     "status": "Draft",
+     "effective_from": null,
+     "enabled_tracks": [
+      ".NET"
+     ],
+     "disabled_tracks": [
+      "Python",
+      "Java"
+     ],
+     "overrides": [],
+     "excluded_skills": [],
+     "extra_skills": [
+      {
+       "skill_id": "CLD-009",
+       "track": ".NET",
+       "is_core": false,
+       "targets": {
+        "Junior": 0,
+        "Mid": 0,
+        "Senior": 2,
+        "Lead": 3,
+        "Principal": 4
+       }
+      },
+      {
+       "skill_id": "PRG-032",
+       "track": ".NET",
+       "is_core": true,
+       "targets": {
+        "Junior": 1,
+        "Mid": 2,
+        "Senior": 3,
+        "Lead": 4,
+        "Principal": 5
+       }
+      }
+     ],
+     "notes": "Microsoft: .NET only, Azure App Service from Senior. expansion_v2: .NET platform skill (PRG-032) added as .NET-track core."
+    }
+   ]
+  },
+  {
+   "role_family_code": "RF-FE",
+   "name": "Frontend Developer",
+   "summary": "Builds accessible, fast, well-tested web UIs in one primary framework.",
+   "levels": [
+    {
+     "level": "Junior",
+     "rank": 1,
+     "designation_band": "Associate / Engineer - G1-G2"
+    },
+    {
+     "level": "Mid",
+     "rank": 2,
+     "designation_band": "Senior Engineer - G3"
+    },
+    {
+     "level": "Senior",
+     "rank": 3,
+     "designation_band": "Lead Engineer / Specialist - G4"
+    },
+    {
+     "level": "Lead",
+     "rank": 4,
+     "designation_band": "Principal / Architect - G5"
+    },
+    {
+     "level": "Principal",
+     "rank": 5,
+     "designation_band": "Distinguished / Fellow - G6"
+    }
+   ],
+   "tracks": [
+    "React",
+    "Angular"
+   ],
+   "choice_groups": [],
+   "role_skills": [
+    {
+     "skill_id": "PRG-013",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 4,
+      "Lead": 4,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "PRG-012",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 4,
+      "Lead": 4,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "PRG-010",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "PRG-011",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "PRG-042",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 1,
+      "Mid": 2,
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "APP-001",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 1,
+      "Mid": 2,
+      "Senior": 3,
+      "Lead": 3,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "SEP-121",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 1,
+      "Mid": 2,
+      "Senior": 3,
+      "Lead": 3,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "APP-002",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 1,
+      "Mid": 2,
+      "Senior": 3,
+      "Lead": 3,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "APP-003",
+     "track": null,
+     "is_core": false,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 0,
+      "Mid": 1,
+      "Senior": 2,
+      "Lead": 3,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "APP-004",
+     "track": null,
+     "is_core": false,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 1,
+      "Mid": 1,
+      "Senior": 2,
+      "Lead": 3,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "PRG-037",
+     "track": "React",
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 4,
+      "Lead": 4,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "PRG-038",
+     "track": "Angular",
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 4,
+      "Lead": 4,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "APP-005",
+     "track": null,
+     "is_core": false,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 0,
+      "Mid": 0,
+      "Senior": 2,
+      "Lead": 3,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "SEP-011",
+     "track": null,
+     "is_core": false,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 0,
+      "Mid": 0,
+      "Senior": 1,
+      "Lead": 2,
+      "Principal": 4
+     }
+    }
+   ],
+   "variants": [
+    {
+     "variant_code": "RF-FE-AT",
+     "competency": "Application Technology",
+     "version": 1,
+     "status": "Draft",
+     "effective_from": null,
+     "enabled_tracks": [
+      "React",
+      "Angular"
+     ],
+     "disabled_tracks": [],
+     "overrides": [],
+     "excluded_skills": [],
+     "extra_skills": [],
+     "notes": "expansion_v2: Principal level enabled; micro-frontends (APP-005) and system design (SEP-011) added as secondary skills for Lead/Principal."
+    }
+   ]
+  },
+  {
+   "role_family_code": "RF-GENAI",
+   "name": "Generative AI / LLM Engineer",
+   "summary": "Builds grounded, evaluated and guarded LLM applications from prompt to production.",
+   "levels": [
+    {
+     "level": "Junior",
+     "rank": 1,
+     "designation_band": "Associate / Engineer - G1-G2"
+    },
+    {
+     "level": "Mid",
+     "rank": 2,
+     "designation_band": "Senior Engineer - G3"
+    },
+    {
+     "level": "Senior",
+     "rank": 3,
+     "designation_band": "Lead Engineer / Specialist - G4"
+    },
+    {
+     "level": "Lead",
+     "rank": 4,
+     "designation_band": "Principal / Architect - G5"
+    },
+    {
+     "level": "Principal",
+     "rank": 5,
+     "designation_band": "Distinguished / Fellow - G6"
+    }
+   ],
+   "tracks": [],
+   "choice_groups": [
+    "LLM platform"
+   ],
+   "role_skills": [
+    {
+     "skill_id": "PRG-014",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 4,
+      "Lead": 4,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "AIM-095",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 4,
+      "Lead": 4,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "AIM-096",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 4,
+      "Lead": 4,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "AIM-106",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 4,
+      "Lead": 4,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "AIM-107",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 1,
+      "Mid": 2,
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "AIM-108",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 1,
+      "Mid": 2,
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "AIM-124",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 1,
+      "Mid": 2,
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "AIM-125",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 1,
+      "Mid": 2,
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "AIM-098",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 1,
+      "Mid": 2,
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "AIM-140",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 1,
+      "Mid": 2,
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "DBS-030",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 1,
+      "Mid": 2,
+      "Senior": 3,
+      "Lead": 3,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "AIM-136",
+     "track": null,
+     "is_core": false,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 1,
+      "Mid": 2,
+      "Senior": 3,
+      "Lead": 3,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "AIM-137",
+     "track": null,
+     "is_core": false,
+     "choice_group_label": null,
+     "targets": {
+      "Junior": 0,
+      "Mid": 1,
+      "Senior": 2,
+      "Lead": 3,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "AIM-079",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": "LLM platform",
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "AIM-128",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": "LLM platform",
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "AIM-129",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": "LLM platform",
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "AIM-130",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": "LLM platform",
+     "targets": {
+      "Junior": 2,
+      "Mid": 3,
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 4
+     }
+    }
+   ],
+   "variants": [
+    {
+     "variant_code": "RF-GENAI-ET",
+     "competency": "Emerging Technology",
+     "version": 1,
+     "status": "Draft",
+     "effective_from": null,
+     "enabled_tracks": [],
+     "disabled_tracks": [],
+     "overrides": [
+      {
+       "skill_id": "AIM-140",
+       "level": "Mid",
+       "target_level": 3,
+       "is_excluded": false
+      }
+     ],
+     "excluded_skills": [],
+     "extra_skills": [],
+     "notes": "Guardrails owned from Mid in AI product teams."
+    },
+    {
+     "variant_code": "RF-GENAI-DA",
+     "competency": "Data & Analytics",
+     "version": 1,
+     "status": "Draft",
+     "effective_from": null,
+     "enabled_tracks": [],
+     "disabled_tracks": [],
+     "overrides": [],
+     "excluded_skills": [],
+     "extra_skills": [
+      {
+       "skill_id": "AIM-113",
+       "track": null,
+       "is_core": true,
+       "targets": {
+        "Junior": 1,
+        "Mid": 2,
+        "Senior": 3,
+        "Lead": 4,
+        "Principal": 4
+       }
+      }
+     ],
+     "notes": "D&A: RAG evaluation on enterprise data is core."
+    }
+   ]
+  },
+  {
+   "role_family_code": "RF-SA",
+   "name": "Solution Architect",
+   "summary": "Shapes end-to-end solutions that meet business and non-functional needs within enterprise standards.",
+   "levels": [
+    {
+     "level": "Senior",
+     "rank": 3,
+     "designation_band": "Lead Engineer / Specialist - G4"
+    },
+    {
+     "level": "Lead",
+     "rank": 4,
+     "designation_band": "Principal / Architect - G5"
+    },
+    {
+     "level": "Principal",
+     "rank": 5,
+     "designation_band": "Distinguished / Fellow - G6"
+    }
+   ],
+   "tracks": [],
+   "choice_groups": [],
+   "role_skills": [
+    {
+     "skill_id": "SEP-007",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Senior": 4,
+      "Lead": 5,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "SEP-011",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Senior": 4,
+      "Lead": 4,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "SEP-001",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Senior": 4,
+      "Lead": 4,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "SEP-010",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Senior": 4,
+      "Lead": 4,
+      "Principal": 5
+     }
+    },
+    {
+     "skill_id": "SEP-002",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "SEP-009",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "SEP-016",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "SEC-003",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Senior": 3,
+      "Lead": 4,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "APP-032",
+     "track": null,
+     "is_core": true,
+     "choice_group_label": null,
+     "targets": {
+      "Senior": 3,
+      "Lead": 3,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "SEP-018",
+     "track": null,
+     "is_core": false,
+     "choice_group_label": null,
+     "targets": {
+      "Senior": 3,
+      "Lead": 3,
+      "Principal": 4
+     }
+    },
+    {
+     "skill_id": "SEP-017",
+     "track": null,
+     "is_core": false,
+     "choice_group_label": null,
+     "targets": {
+      "Senior": 3,
+      "Lead": 3,
+      "Principal": 4
+     }
+    }
+   ],
+   "variants": [
+    {
+     "variant_code": "RF-SA-AT",
+     "competency": "Application Technology",
+     "version": 1,
+     "status": "Draft",
+     "effective_from": null,
+     "enabled_tracks": [],
+     "disabled_tracks": [],
+     "overrides": [],
+     "excluded_skills": [],
+     "extra_skills": [],
+     "notes": ""
+    },
+    {
+     "variant_code": "RF-SA-MS",
+     "competency": "Microsoft",
+     "version": 1,
+     "status": "Draft",
+     "effective_from": null,
+     "enabled_tracks": [],
+     "disabled_tracks": [],
+     "overrides": [],
+     "excluded_skills": [],
+     "extra_skills": [
+      {
+       "skill_id": "CLD-047",
+       "track": null,
+       "is_core": true,
+       "targets": {
+        "Senior": 4,
+        "Lead": 4,
+        "Principal": 5
+       }
+      },
+      {
+       "skill_id": "CLD-039",
+       "track": null,
+       "is_core": false,
+       "targets": {
+        "Senior": 3,
+        "Lead": 4,
+        "Principal": 4
+       }
+      }
+     ],
+     "notes": "Microsoft: Azure solutions architecture core, Well-Architected secondary."
+    }
+   ]
+  }
+ ],
+ "changes": [
+  {
+   "role_family_code": "RF-BE",
+   "track": ".NET",
+   "change": "extended",
+   "detail": "Lead and Principal already enabled (Junior-Principal). Added PRG-032 .NET (new question bank skill) as a core .NET-track skill in the Microsoft variant RF-BE-MS (extra_skills, track .NET), targets Junior L1 .. Lead L4, Principal L5. The Application Technology variant is unchanged so .NET/Python/Java track fairness holds; AT .NET leads still get PRG-032 via the demo persona's self-added skills if wanted."
+  },
+  {
+   "role_family_code": "RF-FE",
+   "track": "React",
+   "change": "extended",
+   "detail": "Enabled Principal (was Junior-Lead). Added Principal targets to every skill (Lead values hold or rise; React, TypeScript and state management reach L5). Added secondary skills APP-005 Micro-frontends (Senior L2, Lead L3, Principal L4) and SEP-011 System design (Senior L1, Lead L2, Principal L4) so Lead/Principal frontend roles carry architecture depth."
+  },
+  {
+   "role_family_code": "RF-GENAI",
+   "track": null,
+   "change": "unchanged",
+   "detail": "Lead and Principal already enabled (Junior-Principal) with targets for both levels; reused as-is. Core AI skills with questions: PRG-014, AIM-095, AIM-096, AIM-106, AIM-107, AIM-098, AIM-140, DBS-030."
+  },
+  {
+   "role_family_code": "RF-SA",
+   "track": null,
+   "change": "unchanged",
+   "detail": "Lead and Principal already enabled (Senior-Principal). SEP-007 Solution architecture is core at Lead L5 and Principal L5, now covered by the new question bank."
+  }
+ ],
+ "lead_principal_roles": [
+  {
+   "lead_principal_role_code": "RF-BE-NET-LEAD",
+   "area": ".NET",
+   "role_family_code": "RF-BE",
+   "role_family": "Backend Developer",
+   "level": "Lead",
+   "level_rank": 4,
+   "designation_band": "Principal / Architect - G5",
+   "track": ".NET",
+   "display_title": "Lead Backend Developer (.NET)",
+   "variants": [
+    {
+     "variant_code": "RF-BE-AT",
+     "competency": "Application Technology",
+     "core_skills": 7,
+     "assessable_skills": 4,
+     "skills": [
+      {
+       "skill_id": "APP-020",
+       "skill": "REST API design",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "PRG-015",
+       "skill": "SQL",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-047",
+       "skill": "Git",
+       "core_or_secondary": "Core",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-137",
+       "skill": "Unit testing",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-031",
+       "skill": "Docker",
+       "core_or_secondary": "Secondary",
+       "target": "L3",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-011",
+       "skill": "System design",
+       "core_or_secondary": "Secondary",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "PRG-031",
+       "skill": "C#",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "track"
+      },
+      {
+       "skill_id": "PRG-033",
+       "skill": "ASP.NET Core",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "track"
+      },
+      {
+       "skill_id": "PRG-035",
+       "skill": "Entity Framework Core",
+       "core_or_secondary": "Core",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "track"
+      }
+     ],
+     "pick_one_options": []
+    },
+    {
+     "variant_code": "RF-BE-MS",
+     "competency": "Microsoft",
+     "core_skills": 8,
+     "assessable_skills": 5,
+     "skills": [
+      {
+       "skill_id": "APP-020",
+       "skill": "REST API design",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "PRG-015",
+       "skill": "SQL",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-047",
+       "skill": "Git",
+       "core_or_secondary": "Core",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-137",
+       "skill": "Unit testing",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-031",
+       "skill": "Docker",
+       "core_or_secondary": "Secondary",
+       "target": "L3",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-011",
+       "skill": "System design",
+       "core_or_secondary": "Secondary",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "PRG-031",
+       "skill": "C#",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "track"
+      },
+      {
+       "skill_id": "PRG-033",
+       "skill": "ASP.NET Core",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "track"
+      },
+      {
+       "skill_id": "PRG-035",
+       "skill": "Entity Framework Core",
+       "core_or_secondary": "Core",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "track"
+      },
+      {
+       "skill_id": "CLD-009",
+       "skill": "Azure App Service",
+       "core_or_secondary": "Secondary",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "variant_extra"
+      },
+      {
+       "skill_id": "PRG-032",
+       "skill": ".NET",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "variant_extra"
+      }
+     ],
+     "pick_one_options": []
+    }
+   ]
+  },
+  {
+   "lead_principal_role_code": "RF-BE-NET-PRINCIPAL",
+   "area": ".NET",
+   "role_family_code": "RF-BE",
+   "role_family": "Backend Developer",
+   "level": "Principal",
+   "level_rank": 5,
+   "designation_band": "Distinguished / Fellow - G6",
+   "track": ".NET",
+   "display_title": "Principal Backend Developer (.NET)",
+   "variants": [
+    {
+     "variant_code": "RF-BE-AT",
+     "competency": "Application Technology",
+     "core_skills": 7,
+     "assessable_skills": 4,
+     "skills": [
+      {
+       "skill_id": "APP-020",
+       "skill": "REST API design",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "PRG-015",
+       "skill": "SQL",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-047",
+       "skill": "Git",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-137",
+       "skill": "Unit testing",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-031",
+       "skill": "Docker",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-011",
+       "skill": "System design",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "PRG-031",
+       "skill": "C#",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "track"
+      },
+      {
+       "skill_id": "PRG-033",
+       "skill": "ASP.NET Core",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": false,
+       "source": "track"
+      },
+      {
+       "skill_id": "PRG-035",
+       "skill": "Entity Framework Core",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "track"
+      }
+     ],
+     "pick_one_options": []
+    },
+    {
+     "variant_code": "RF-BE-MS",
+     "competency": "Microsoft",
+     "core_skills": 8,
+     "assessable_skills": 5,
+     "skills": [
+      {
+       "skill_id": "APP-020",
+       "skill": "REST API design",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "PRG-015",
+       "skill": "SQL",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-047",
+       "skill": "Git",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-137",
+       "skill": "Unit testing",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-031",
+       "skill": "Docker",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-011",
+       "skill": "System design",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "PRG-031",
+       "skill": "C#",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "track"
+      },
+      {
+       "skill_id": "PRG-033",
+       "skill": "ASP.NET Core",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": false,
+       "source": "track"
+      },
+      {
+       "skill_id": "PRG-035",
+       "skill": "Entity Framework Core",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "track"
+      },
+      {
+       "skill_id": "CLD-009",
+       "skill": "Azure App Service",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "variant_extra"
+      },
+      {
+       "skill_id": "PRG-032",
+       "skill": ".NET",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "variant_extra"
+      }
+     ],
+     "pick_one_options": []
+    }
+   ]
+  },
+  {
+   "lead_principal_role_code": "RF-FE-REACT-LEAD",
+   "area": "React",
+   "role_family_code": "RF-FE",
+   "role_family": "Frontend Developer",
+   "level": "Lead",
+   "level_rank": 4,
+   "designation_band": "Principal / Architect - G5",
+   "track": "React",
+   "display_title": "Lead Frontend Developer (React)",
+   "variants": [
+    {
+     "variant_code": "RF-FE-AT",
+     "competency": "Application Technology",
+     "core_skills": 9,
+     "assessable_skills": 3,
+     "skills": [
+      {
+       "skill_id": "PRG-013",
+       "skill": "TypeScript",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "PRG-012",
+       "skill": "JavaScript",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "PRG-010",
+       "skill": "HTML",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "PRG-011",
+       "skill": "CSS",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "PRG-042",
+       "skill": "Frontend state management",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "APP-001",
+       "skill": "Web accessibility",
+       "core_or_secondary": "Core",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-121",
+       "skill": "Jest",
+       "core_or_secondary": "Core",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "APP-002",
+       "skill": "Responsive web design",
+       "core_or_secondary": "Core",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "APP-003",
+       "skill": "Web performance optimisation",
+       "core_or_secondary": "Secondary",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "APP-004",
+       "skill": "Design systems",
+       "core_or_secondary": "Secondary",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "PRG-037",
+       "skill": "React",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "track"
+      },
+      {
+       "skill_id": "APP-005",
+       "skill": "Micro-frontends",
+       "core_or_secondary": "Secondary",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-011",
+       "skill": "System design",
+       "core_or_secondary": "Secondary",
+       "target": "L2",
+       "assessable_now": false,
+       "source": "base"
+      }
+     ],
+     "pick_one_options": []
+    }
+   ]
+  },
+  {
+   "lead_principal_role_code": "RF-FE-REACT-PRINCIPAL",
+   "area": "React",
+   "role_family_code": "RF-FE",
+   "role_family": "Frontend Developer",
+   "level": "Principal",
+   "level_rank": 5,
+   "designation_band": "Distinguished / Fellow - G6",
+   "track": "React",
+   "display_title": "Principal Frontend Developer (React)",
+   "variants": [
+    {
+     "variant_code": "RF-FE-AT",
+     "competency": "Application Technology",
+     "core_skills": 9,
+     "assessable_skills": 3,
+     "skills": [
+      {
+       "skill_id": "PRG-013",
+       "skill": "TypeScript",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "PRG-012",
+       "skill": "JavaScript",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "PRG-010",
+       "skill": "HTML",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "PRG-011",
+       "skill": "CSS",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "PRG-042",
+       "skill": "Frontend state management",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "APP-001",
+       "skill": "Web accessibility",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-121",
+       "skill": "Jest",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "APP-002",
+       "skill": "Responsive web design",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "APP-003",
+       "skill": "Web performance optimisation",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "APP-004",
+       "skill": "Design systems",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "PRG-037",
+       "skill": "React",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "track"
+      },
+      {
+       "skill_id": "APP-005",
+       "skill": "Micro-frontends",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-011",
+       "skill": "System design",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      }
+     ],
+     "pick_one_options": []
+    }
+   ]
+  },
+  {
+   "lead_principal_role_code": "RF-GENAI-LEAD",
+   "area": "AI",
+   "role_family_code": "RF-GENAI",
+   "role_family": "Generative AI / LLM Engineer",
+   "level": "Lead",
+   "level_rank": 4,
+   "designation_band": "Principal / Architect - G5",
+   "track": null,
+   "display_title": "Lead Generative AI / LLM Engineer",
+   "variants": [
+    {
+     "variant_code": "RF-GENAI-ET",
+     "competency": "Emerging Technology",
+     "core_skills": 11,
+     "assessable_skills": 8,
+     "skills": [
+      {
+       "skill_id": "PRG-014",
+       "skill": "Python programming",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-095",
+       "skill": "Large language model concepts",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-096",
+       "skill": "Prompt engineering",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-106",
+       "skill": "Retrieval-augmented generation (RAG)",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-107",
+       "skill": "Embeddings",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-108",
+       "skill": "Chunking & indexing strategies",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-124",
+       "skill": "LLM application architecture",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-125",
+       "skill": "Function calling & structured output",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-098",
+       "skill": "LLM evaluation",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-140",
+       "skill": "LLM guardrails",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "DBS-030",
+       "skill": "Vector databases",
+       "core_or_secondary": "Core",
+       "target": "L3",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-136",
+       "skill": "LLM observability",
+       "core_or_secondary": "Secondary",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-137",
+       "skill": "LLM cost & latency optimisation",
+       "core_or_secondary": "Secondary",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "base"
+      }
+     ],
+     "pick_one_options": [
+      {
+       "skill_id": "AIM-079",
+       "skill": "Azure OpenAI",
+       "choice_group": "LLM platform",
+       "target": "L4"
+      },
+      {
+       "skill_id": "AIM-128",
+       "skill": "OpenAI API",
+       "choice_group": "LLM platform",
+       "target": "L4"
+      },
+      {
+       "skill_id": "AIM-129",
+       "skill": "Anthropic Claude API",
+       "choice_group": "LLM platform",
+       "target": "L4"
+      },
+      {
+       "skill_id": "AIM-130",
+       "skill": "Google Gemini API",
+       "choice_group": "LLM platform",
+       "target": "L4"
+      }
+     ]
+    },
+    {
+     "variant_code": "RF-GENAI-DA",
+     "competency": "Data & Analytics",
+     "core_skills": 12,
+     "assessable_skills": 8,
+     "skills": [
+      {
+       "skill_id": "PRG-014",
+       "skill": "Python programming",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-095",
+       "skill": "Large language model concepts",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-096",
+       "skill": "Prompt engineering",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-106",
+       "skill": "Retrieval-augmented generation (RAG)",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-107",
+       "skill": "Embeddings",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-108",
+       "skill": "Chunking & indexing strategies",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-124",
+       "skill": "LLM application architecture",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-125",
+       "skill": "Function calling & structured output",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-098",
+       "skill": "LLM evaluation",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-140",
+       "skill": "LLM guardrails",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "DBS-030",
+       "skill": "Vector databases",
+       "core_or_secondary": "Core",
+       "target": "L3",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-136",
+       "skill": "LLM observability",
+       "core_or_secondary": "Secondary",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-137",
+       "skill": "LLM cost & latency optimisation",
+       "core_or_secondary": "Secondary",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-113",
+       "skill": "RAG evaluation",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "variant_extra"
+      }
+     ],
+     "pick_one_options": [
+      {
+       "skill_id": "AIM-079",
+       "skill": "Azure OpenAI",
+       "choice_group": "LLM platform",
+       "target": "L4"
+      },
+      {
+       "skill_id": "AIM-128",
+       "skill": "OpenAI API",
+       "choice_group": "LLM platform",
+       "target": "L4"
+      },
+      {
+       "skill_id": "AIM-129",
+       "skill": "Anthropic Claude API",
+       "choice_group": "LLM platform",
+       "target": "L4"
+      },
+      {
+       "skill_id": "AIM-130",
+       "skill": "Google Gemini API",
+       "choice_group": "LLM platform",
+       "target": "L4"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "lead_principal_role_code": "RF-GENAI-PRINCIPAL",
+   "area": "AI",
+   "role_family_code": "RF-GENAI",
+   "role_family": "Generative AI / LLM Engineer",
+   "level": "Principal",
+   "level_rank": 5,
+   "designation_band": "Distinguished / Fellow - G6",
+   "track": null,
+   "display_title": "Principal Generative AI / LLM Engineer",
+   "variants": [
+    {
+     "variant_code": "RF-GENAI-ET",
+     "competency": "Emerging Technology",
+     "core_skills": 11,
+     "assessable_skills": 8,
+     "skills": [
+      {
+       "skill_id": "PRG-014",
+       "skill": "Python programming",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-095",
+       "skill": "Large language model concepts",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-096",
+       "skill": "Prompt engineering",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-106",
+       "skill": "Retrieval-augmented generation (RAG)",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-107",
+       "skill": "Embeddings",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-108",
+       "skill": "Chunking & indexing strategies",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-124",
+       "skill": "LLM application architecture",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-125",
+       "skill": "Function calling & structured output",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-098",
+       "skill": "LLM evaluation",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-140",
+       "skill": "LLM guardrails",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "DBS-030",
+       "skill": "Vector databases",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-136",
+       "skill": "LLM observability",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-137",
+       "skill": "LLM cost & latency optimisation",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      }
+     ],
+     "pick_one_options": [
+      {
+       "skill_id": "AIM-079",
+       "skill": "Azure OpenAI",
+       "choice_group": "LLM platform",
+       "target": "L4"
+      },
+      {
+       "skill_id": "AIM-128",
+       "skill": "OpenAI API",
+       "choice_group": "LLM platform",
+       "target": "L4"
+      },
+      {
+       "skill_id": "AIM-129",
+       "skill": "Anthropic Claude API",
+       "choice_group": "LLM platform",
+       "target": "L4"
+      },
+      {
+       "skill_id": "AIM-130",
+       "skill": "Google Gemini API",
+       "choice_group": "LLM platform",
+       "target": "L4"
+      }
+     ]
+    },
+    {
+     "variant_code": "RF-GENAI-DA",
+     "competency": "Data & Analytics",
+     "core_skills": 12,
+     "assessable_skills": 8,
+     "skills": [
+      {
+       "skill_id": "PRG-014",
+       "skill": "Python programming",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-095",
+       "skill": "Large language model concepts",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-096",
+       "skill": "Prompt engineering",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-106",
+       "skill": "Retrieval-augmented generation (RAG)",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-107",
+       "skill": "Embeddings",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-108",
+       "skill": "Chunking & indexing strategies",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-124",
+       "skill": "LLM application architecture",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-125",
+       "skill": "Function calling & structured output",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-098",
+       "skill": "LLM evaluation",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-140",
+       "skill": "LLM guardrails",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "DBS-030",
+       "skill": "Vector databases",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-136",
+       "skill": "LLM observability",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-137",
+       "skill": "LLM cost & latency optimisation",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "AIM-113",
+       "skill": "RAG evaluation",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "variant_extra"
+      }
+     ],
+     "pick_one_options": [
+      {
+       "skill_id": "AIM-079",
+       "skill": "Azure OpenAI",
+       "choice_group": "LLM platform",
+       "target": "L4"
+      },
+      {
+       "skill_id": "AIM-128",
+       "skill": "OpenAI API",
+       "choice_group": "LLM platform",
+       "target": "L4"
+      },
+      {
+       "skill_id": "AIM-129",
+       "skill": "Anthropic Claude API",
+       "choice_group": "LLM platform",
+       "target": "L4"
+      },
+      {
+       "skill_id": "AIM-130",
+       "skill": "Google Gemini API",
+       "choice_group": "LLM platform",
+       "target": "L4"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "lead_principal_role_code": "RF-SA-LEAD",
+   "area": "Solution architecture",
+   "role_family_code": "RF-SA",
+   "role_family": "Solution Architect",
+   "level": "Lead",
+   "level_rank": 4,
+   "designation_band": "Principal / Architect - G5",
+   "track": null,
+   "display_title": "Lead Solution Architect",
+   "variants": [
+    {
+     "variant_code": "RF-SA-AT",
+     "competency": "Application Technology",
+     "core_skills": 9,
+     "assessable_skills": 2,
+     "skills": [
+      {
+       "skill_id": "SEP-007",
+       "skill": "Solution architecture",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-011",
+       "skill": "System design",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-001",
+       "skill": "Microservices architecture",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-010",
+       "skill": "Non-functional requirements",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-002",
+       "skill": "Event-driven architecture",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-009",
+       "skill": "Architecture decision records",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-016",
+       "skill": "Cloud-native architecture",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEC-003",
+       "skill": "Security architecture design",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "APP-032",
+       "skill": "Enterprise integration patterns",
+       "core_or_secondary": "Core",
+       "target": "L3",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-018",
+       "skill": "Architecture governance",
+       "core_or_secondary": "Secondary",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-017",
+       "skill": "C4 model",
+       "core_or_secondary": "Secondary",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "base"
+      }
+     ],
+     "pick_one_options": []
+    },
+    {
+     "variant_code": "RF-SA-MS",
+     "competency": "Microsoft",
+     "core_skills": 10,
+     "assessable_skills": 2,
+     "skills": [
+      {
+       "skill_id": "SEP-007",
+       "skill": "Solution architecture",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-011",
+       "skill": "System design",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-001",
+       "skill": "Microservices architecture",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-010",
+       "skill": "Non-functional requirements",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-002",
+       "skill": "Event-driven architecture",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-009",
+       "skill": "Architecture decision records",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-016",
+       "skill": "Cloud-native architecture",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEC-003",
+       "skill": "Security architecture design",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "APP-032",
+       "skill": "Enterprise integration patterns",
+       "core_or_secondary": "Core",
+       "target": "L3",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-018",
+       "skill": "Architecture governance",
+       "core_or_secondary": "Secondary",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-017",
+       "skill": "C4 model",
+       "core_or_secondary": "Secondary",
+       "target": "L3",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "CLD-047",
+       "skill": "Azure Solutions Architecture",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "variant_extra"
+      },
+      {
+       "skill_id": "CLD-039",
+       "skill": "Azure Well-Architected Framework",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "variant_extra"
+      }
+     ],
+     "pick_one_options": []
+    }
+   ]
+  },
+  {
+   "lead_principal_role_code": "RF-SA-PRINCIPAL",
+   "area": "Solution architecture",
+   "role_family_code": "RF-SA",
+   "role_family": "Solution Architect",
+   "level": "Principal",
+   "level_rank": 5,
+   "designation_band": "Distinguished / Fellow - G6",
+   "track": null,
+   "display_title": "Principal Solution Architect",
+   "variants": [
+    {
+     "variant_code": "RF-SA-AT",
+     "competency": "Application Technology",
+     "core_skills": 9,
+     "assessable_skills": 2,
+     "skills": [
+      {
+       "skill_id": "SEP-007",
+       "skill": "Solution architecture",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-011",
+       "skill": "System design",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-001",
+       "skill": "Microservices architecture",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-010",
+       "skill": "Non-functional requirements",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-002",
+       "skill": "Event-driven architecture",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-009",
+       "skill": "Architecture decision records",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-016",
+       "skill": "Cloud-native architecture",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEC-003",
+       "skill": "Security architecture design",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "APP-032",
+       "skill": "Enterprise integration patterns",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-018",
+       "skill": "Architecture governance",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-017",
+       "skill": "C4 model",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      }
+     ],
+     "pick_one_options": []
+    },
+    {
+     "variant_code": "RF-SA-MS",
+     "competency": "Microsoft",
+     "core_skills": 10,
+     "assessable_skills": 2,
+     "skills": [
+      {
+       "skill_id": "SEP-007",
+       "skill": "Solution architecture",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-011",
+       "skill": "System design",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-001",
+       "skill": "Microservices architecture",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-010",
+       "skill": "Non-functional requirements",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-002",
+       "skill": "Event-driven architecture",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-009",
+       "skill": "Architecture decision records",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-016",
+       "skill": "Cloud-native architecture",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEC-003",
+       "skill": "Security architecture design",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "APP-032",
+       "skill": "Enterprise integration patterns",
+       "core_or_secondary": "Core",
+       "target": "L4",
+       "assessable_now": true,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-018",
+       "skill": "Architecture governance",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "SEP-017",
+       "skill": "C4 model",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "base"
+      },
+      {
+       "skill_id": "CLD-047",
+       "skill": "Azure Solutions Architecture",
+       "core_or_secondary": "Core",
+       "target": "L5",
+       "assessable_now": false,
+       "source": "variant_extra"
+      },
+      {
+       "skill_id": "CLD-039",
+       "skill": "Azure Well-Architected Framework",
+       "core_or_secondary": "Secondary",
+       "target": "L4",
+       "assessable_now": false,
+       "source": "variant_extra"
+      }
+     ],
+     "pick_one_options": []
+    }
+   ]
+  }
+ ]
+}
