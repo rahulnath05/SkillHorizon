@@ -1,0 +1,1550 @@
+{
+ "_note": "SkillHorizon expansion_v2 demo personas: 6 new employees on the Lead/Principal roles, wired to the new question skills PRG-032 (.NET) and SEP-007 (Solution architecture). Spec only - to be implemented as a seed alongside deploy/local/seed-employee-demo-journey.sql.",
+ "prerequisites": [
+  "Load the question-bank additions (supporting/seed_expansion_v2_skill_bank.sql) so PRG-032 and SEP-007 have descriptors, questions and lessons' descriptor_id.",
+  "Apply lead_principal_roles: enable Principal on RF-FE, add APP-005/SEP-011 to RF-FE, add PRG-032 to RF-BE-MS, and activate the variants used here (RF-BE-MS, RF-BE-AT, RF-FE-AT, RF-GENAI-ET, RF-SA-AT).",
+  "Create the 6 workforce.person rows (same pattern as da-05 in seed-workforce-demo.sql, personal_learning_assigned = true so the employee workspace grant is added)."
+ ],
+ "conventions": {
+  "assessment_sessions": "skill_bank.assessment_session rows, kind initial, status completed; a failed attempt at start_level N leaves verified_level at N-1 (same pattern as da-05).",
+  "role_skill_status": "at_target when verified >= target, gap when verified < target, not_tested when never assessed.",
+  "learning_path_steps": "Each step moves exactly one level (to_level = from_level + 1), as required by ck_learning_path_step_levels.",
+  "pending": "lead-arch keeps an approved current role (Backend Developer .NET Senior, RF-BE-AT) and has a second primary assignment in pending_employee for Lead Solution Architect, mirroring the manager-proposal flow."
+ },
+ "personas": [
+  {
+   "employee_id": "lead-dotnet",
+   "email": "lead-dotnet@local",
+   "password": "password",
+   "display_name": "Lead .NET 01",
+   "competency": "Microsoft",
+   "competency_code": "microsoft",
+   "manager_employee_id": "mgr-microsoft",
+   "designation_code": "senior-manager",
+   "legal_entity_id": "LE-LOCAL",
+   "summary": "Lead .NET backend engineer. Strong in C# and SQL and meets Docker; .NET platform and REST API design are below the Lead bar.",
+   "current_assignment": {
+    "role_family_code": "RF-BE",
+    "role_title": "Lead Backend Developer (.NET)",
+    "level": "Lead",
+    "track": ".NET",
+    "variant_code": "RF-BE-MS",
+    "decision_status": "approved"
+   },
+   "pending_assignment": null,
+   "role_skills": [
+    {
+     "skill_id": "APP-020",
+     "skill": "REST API design",
+     "core_or_secondary": "Core",
+     "target_level": 5,
+     "verified_level": 3,
+     "gap": 2,
+     "status": "gap",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "PRG-015",
+     "skill": "SQL",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": 4,
+     "gap": 0,
+     "status": "at_target",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-047",
+     "skill": "Git",
+     "core_or_secondary": "Core",
+     "target_level": 3,
+     "verified_level": null,
+     "gap": 3,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-137",
+     "skill": "Unit testing",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-031",
+     "skill": "Docker",
+     "core_or_secondary": "Secondary",
+     "target_level": 3,
+     "verified_level": 3,
+     "gap": 0,
+     "status": "at_target",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-011",
+     "skill": "System design",
+     "core_or_secondary": "Secondary",
+     "target_level": 3,
+     "verified_level": null,
+     "gap": 3,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "PRG-031",
+     "skill": "C#",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": 4,
+     "gap": 0,
+     "status": "at_target",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "PRG-033",
+     "skill": "ASP.NET Core",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "PRG-035",
+     "skill": "Entity Framework Core",
+     "core_or_secondary": "Core",
+     "target_level": 3,
+     "verified_level": null,
+     "gap": 3,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "CLD-009",
+     "skill": "Azure App Service",
+     "core_or_secondary": "Secondary",
+     "target_level": 3,
+     "verified_level": null,
+     "gap": 3,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "PRG-032",
+     "skill": ".NET",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": 2,
+     "gap": 2,
+     "status": "gap",
+     "assessment_available": true,
+     "ready_to_test": false
+    }
+   ],
+   "assessment_sessions": [
+    {
+     "skill_id": "PRG-031",
+     "kind": "initial",
+     "start_level": 4,
+     "verified_level": 4,
+     "status": "completed",
+     "ended_at": "2026-11-12 10:00:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "PRG-015",
+     "kind": "initial",
+     "start_level": 4,
+     "verified_level": 4,
+     "status": "completed",
+     "ended_at": "2026-11-13 11:00:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "PRG-032",
+     "kind": "initial",
+     "start_level": 2,
+     "verified_level": 2,
+     "status": "completed",
+     "ended_at": "2026-11-18 09:30:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "PRG-032",
+     "kind": "initial",
+     "start_level": 3,
+     "verified_level": 2,
+     "status": "completed",
+     "ended_at": "2026-11-18 10:05:00+00",
+     "result": "not_passed"
+    },
+    {
+     "skill_id": "APP-020",
+     "kind": "initial",
+     "start_level": 3,
+     "verified_level": 3,
+     "status": "completed",
+     "ended_at": "2026-11-20 14:00:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "APP-020",
+     "kind": "initial",
+     "start_level": 4,
+     "verified_level": 3,
+     "status": "completed",
+     "ended_at": "2026-11-20 14:40:00+00",
+     "result": "not_passed"
+    },
+    {
+     "skill_id": "SEP-031",
+     "kind": "initial",
+     "start_level": 3,
+     "verified_level": 3,
+     "status": "completed",
+     "ended_at": "2026-11-21 15:00:00+00",
+     "result": "passed"
+    }
+   ],
+   "self_added_skills": [
+    {
+     "skill_id": "SEP-007",
+     "skill": "Solution architecture",
+     "declared_level": 2,
+     "verified_level": null,
+     "note": "Demo self-added skill"
+    },
+    {
+     "skill_id": "SEC-009",
+     "skill": "Microsoft Entra ID",
+     "declared_level": 1,
+     "verified_level": 1,
+     "note": "Demo self-added skill"
+    }
+   ],
+   "learning_path": {
+    "kind": "role",
+    "status": "active",
+    "steps": [
+     {
+      "step_order": 1,
+      "skill_id": "PRG-032",
+      "skill": ".NET",
+      "from_level": 2,
+      "to_level": 3,
+      "status": "open",
+      "offline_lesson": {
+       "title": ".NET runtime, dependency injection and configuration in depth",
+       "descriptor_id": "PRG-032-L3",
+       "estimated_minutes": 25,
+       "content_schema": "lesson-1.0 (same seeded offline lesson shape as seed-employee-demo-journey.sql)"
+      }
+     },
+     {
+      "step_order": 2,
+      "skill_id": "PRG-032",
+      "skill": ".NET",
+      "from_level": 3,
+      "to_level": 4,
+      "status": "open",
+      "offline_lesson": {
+       "title": "Designing and diagnosing .NET services: hosting, performance and upgrades",
+       "descriptor_id": "PRG-032-L4",
+       "estimated_minutes": 25,
+       "content_schema": "lesson-1.0 (same seeded offline lesson shape as seed-employee-demo-journey.sql)"
+      }
+     },
+     {
+      "step_order": 3,
+      "skill_id": "APP-020",
+      "skill": "REST API design",
+      "from_level": 3,
+      "to_level": 4,
+      "status": "in_progress",
+      "offline_lesson": {
+       "title": "REST API design for lead engineers: versioning, errors and security",
+       "descriptor_id": "APP-020-L4",
+       "estimated_minutes": 25,
+       "content_schema": "lesson-1.0 (same seeded offline lesson shape as seed-employee-demo-journey.sql)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "employee_id": "principal-dotnet",
+   "email": "principal-dotnet@local",
+   "password": "password",
+   "display_name": "Principal .NET 01",
+   "competency": "Microsoft",
+   "competency_code": "microsoft",
+   "manager_employee_id": "mgr-microsoft",
+   "designation_code": "director",
+   "legal_entity_id": "LE-LOCAL",
+   "summary": "Principal .NET engineer. Meets the bar on the .NET platform, C# and Docker; SQL and REST API design are one level short.",
+   "current_assignment": {
+    "role_family_code": "RF-BE",
+    "role_title": "Principal Backend Developer (.NET)",
+    "level": "Principal",
+    "track": ".NET",
+    "variant_code": "RF-BE-MS",
+    "decision_status": "approved"
+   },
+   "pending_assignment": null,
+   "role_skills": [
+    {
+     "skill_id": "APP-020",
+     "skill": "REST API design",
+     "core_or_secondary": "Core",
+     "target_level": 5,
+     "verified_level": 4,
+     "gap": 1,
+     "status": "gap",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "PRG-015",
+     "skill": "SQL",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": 3,
+     "gap": 1,
+     "status": "gap",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-047",
+     "skill": "Git",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-137",
+     "skill": "Unit testing",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-031",
+     "skill": "Docker",
+     "core_or_secondary": "Secondary",
+     "target_level": 4,
+     "verified_level": 4,
+     "gap": 0,
+     "status": "at_target",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-011",
+     "skill": "System design",
+     "core_or_secondary": "Secondary",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "PRG-031",
+     "skill": "C#",
+     "core_or_secondary": "Core",
+     "target_level": 5,
+     "verified_level": 5,
+     "gap": 0,
+     "status": "at_target",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "PRG-033",
+     "skill": "ASP.NET Core",
+     "core_or_secondary": "Core",
+     "target_level": 5,
+     "verified_level": null,
+     "gap": 5,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "PRG-035",
+     "skill": "Entity Framework Core",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "CLD-009",
+     "skill": "Azure App Service",
+     "core_or_secondary": "Secondary",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "PRG-032",
+     "skill": ".NET",
+     "core_or_secondary": "Core",
+     "target_level": 5,
+     "verified_level": 5,
+     "gap": 0,
+     "status": "at_target",
+     "assessment_available": true,
+     "ready_to_test": false
+    }
+   ],
+   "assessment_sessions": [
+    {
+     "skill_id": "PRG-032",
+     "kind": "initial",
+     "start_level": 5,
+     "verified_level": 5,
+     "status": "completed",
+     "ended_at": "2026-11-10 10:00:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "PRG-031",
+     "kind": "initial",
+     "start_level": 5,
+     "verified_level": 5,
+     "status": "completed",
+     "ended_at": "2026-11-11 10:00:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "SEP-031",
+     "kind": "initial",
+     "start_level": 4,
+     "verified_level": 4,
+     "status": "completed",
+     "ended_at": "2026-11-14 16:00:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "PRG-015",
+     "kind": "initial",
+     "start_level": 3,
+     "verified_level": 3,
+     "status": "completed",
+     "ended_at": "2026-11-17 10:00:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "PRG-015",
+     "kind": "initial",
+     "start_level": 4,
+     "verified_level": 3,
+     "status": "completed",
+     "ended_at": "2026-11-17 10:30:00+00",
+     "result": "not_passed"
+    },
+    {
+     "skill_id": "APP-020",
+     "kind": "initial",
+     "start_level": 4,
+     "verified_level": 4,
+     "status": "completed",
+     "ended_at": "2026-11-19 13:00:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "APP-020",
+     "kind": "initial",
+     "start_level": 5,
+     "verified_level": 4,
+     "status": "completed",
+     "ended_at": "2026-11-19 13:45:00+00",
+     "result": "not_passed"
+    }
+   ],
+   "self_added_skills": [
+    {
+     "skill_id": "SEP-007",
+     "skill": "Solution architecture",
+     "declared_level": 3,
+     "verified_level": 3,
+     "note": "Demo self-added skill"
+    },
+    {
+     "skill_id": "AIM-096",
+     "skill": "Prompt engineering",
+     "declared_level": 1,
+     "verified_level": null,
+     "note": "Demo self-added skill"
+    }
+   ],
+   "learning_path": {
+    "kind": "role",
+    "status": "active",
+    "steps": [
+     {
+      "step_order": 1,
+      "skill_id": "PRG-015",
+      "skill": "SQL",
+      "from_level": 3,
+      "to_level": 4,
+      "status": "open",
+      "offline_lesson": {
+       "title": "Advanced SQL for senior engineers: indexing, plans and concurrency",
+       "descriptor_id": "PRG-015-L4",
+       "estimated_minutes": 25,
+       "content_schema": "lesson-1.0 (same seeded offline lesson shape as seed-employee-demo-journey.sql)"
+      }
+     },
+     {
+      "step_order": 2,
+      "skill_id": "APP-020",
+      "skill": "REST API design",
+      "from_level": 4,
+      "to_level": 5,
+      "status": "open",
+      "offline_lesson": {
+       "title": "API strategy and governance across services",
+       "descriptor_id": "APP-020-L5",
+       "estimated_minutes": 25,
+       "content_schema": "lesson-1.0 (same seeded offline lesson shape as seed-employee-demo-journey.sql)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "employee_id": "lead-ai",
+   "email": "lead-ai@local",
+   "password": "password",
+   "display_name": "Lead AI 01",
+   "competency": "Emerging Technology",
+   "competency_code": "emerging-tech",
+   "manager_employee_id": "mgr-emerging-tech",
+   "designation_code": "senior-manager",
+   "legal_entity_id": "LE-LOCAL",
+   "summary": "Lead Generative AI engineer. Meets Python and prompt engineering; LLM concepts and RAG are gaps; LLM evaluation ready to test.",
+   "current_assignment": {
+    "role_family_code": "RF-GENAI",
+    "role_title": "Lead Generative AI / LLM Engineer",
+    "level": "Lead",
+    "track": null,
+    "variant_code": "RF-GENAI-ET",
+    "decision_status": "approved"
+   },
+   "pending_assignment": null,
+   "role_skills": [
+    {
+     "skill_id": "PRG-014",
+     "skill": "Python programming",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": 4,
+     "gap": 0,
+     "status": "at_target",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "AIM-095",
+     "skill": "Large language model concepts",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": 3,
+     "gap": 1,
+     "status": "gap",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "AIM-096",
+     "skill": "Prompt engineering",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": 4,
+     "gap": 0,
+     "status": "at_target",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "AIM-106",
+     "skill": "Retrieval-augmented generation (RAG)",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": 2,
+     "gap": 2,
+     "status": "gap",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "AIM-107",
+     "skill": "Embeddings",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "AIM-108",
+     "skill": "Chunking & indexing strategies",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "AIM-124",
+     "skill": "LLM application architecture",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "AIM-125",
+     "skill": "Function calling & structured output",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "AIM-098",
+     "skill": "LLM evaluation",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": true,
+     "ready_to_test": true
+    },
+    {
+     "skill_id": "AIM-140",
+     "skill": "LLM guardrails",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "DBS-030",
+     "skill": "Vector databases",
+     "core_or_secondary": "Core",
+     "target_level": 3,
+     "verified_level": null,
+     "gap": 3,
+     "status": "not_tested",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "AIM-136",
+     "skill": "LLM observability",
+     "core_or_secondary": "Secondary",
+     "target_level": 3,
+     "verified_level": null,
+     "gap": 3,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "AIM-137",
+     "skill": "LLM cost & latency optimisation",
+     "core_or_secondary": "Secondary",
+     "target_level": 3,
+     "verified_level": null,
+     "gap": 3,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    }
+   ],
+   "assessment_sessions": [
+    {
+     "skill_id": "PRG-014",
+     "kind": "initial",
+     "start_level": 4,
+     "verified_level": 4,
+     "status": "completed",
+     "ended_at": "2026-11-09 10:00:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "AIM-096",
+     "kind": "initial",
+     "start_level": 4,
+     "verified_level": 4,
+     "status": "completed",
+     "ended_at": "2026-11-10 12:00:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "AIM-095",
+     "kind": "initial",
+     "start_level": 3,
+     "verified_level": 3,
+     "status": "completed",
+     "ended_at": "2026-11-16 09:00:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "AIM-095",
+     "kind": "initial",
+     "start_level": 4,
+     "verified_level": 3,
+     "status": "completed",
+     "ended_at": "2026-11-16 09:40:00+00",
+     "result": "not_passed"
+    },
+    {
+     "skill_id": "AIM-106",
+     "kind": "initial",
+     "start_level": 2,
+     "verified_level": 2,
+     "status": "completed",
+     "ended_at": "2026-11-18 11:00:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "AIM-106",
+     "kind": "initial",
+     "start_level": 3,
+     "verified_level": 2,
+     "status": "completed",
+     "ended_at": "2026-11-18 11:35:00+00",
+     "result": "not_passed"
+    }
+   ],
+   "self_added_skills": [
+    {
+     "skill_id": "SEP-007",
+     "skill": "Solution architecture",
+     "declared_level": 1,
+     "verified_level": null,
+     "note": "Demo self-added skill"
+    },
+    {
+     "skill_id": "AIM-160",
+     "skill": "Prompt injection defence",
+     "declared_level": 2,
+     "verified_level": 2,
+     "note": "Demo self-added skill"
+    }
+   ],
+   "learning_path": {
+    "kind": "role",
+    "status": "active",
+    "steps": [
+     {
+      "step_order": 1,
+      "skill_id": "AIM-106",
+      "skill": "Retrieval-augmented generation (RAG)",
+      "from_level": 2,
+      "to_level": 3,
+      "status": "in_progress",
+      "offline_lesson": {
+       "title": "Building retrieval pipelines: chunking, retrieval and grounding",
+       "descriptor_id": "AIM-106-L3",
+       "estimated_minutes": 25,
+       "content_schema": "lesson-1.0 (same seeded offline lesson shape as seed-employee-demo-journey.sql)"
+      }
+     },
+     {
+      "step_order": 2,
+      "skill_id": "AIM-106",
+      "skill": "Retrieval-augmented generation (RAG)",
+      "from_level": 3,
+      "to_level": 4,
+      "status": "open",
+      "offline_lesson": {
+       "title": "Evaluating and operating RAG systems at scale",
+       "descriptor_id": "AIM-106-L4",
+       "estimated_minutes": 25,
+       "content_schema": "lesson-1.0 (same seeded offline lesson shape as seed-employee-demo-journey.sql)"
+      }
+     },
+     {
+      "step_order": 3,
+      "skill_id": "AIM-095",
+      "skill": "Large language model concepts",
+      "from_level": 3,
+      "to_level": 4,
+      "status": "open",
+      "offline_lesson": {
+       "title": "LLM behaviour, limits and model selection for solution leads",
+       "descriptor_id": "AIM-095-L4",
+       "estimated_minutes": 25,
+       "content_schema": "lesson-1.0 (same seeded offline lesson shape as seed-employee-demo-journey.sql)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "employee_id": "lead-react",
+   "email": "lead-react@local",
+   "password": "password",
+   "display_name": "Lead React 01",
+   "competency": "Application Technology",
+   "competency_code": "apptech",
+   "manager_employee_id": "mgr-apptech",
+   "designation_code": "senior-manager",
+   "legal_entity_id": "LE-LOCAL",
+   "summary": "Lead React frontend engineer (first Principal-enabled frontend family). React meets the Lead bar; TypeScript is a gap; JavaScript ready to test.",
+   "current_assignment": {
+    "role_family_code": "RF-FE",
+    "role_title": "Lead Frontend Developer (React)",
+    "level": "Lead",
+    "track": "React",
+    "variant_code": "RF-FE-AT",
+    "decision_status": "approved"
+   },
+   "pending_assignment": null,
+   "role_skills": [
+    {
+     "skill_id": "PRG-013",
+     "skill": "TypeScript",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": 3,
+     "gap": 1,
+     "status": "gap",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "PRG-012",
+     "skill": "JavaScript",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": true,
+     "ready_to_test": true
+    },
+    {
+     "skill_id": "PRG-010",
+     "skill": "HTML",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "PRG-011",
+     "skill": "CSS",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "PRG-042",
+     "skill": "Frontend state management",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "APP-001",
+     "skill": "Web accessibility",
+     "core_or_secondary": "Core",
+     "target_level": 3,
+     "verified_level": null,
+     "gap": 3,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-121",
+     "skill": "Jest",
+     "core_or_secondary": "Core",
+     "target_level": 3,
+     "verified_level": null,
+     "gap": 3,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "APP-002",
+     "skill": "Responsive web design",
+     "core_or_secondary": "Core",
+     "target_level": 3,
+     "verified_level": null,
+     "gap": 3,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "APP-003",
+     "skill": "Web performance optimisation",
+     "core_or_secondary": "Secondary",
+     "target_level": 3,
+     "verified_level": null,
+     "gap": 3,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "APP-004",
+     "skill": "Design systems",
+     "core_or_secondary": "Secondary",
+     "target_level": 3,
+     "verified_level": null,
+     "gap": 3,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "PRG-037",
+     "skill": "React",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": 4,
+     "gap": 0,
+     "status": "at_target",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "APP-005",
+     "skill": "Micro-frontends",
+     "core_or_secondary": "Secondary",
+     "target_level": 3,
+     "verified_level": null,
+     "gap": 3,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-011",
+     "skill": "System design",
+     "core_or_secondary": "Secondary",
+     "target_level": 2,
+     "verified_level": null,
+     "gap": 2,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    }
+   ],
+   "assessment_sessions": [
+    {
+     "skill_id": "PRG-037",
+     "kind": "initial",
+     "start_level": 4,
+     "verified_level": 4,
+     "status": "completed",
+     "ended_at": "2026-11-11 14:00:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "PRG-013",
+     "kind": "initial",
+     "start_level": 3,
+     "verified_level": 3,
+     "status": "completed",
+     "ended_at": "2026-11-15 10:00:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "PRG-013",
+     "kind": "initial",
+     "start_level": 4,
+     "verified_level": 3,
+     "status": "completed",
+     "ended_at": "2026-11-15 10:35:00+00",
+     "result": "not_passed"
+    }
+   ],
+   "self_added_skills": [
+    {
+     "skill_id": "SEP-007",
+     "skill": "Solution architecture",
+     "declared_level": 1,
+     "verified_level": null,
+     "note": "Demo self-added skill"
+    },
+    {
+     "skill_id": "SEP-031",
+     "skill": "Docker",
+     "declared_level": 2,
+     "verified_level": 2,
+     "note": "Demo self-added skill"
+    }
+   ],
+   "learning_path": {
+    "kind": "role",
+    "status": "active",
+    "steps": [
+     {
+      "step_order": 1,
+      "skill_id": "PRG-013",
+      "skill": "TypeScript",
+      "from_level": 3,
+      "to_level": 4,
+      "status": "open",
+      "offline_lesson": {
+       "title": "Advanced TypeScript: generics, conditional types and type-safe React",
+       "descriptor_id": "PRG-013-L4",
+       "estimated_minutes": 25,
+       "content_schema": "lesson-1.0 (same seeded offline lesson shape as seed-employee-demo-journey.sql)"
+      }
+     },
+     {
+      "step_order": 2,
+      "skill_id": "PRG-012",
+      "skill": "JavaScript",
+      "from_level": 0,
+      "to_level": 1,
+      "status": "open",
+      "offline_lesson": {
+       "title": "JavaScript foundations for UI engineers",
+       "descriptor_id": "PRG-012-L1",
+       "estimated_minutes": 25,
+       "content_schema": "lesson-1.0 (same seeded offline lesson shape as seed-employee-demo-journey.sql)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "employee_id": "principal-arch",
+   "email": "principal-arch@local",
+   "password": "password",
+   "display_name": "Principal Architect 01",
+   "competency": "Application Technology",
+   "competency_code": "apptech",
+   "manager_employee_id": "mgr-apptech",
+   "designation_code": "director",
+   "legal_entity_id": "LE-LOCAL",
+   "summary": "Principal Solution Architect. Solution architecture verified at L4 against an L5 bar; integration patterns met; REST API design added by choice.",
+   "current_assignment": {
+    "role_family_code": "RF-SA",
+    "role_title": "Principal Solution Architect",
+    "level": "Principal",
+    "track": null,
+    "variant_code": "RF-SA-AT",
+    "decision_status": "approved"
+   },
+   "pending_assignment": null,
+   "role_skills": [
+    {
+     "skill_id": "SEP-007",
+     "skill": "Solution architecture",
+     "core_or_secondary": "Core",
+     "target_level": 5,
+     "verified_level": 4,
+     "gap": 1,
+     "status": "gap",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-011",
+     "skill": "System design",
+     "core_or_secondary": "Core",
+     "target_level": 5,
+     "verified_level": null,
+     "gap": 5,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-001",
+     "skill": "Microservices architecture",
+     "core_or_secondary": "Core",
+     "target_level": 5,
+     "verified_level": null,
+     "gap": 5,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-010",
+     "skill": "Non-functional requirements",
+     "core_or_secondary": "Core",
+     "target_level": 5,
+     "verified_level": null,
+     "gap": 5,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-002",
+     "skill": "Event-driven architecture",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-009",
+     "skill": "Architecture decision records",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-016",
+     "skill": "Cloud-native architecture",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEC-003",
+     "skill": "Security architecture design",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "APP-032",
+     "skill": "Enterprise integration patterns",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": 4,
+     "gap": 0,
+     "status": "at_target",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-018",
+     "skill": "Architecture governance",
+     "core_or_secondary": "Secondary",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-017",
+     "skill": "C4 model",
+     "core_or_secondary": "Secondary",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    }
+   ],
+   "assessment_sessions": [
+    {
+     "skill_id": "SEP-007",
+     "kind": "initial",
+     "start_level": 4,
+     "verified_level": 4,
+     "status": "completed",
+     "ended_at": "2026-11-13 09:00:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "SEP-007",
+     "kind": "initial",
+     "start_level": 5,
+     "verified_level": 4,
+     "status": "completed",
+     "ended_at": "2026-11-13 10:00:00+00",
+     "result": "not_passed"
+    },
+    {
+     "skill_id": "APP-032",
+     "kind": "initial",
+     "start_level": 4,
+     "verified_level": 4,
+     "status": "completed",
+     "ended_at": "2026-11-20 10:00:00+00",
+     "result": "passed"
+    }
+   ],
+   "self_added_skills": [
+    {
+     "skill_id": "CLD-006",
+     "skill": "Cloud well-architected reviews",
+     "declared_level": 2,
+     "verified_level": null,
+     "note": "Demo self-added skill"
+    },
+    {
+     "skill_id": "APP-020",
+     "skill": "REST API design",
+     "declared_level": 3,
+     "verified_level": 3,
+     "note": "Demo self-added skill"
+    }
+   ],
+   "learning_path": {
+    "kind": "role",
+    "status": "active",
+    "steps": [
+     {
+      "step_order": 1,
+      "skill_id": "SEP-007",
+      "skill": "Solution architecture",
+      "from_level": 4,
+      "to_level": 5,
+      "status": "open",
+      "offline_lesson": {
+       "title": "Solution architecture at authority level: standards, governance and portfolio decisions",
+       "descriptor_id": "SEP-007-L5",
+       "estimated_minutes": 25,
+       "content_schema": "lesson-1.0 (same seeded offline lesson shape as seed-employee-demo-journey.sql)"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "employee_id": "lead-arch",
+   "email": "lead-arch@local",
+   "password": "password",
+   "display_name": "Lead Architect 01",
+   "competency": "Application Technology",
+   "competency_code": "apptech",
+   "manager_employee_id": "mgr-apptech",
+   "designation_code": "senior-manager",
+   "legal_entity_id": "LE-LOCAL",
+   "summary": "Senior .NET backend developer whose manager proposed Lead Solution Architect; awaiting the employee's approval (pending_employee). Shows the pending flow for a Lead role.",
+   "current_assignment": {
+    "role_family_code": "RF-BE",
+    "level": "Senior",
+    "track": ".NET",
+    "variant_code": "RF-BE-AT",
+    "decision_status": "approved"
+   },
+   "pending_assignment": {
+    "role_family_code": "RF-SA",
+    "role_title": "Lead Solution Architect",
+    "level": "Lead",
+    "track": null,
+    "variant_code": "RF-SA-AT",
+    "decision_status": "pending_employee",
+    "assigned_by": "mgr-apptech",
+    "manager_comment": "Your integration work and design reviews fit the Lead Solution Architect role - please review and confirm.",
+    "proposed_days_ago": 2,
+    "proposed_role_skills": [
+     {
+      "skill_id": "SEP-007",
+      "skill": "Solution architecture",
+      "target_level": 5
+     },
+     {
+      "skill_id": "SEP-011",
+      "skill": "System design",
+      "target_level": 4
+     },
+     {
+      "skill_id": "SEP-001",
+      "skill": "Microservices architecture",
+      "target_level": 4
+     },
+     {
+      "skill_id": "SEP-010",
+      "skill": "Non-functional requirements",
+      "target_level": 4
+     },
+     {
+      "skill_id": "SEP-002",
+      "skill": "Event-driven architecture",
+      "target_level": 4
+     },
+     {
+      "skill_id": "SEP-009",
+      "skill": "Architecture decision records",
+      "target_level": 4
+     },
+     {
+      "skill_id": "SEP-016",
+      "skill": "Cloud-native architecture",
+      "target_level": 4
+     },
+     {
+      "skill_id": "SEC-003",
+      "skill": "Security architecture design",
+      "target_level": 4
+     },
+     {
+      "skill_id": "APP-032",
+      "skill": "Enterprise integration patterns",
+      "target_level": 3
+     },
+     {
+      "skill_id": "SEP-018",
+      "skill": "Architecture governance",
+      "target_level": 3
+     },
+     {
+      "skill_id": "SEP-017",
+      "skill": "C4 model",
+      "target_level": 3
+     }
+    ]
+   },
+   "role_skills": [
+    {
+     "skill_id": "APP-020",
+     "skill": "REST API design",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": 3,
+     "gap": 1,
+     "status": "gap",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "PRG-015",
+     "skill": "SQL",
+     "core_or_secondary": "Core",
+     "target_level": 3,
+     "verified_level": null,
+     "gap": 3,
+     "status": "not_tested",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-047",
+     "skill": "Git",
+     "core_or_secondary": "Core",
+     "target_level": 3,
+     "verified_level": null,
+     "gap": 3,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-137",
+     "skill": "Unit testing",
+     "core_or_secondary": "Core",
+     "target_level": 3,
+     "verified_level": null,
+     "gap": 3,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-031",
+     "skill": "Docker",
+     "core_or_secondary": "Secondary",
+     "target_level": 3,
+     "verified_level": null,
+     "gap": 3,
+     "status": "not_tested",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "SEP-011",
+     "skill": "System design",
+     "core_or_secondary": "Secondary",
+     "target_level": 2,
+     "verified_level": null,
+     "gap": 2,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "PRG-031",
+     "skill": "C#",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": 4,
+     "gap": 0,
+     "status": "at_target",
+     "assessment_available": true,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "PRG-033",
+     "skill": "ASP.NET Core",
+     "core_or_secondary": "Core",
+     "target_level": 4,
+     "verified_level": null,
+     "gap": 4,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    },
+    {
+     "skill_id": "PRG-035",
+     "skill": "Entity Framework Core",
+     "core_or_secondary": "Core",
+     "target_level": 3,
+     "verified_level": null,
+     "gap": 3,
+     "status": "not_tested",
+     "assessment_available": false,
+     "ready_to_test": false
+    }
+   ],
+   "assessment_sessions": [
+    {
+     "skill_id": "PRG-031",
+     "kind": "initial",
+     "start_level": 4,
+     "verified_level": 4,
+     "status": "completed",
+     "ended_at": "2026-11-06 10:00:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "APP-020",
+     "kind": "initial",
+     "start_level": 3,
+     "verified_level": 3,
+     "status": "completed",
+     "ended_at": "2026-11-07 10:00:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "APP-032",
+     "kind": "initial",
+     "start_level": 2,
+     "verified_level": 2,
+     "status": "completed",
+     "ended_at": "2026-11-12 10:00:00+00",
+     "result": "passed"
+    },
+    {
+     "skill_id": "APP-032",
+     "kind": "initial",
+     "start_level": 3,
+     "verified_level": 2,
+     "status": "completed",
+     "ended_at": "2026-11-12 10:30:00+00",
+     "result": "not_passed"
+    }
+   ],
+   "self_added_skills": [
+    {
+     "skill_id": "SEP-007",
+     "skill": "Solution architecture",
+     "declared_level": 2,
+     "verified_level": null,
+     "note": "Demo self-added skill"
+    },
+    {
+     "skill_id": "SEP-031",
+     "skill": "Docker",
+     "declared_level": 2,
+     "verified_level": 2,
+     "note": "Demo self-added skill"
+    }
+   ],
+   "learning_path": {
+    "kind": "role",
+    "status": "active",
+    "steps": [
+     {
+      "step_order": 1,
+      "skill_id": "APP-020",
+      "skill": "REST API design",
+      "from_level": 3,
+      "to_level": 4,
+      "status": "open",
+      "offline_lesson": {
+       "title": "REST API design for senior backend engineers: versioning, errors and security",
+       "descriptor_id": "APP-020-L4",
+       "estimated_minutes": 25,
+       "content_schema": "lesson-1.0 (same seeded offline lesson shape as seed-employee-demo-journey.sql)"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
