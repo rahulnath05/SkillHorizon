@@ -17,7 +17,7 @@ const workspaces: Record<string, WorkspaceCopy> = {
   },
   competency_lead: {
     label: "Competency lead",
-    detail: "Practice packs and the baseline you seal.",
+    detail: "Your practice queue, roles, people, and readiness.",
     initials: "CL",
   },
   learning_and_development: {

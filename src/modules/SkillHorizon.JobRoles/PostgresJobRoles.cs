@@ -162,7 +162,6 @@ public sealed partial class PostgresJobRoles : IJobRoles
                 workingVersionId).ConfigureAwait(false);
         }
 
-        await TransitionVersionAsync(connection, transaction, workingVersionId, "in_review", newVersionStatus, actor, comment ?? requestStatus, cancellationToken).ConfigureAwait(false);
         if (newVersionStatus == "approved")
         {
             await ExecuteAsync(
@@ -170,22 +169,51 @@ public sealed partial class PostgresJobRoles : IJobRoles
                 transaction,
                 """
                 UPDATE job_roles.variant_version
-                SET approved_by = $2, approved_at = now()
+                SET status = 'approved', approved_by = $2, approved_at = now()
                 WHERE variant_version_id = $1
                 """,
                 cancellationToken,
                 workingVersionId,
                 actor).ConfigureAwait(false);
+            await LogStatusAsync(connection, transaction, workingVersionId, "in_review", "approved", actor, comment ?? requestStatus, cancellationToken).ConfigureAwait(false);
             await ExecuteAsync(connection, transaction, "UPDATE job_roles.role_variant SET status = 'Approved', approved_by = $2, approved_at = now() WHERE variant_id = $1", cancellationToken, variantId, actor).ConfigureAwait(false);
         }
         else
         {
+            await TransitionVersionAsync(connection, transaction, workingVersionId, "in_review", newVersionStatus, actor, comment ?? requestStatus, cancellationToken).ConfigureAwait(false);
             await ExecuteAsync(connection, transaction, "UPDATE job_roles.role_variant SET status = 'Draft' WHERE variant_id = $1", cancellationToken, variantId).ConfigureAwait(false);
         }
 
         await EventAsync(connection, transaction, head.FamilyId, variantId, changes ? "reject" : "approve", "Submitted", newVersionStatus, actor, comment, cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return new VariantStatusResult(variantId, changes ? "Changes requested" : "Approved");
+    }
+
+    public async Task<BulkDecideResult> DecideBulkAsync(IReadOnlyList<Guid> variantIds, string decision, string? comment, string actor, CancellationToken cancellationToken)
+    {
+        if (variantIds.Count == 0)
+            throw Bad("Choose at least one role to approve.");
+        var approved = 0;
+        var errors = new List<string>();
+        foreach (var id in variantIds.Distinct())
+        {
+            try
+            {
+                var result = await DecideAsync(id, decision, comment, actor, cancellationToken).ConfigureAwait(false);
+                if (result.Status is "Approved" or "Changes requested")
+                    approved++;
+            }
+            catch (JobRoleException exception)
+            {
+                errors.Add($"{id}: {exception.Message}");
+            }
+            catch (InvalidOperationException exception)
+            {
+                errors.Add($"{id}: {exception.Message}");
+            }
+        }
+
+        return new BulkDecideResult(approved, variantIds.Count - approved - errors.Count, errors);
     }
 
     public async Task<ActivateResult> ActivateAsync(Guid variantId, DateOnly effectiveFrom, string actor, CancellationToken cancellationToken)

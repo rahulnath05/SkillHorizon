@@ -3170,3 +3170,155 @@ export async function askAssistant(body: { text?: string; chipId?: string }): Pr
   const reply = (await response.json()) as { messages?: AssistantMessage[] };
   return reply.messages ?? [];
 }
+
+export type LeadContext = { competencyName: string; competencyId: string; practiceCodes: string[] };
+export type LeadNavCounts = { approvalQueue: number; requests: number };
+export type LeadSkillBenchmark = { name: string; targetLevel: number };
+export type LeadApprovalRole = {
+  variantId: string;
+  versionId: string;
+  roleTitle: string;
+  levelCode: string;
+  track?: string | null;
+  assigned: number;
+  needsJudgement: boolean;
+  skills: LeadSkillBenchmark[];
+};
+export type LeadApprovalFamily = {
+  familyId: string;
+  name: string;
+  code: string;
+  roleCount: number;
+  peopleAssigned: number;
+  skillTags: string[];
+  roles: LeadApprovalRole[];
+};
+export type LeadHomeView = {
+  pendingApprovals: {
+    total: number;
+    needsJudgement: number;
+    routine: number;
+    judgementExamples: string[];
+    submittedBy: string;
+    affectedPeople: number;
+    openRequests: number;
+    lastUpdated?: string | null;
+  };
+  glance: {
+    activeRoles: number;
+    peopleAssigned: number;
+    peopleTotal: number;
+    unmapped: number;
+    benchmarkReadinessPercent: number;
+    openRequests: number;
+  };
+  strongestTechnologies: { name: string; verified: number; percentAtOrAboveTarget: number }[];
+  biggestGaps: { name: string; detail: string }[];
+  openLdRequests: number;
+};
+export type LeadRequestRow = {
+  id: string;
+  kind: string;
+  title: string;
+  source: string;
+  category: string;
+  status: string;
+  updatedAt: string;
+  linkedRoleId?: string | null;
+};
+export type LeadPersonRow = {
+  employeeId: string;
+  displayName: string;
+  managerLine: string;
+  roleTitle: string;
+  roleSubtitle: string;
+  status: string;
+  skillsMet: number;
+  skillsTotal: number;
+  topGap: string;
+  lastAssessed?: string | null;
+  initials: string;
+};
+
+export function getLeadContext(): Promise<LeadContext> {
+  return readOk("/api/practice/lead/context");
+}
+
+export function getLeadNavCounts(): Promise<LeadNavCounts> {
+  return readOk("/api/practice/lead/nav-counts");
+}
+
+export function getLeadHome(): Promise<LeadHomeView> {
+  return readOk("/api/practice/lead/home");
+}
+
+export function getLeadApprovalQueue(params?: { level?: string; family?: string; q?: string }): Promise<{ pending: number; families: LeadApprovalFamily[] }> {
+  const search = new URLSearchParams();
+  if (params?.level) search.set("level", params.level);
+  if (params?.family) search.set("family", params.family);
+  if (params?.q) search.set("q", params.q);
+  const query = search.toString();
+  return readOk(`/api/practice/lead/approval-queue${query ? `?${query}` : ""}`);
+}
+
+export async function decideLeadApproval(variantIds: string[], decision: string, comment?: string): Promise<{ approved: number; skipped: number; errors: string[] }> {
+  const response = await postJson("/api/practice/lead/approval-queue/decide", { variantIds, decision, comment });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { approved: number; skipped: number; errors: string[] };
+}
+
+export function getLeadRequests(params?: { kind?: string; status?: string; q?: string }): Promise<{ total: number; open: number; items: LeadRequestRow[] }> {
+  const search = new URLSearchParams();
+  if (params?.kind) search.set("kind", params.kind);
+  if (params?.status) search.set("status", params.status);
+  if (params?.q) search.set("q", params.q);
+  const query = search.toString();
+  return readOk(`/api/practice/lead/requests${query ? `?${query}` : ""}`);
+}
+
+export function getLeadRoles(params?: { level?: string; role?: string; q?: string }): Promise<{ summary: Record<string, number>; families: Record<string, unknown>[] }> {
+  const search = new URLSearchParams();
+  if (params?.level) search.set("level", params.level);
+  if (params?.role) search.set("role", params.role);
+  if (params?.q) search.set("q", params.q);
+  const query = search.toString();
+  return readOk(`/api/practice/lead/roles${query ? `?${query}` : ""}`);
+}
+
+export function getLeadPeople(params?: { family?: string; status?: string; q?: string; page?: number; pageSize?: number }): Promise<{
+  summary: Record<string, number>;
+  people: LeadPersonRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+}> {
+  const search = new URLSearchParams();
+  if (params?.family) search.set("family", params.family);
+  if (params?.status) search.set("status", params.status);
+  if (params?.q) search.set("q", params.q);
+  if (params?.page) search.set("page", String(params.page));
+  if (params?.pageSize) search.set("pageSize", String(params.pageSize));
+  const query = search.toString();
+  return readOk(`/api/practice/lead/people${query ? `?${query}` : ""}`);
+}
+
+export function getLeadPerson(employeeId: string): Promise<{ summary: LeadPersonRow; skills: { code: string; name: string; verifiedLevel: number; status: string }[] }> {
+  return readOk(`/api/practice/lead/people/${encodeURIComponent(employeeId)}`);
+}
+
+export function getLeadReadiness(params?: { level?: string; q?: string }): Promise<{ summary: Record<string, number>; families: Record<string, unknown>[] }> {
+  const search = new URLSearchParams();
+  if (params?.level) search.set("level", params.level);
+  if (params?.q) search.set("q", params.q);
+  const query = search.toString();
+  return readOk(`/api/practice/lead/readiness${query ? `?${query}` : ""}`);
+}
+
+export function getLeadTechnology(params?: { group?: string; coverage?: string; q?: string }): Promise<{ summary: Record<string, number>; technologies: Record<string, unknown>[] }> {
+  const search = new URLSearchParams();
+  if (params?.group) search.set("group", params.group);
+  if (params?.coverage) search.set("coverage", params.coverage);
+  if (params?.q) search.set("q", params.q);
+  const query = search.toString();
+  return readOk(`/api/practice/lead/technology${query ? `?${query}` : ""}`);
+}

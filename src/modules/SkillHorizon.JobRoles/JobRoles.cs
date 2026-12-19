@@ -14,6 +14,8 @@ public interface IJobRoles
 
     Task<VariantStatusResult> DecideAsync(Guid variantId, string decision, string? comment, string actor, CancellationToken cancellationToken);
 
+    Task<BulkDecideResult> DecideBulkAsync(IReadOnlyList<Guid> variantIds, string decision, string? comment, string actor, CancellationToken cancellationToken);
+
     Task<ActivateResult> ActivateAsync(Guid variantId, DateOnly effectiveFrom, string actor, CancellationToken cancellationToken);
 
     Task<AssignmentResult> AssignAsync(AssignmentWrite write, string actor, bool learningAndDevelopment, CancellationToken cancellationToken);

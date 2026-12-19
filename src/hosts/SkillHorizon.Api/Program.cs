@@ -60,6 +60,7 @@ app.MapSkillAssessment();
 app.MapLearningPath();
 app.MapLearning();
 app.MapPractice();
+app.MapCompetencyLead();
 app.MapAggregates();
 app.MapAdmin();
 app.MapProvisioning();
