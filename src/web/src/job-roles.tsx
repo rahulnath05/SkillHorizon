@@ -81,6 +81,20 @@ function blankRole(): Role {
   return { name: "", code: "", summary: "", levels: [false, false, false, false, false], pickLabel: "", status: "Draft", version: 1, common: [], tracks: [], variants: [] };
 }
 
+function autoCode(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "";
+  const stem = words.length === 1 ? words[0].slice(0, 2) : words.slice(0, 3).map((word) => word[0]).join("");
+  const suffix = stem.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return suffix ? `RF-${suffix}` : "";
+}
+
+function roleForWrite(role: Role, codeTouched: boolean): Role {
+  if (codeTouched || role.code.trim()) return role;
+  const code = autoCode(role.name);
+  return code ? { ...role, code } : role;
+}
+
 function statusLabel(status: string): string {
   const map: Record<string, string> = {
     Submitted: "In review",
@@ -345,6 +359,7 @@ export function JobRolesPage() {
   const [compareRoles, setCompareRoles] = useState<Role[]>([]);
   const [cycleOpen, setCycleOpen] = useState(false);
   const [historyFor, setHistoryFor] = useState<{ variantId: string; label: string } | null>(null);
+  const [codeTouched, setCodeTouched] = useState(false);
 
   const load = useCallback(async () => {
     const [list, catalogue] = await Promise.all([getJobRoles(), getSkillLanguage()]);
@@ -462,6 +477,7 @@ export function JobRolesPage() {
     }
     setMode(nextMode);
     setStep(0);
+    setCodeTouched(nextMode === "edit" && Boolean(next.code.trim()));
     setRole(next);
   }
 
@@ -469,8 +485,10 @@ export function JobRolesPage() {
     setPending(true);
     setProblem(null);
     try {
-      const saved = await saveJobRole(current.id, toWrite(current));
+      const draft = roleForWrite(current, codeTouched);
+      const saved = await saveJobRole(draft.id, toWrite(draft));
       const detail = await getJobRole(saved.id);
+      setCodeTouched(true);
       setRole(fromDetail(detail));
       setFairnessMode(detail.fairnessMode);
       setNotice("Draft saved");
@@ -527,18 +545,27 @@ export function JobRolesPage() {
   }
 
   async function submit(current: Role) {
-    if (!current.id) {
-      setProblem("Save the draft before submitting it.");
+    const draft = roleForWrite(current, codeTouched);
+    if (!draft.code.trim()) {
+      setProblem("Give the role a name so a short code can be generated, or enter a code on step 1.");
       return;
     }
     setPending(true);
     setProblem(null);
     try {
-      await saveJobRole(current.id, toWrite(current));
-      const detail = await getJobRole(current.id);
-      await submitJobRole(detail.id, detail.variants.filter((variant) => isSubmittable(variant.status)).map((variant) => variant.id), "");
+      const saved = await saveJobRole(draft.id, toWrite(draft));
+      const detail = await getJobRole(saved.id);
+      const variantIds = detail.variants.filter((variant) => isSubmittable(variant.status)).map((variant) => variant.id);
+      if (!variantIds.length) {
+        setProblem("Link at least one competency variant before submitting.");
+        setCodeTouched(true);
+        setRole(fromDetail(detail));
+        return;
+      }
+      await submitJobRole(saved.id, variantIds, "");
       setNotice("Submitted for approval");
       setRole(null);
+      setCodeTouched(false);
       await load();
     } catch (error: unknown) {
       setProblem(error instanceof Error ? error.message : "The role could not be submitted.");
@@ -563,10 +590,12 @@ export function JobRolesPage() {
           openVariants={openVariants}
           problem={problem}
           notice={notice}
+          codeTouched={codeTouched}
           onChange={setRole}
+          onCodeTouched={() => setCodeTouched(true)}
           onStep={setStep}
           versionNote={versionNote}
-          onBack={() => { setRole(null); setProblem(null); setVersionNote(null); }}
+          onBack={() => { setRole(null); setProblem(null); setVersionNote(null); setCodeTouched(false); }}
           onSave={() => void save(role)}
           onSubmit={() => void submit(role)}
           onCloneFrom={(id) => void openRole(id, "clone").catch((error: unknown) => setProblem(error instanceof Error ? error.message : "The role could not be cloned."))}
@@ -607,7 +636,7 @@ export function JobRolesPage() {
               <div className="jr-head-actions">
                 <button type="button" className="outline-btn" onClick={() => { setView("cycles"); setCycleId(null); }}>Benchmark cycles</button>
                 <button type="button" className="outline-btn" onClick={() => setCycleOpen(true)}>Start benchmark cycle</button>
-                <button type="button" className="fill-btn" onClick={() => { setMode("new"); setStep(0); setRole(blankRole()); }}>New job role</button>
+                <button type="button" className="fill-btn" onClick={() => { setMode("new"); setStep(0); setCodeTouched(false); setRole(blankRole()); }}>New job role</button>
               </div>
             )}
           />
@@ -794,7 +823,7 @@ function StepSecHead({ title, lede, action }: { title: string; lede: string; act
 }
 
 function Builder({
-  role, mode, step, names, groups, catalog, pending, blockFairness, openVariants, crOpen, problem, notice, versionNote, onChange, onStep, onBack, onSave, onSubmit, onCloneFrom, onToggleVariant, onPick, onToggleCr, onRefreshRole,
+  role, mode, step, names, groups, catalog, pending, blockFairness, openVariants, crOpen, problem, notice, versionNote, codeTouched, onChange, onCodeTouched, onStep, onBack, onSave, onSubmit, onCloneFrom, onToggleVariant, onPick, onToggleCr, onRefreshRole,
 }: {
   role: Role;
   mode: "new" | "edit" | "clone" | "view";
@@ -809,7 +838,9 @@ function Builder({
   problem: string | null;
   notice: string | null;
   versionNote: string | null;
+  codeTouched: boolean;
   onChange: (role: Role) => void;
+  onCodeTouched: () => void;
   onStep: (step: number) => void;
   onBack: () => void;
   onSave: () => void;
@@ -876,11 +907,29 @@ function Builder({
               <div className="jr-name-row">
                 <label className="jr-field">
                   <span className="jr-label">Role name <span className="jr-req">*</span></span>
-                  <input value={role.name} readOnly={readOnly} onChange={(event) => onChange({ ...role, name: event.target.value })} placeholder="e.g. Backend Developer" autoComplete="off" />
+                  <input
+                    value={role.name}
+                    readOnly={readOnly}
+                    onChange={(event) => {
+                      const name = event.target.value;
+                      onChange(codeTouched ? { ...role, name } : { ...role, name, code: autoCode(name) });
+                    }}
+                    placeholder="e.g. Backend Developer"
+                    autoComplete="off"
+                  />
                 </label>
                 <label className="jr-field jr-field-code">
                   <span className="jr-label">Short code</span>
-                  <input value={role.code} readOnly={readOnly} onChange={(event) => onChange({ ...role, code: event.target.value })} placeholder="RF-…" autoComplete="off" />
+                  <input
+                    value={role.code}
+                    readOnly={readOnly}
+                    onChange={(event) => {
+                      onCodeTouched();
+                      onChange({ ...role, code: event.target.value.toUpperCase() });
+                    }}
+                    placeholder="RF-…"
+                    autoComplete="off"
+                  />
                 </label>
               </div>
               <label className="jr-field">
