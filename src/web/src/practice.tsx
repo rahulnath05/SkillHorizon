@@ -13,6 +13,7 @@ import {
   getPracticePicture,
   getPracticeProfile,
   getPracticeProgression,
+  getJobRoles,
   getStandards,
   markReviewed,
   sealPack,
@@ -26,6 +27,7 @@ import {
   type Standards,
 } from "./api";
 import { formatAsOf, useTitle } from "./ui";
+import { JobRoleReviewQueue, LeadJobRolesPage } from "./job-role-lead-queue";
 
 function greeting(name: string) {
   const hour = new Date().getHours();
@@ -147,6 +149,7 @@ const practiceCode = "data";
 const screens: RailItem[] = [
   { id: "briefing", label: "Briefing", icon: "◫" },
   { id: "requests", label: "Profile requests", icon: "+" },
+  { id: "roles", label: "Job roles", icon: "▣" },
   { id: "review", label: "Review room", icon: "≡" },
   { id: "sign-off", label: "Sign-off", icon: "✓" },
   { id: "baseline", label: "Baseline", icon: "▦" },
@@ -159,11 +162,32 @@ export function PracticeHome() {
   const { screen } = useParams();
   const current = screens.some((item) => item.id === screen) ? screen! : "briefing";
   const { briefing, load } = useBriefing();
+  const [jobRoleReviewCount, setJobRoleReviewCount] = useState(0);
   useEffect(() => {
     const onChange = () => { void load(); };
     window.addEventListener("skillhorizon-practice", onChange);
     return () => window.removeEventListener("skillhorizon-practice", onChange);
   }, [load]);
+  const refreshJobRoleReviewCount = useCallback(() => {
+    void getJobRoles("In review")
+      .then(({ items }) => {
+        const count = items.reduce(
+          (total, item) =>
+            total + item.variants.filter((variant) => variant.status === "Submitted" || variant.status === "in_review").length,
+          0,
+        );
+        setJobRoleReviewCount(count);
+      })
+      .catch(() => setJobRoleReviewCount(0));
+  }, []);
+  useEffect(() => {
+    refreshJobRoleReviewCount();
+  }, [briefing, refreshJobRoleReviewCount]);
+  useEffect(() => {
+    const onChange = () => refreshJobRoleReviewCount();
+    window.addEventListener("skillhorizon-practice", onChange);
+    return () => window.removeEventListener("skillhorizon-practice", onChange);
+  }, [refreshJobRoleReviewCount]);
   const pack = briefing?.pack?.status === "submitted" ? briefing.pack : null;
   const requestCount = (briefing?.requests ?? []).filter((request) => !request.acceptedAt).length;
   const reviewCount = pack
@@ -171,7 +195,18 @@ export function PracticeHome() {
     : 0;
   const items = screens.map((item) => ({
     ...item,
-    count: item.id === "briefing" ? (pack ? 1 : 0) : item.id === "requests" ? requestCount : item.id === "review" ? reviewCount : undefined,
+    count:
+      item.id === "briefing"
+        ? pack
+          ? 1
+          : 0
+        : item.id === "requests"
+          ? requestCount
+          : item.id === "roles"
+            ? jobRoleReviewCount
+            : item.id === "review"
+              ? reviewCount + jobRoleReviewCount
+              : undefined,
   }));
   const screenLabel = screens.find((item) => item.id === current)?.label ?? "Briefing";
   const page = current === "briefing" ? "Morning briefing" : current === "requests" ? "Profile request" : current === "review" ? "Approval pack · Review room" : current === "sign-off" ? "Final seal" : screenLabel;
@@ -185,7 +220,8 @@ export function PracticeHome() {
       currentId={current}
     >
       {current === "requests" ? <RequestsPage /> : null}
-      {current === "review" ? <ReviewPage /> : null}
+      {current === "roles" ? <LeadJobRolesPage /> : null}
+      {current === "review" ? <ReviewPage onJobRoleReviewCount={setJobRoleReviewCount} /> : null}
       {current === "sign-off" ? <SignOffPage /> : null}
       {current === "baseline" ? <BaselinePage /> : null}
       {current === "progression" ? <ProgressionPage /> : null}
@@ -291,7 +327,7 @@ function BriefingPage() {
   );
 }
 
-function ReviewPage() {
+function ReviewPage({ onJobRoleReviewCount }: { onJobRoleReviewCount?: (count: number) => void }) {
   useTitle("Review room");
   const { briefing, problem, setProblem, load } = useBriefing();
   const [pending, setPending] = useState(false);
@@ -368,7 +404,8 @@ function ReviewPage() {
         ) : null}
       </div>
       {problem ? <p className="gate-alert" role="alert">{problem}</p> : null}
-      {!pack ? <p className="empty-note">No pack is open.</p> : null}
+      <JobRoleReviewQueue compact onError={setProblem} onCount={onJobRoleReviewCount} />
+      {!pack ? <p className="empty-note">No attestation pack is open. Job role variants from L&amp;D still appear above when they are in review.</p> : null}
       {pack ? (
         <>
           <div className="review-control">

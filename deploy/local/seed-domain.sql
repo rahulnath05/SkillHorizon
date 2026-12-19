@@ -25,3 +25,7 @@ VALUES
     ('66666666-6666-6666-6666-666666666666', 'person-admin', 'platform_admin', now()),
     ('77777777-7777-7777-7777-777777777777', 'admin', 'platform_admin', now())
 ON CONFLICT (subject_id, workspace) DO NOTHING;
+
+INSERT INTO access.practice_scope (subject_id, practice_code, granted_at)
+VALUES ('person-lead', 'data', now())
+ON CONFLICT (subject_id, practice_code) DO NOTHING;

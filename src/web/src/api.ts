@@ -1945,6 +1945,12 @@ export async function submitJobRole(id: string, variantIds: string[], comment: s
   if (!response.ok) throw new Error(await readError(response));
 }
 
+export async function decideJobRoleVariant(variantId: string, decision: string, comment: string): Promise<{ status: string }> {
+  const response = await postJson(`/api/catalogue/variants/${variantId}/approve`, { decision, comment });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { status: string };
+}
+
 export function getJobRolesSummary(competency?: string): Promise<RoleListSummary> {
   const query = competency && competency !== "All" ? `?competency=${encodeURIComponent(competency)}` : "";
   return readOk(`/api/catalogue/roles/summary${query}`);
