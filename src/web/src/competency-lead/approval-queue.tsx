@@ -1,39 +1,95 @@
-import { useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { decideJobRoleVariant, decideLeadApproval, getLeadApprovalQueue, type LeadApprovalFamily, type LeadApprovalRole } from "../api";
 import { useTitle } from "../ui";
-import { SkillDots } from "./shared";
+import "./approval-queue-option-c.css";
+
+type QueueTab = "pending" | "decided";
 
 export function LeadApprovalQueuePage() {
   useTitle("Approval queue");
   const [params] = useSearchParams();
   const [families, setFamilies] = useState<LeadApprovalFamily[]>([]);
-  const [pending, setPending] = useState(0);
+  const [pending, setPending] = useState<number | null>(null);
+  const [tab, setTab] = useState<QueueTab>("pending");
+  const [levelFilter, setLevelFilter] = useState("");
+  const [familyFilter, setFamilyFilter] = useState("");
+  const [search, setSearch] = useState("");
+  const [searchDraft, setSearchDraft] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const [commentFor, setCommentFor] = useState<LeadApprovalRole | null>(null);
+  const [commentForId, setCommentForId] = useState<string | null>(null);
   const [comment, setComment] = useState("");
+  const [commentError, setCommentError] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [allFamilyNames, setAllFamilyNames] = useState<string[]>([]);
+  const [allLevels, setAllLevels] = useState<string[]>([]);
 
   const load = useCallback(async () => {
-    const body = await getLeadApprovalQueue();
+    const body = await getLeadApprovalQueue({
+      level: levelFilter || undefined,
+      family: familyFilter || undefined,
+      q: search || undefined,
+    });
     setFamilies(body.families);
     setPending(body.pending);
-    setExpanded(new Set(body.families.slice(0, 1).map((f) => f.familyId)));
+    setAllFamilyNames((current) => {
+      const next = new Set(current);
+      body.families.forEach((family) => next.add(family.name));
+      return [...next].sort((a, b) => a.localeCompare(b));
+    });
+    setAllLevels((current) => {
+      const next = new Set(current);
+      body.families.forEach((family) => family.roles.forEach((role) => next.add(role.levelCode)));
+      return [...next].sort((a, b) => a.localeCompare(b));
+    });
+    setExpanded((current) => {
+      if (current.size > 0) return current;
+      const first = body.families[0];
+      return first ? new Set([first.familyId]) : new Set();
+    });
     if (params.get("bulk") === "routine") {
       const routine = body.families.flatMap((f) => f.roles.filter((r) => !r.needsJudgement).map((r) => r.variantId));
       setSelected(new Set(routine));
     }
-  }, [params]);
+    setLoaded(true);
+  }, [familyFilter, levelFilter, params, search]);
 
   useEffect(() => {
-    void load().catch((error: unknown) => setProblem(error instanceof Error ? error.message : "Approval queue failed to load."));
+    setLoaded(false);
+    void load().catch((error: unknown) => {
+      setProblem(error instanceof Error ? error.message : "Approval queue failed to load.");
+      setLoaded(true);
+    });
   }, [load]);
 
-  const toggle = (id: string) => setSelected((current) => {
+  useEffect(() => {
+    const handle = window.setTimeout(() => setSearch(searchDraft.trim()), 280);
+    return () => window.clearTimeout(handle);
+  }, [searchDraft]);
+
+  const visibleFamilies = tab === "pending" ? families : [];
+  const visibleRoleIds = useMemo(
+    () => visibleFamilies.flatMap((family) => family.roles.map((role) => role.variantId)),
+    [visibleFamilies],
+  );
+  const selectedCount = visibleRoleIds.filter((id) => selected.has(id)).length;
+  const selectedFamilyCount = useMemo(() => {
+    const names = new Set<string>();
+    visibleFamilies.forEach((family) => {
+      if (family.roles.some((role) => selected.has(role.variantId))) names.add(family.familyId);
+    });
+    return names.size;
+  }, [selected, visibleFamilies]);
+
+  const allVisibleSelected = visibleRoleIds.length > 0 && visibleRoleIds.every((id) => selected.has(id));
+
+  const toggleRole = (id: string) => setSelected((current) => {
     const next = new Set(current);
-    if (next.has(id)) next.delete(id); else next.add(id);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
     return next;
   });
 
@@ -45,6 +101,7 @@ export function LeadApprovalQueuePage() {
       await decideLeadApproval(ids, "approve");
       await load();
       setSelected(new Set());
+      setCommentForId(null);
       window.dispatchEvent(new Event("skillhorizon-lead-nav"));
     } catch (error: unknown) {
       setProblem(error instanceof Error ? error.message : "Approve failed.");
@@ -53,16 +110,17 @@ export function LeadApprovalQueuePage() {
     }
   }
 
-  async function askChanges() {
-    if (!commentFor || comment.trim().length === 0) {
-      setProblem("Add a comment for the competency lead request.");
+  async function sendBack(role: LeadApprovalRole) {
+    if (comment.trim().length === 0) {
+      setCommentError(true);
       return;
     }
     setBusy(true);
+    setCommentError(false);
     try {
-      await decideJobRoleVariant(commentFor.variantId, "changes_requested", comment.trim());
+      await decideJobRoleVariant(role.variantId, "changes_requested", comment.trim());
       await load();
-      setCommentFor(null);
+      setCommentForId(null);
       setComment("");
       window.dispatchEvent(new Event("skillhorizon-lead-nav"));
     } catch (error: unknown) {
@@ -72,82 +130,366 @@ export function LeadApprovalQueuePage() {
     }
   }
 
+  const showFilteredEmpty = loaded && tab === "pending" && pending === 0 && families.length === 0
+    && (levelFilter.length > 0 || familyFilter.length > 0 || search.length > 0);
+  const showQueueEmpty = loaded && tab === "pending" && pending === 0 && !showFilteredEmpty;
+  const showList = tab === "pending" && !showQueueEmpty && !showFilteredEmpty;
+
   return (
-    <section className="cl-wrap" data-screen="approval-queue">
-      <h1 className="cl-title">Approval queue <small style={{ fontSize: 18, color: "var(--muted,#6f7568)" }}>{pending} pending</small></h1>
+    <section className="aq-oc" data-screen="approval-queue">
+      <header className="head">
+        <div className="htitle">
+          <h1>Approval queue</h1>
+          {pending !== null ? <span className="hcount">{pending} pending</span> : null}
+        </div>
+        <div className="controls">
+          <div className="seg" role="group" aria-label="Show pending or decided roles">
+            <button type="button" aria-pressed={tab === "pending"} onClick={() => { setTab("pending"); setCommentForId(null); }}>
+              Pending
+            </button>
+            <button type="button" aria-pressed={tab === "decided"} onClick={() => { setTab("decided"); setCommentForId(null); setSelected(new Set()); }}>
+              Decided
+            </button>
+          </div>
+          <select
+            className="select"
+            aria-label="Filter by level"
+            value={levelFilter}
+            onChange={(e) => setLevelFilter(e.target.value)}
+            disabled={tab !== "pending"}
+          >
+            <option value="">All levels</option>
+            {allLevels.map((level) => (
+              <option key={level} value={level}>{level}</option>
+            ))}
+          </select>
+          <select
+            className="select"
+            aria-label="Filter by role family"
+            value={familyFilter}
+            onChange={(e) => setFamilyFilter(e.target.value)}
+            disabled={tab !== "pending"}
+          >
+            <option value="">All families</option>
+            {allFamilyNames.map((name) => (
+              <option key={name} value={name}>{name}</option>
+            ))}
+          </select>
+          <div className="searchwrap">
+            <SearchIcon />
+            <input
+              className="search"
+              type="search"
+              placeholder="Search role or skill"
+              aria-label="Search role or skill"
+              value={searchDraft}
+              onChange={(e) => setSearchDraft(e.target.value)}
+              disabled={tab !== "pending"}
+            />
+          </div>
+        </div>
+      </header>
+
       {problem ? <p className="gate-alert" role="alert">{problem}</p> : null}
-      {selected.size > 0 ? (
-        <div className="cl-bulk">
-          <span>{selected.size} roles selected across {families.filter((f) => f.roles.some((r) => selected.has(r.variantId))).length} families</span>
-          <span>
-            <button type="button" className="cl-btn-ghost" onClick={() => setSelected(new Set())}>Clear</button>{" "}
-            <button type="button" className="cl-btn-primary" disabled={busy} onClick={() => void approve([...selected])}>Approve selected ({selected.size})</button>
-          </span>
+
+      {tab === "pending" ? (
+        <div className={`selrow${selectedCount > 0 ? " active" : ""}`} aria-label="Select roles to approve together">
+          <div className="l">
+            <label>
+              <input
+                type="checkbox"
+                disabled={visibleRoleIds.length === 0}
+                checked={allVisibleSelected}
+                ref={(input) => {
+                  if (input) input.indeterminate = selectedCount > 0 && !allVisibleSelected;
+                }}
+                onChange={() => (allVisibleSelected ? setSelected(new Set()) : setSelected(new Set(visibleRoleIds)))}
+              />
+              Select all ({visibleRoleIds.length})
+            </label>
+            <span className="cnt">
+              {selectedCount > 0
+                ? `${selectedCount} ${selectedCount === 1 ? "role" : "roles"} selected across ${selectedFamilyCount} ${selectedFamilyCount === 1 ? "family" : "families"}`
+                : "0 selected"}
+            </span>
+          </div>
+          <div className="r">
+            <button type="button" className="clear" disabled={selectedCount === 0} onClick={() => setSelected(new Set())}>
+              Clear
+            </button>
+            <button type="button" className="go" disabled={busy || selectedCount === 0} onClick={() => void approve([...selected])}>
+              Approve selected{selectedCount > 0 ? ` (${selectedCount})` : ""}
+            </button>
+          </div>
         </div>
       ) : null}
-      {families.map((family) => {
-        const open = expanded.has(family.familyId);
-        const familySelected = family.roles.every((r) => selected.has(r.variantId));
-        return (
-          <article key={family.familyId} className="cl-family">
-            <header className="cl-family-head">
-              <label>
-                <input type="checkbox" checked={familySelected} onChange={() => {
-                  const ids = family.roles.map((r) => r.variantId);
-                  setSelected((current) => {
-                    const next = new Set(current);
-                    if (familySelected) ids.forEach((id) => next.delete(id));
-                    else ids.forEach((id) => next.add(id));
-                    return next;
-                  });
-                }} />{" "}
-                <strong>{family.name}</strong> <span className="cl-sub">{family.roleCount} roles · {family.peopleAssigned} people assigned</span>
-              </label>
-              <span>
-                <button type="button" className="cl-btn-ghost" disabled={busy} onClick={() => void approve(family.roles.map((r) => r.variantId))}>Approve all ({family.roleCount})</button>{" "}
-                <button type="button" className="cl-btn-ghost" onClick={() => setExpanded((s) => {
-                  const next = new Set(s);
-                  if (open) next.delete(family.familyId); else next.add(family.familyId);
+
+      {tab === "decided" ? (
+        <section className="card fempty">
+          Decided roles leave this queue after approval. Open <Link to="/workspace/competency-roles">competency roles</Link> or L&amp;D activation to see what is already in the catalogue.
+        </section>
+      ) : null}
+
+      {showQueueEmpty ? (
+        <section className="card fempty">
+          All roles have been decided. New submissions from L&amp;D will appear here when they are ready for your review.
+        </section>
+      ) : null}
+
+      {showFilteredEmpty ? (
+        <section className="card fempty">
+          No pending roles match these filters.
+        </section>
+      ) : null}
+
+      {showList ? (
+        <div className="families">
+          {visibleFamilies.map((family) => (
+            <FamilyCard
+              key={family.familyId}
+              family={family}
+              open={expanded.has(family.familyId)}
+              selected={selected}
+              busy={busy}
+              commentForId={commentForId}
+              comment={comment}
+              commentError={commentError}
+              onToggleExpand={() => setExpanded((current) => {
+                const next = new Set(current);
+                if (next.has(family.familyId)) next.delete(family.familyId);
+                else next.add(family.familyId);
+                return next;
+              })}
+              onToggleFamily={() => {
+                const ids = family.roles.map((r) => r.variantId);
+                const every = ids.every((id) => selected.has(id));
+                setSelected((current) => {
+                  const next = new Set(current);
+                  if (every) ids.forEach((id) => next.delete(id));
+                  else ids.forEach((id) => next.add(id));
                   return next;
-                })}>{open ? "Hide roles" : `View ${family.roleCount} roles`}</button>
-              </span>
-            </header>
-            {open ? family.roles.map((role) => (
-              <div key={role.variantId} className="cl-role-row">
-                <input type="checkbox" checked={selected.has(role.variantId)} onChange={() => toggle(role.variantId)} />
-                <div>
-                  <strong>{role.roleTitle}</strong>
-                  <p className="cl-sub">{role.levelCode}{role.track ? ` · ${role.track}` : ""} · {role.assigned} assigned</p>
-                  <RoleSkills role={role} />
-                </div>
-                <button type="button" className="cl-btn-ghost" onClick={() => { setCommentFor(role); setComment(""); }}>Ask for changes</button>
-                <button type="button" className="cl-btn-primary" disabled={busy} onClick={() => void approve([role.variantId])}>Approve</button>
-              </div>
-            )) : null}
-          </article>
-        );
-      })}
-      {commentFor ? (
-        <div className="cl-drawer" role="dialog" aria-modal="true">
-          <button type="button" aria-label="Close" style={{ flex: 1, border: 0, background: "transparent" }} onClick={() => setCommentFor(null)} />
-          <div className="cl-drawer-panel">
-            <h2>Ask for changes</h2>
-            <p className="cl-sub">{commentFor.roleTitle}</p>
-            <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={5} style={{ width: "100%" }} />
-            <button type="button" className="cl-btn-primary" disabled={busy} onClick={() => void askChanges()}>Send to L&amp;D</button>
-          </div>
+                });
+              }}
+              onToggleRole={toggleRole}
+              onApproveFamily={() => void approve(family.roles.map((r) => r.variantId))}
+              onApproveRole={(id) => void approve([id])}
+              onAskChanges={(role) => {
+                setCommentForId((current) => (current === role.variantId ? null : role.variantId));
+                setComment("");
+                setCommentError(false);
+              }}
+              onCommentChange={setComment}
+              onCancelComment={() => { setCommentForId(null); setComment(""); setCommentError(false); }}
+              onSendComment={sendBack}
+            />
+          ))}
         </div>
       ) : null}
     </section>
   );
 }
 
-function RoleSkills({ role }: { role: LeadApprovalRole }) {
+function FamilyCard({
+  family,
+  open,
+  selected,
+  busy,
+  commentForId,
+  comment,
+  commentError,
+  onToggleExpand,
+  onToggleFamily,
+  onToggleRole,
+  onApproveFamily,
+  onApproveRole,
+  onAskChanges,
+  onCommentChange,
+  onCancelComment,
+  onSendComment,
+}: {
+  family: LeadApprovalFamily;
+  open: boolean;
+  selected: Set<string>;
+  busy: boolean;
+  commentForId: string | null;
+  comment: string;
+  commentError: boolean;
+  onToggleExpand: () => void;
+  onToggleFamily: () => void;
+  onToggleRole: (id: string) => void;
+  onApproveFamily: () => void;
+  onApproveRole: (id: string) => void;
+  onAskChanges: (role: LeadApprovalRole) => void;
+  onCommentChange: (value: string) => void;
+  onCancelComment: () => void;
+  onSendComment: (role: LeadApprovalRole) => void;
+}) {
+  const familySelected = family.roles.length > 0 && family.roles.every((r) => selected.has(r.variantId));
+  const familyIndeterminate = !familySelected && family.roles.some((r) => selected.has(r.variantId));
+  const techLine = family.skillTags.length > 0 ? family.skillTags.join(", ") : null;
+
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 6 }}>
-      {role.skills.map((skill) => (
-        <span key={skill.name} className="cl-pill">{skill.name} <SkillDots level={skill.targetLevel} /> L{skill.targetLevel}</span>
-      ))}
+    <section className={`card fam${open ? " open" : ""}`}>
+      <div className="fhead">
+        <div className="fleft">
+          <input
+            type="checkbox"
+            aria-label={`Select all roles in ${family.name}`}
+            checked={familySelected}
+            ref={(input) => {
+              if (input) input.indeterminate = familyIndeterminate;
+            }}
+            onChange={onToggleFamily}
+          />
+          <button type="button" className="finfo" onClick={onToggleExpand}>
+            <h2>{family.name}</h2>
+            <p className="fmeta">
+              {family.roleCount} {family.roleCount === 1 ? "role" : "roles"} · {family.peopleAssigned} people assigned
+            </p>
+            {techLine ? <p className="ftech">{techLine}</p> : null}
+          </button>
+        </div>
+        <div className="factions">
+          <button type="button" className="btn-outline" disabled={busy} onClick={onApproveFamily}>
+            Approve all ({family.roleCount})
+          </button>
+          <button type="button" className="toggle" aria-expanded={open} onClick={onToggleExpand}>
+            {open ? "Hide roles" : `View ${family.roleCount} ${family.roleCount === 1 ? "role" : "roles"}`}
+            <ChevronDown />
+          </button>
+        </div>
+      </div>
+      {open ? (
+        <div className="fbody">
+          {family.roles.map((role) => (
+            <RoleRow
+              key={role.variantId}
+              role={role}
+              checked={selected.has(role.variantId)}
+              busy={busy}
+              commentOpen={commentForId === role.variantId}
+              comment={comment}
+              commentError={commentError}
+              onToggle={() => onToggleRole(role.variantId)}
+              onApprove={() => onApproveRole(role.variantId)}
+              onAskChanges={() => onAskChanges(role)}
+              onCommentChange={onCommentChange}
+              onCancelComment={onCancelComment}
+              onSendComment={() => void onSendComment(role)}
+            />
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function RoleRow({
+  role,
+  checked,
+  busy,
+  commentOpen,
+  comment,
+  commentError,
+  onToggle,
+  onApprove,
+  onAskChanges,
+  onCommentChange,
+  onCancelComment,
+  onSendComment,
+}: {
+  role: LeadApprovalRole;
+  checked: boolean;
+  busy: boolean;
+  commentOpen: boolean;
+  comment: string;
+  commentError: boolean;
+  onToggle: () => void;
+  onApprove: () => void;
+  onAskChanges: () => void;
+  onCommentChange: (value: string) => void;
+  onCancelComment: () => void;
+  onSendComment: () => void;
+}) {
+  const meta = [role.levelCode, role.track, `${role.assigned} assigned`].filter(Boolean).join(" · ");
+
+  return (
+    <div className="frole">
+      <div className="rtop">
+        <div className="rleft">
+          <input type="checkbox" aria-label={`Select ${role.roleTitle}`} checked={checked} onChange={onToggle} />
+          <div className="rname">
+            <span className="t">{role.roleTitle}</span>
+            <span className="m">{meta}</span>
+          </div>
+        </div>
+        <div className="racts">
+          {!commentOpen ? (
+            <button type="button" className="quiet-lnk" onClick={onAskChanges}>Ask for changes</button>
+          ) : null}
+          <button type="button" className="btn-outline btn-sm" disabled={busy} onClick={onApprove}>Approve</button>
+        </div>
+      </div>
+      {role.skills.length > 0 ? (
+        <div className="skills">
+          {role.skills.map((skill) => (
+            <div key={skill.name} className="sk">
+              <span className="n" title={skill.name}>{skill.name}</span>
+              <span className="b">
+                <LevelDots level={skill.targetLevel} />
+                <span className="lvl">L{skill.targetLevel}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {commentOpen ? (
+        <div className="cbox">
+          <label htmlFor={`comment-${role.variantId}`}>
+            What should L&amp;D change? <span>(required)</span>
+          </label>
+          <textarea
+            id={`comment-${role.variantId}`}
+            value={comment}
+            onChange={(e) => onCommentChange(e.target.value)}
+            placeholder="e.g. Please review the benchmark for this skill before resubmitting."
+          />
+          <div className="crow">
+            {commentError ? <span className="err">Please add a comment before sending back.</span> : <span />}
+            <span style={{ display: "flex", gap: 8 }}>
+              <button type="button" className="btn-ghost" onClick={onCancelComment}>Cancel</button>
+              <button type="button" className="btn-primary" disabled={busy} onClick={onSendComment}>Send back to L&amp;D</button>
+            </span>
+          </div>
+        </div>
+      ) : null}
     </div>
+  );
+}
+
+function LevelDots({ level }: { level: number }) {
+  return (
+    <span className="dots" aria-hidden="true">
+      {[1, 2, 3, 4, 5].map((rank) => (
+        <i key={rank} className={rank <= level ? "on" : undefined} />
+      ))}
+    </span>
+  );
+}
+
+function ChevronDown() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <path d="M3.5 5.5l3.5 3.5 3.5-3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
   );
 }
