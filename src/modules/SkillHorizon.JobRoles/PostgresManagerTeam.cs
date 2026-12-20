@@ -502,8 +502,7 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         await EnsureReportAsync(connection, managerId, employeeId, cancellationToken, transaction).ConfigureAwait(false);
-        var status = await ScalarAsync(connection, transaction, "SELECT status FROM job_roles.skill_profile WHERE employee_id = $1", cancellationToken, employeeId) as string;
-        var done = string.Equals(status, "done", StringComparison.Ordinal);
+        var done = await SkillProfileReadiness.HasCompleteProfileAsync(connection, employeeId, cancellationToken, transaction).ConfigureAwait(false);
         if (provisional && done)
             throw Conflict("The skill profile is done. Assign the role.");
         if (!provisional && !done)
@@ -583,6 +582,7 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
 
     private async Task<List<ManagerPerson>> LoadPeopleAsync(NpgsqlConnection connection, string managerId, CancellationToken cancellationToken)
     {
+        await SkillProfileBridge.PromoteManagerTeamAsync(connection, managerId, cancellationToken).ConfigureAwait(false);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var people = new List<ManagerPerson>();
         await using var command = new NpgsqlCommand(
