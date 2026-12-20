@@ -255,6 +255,12 @@ public sealed class RoleMappingFlowProofTests
             employee,
             manager);
         await Execute(
+            "INSERT INTO access.workspace_grant (grant_id, subject_id, workspace, granted_at) VALUES (gen_random_uuid(), $1, 'people_manager', now())",
+            manager);
+        await Execute(
+            "INSERT INTO workforce.person_competency (employee_id, competency_id) SELECT $1, competency_id FROM taxonomy.competency WHERE code = 'data-analytics'",
+            manager);
+        await Execute(
             """
             INSERT INTO workforce.person_declared_skill (employee_id, skill_id, skill_code, proficiency_rank, recorded_at)
             SELECT $1, skill_id, public_code, 2, now()
