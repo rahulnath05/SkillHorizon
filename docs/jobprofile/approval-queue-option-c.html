@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillHorizon · Competency Lead · Approval queue · Option C</title>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#F6F1E4; --card:#FFFDF8; --green:#1F3B2D; --green2:#2E5442;
+    --ink:#1F2A24; --muted:#6F7568; --faint:#9A9C8E;
+    --hair:rgba(31,59,45,.10); --hair2:rgba(31,59,45,.07);
+    --amber:#8A5A12; --amber-bg:#F6EBD3; --amber-line:#E6D3A8;
+    --top:#142A20; --side:#1F3B2D; --side-on:#2E5442; --side-ink:#F6F1E4;
+    --soft:#F3EEE0; --active:rgba(31,59,45,.06); --hover:rgba(31,59,45,.03);
+    --seg:#EFE9DA; --dot-off:rgba(31,59,45,.16);
+    --accent-warm:#E08A2E; --accent-mid:#C9B27A;
+    --shadow:0 14px 36px rgba(20,42,32,.16);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#121C17; --card:#1A2821; --green:#3A6A52; --green2:#9CC3AC;
+      --ink:#ECE7DA; --muted:#A8AC9E; --faint:#7F8578;
+      --hair:rgba(236,231,218,.10); --hair2:rgba(236,231,218,.06);
+      --amber:#E2B36A; --amber-bg:#3A3020; --amber-line:#5A4A2C;
+      --top:#0C1712; --side:#16261E; --side-on:#2E5442; --side-ink:#F1ECDF;
+      --soft:#21332A; --active:rgba(236,231,218,.07); --hover:rgba(236,231,218,.035);
+      --seg:#16241D; --dot-off:rgba(236,231,218,.18);
+      --accent-warm:#E2A04E; --accent-mid:#8F8A5E;
+      --shadow:0 14px 36px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased}
+  button,a,input,textarea,select{font:inherit; color:inherit}
+  button{cursor:pointer}
+  [hidden]{display:none !important}
+  :focus-visible{outline:2px solid var(--accent-warm); outline-offset:2px}
+
+  /* top */
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:16px;
+          height:52px; padding:0 24px; background:var(--top); color:#F6F1E4}
+  .topbar .brand{display:flex; align-items:center; gap:9px; font-weight:600; font-size:15px}
+  .topbar .logo{width:22px; height:22px; border-radius:6px; background:#E08A2E; display:inline-flex;
+                align-items:center; justify-content:center; color:#142A20; font-size:12px; font-weight:700}
+  .uchip{display:flex; align-items:center; gap:9px; background:rgba(255,255,255,.06);
+         border:1px solid rgba(246,241,228,.14); border-radius:999px; padding:4px 14px 4px 4px}
+  .uchip .av{width:28px; height:28px; border-radius:50%; background:#BFD8C8; color:#1F3B2D;
+             display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; letter-spacing:-.2px}
+  .uchip .nm{font-size:13px; font-weight:600; line-height:1.15; white-space:nowrap}
+  .uchip .rl{font-size:11px; color:#C9D3C9; line-height:1.15}
+
+  /* side navigation */
+  .shell{display:flex; min-height:calc(100vh - 52px)}
+  .side{flex:0 0 232px; background:var(--side); color:var(--side-ink); padding:26px 16px}
+  .side-label{font-size:11px; letter-spacing:.8px; color:#B9C6BB; margin:0 12px 12px; font-weight:600}
+  .nav{display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; text-align:left; border:0;
+       border-radius:8px; padding:10px 12px; margin-bottom:4px; background:transparent; color:var(--side-ink);
+       font-size:14px; font-weight:500; opacity:.86}
+  .nav:hover{background:rgba(255,255,255,.06); opacity:1}
+  .nav[aria-current="page"]{background:var(--side-on); opacity:1; font-weight:600}
+  .badge{min-width:22px; height:20px; padding:0 7px; border-radius:999px; display:inline-flex; align-items:center;
+         justify-content:center; font-size:11.5px; font-weight:600; background:rgba(246,241,228,.12);
+         color:#E9E4D6; font-variant-numeric:tabular-nums}
+
+  .main{flex:1 1 auto; min-width:0; padding:30px 44px 28px; display:flex; flex-direction:column}
+  .wrap{max-width:1160px; width:100%; margin:0 auto; flex:1 1 auto; display:flex; flex-direction:column; min-height:0}
+
+  /* single header line */
+  .head{display:flex; align-items:center; justify-content:space-between; gap:24px; margin-bottom:20px}
+  .htitle{display:flex; align-items:baseline; gap:12px}
+  h1{font-size:28px; line-height:1.15; font-weight:600; margin:0; letter-spacing:-.5px}
+  .hcount{font-size:13.5px; color:var(--muted)}
+  .controls{display:flex; align-items:center; gap:10px}
+  .seg{display:inline-flex; background:var(--seg); border-radius:9px; padding:3px; gap:2px}
+  .seg button{border:0; background:transparent; color:var(--muted); font-size:13px; font-weight:500; padding:4px 12px; border-radius:7px}
+  .seg button[aria-pressed="true"]{background:var(--card); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(31,59,45,.10)}
+  .select, .search{height:34px; border:1px solid var(--hair); background:var(--card); color:var(--ink); border-radius:9px; font-size:13px}
+  .select{padding:0 30px 0 12px; appearance:none; -webkit-appearance:none; cursor:pointer;
+          background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5l3 3 3-3' fill='none' stroke='%236F7568' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+          background-repeat:no-repeat; background-position:right 10px center}
+  .searchwrap{position:relative; width:210px}
+  .searchwrap svg{position:absolute; left:11px; top:10px; width:14px; height:14px; color:var(--faint)}
+  .search{width:100%; padding:0 12px 0 32px}
+  .search::placeholder{color:var(--faint)}
+
+  .card{background:var(--card); border:1px solid var(--hair); border-radius:16px}
+
+  input[type=checkbox]{width:15px; height:15px; accent-color:var(--green2); margin:0; cursor:pointer; flex:0 0 auto}
+  .btn-primary{background:var(--green); color:#FFFDF8; border:1px solid var(--green); border-radius:10px; padding:8px 18px;
+               font-size:14px; font-weight:500; white-space:nowrap}
+  .btn-primary:hover{filter:brightness(1.12)}
+  .btn-outline{background:transparent; color:var(--ink); border:1px solid rgba(31,59,45,.22); border-radius:10px; padding:8px 16px;
+               font-size:14px; font-weight:500; white-space:nowrap}
+  .btn-outline:hover{border-color:var(--green2)}
+  .btn-sm{padding:6px 13px; font-size:13px; border-radius:9px}
+  .btn-ghost{background:transparent; color:var(--muted); border:0; padding:8px 10px; font-size:13.5px}
+  .btn-ghost:hover{color:var(--ink)}
+  .dots{display:inline-flex; gap:4px}
+  .dots i{width:6px; height:6px; border-radius:50%; background:var(--dot-off); display:block}
+  .dots i.on{background:var(--green2)}
+  .lvl{font-size:12.5px; color:var(--ink); font-variant-numeric:tabular-nums}
+  .status{font-size:12.5px; font-weight:600; color:var(--green2)}
+  .status.back{color:var(--amber)}
+  .lnk{background:none; border:0; color:var(--green2); font-size:13.5px; font-weight:500; padding:4px 6px; border-radius:6px}
+  .lnk:hover{background:var(--active)}
+  .quiet-lnk{background:none; border:0; color:var(--muted); font-size:13.5px; padding:4px 6px; border-radius:6px}
+  .quiet-lnk:hover{color:var(--ink); background:var(--hover)}
+  .comment-view{margin-top:12px; padding:10px 14px; background:var(--amber-bg); border:1px solid var(--amber-line); border-radius:10px; font-size:13px}
+  .comment-view b{font-weight:600; color:var(--amber)}
+  .cbox{margin-top:14px; padding:14px 16px; background:var(--bg); border:1px solid var(--hair); border-radius:12px}
+  .cbox label{display:block; font-size:13px; font-weight:600; margin-bottom:6px}
+  .cbox label span{font-weight:400; color:var(--muted)}
+  .cbox textarea{width:100%; min-height:56px; resize:vertical; border:1px solid var(--hair); border-radius:10px; padding:9px 12px;
+                 background:var(--card); color:var(--ink)}
+  .cbox .crow{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:8px}
+  .cbox .err{font-size:12.5px; color:var(--amber)}
+
+  input[type=checkbox]{width:15px; height:15px; accent-color:var(--green2); margin:0; cursor:pointer; flex:0 0 auto}
+  input[type=checkbox]:disabled{cursor:default; opacity:.45}
+
+  /* selection line above the family cards */
+  .selrow{display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:50px;
+          padding:7px 30px; margin-bottom:16px; background:var(--card); border:1px solid var(--hair); border-radius:14px}
+  .selrow .l{display:flex; align-items:center; gap:14px}
+  .selrow label{display:flex; align-items:center; gap:12px; font-size:13.5px; color:var(--ink); cursor:pointer}
+  .selrow .cnt{font-size:13px; color:var(--muted); padding-left:14px; border-left:1px solid var(--hair)}
+  .selrow.active .cnt{color:var(--ink); font-weight:500}
+  .selrow .r{display:flex; align-items:center; gap:10px}
+  .selrow .clear{background:none; border:0; color:var(--muted); font-size:13.5px; padding:6px 8px; border-radius:8px}
+  .selrow .clear:hover:not(:disabled){color:var(--ink); background:var(--hover)}
+  .selrow .clear:disabled{opacity:.4; cursor:default}
+  .selrow .go{background:var(--green); color:#FFFDF8; border:1px solid var(--green); border-radius:9px; padding:7px 15px; font-size:13.5px; font-weight:500}
+  .selrow .go:hover:not(:disabled){filter:brightness(1.12)}
+  .selrow .go:disabled{background:transparent; color:var(--faint); border-color:var(--hair); cursor:default}
+
+  /* family cards */  .families{display:flex; flex-direction:column; gap:16px}
+  .fam{position:relative; overflow:hidden; padding:24px 30px 24px}
+  .fam.open::before{content:""; position:absolute; left:0; right:0; top:0; height:3px;
+                    background:linear-gradient(90deg,var(--accent-warm) 0%,var(--accent-mid) 45%,var(--green2) 100%)}
+  .fhead{display:flex; align-items:center; justify-content:space-between; gap:24px}
+  .fleft{display:flex; align-items:flex-start; gap:16px; min-width:0}
+  .fleft > input{margin-top:6px}
+  .fchk-sp{width:15px; flex:0 0 auto}
+  .finfo{min-width:0; cursor:pointer}
+  .finfo h2{font-size:20px; font-weight:600; margin:0; letter-spacing:-.3px; line-height:1.25}
+  .fmeta{margin:4px 0 0; font-size:13.5px; color:var(--muted)}
+  .ftech{margin:3px 0 0; font-size:13px; color:var(--faint)}
+  .factions{display:flex; align-items:center; gap:14px; flex:0 0 auto}
+  .toggle{display:inline-flex; align-items:center; gap:7px; background:none; border:0; color:var(--muted); font-size:13.5px; font-weight:500;
+          padding:6px 8px; border-radius:8px; min-width:132px; justify-content:flex-end}
+  .toggle:hover{color:var(--ink); background:var(--hover)}
+  .toggle svg{transition:transform .18s ease}
+  .fam.open .toggle svg{transform:rotate(180deg)}
+  .fdone{font-size:13px; color:var(--muted)}
+
+  .fbody{margin-top:20px; border-top:1px solid var(--hair); animation:fade .18s ease}
+  @keyframes fade{from{opacity:0; transform:translateY(-4px)} to{opacity:1; transform:none}}
+  .frole{padding:18px 0 18px; border-bottom:1px solid var(--hair2)}
+  .frole:last-child{border-bottom:0; padding-bottom:2px}
+  .rtop{display:flex; align-items:center; justify-content:space-between; gap:20px}
+  .rleft{display:flex; align-items:center; gap:16px; min-width:0; flex:1 1 auto}
+  .skills{padding-left:31px}
+  .frole .cbox, .frole .comment-view{margin-left:31px}
+  .rname{display:flex; align-items:baseline; gap:12px; min-width:0}
+  .rname .t{font-size:15px; font-weight:600}
+  .rname .m{font-size:13px; color:var(--muted)}
+  .racts{display:flex; align-items:center; gap:6px; flex:0 0 auto}
+  .skills{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:7px 36px; margin-top:12px}
+  .sk{display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:13.5px; min-width:0}
+  .sk .n{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .sk .n small{font-size:11.5px; color:var(--faint); margin-left:6px}
+  .sk .b{display:flex; align-items:center; gap:9px; flex:0 0 auto}
+  .fempty{padding:48px 24px; text-align:center; color:var(--muted); font-size:14px}
+
+  /* toast */
+  .toast{position:fixed; left:calc(232px + (100vw - 232px)/2); bottom:26px; transform:translateX(-50%); z-index:60;
+         display:flex; align-items:center; gap:18px; background:var(--top); color:#F6F1E4; border-radius:12px; padding:10px 12px 10px 18px;
+         font-size:13.5px; box-shadow:var(--shadow); max-width:640px}
+  .toast button{background:none; border:0; color:#F0C58A; font-weight:600; font-size:13.5px; padding:2px 6px}
+  .toast button:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo" aria-hidden="true">S</span>SkillHorizon</div>
+    <div class="uchip"><span class="av">D&amp;</span><div><div class="nm">Data &amp; Analytics Lead</div><div class="rl">Competency lead</div></div></div>
+  </header>
+
+  <div class="shell">
+    <nav class="side" aria-label="Your practice">
+      <p class="side-label">YOUR PRACTICE</p>
+      <button class="nav" type="button"><span>Home</span></button>
+      <button class="nav" type="button" aria-current="page"><span>Approval queue</span><span class="badge" id="badgeQueue">12</span></button>
+      <button class="nav" type="button"><span>Requests</span><span class="badge">2</span></button>
+      <button class="nav" type="button"><span>Competency roles</span></button>
+      <button class="nav" type="button"><span>Readiness &amp; technology</span></button>
+    </nav>
+
+    <main class="main"><div class="wrap">
+      <div class="head">
+        <div class="htitle"><h1>Approval queue</h1><span class="hcount" id="hcount">12 pending</span></div>
+        <div class="controls">
+          <div class="seg" role="group" aria-label="Show pending or decided roles">
+            <button type="button" data-view="pending" aria-pressed="true">Pending</button>
+            <button type="button" data-view="decided" aria-pressed="false">Decided</button>
+          </div>
+          <select class="select" id="levelSel" aria-label="Filter by level"></select>
+          <select class="select" id="familySel" aria-label="Filter by role family"></select>
+          <div class="searchwrap"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <input class="search" id="searchInp" type="search" placeholder="Search role or skill" aria-label="Search by role or skill"></div>
+        </div>
+      </div>
+
+      <div class="selrow" id="selrow" aria-label="Select roles to approve together"></div>
+      <div class="families" id="families"></div>
+    </div></main>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+
+<script>
+/* ---------- Sample data (fallback when opened offline) ----------
+   Shape mirrors job_roles + job_role_skills: level, role family, track, and each skill with its target benchmark. */
+const K = (skill, target, core) => ({ skill, target, core: core !== false });
+const SAMPLE_QUEUE = {
+  practice: "Data & Analytics",
+  submitted_by: "L&D Team",
+  families: ["Data Engineering", "Analytics & BI", "AI & ML", "Architecture"],
+  roles: [
+    { id: "R-01", name: "Principal Analytics Architect", level: "Principal", family: "Architecture", track: "Analytics Strategy", people: 0, is_new: true,
+      skills: [K("Enterprise data architecture","L5"), K("Cloud data architecture","L5"), K("Logical data modelling","L5"), K("Dimensional modelling","L5"),
+               K("Lakehouse architecture","L4"), K("Metadata management","L4"), K("Data governance framework design","L4"), K("Architecture decision records","L4",false)] },
+    { id: "R-02", name: "Lead Data Engineer", level: "Lead", family: "Data Engineering", track: "Databricks", people: 11,
+      skills: [K("SQL","L4"), K("Python programming","L4"), K("Apache Spark","L4"), K("Databricks","L4"), K("ELT design","L4"), K("Dimensional modelling","L4"),
+               K("Apache Airflow","L3"), K("Data pipeline testing","L3"), K("Git","L3")] },
+    { id: "R-03", name: "Lead Data Architect", level: "Lead", family: "Architecture", track: "Lakehouse", people: 3,
+      skills: [K("Enterprise data architecture","L5"), K("Cloud data architecture","L4"), K("Logical data modelling","L4"), K("Lakehouse architecture","L4"),
+               K("Metadata management","L4"), K("Data mesh","L3"), K("Data contracts","L3")] },
+    { id: "R-04", name: "Senior BI Developer", level: "Senior", family: "Analytics & BI", track: "Microsoft BI", people: 9,
+      skills: [K("Power BI Desktop","L4"), K("Power BI semantic models","L4"), K("DAX","L4"), K("dbt Core","L3"), K("Power Query (M)","L3"),
+               K("SQL","L3"), K("Dashboard design","L3"), K("Power BI row-level security","L3")] },
+    { id: "R-05", name: "Senior Data Engineer", level: "Senior", family: "Data Engineering", track: "Databricks", people: 5,
+      skills: [K("SQL","L4"), K("Python programming","L4"), K("Apache Spark","L4"), K("Databricks","L3"), K("ELT design","L3"), K("Dimensional modelling","L3"),
+               K("Apache Airflow","L3"), K("PostgreSQL","L3")] },
+    { id: "R-06", name: "Senior Data Scientist", level: "Senior", family: "AI & ML", track: "Machine Learning", people: 4,
+      skills: [K("Python programming","L4"), K("pandas","L4"), K("A/B testing","L4"), K("scikit-learn","L3"), K("Supervised learning","L3"),
+               K("Feature engineering","L3"), K("Model evaluation & validation","L3"), K("SQL","L3")] },
+    { id: "R-07", name: "Senior Data Analyst", level: "Senior", family: "Analytics & BI", track: "Power BI", people: 3,
+      skills: [K("Analytical SQL","L4"), K("Data visualisation","L4"), K("Power BI Desktop","L3"), K("Data storytelling","L4"), K("Data wrangling","L3"),
+               K("Descriptive statistics","L4"), K("Diagnostic analytics","L3")] },
+    { id: "R-08", name: "Data Engineer", level: "Mid", family: "Data Engineering", track: "Databricks", people: 6,
+      skills: [K("SQL","L3"), K("Python programming","L3"), K("Apache Spark","L2"), K("Databricks","L3"), K("ELT design","L2"), K("Dimensional modelling","L2"),
+               K("Apache Airflow","L2"), K("Git","L2")] },
+    { id: "R-09", name: "Analytics Engineer", level: "Mid", family: "Data Engineering", track: "dbt", people: 3,
+      skills: [K("SQL","L3"), K("dbt Core","L3"), K("Dimensional modelling","L3"), K("Data pipeline testing","L2"), K("Git","L2"), K("Python programming","L2")] },
+    { id: "R-10", name: "BI Developer", level: "Mid", family: "Analytics & BI", track: "Microsoft BI", people: 4,
+      skills: [K("Power BI Desktop","L3"), K("Power BI semantic models","L3"), K("DAX","L3"), K("Power Query (M)","L2"), K("SQL","L2"),
+               K("Power BI report design","L2"), K("Dashboard design","L2")] },
+    { id: "R-11", name: "Data Analyst", level: "Junior", family: "Analytics & BI", track: "Power BI", people: 5,
+      skills: [K("Analytical SQL","L2"), K("Power BI Desktop","L2"), K("Data visualisation","L1"), K("Data wrangling","L1"), K("Microsoft Excel","L1",false),
+               K("Descriptive statistics","L1")] },
+    { id: "R-12", name: "Data Scientist", level: "Junior", family: "AI & ML", track: "Machine Learning", people: 2,
+      skills: [K("Python programming","L2"), K("pandas","L2"), K("SQL","L1"), K("scikit-learn","L1"), K("Supervised learning","L1"), K("Jupyter notebooks","L1",false)] }
+  ]
+};
+
+/* ---------- API hook ----------
+   In the app:
+     GET  /api/competency-lead/approvals                  -> same shape as SAMPLE_QUEUE
+     POST /api/competency-lead/approvals/{id}/approve
+     POST /api/competency-lead/approvals/{id}/changes      body: { comment }
+     POST /api/competency-lead/approvals/bulk-approve      body: { ids }
+   Filters use job_roles attributes (level, role family) and skill names from job_role_skills.
+   When opened offline (or a call fails) the sample data is used and actions update local state only. */
+async function apiPost(path, body) {
+  if (location.protocol === "file:") return { ok: true, offline: true };
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 2500);
+    const res = await fetch(window.SKILLHORIZON_API.endpoint + path, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}), signal: ctl.signal });
+    clearTimeout(t);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  } catch (err) {
+    return { ok: true, offline: true };
+  }
+}
+window.SKILLHORIZON_API = {
+  endpoint: "/api/competency-lead/approvals",
+  load: async function () {
+    if (location.protocol === "file:") return SAMPLE_QUEUE;
+    try {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 2500);
+      const res = await fetch(this.endpoint, { headers: { Accept: "application/json" }, signal: ctl.signal });
+      clearTimeout(t);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.json();
+    } catch (err) {
+      return SAMPLE_QUEUE;
+    }
+  },
+  approve: (id) => apiPost("/" + encodeURIComponent(id) + "/approve"),
+  requestChanges: (id, comment) => apiPost("/" + encodeURIComponent(id) + "/changes", { comment }),
+  bulkApprove: (ids) => apiPost("/bulk-approve", { ids })
+};
+
+/* ---------- State ---------- */
+let DATA = null;
+const state = {};          // id -> { status: 'pending'|'approved'|'changes', comment }
+const checked = new Set();
+let view = "pending";
+let levelFilter = "all";
+let familyFilter = "all";
+let query = "";
+let activeId = null;
+let commentOpen = false;
+let toastTimer = null;
+
+const LEVELS = [["all","All levels"], ["pl","Principal & Lead"], ["Senior","Senior"], ["Mid","Mid"], ["Junior","Junior"]];
+const LEVEL_NAMES = { L1: "Foundational", L2: "Developing", L3: "Intermediate", L4: "Advanced", L5: "Expert" };
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const role = id => DATA.roles.find(r => r.id === id);
+const isPending = r => state[r.id].status === "pending";
+const pendingRoles = () => DATA.roles.filter(isPending);
+const decidedRoles = () => DATA.roles.filter(r => !isPending(r));
+const inLevel = (r, g) => g === "all" || (g === "pl" ? (r.level === "Principal" || r.level === "Lead") : r.level === g);
+function matchesQuery(r) {
+  const s = query.trim().toLowerCase();
+  if (!s) return true;
+  return r.name.toLowerCase().includes(s) || r.track.toLowerCase().includes(s) || r.skills.some(k => k.skill.toLowerCase().includes(s));
+}
+function visibleRoles() {
+  const base = view === "pending" ? pendingRoles() : decidedRoles();
+  return base.filter(r => inLevel(r, levelFilter) && (familyFilter === "all" || r.family === familyFilter) && matchesQuery(r));
+}
+const assigned = r => r.is_new ? "New · " + r.people + " assigned" : r.people + " assigned";
+const lvlNum = t => parseInt(String(t).replace("L", ""), 10) || 0;
+
+/* ---------- Option C state ---------- */
+const expandedFams = new Set(["Data Engineering"]);   // Data Engineering starts expanded
+let commentFor = null;
+
+const CHEV = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3.5 5.5l3.5 3.5 3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const TECH = { "Python programming": "Python", "Apache Spark": "Spark", "Data governance framework design": "Data Governance" };
+function dots(t) {
+  const n = lvlNum(t);
+  let s = '<span class="dots" aria-hidden="true">';
+  for (let i = 1; i <= 5; i++) s += '<i' + (i <= n ? ' class="on"' : '') + '></i>';
+  return s + '</span>';
+}
+const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+function topTech(roles) {
+  const count = new Map();
+  roles.forEach(r => r.skills.forEach(k => { const n = TECH[k.skill] || k.skill; count.set(n, (count.get(n) || 0) + 1); }));
+  return [...count.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5).map(e => e[0]).join(", ");
+}
+const statusLabel = st => st === "approved" ? "Approved" : "Sent back to L&amp;D";
+
+/* ---------- Toast ---------- */
+function showToast(text, undoIds) {
+  const t = document.getElementById("toast");
+  t.innerHTML = '<span>' + esc(text) + '</span>' + (undoIds ? '<button type="button" id="toastUndo">Undo</button>' : "");
+  t.hidden = false;
+  const u = document.getElementById("toastUndo");
+  if (u) u.onclick = () => undo(undoIds);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 6000);
+}
+function undo(ids) {
+  ids.forEach(id => { state[id] = { status: "pending", comment: "" }; expandedFams.add(role(id).family); });
+  view = "pending";
+  commentFor = null;
+  document.getElementById("toast").hidden = true;
+  render();
+}
+
+/* ---------- Actions ---------- */
+async function approve(id) {
+  await window.SKILLHORIZON_API.approve(id);
+  state[id].status = "approved";
+  checked.delete(id);
+  commentFor = null;
+  render();
+  showToast(role(id).name + " approved and sent to L&D for activation.", [id]);
+}
+async function sendBack(id, comment) {
+  if (!comment.trim()) return false;
+  await window.SKILLHORIZON_API.requestChanges(id, comment.trim());
+  state[id] = { status: "changes", comment: comment.trim() };
+  checked.delete(id);
+  commentFor = null;
+  render();
+  showToast(role(id).name + " sent back to L&D with your comment.", [id]);
+  return true;
+}
+async function approveFamily(fam, ids) {
+  if (!ids.length) return;
+  await window.SKILLHORIZON_API.bulkApprove(ids);
+  ids.forEach(id => { state[id].status = "approved"; checked.delete(id); });
+  commentFor = null;
+  render();
+  showToast(plural(ids.length, "role") + " in " + fam + " approved and sent to L&D for activation.", ids);
+}
+
+/* ---------- Rendering ---------- */
+function renderHeader() {
+  const p = pendingRoles().length;
+  document.getElementById("hcount").textContent = p + " pending" + (decidedRoles().length ? " · " + decidedRoles().length + " decided" : "");
+  const b = document.getElementById("badgeQueue");
+  b.textContent = p; b.hidden = p === 0;
+  document.querySelectorAll("[data-view]").forEach(btn => btn.setAttribute("aria-pressed", String(btn.dataset.view === view)));
+  const base = (view === "pending" ? pendingRoles() : decidedRoles()).filter(r => (familyFilter === "all" || r.family === familyFilter) && matchesQuery(r));
+  document.getElementById("levelSel").innerHTML = LEVELS.map(([g, label]) => '<option value="' + g + '"' + (levelFilter === g ? " selected" : "") + '>' + label +
+    (g === "all" ? "" : " (" + base.filter(r => inLevel(r, g)).length + ")") + '</option>').join("");
+  document.getElementById("familySel").innerHTML = '<option value="all">All families</option>' + DATA.families.map(f => '<option value="' + esc(f) + '"' + (familyFilter === f ? " selected" : "") + '>' + esc(f) + '</option>').join("");
+}
+
+function roleHtml(r) {
+  const st = state[r.id].status;
+  return '<div class="frole" data-role="' + r.id + '">' +
+    '<div class="rtop"><div class="rleft">' +
+      (view === "pending" ? (st === "pending" ? '<input type="checkbox" data-rcheck="' + r.id + '" aria-label="Select ' + esc(r.name) + '"' + (checked.has(r.id) ? " checked" : "") + '>' : '<span class="fchk-sp"></span>') : "") +
+      '<div class="rname"><span class="t">' + esc(r.name) + '</span><span class="m">' + esc(r.level) + ' · ' + esc(r.track) + ' · ' +
+      (r.is_new ? "New · " : "") + assigned(r).replace("New · ", "") + '</span>' +
+      (st !== "pending" ? '<span class="status' + (st === "changes" ? " back" : "") + '">' + statusLabel(st) + '</span>' : "") + '</div></div>' +
+    '<div class="racts">' + (st === "pending"
+      ? (commentFor === r.id ? "" : '<button class="quiet-lnk" type="button" data-changes="' + r.id + '">Ask for changes</button>') +
+        '<button class="btn-outline btn-sm" type="button" data-approve="' + r.id + '">Approve</button>'
+      : '<button class="quiet-lnk" type="button" data-undo="' + r.id + '">Undo decision</button>') + '</div></div>' +
+    '<div class="skills">' + r.skills.map(k => '<div class="sk"><span class="n">' + esc(k.skill) + (k.core ? "" : "<small>Supporting</small>") + '</span>' +
+      '<span class="b">' + dots(k.target) + '<span class="lvl">' + esc(k.target) + '</span></span></div>').join("") + '</div>' +
+    (st === "changes" ? '<div class="comment-view"><b>Your comment to L&amp;D:</b> ' + esc(state[r.id].comment) + '</div>' : "") +
+    (commentFor === r.id && st === "pending" ?
+      '<div class="cbox"><label for="cTxt">What should L&amp;D change? <span>(required)</span></label>' +
+      '<textarea id="cTxt" placeholder="e.g. Please review the benchmark for Apache Spark before resubmitting."></textarea>' +
+      '<div class="crow"><span class="err" id="cErr" hidden>Please add a comment before sending back.</span><span></span>' +
+      '<span style="display:flex;gap:8px"><button class="btn-ghost" type="button" id="cCancel">Cancel</button>' +
+      '<button class="btn-primary" type="button" id="cSend">Send back to L&amp;D</button></span></div></div>' : "") +
+    '</div>';
+}
+
+function renderFamilies() {
+  const vis = visibleRoles();
+  const host = document.getElementById("families");
+  const fams = DATA.families.filter(f => vis.some(r => r.family === f));
+  if (!fams.length) {
+    host.innerHTML = '<section class="card fempty">' + (view === "pending"
+      ? (pendingRoles().length ? "No pending roles match these filters." : "All roles have been decided.")
+      : (decidedRoles().length ? "No decided roles match these filters." : "No decisions yet.")) + '</section>';
+    return;
+  }
+  host.innerHTML = fams.map(f => {
+    const roles = vis.filter(r => r.family === f);
+    const all = DATA.roles.filter(r => r.family === f);
+    const pend = roles.filter(isPending);
+    const people = roles.reduce((s, r) => s + r.people, 0);
+    const open = expandedFams.has(f);
+    const decided = roles.length - pend.length;
+    return '<section class="card fam' + (open ? " open" : "") + '" data-fam="' + esc(f) + '">' +
+      '<div class="fhead"><div class="fleft">' +
+        (view === "pending" ? (pend.length ? '<input type="checkbox" data-fcheck="' + esc(f) + '" aria-label="Select all pending roles in ' + esc(f) + '">' : '<span class="fchk-sp"></span>') : "") +
+        '<div class="finfo" data-famtoggle="' + esc(f) + '">' +
+        '<h2>' + esc(f) + '</h2>' +
+        '<p class="fmeta">' + plural(roles.length, view === "pending" ? "role" : "decided role") + ' · ' + plural(people, "person").replace("persons", "people") + ' assigned' +
+          (view === "pending" && decided ? " · " + decided + " decided" : "") + '</p>' +
+        '<p class="ftech">' + esc(topTech(all)) + '</p></div></div>' +
+      '<div class="factions">' +
+        (view === "pending" ? (pend.length
+          ? '<button class="btn-outline" type="button" data-famapprove="' + esc(f) + '">Approve all (' + pend.length + ')</button>'
+          : '<span class="fdone">All decided</span>') : "") +
+        '<button class="toggle" type="button" data-famtoggle="' + esc(f) + '" aria-expanded="' + open + '">' +
+          (open ? "Hide roles" : "View " + plural(roles.length, "role")) + ' ' + CHEV + '</button>' +
+      '</div></div>' +
+      (open ? '<div class="fbody">' + roles.map(roleHtml).join("") + '</div>' : "") +
+      '</section>';
+  }).join("");
+
+  host.querySelectorAll("[data-famtoggle]").forEach(el => el.onclick = () => {
+    const f = el.dataset.famtoggle;
+    expandedFams.has(f) ? expandedFams.delete(f) : expandedFams.add(f);
+    commentFor = null;
+    renderFamilies();
+  });
+  host.querySelectorAll("[data-famapprove]").forEach(b => b.onclick = () => {
+    const f = b.dataset.famapprove;
+    approveFamily(f, visibleRoles().filter(r => r.family === f && isPending(r)).map(r => r.id));
+  });
+  host.querySelectorAll("[data-fcheck]").forEach(cb => {
+    const f = cb.dataset.fcheck;
+    const pend = vis.filter(r => r.family === f && isPending(r));
+    const n = pend.filter(r => checked.has(r.id)).length;
+    cb.checked = n > 0 && n === pend.length;
+    cb.indeterminate = n > 0 && n < pend.length;
+    cb.onchange = () => { pend.forEach(r => cb.checked ? checked.add(r.id) : checked.delete(r.id)); render(); };
+  });
+  host.querySelectorAll("[data-rcheck]").forEach(cb => cb.onchange = () => {
+    cb.checked ? checked.add(cb.dataset.rcheck) : checked.delete(cb.dataset.rcheck);
+    render();
+  });
+  host.querySelectorAll("[data-approve]").forEach(b => b.onclick = () => approve(b.dataset.approve));
+  host.querySelectorAll("[data-undo]").forEach(b => b.onclick = () => undo([b.dataset.undo]));
+  host.querySelectorAll("[data-changes]").forEach(b => b.onclick = () => {
+    commentFor = commentFor === b.dataset.changes ? null : b.dataset.changes;
+    renderFamilies();
+    const t = document.getElementById("cTxt"); if (t) t.focus();
+  });
+  const cc = document.getElementById("cCancel"); if (cc) cc.onclick = () => { commentFor = null; renderFamilies(); };
+  const cs = document.getElementById("cSend"); if (cs) cs.onclick = () => {
+    const t = document.getElementById("cTxt");
+    if (!t.value.trim()) { document.getElementById("cErr").hidden = false; t.focus(); return; }
+    sendBack(commentFor, t.value);
+  };
+}
+function selectablePending() { return visibleRoles().filter(isPending); }
+function selectedIds() { return selectablePending().filter(r => checked.has(r.id)).map(r => r.id); }
+function renderSelrow() {
+  const el = document.getElementById("selrow");
+  if (view !== "pending") { el.hidden = true; return; }
+  el.hidden = false;
+  const all = selectablePending();
+  const ids = selectedIds();
+  const n = ids.length;
+  const fams = new Set(ids.map(id => role(id).family)).size;
+  el.classList.toggle("active", n > 0);
+  el.innerHTML = '<div class="l"><label><input type="checkbox" id="selAll"' + (all.length ? "" : " disabled") + '> Select all (' + all.length + ')</label>' +
+    '<span class="cnt">' + (n ? plural(n, "role") + " selected across " + plural(fams, "family").replace("familys", "families") : "0 selected") + '</span></div>' +
+    '<div class="r"><button class="clear" type="button" id="clearSel"' + (n ? "" : " disabled") + '>Clear</button>' +
+    '<button class="go" type="button" id="approveSel"' + (n ? "" : " disabled") + '>Approve selected' + (n ? " (" + n + ")" : "") + '</button></div>';
+  const sa = document.getElementById("selAll");
+  sa.checked = all.length > 0 && n === all.length;
+  sa.indeterminate = n > 0 && n < all.length;
+  sa.onchange = () => { all.forEach(r => sa.checked ? checked.add(r.id) : checked.delete(r.id)); render(); };
+  document.getElementById("clearSel").onclick = () => { checked.clear(); render(); };
+  document.getElementById("approveSel").onclick = approveSelected;
+}
+async function approveSelected() {
+  const ids = selectedIds();
+  if (!ids.length) return;
+  const fams = new Set(ids.map(id => role(id).family)).size;
+  await window.SKILLHORIZON_API.bulkApprove(ids);
+  ids.forEach(id => { state[id].status = "approved"; checked.delete(id); });
+  commentFor = null;
+  render();
+  showToast(plural(ids.length, "role") + " across " + plural(fams, "family").replace("familys", "families") + " approved and sent to L&D for activation.", ids);
+}
+function render() { renderHeader(); renderSelrow(); renderFamilies(); }
+
+/* ---------- Controls ---------- */
+document.querySelectorAll("[data-view]").forEach(btn => btn.onclick = () => { view = btn.dataset.view; commentFor = null; checked.clear(); render(); });
+document.getElementById("levelSel").onchange = e => { levelFilter = e.target.value; commentFor = null; render(); };
+document.getElementById("familySel").onchange = e => { familyFilter = e.target.value; commentFor = null; render(); };
+document.getElementById("searchInp").oninput = e => { query = e.target.value; commentFor = null; render(); };
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && commentFor) { commentFor = null; renderFamilies(); }
+});
+
+(async function init() {
+  DATA = await window.SKILLHORIZON_API.load();
+  DATA.roles.forEach(r => state[r.id] = { status: "pending", comment: "" });
+  const p = new URLSearchParams(location.search);
+  if (p.has("expand")) { expandedFams.clear(); if (p.get("expand")) p.get("expand").split("|").forEach(f => expandedFams.add(f)); }
+  if (p.get("view")) view = p.get("view");
+  render();
+  if (p.get("checkfam")) p.get("checkfam").split("|").forEach(f => pendingRoles().filter(r => r.family === f).forEach(r => checked.add(r.id)));
+  if (p.get("check")) p.get("check").split(",").forEach(id => checked.add(id));
+  if (p.get("checkfam") || p.get("check")) render();
+  if (p.get("comment")) { commentFor = p.get("comment"); renderFamilies(); }
+})();
+</script>
+</body>
+</html>
