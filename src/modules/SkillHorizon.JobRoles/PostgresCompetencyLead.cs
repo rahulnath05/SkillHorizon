@@ -24,8 +24,7 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         var ctx = await GetContextAsync(leadId, cancellationToken).ConfigureAwait(false);
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         var queue = await BuildApprovalQueueAsync(connection, ctx, null, null, null, cancellationToken).ConfigureAwait(false);
-        var judgement = queue.Families.SelectMany(f => f.Roles).Where(r => r.NeedsJudgement).ToList();
-        var routine = queue.Families.SelectMany(f => f.Roles).Where(r => !r.NeedsJudgement).ToList();
+        var pendingRoles = queue.Families.SelectMany(f => f.Roles).ToList();
         var affected = queue.Families.Sum(f => f.PeopleAssigned);
         var glance = await BuildGlanceAsync(connection, ctx, cancellationToken).ConfigureAwait(false);
         var tech = await BuildTechnologyAsync(connection, ctx, null, null, null, cancellationToken).ConfigureAwait(false);
@@ -54,9 +53,9 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         return new LeadHomeView(
             new LeadPendingApprovals(
                 queue.Pending,
-                judgement.Count,
-                routine.Count,
-                judgement.Take(3).Select(r => r.RoleTitle).ToList(),
+                0,
+                0,
+                pendingRoles.Take(3).Select(r => r.RoleTitle).ToList(),
                 "L&D Team",
                 affected,
                 openLd,
@@ -178,9 +177,14 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
             ctx.CompetencyId).ConfigureAwait(false);
         var peopleTotal = await ScalarIntAsync(
             connection,
-            "SELECT count(*)::int FROM workforce.person_competency WHERE competency_id = $1",
+            """
+            SELECT count(DISTINCT pc.employee_id)::int
+            FROM workforce.person_competency pc
+            JOIN taxonomy.competency tc ON tc.competency_id = pc.competency_id
+            WHERE lower(tc.display_name) = lower($1)
+            """,
             cancellationToken,
-            ctx.CompetencyId).ConfigureAwait(false);
+            ctx.CompetencyName).ConfigureAwait(false);
         var assigned = await ScalarIntAsync(
             connection,
             """
@@ -191,9 +195,11 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
             """,
             cancellationToken,
             ctx.CompetencyId).ConfigureAwait(false);
+        peopleTotal = Math.Max(peopleTotal, assigned);
+        var unmapped = Math.Max(0, peopleTotal - assigned);
         var readiness = assigned == 0 ? 0m : await AverageReadinessAsync(connection, ctx.CompetencyId, cancellationToken).ConfigureAwait(false);
         var openRequests = await CountOpenRequestsAsync(connection, ctx, cancellationToken).ConfigureAwait(false);
-        return new LeadHomeGlance(activeRoles, assigned, peopleTotal, peopleTotal - assigned, readiness, openRequests);
+        return new LeadHomeGlance(activeRoles, assigned, peopleTotal, unmapped, readiness, openRequests);
     }
 
     private async Task<decimal> AverageReadinessAsync(NpgsqlConnection connection, Guid competencyId, CancellationToken cancellationToken)

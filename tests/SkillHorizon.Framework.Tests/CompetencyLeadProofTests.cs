@@ -30,6 +30,13 @@ public sealed class CompetencyLeadProofTests
         Assert.Equal(HttpStatusCode.OK, home.StatusCode);
         var homeBody = JsonSerializer.Deserialize<JsonElement>(await home.Content.ReadAsStringAsync());
         Assert.True(homeBody.GetProperty("pendingApprovals").GetProperty("total").GetInt32() > 0);
+        var glance = homeBody.GetProperty("glance");
+        var peopleTotal = glance.GetProperty("peopleTotal").GetInt32();
+        var peopleAssigned = glance.GetProperty("peopleAssigned").GetInt32();
+        var unmapped = glance.GetProperty("unmapped").GetInt32();
+        Assert.True(peopleTotal >= peopleAssigned);
+        Assert.True(unmapped >= 0);
+        Assert.Equal(Math.Max(0, peopleTotal - peopleAssigned), unmapped);
 
         var queue = await Send(api, HttpMethod.Get, "/practice/lead/approval-queue", "person-lead", "competency_lead", null);
         Assert.Equal(HttpStatusCode.OK, queue.StatusCode);

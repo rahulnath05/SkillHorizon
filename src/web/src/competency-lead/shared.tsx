@@ -6,6 +6,21 @@ export function greeting(name: string) {
   return `${hello}, ${name}.`;
 }
 
+/** Short display for home metadata (e.g. Today, 8:53 AM). */
+export function formatLeadTimestamp(iso: string | null | undefined): string {
+  if (!iso) return "Today";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "Today";
+  const now = new Date();
+  const sameDay = date.toDateString() === now.toDateString();
+  const time = date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  if (sameDay) return `Today, ${time}`;
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (date.toDateString() === yesterday.toDateString()) return `Yesterday, ${time}`;
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
 export function SkillDots({ level }: { level: number }) {
   return (
     <span className="cl-skill-dots" aria-label={`Level ${level}`}>
