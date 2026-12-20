@@ -21,10 +21,11 @@ export function formatLeadTimestamp(iso: string | null | undefined): string {
   return date.toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-export function SkillDots({ level }: { level: number }) {
+export function SkillDots({ level, max = 5 }: { level: number; max?: number }) {
+  const ranks = Array.from({ length: max }, (_, index) => index + 1);
   return (
     <span className="cl-skill-dots" aria-label={`Level ${level}`}>
-      {[1, 2, 3, 4, 5].map((rank) => (
+      {ranks.map((rank) => (
         <i key={rank} className={rank <= level ? "on" : undefined} />
       ))}
     </span>

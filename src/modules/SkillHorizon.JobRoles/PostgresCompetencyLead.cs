@@ -262,8 +262,17 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
             FROM job_roles.role_variant v
             JOIN job_roles.role_family f ON f.role_family_id = v.role_family_id
             JOIN job_roles.variant_version vv ON vv.variant_version_id = v.working_version_id
-            LEFT JOIN job_roles.role_level lv ON lv.role_family_id = f.role_family_id AND lv.rank = (
-                SELECT min(rank) FROM job_roles.role_level WHERE role_family_id = f.role_family_id)
+            LEFT JOIN LATERAL (
+                SELECT lv2.role_level_id, lv2.level_code
+                FROM job_roles.employee_role_assignment a
+                JOIN job_roles.role_level lv2 ON lv2.role_level_id = a.role_level_id
+                WHERE a.variant_id = v.variant_id AND a.effective_to IS NULL AND NOT a.is_provisional
+                ORDER BY a.effective_from DESC NULLS LAST
+                LIMIT 1
+            ) assigned_lv ON true
+            LEFT JOIN job_roles.role_level lv ON lv.role_level_id = COALESCE(
+                assigned_lv.role_level_id,
+                (SELECT role_level_id FROM job_roles.role_level WHERE role_family_id = f.role_family_id ORDER BY rank LIMIT 1))
             LEFT JOIN job_roles.variant_track vt ON vt.variant_id = v.variant_id AND vt.is_enabled
             LEFT JOIN job_roles.role_track tr ON tr.role_track_id = vt.track_id
             WHERE v.competency_id = $1 AND vv.status = 'in_review'
@@ -297,7 +306,7 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
                 families[row.FamilyId] = bucket;
             }
 
-            var roleTitle = $"{row.FamilyName}";
+            var roleTitle = BuildApprovalRoleTitle(row.FamilyName, row.LevelCode, row.Track);
             var needsJudgement = NeedsJudgement(row.VersionNumber, row.RoleData);
             var skills = await LoadLeadLevelSkillsAsync(connection, row.FamilyId, row.LevelCode, row.VariantId, cancellationToken).ConfigureAwait(false);
             bucket.Roles.Add(new LeadApprovalRole(
@@ -317,20 +326,41 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         var built = families
             .Select(pair => pair.Value.Build(pair.Key))
             .Where(row => familyFilter.Length == 0 || row.Name.Contains(familyFilter, StringComparison.OrdinalIgnoreCase))
-            .Where(row => levelFilter.Length == 0 || row.Roles.Any(role => string.Equals(role.LevelCode, levelFilter, StringComparison.OrdinalIgnoreCase)))
-            .Where(row => needle.Length == 0 || row.Name.Contains(needle, StringComparison.OrdinalIgnoreCase) || row.Roles.Any(r => r.RoleTitle.Contains(needle, StringComparison.OrdinalIgnoreCase)))
+            .Select(row => FilterApprovalFamilyRoles(row, levelFilter, needle))
+            .Where(row => row.Roles.Count > 0)
             .ToList();
-        foreach (var fam in built)
-        {
-            foreach (var role in fam.Roles)
-            {
-                if (levelFilter.Length > 0 && !string.Equals(role.LevelCode, levelFilter, StringComparison.OrdinalIgnoreCase))
-                    continue;
-            }
-        }
 
         var pending = built.Sum(f => f.Roles.Count);
         return new LeadApprovalQueueView(pending, built);
+    }
+
+    private static LeadApprovalFamily FilterApprovalFamilyRoles(LeadApprovalFamily family, string levelFilter, string needle)
+    {
+        var roles = family.Roles.Where(role =>
+            (levelFilter.Length == 0 || string.Equals(role.LevelCode, levelFilter, StringComparison.OrdinalIgnoreCase))
+            && (needle.Length == 0
+                || family.Name.Contains(needle, StringComparison.OrdinalIgnoreCase)
+                || role.RoleTitle.Contains(needle, StringComparison.OrdinalIgnoreCase)
+                || role.Skills.Any(skill => skill.Name.Contains(needle, StringComparison.OrdinalIgnoreCase))));
+        var list = roles.ToList();
+        var tags = list.SelectMany(r => r.Skills.Take(3).Select(s => s.Name)).Distinct(StringComparer.OrdinalIgnoreCase).Take(5).ToList();
+        return family with
+        {
+            Roles = list,
+            RoleCount = list.Count,
+            PeopleAssigned = list.Sum(role => role.Assigned),
+            SkillTags = tags,
+        };
+    }
+
+    private static string BuildApprovalRoleTitle(string familyName, string levelCode, string? track)
+    {
+        var level = string.IsNullOrWhiteSpace(levelCode) ? "Mid" : levelCode.Trim();
+        if (!string.IsNullOrWhiteSpace(track))
+            return $"{familyName} · {track}";
+        if (familyName.Contains(level, StringComparison.OrdinalIgnoreCase))
+            return familyName;
+        return $"{level} {familyName}";
     }
 
     private static bool NeedsJudgement(int versionNumber, string? roleDataJson)
