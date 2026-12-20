@@ -3232,6 +3232,14 @@ export type LeadRequestRow = {
   status: string;
   updatedAt: string;
   linkedRoleId?: string | null;
+  brief?: string | null;
+  note?: string | null;
+  family?: string | null;
+  level?: string | null;
+  track?: string | null;
+  group?: string | null;
+  roles?: string | null;
+  skills?: { name: string; targetLevel: number }[] | null;
 };
 export type LeadPersonRow = {
   employeeId: string;
@@ -3281,6 +3289,36 @@ export function getLeadRequests(params?: { kind?: string; status?: string; q?: s
   if (params?.q) search.set("q", params.q);
   const query = search.toString();
   return readOk(`/api/practice/lead/requests${query ? `?${query}` : ""}`);
+}
+
+export async function createLeadCatalogRequest(body: {
+  flow: string;
+  title: string;
+  family?: string;
+  level?: string;
+  track?: string;
+  group?: string;
+  brief?: string;
+  roles?: string;
+  draft?: boolean;
+  skills?: { name: string; targetLevel: number }[];
+}): Promise<{ requestId: string }> {
+  const response = await postJson("/api/practice/lead/requests", body);
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { requestId: string };
+}
+
+export async function updateLeadCatalogRequest(requestId: string, status: string): Promise<void> {
+  const response = await fetch(`/api/practice/lead/requests/${encodeURIComponent(requestId)}`, {
+    method: "PATCH",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(requestToken ? { RequestVerificationToken: requestToken } : {}),
+    },
+    body: JSON.stringify({ status }),
+  });
+  if (!response.ok && response.status !== 204) throw new Error(await readError(response));
 }
 
 export function getLeadRoles(params?: { level?: string; role?: string; q?: string }): Promise<{ summary: Record<string, number>; families: Record<string, unknown>[] }> {

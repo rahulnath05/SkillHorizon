@@ -12,6 +12,10 @@ public interface ICompetencyLead
 
     Task<LeadRequestsView> GetRequestsAsync(string leadId, string? kind, string? status, string? query, CancellationToken cancellationToken);
 
+    Task<Guid> CreateCatalogRequestAsync(string leadId, LeadCatalogRequestWrite write, CancellationToken cancellationToken);
+
+    Task UpdateCatalogRequestStatusAsync(string leadId, Guid requestId, string status, CancellationToken cancellationToken);
+
     Task<LeadRolesView> GetRolesAsync(string leadId, string? level, string? roleFilter, string? query, CancellationToken cancellationToken);
 
     Task<LeadPeopleView> GetPeopleAsync(
@@ -100,7 +104,28 @@ public sealed record LeadRequestRow(
     string Category,
     string Status,
     DateTimeOffset UpdatedAt,
-    string? LinkedRoleId);
+    string? LinkedRoleId,
+    string? Brief = null,
+    string? Note = null,
+    string? Family = null,
+    string? Level = null,
+    string? Track = null,
+    string? Group = null,
+    string? Roles = null,
+    IReadOnlyList<LeadSkillBenchmark>? Skills = null);
+
+public sealed record LeadCatalogRequestWrite(
+    string Flow,
+    string Title,
+    string? Family,
+    string? Level,
+    string? Track,
+    string? Group,
+    string? Brief,
+    string? Note,
+    string? Roles,
+    IReadOnlyList<LeadSkillBenchmark>? Skills,
+    bool Draft);
 
 public sealed record LeadRolesView(LeadRolesSummary Summary, IReadOnlyList<LeadRoleFamilyCard> Families);
 
