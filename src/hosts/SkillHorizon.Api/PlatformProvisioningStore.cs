@@ -36,9 +36,12 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
                     LIMIT 1
                 ) AS lead_email,
                 (
-                    SELECT count(*)
-                    FROM job_architecture.job_profile AS profile
-                    WHERE profile.competency_code = competency.code
+                    SELECT count(DISTINCT family.code)
+                    FROM job_roles.role_variant AS variant
+                    JOIN job_roles.role_family AS family ON family.role_family_id = variant.role_family_id
+                    JOIN skill_language.competency AS skill_comp ON skill_comp.competency_id = variant.competency_id
+                    WHERE skill_comp.competency_id = competency.competency_id
+                       OR lower(skill_comp.display_name) = lower(competency.display_name)
                 ) AS job_role_count
             FROM taxonomy.competency AS competency
             ORDER BY competency.display_name
@@ -67,25 +70,43 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
         await using var command = new NpgsqlCommand(
             """
             SELECT
-                profile.profile_id,
-                profile.code,
-                profile.display_name,
-                profile.band,
-                profile.competency_code,
-                profile.purpose,
+                level.role_level_id,
+                family.code || '-' || level.level_code AS code,
+                family.name AS display_name,
+                CASE
+                    WHEN btrim(level.designation_band) <> '' THEN level.designation_band
+                    ELSE level.level_code
+                END AS band,
+                competency.code AS competency_code,
+                family.summary AS purpose,
                 COALESCE(
                     (
-                        SELECT array_agg(target.skill_name ORDER BY target.skill_code)
-                        FROM benchmark.version AS version
-                        JOIN benchmark.target AS target ON target.benchmark_version_id = version.benchmark_version_id
-                        WHERE version.job_profile_id = profile.profile_id
-                          AND version.status = 'published'
+                        SELECT array_agg(skill.display_name ORDER BY skill.display_name)
+                        FROM job_roles.role_skill AS role_skill
+                        JOIN skill_language.skill AS skill ON skill.skill_id = role_skill.skill_id
+                        JOIN job_roles.role_skill_target AS target
+                            ON target.role_skill_id = role_skill.role_skill_id
+                           AND target.role_level_id = level.role_level_id
+                        WHERE role_skill.role_family_id = family.role_family_id
+                          AND target.target_level > 0
+                          AND NOT EXISTS (
+                              SELECT 1
+                              FROM job_roles.variant_override AS override
+                              WHERE override.variant_id = variant.variant_id
+                                AND override.role_skill_id = role_skill.role_skill_id
+                                AND override.is_excluded)
                     ),
                     '{}'
                 ) AS skills
-            FROM job_architecture.job_profile AS profile
-            WHERE ($1 = '' OR profile.competency_code = $1)
-            ORDER BY profile.competency_code, profile.band, profile.display_name
+            FROM job_roles.role_variant AS variant
+            JOIN job_roles.role_family AS family ON family.role_family_id = variant.role_family_id
+            JOIN skill_language.competency AS skill_comp ON skill_comp.competency_id = variant.competency_id
+            JOIN taxonomy.competency AS competency
+                ON competency.competency_id = skill_comp.competency_id
+                OR lower(competency.display_name) = lower(skill_comp.display_name)
+            JOIN job_roles.role_level AS level ON level.role_family_id = family.role_family_id
+            WHERE ($1 = '' OR competency.code = $1)
+            ORDER BY competency.code, family.name, level.rank
             """,
             connection);
         command.Parameters.AddWithValue(code);
@@ -106,7 +127,12 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
         return rows;
     }
 
-    public async Task<CompetencyRow> UpdateCompetencyAsync(Guid competencyId, string name, string? code, CancellationToken cancellationToken)
+    public async Task<CompetencyRow> UpdateCompetencyAsync(
+        Guid competencyId,
+        string name,
+        string? code,
+        string leadEmail,
+        CancellationToken cancellationToken)
     {
         if (competencyId == Guid.Empty)
             throw new InvalidOperationException("Choose a competency to update.");
@@ -115,6 +141,8 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
         if (displayName.Length == 0)
             throw new InvalidOperationException("A competency needs a name.");
 
+        var normalizedLead = NormalizeEmail(leadEmail);
+
         var competencyCode = string.IsNullOrWhiteSpace(code)
             ? null
             : Slugify(code.Trim());
@@ -122,7 +150,9 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
             throw new InvalidOperationException("A competency code cannot be empty.");
 
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        await using var command = new NpgsqlCommand(
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        CompetencyRow updated;
+        await using (var command = new NpgsqlCommand(
             competencyCode is null
                 ? """
                   UPDATE taxonomy.competency
@@ -136,23 +166,31 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
                   WHERE competency_id = $1
                   RETURNING competency_id, code, display_name
                   """,
-            connection);
-        command.Parameters.AddWithValue(competencyId);
-        command.Parameters.AddWithValue(displayName);
-        if (competencyCode is not null)
-            command.Parameters.AddWithValue(competencyCode);
+            connection,
+            transaction))
+        {
+            command.Parameters.AddWithValue(competencyId);
+            command.Parameters.AddWithValue(displayName);
+            if (competencyCode is not null)
+                command.Parameters.AddWithValue(competencyCode);
 
-        try
-        {
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-            if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                throw new InvalidOperationException("That competency does not exist.");
-            return new CompetencyRow(reader.GetGuid(0), reader.GetString(1), reader.GetString(2));
+            try
+            {
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    throw new InvalidOperationException("That competency does not exist.");
+                updated = new CompetencyRow(reader.GetGuid(0), reader.GetString(1), reader.GetString(2));
+            }
+            catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation)
+            {
+                throw new InvalidOperationException("That competency code is already in use.");
+            }
         }
-        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation)
-        {
-            throw new InvalidOperationException("That competency code is already in use.");
-        }
+
+        await UpsertSkillLanguageCompetencyAsync(connection, transaction, updated.CompetencyId, updated.DisplayName, cancellationToken).ConfigureAwait(false);
+        await AssignCompetencyLeadAsync(connection, transaction, updated.CompetencyId, updated.Code, normalizedLead, cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return updated;
     }
 
     public async Task<IReadOnlyList<DesignationRow>> ListDesignationsAsync(CancellationToken cancellationToken)
@@ -179,10 +217,12 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
         Guid? competencyId,
         string? workspace,
         string? search,
+        string? designationCode,
         CancellationToken cancellationToken)
     {
         var role = workspace?.Trim() ?? "";
         var query = search?.Trim() ?? "";
+        var designation = designationCode?.Trim().ToLowerInvariant() ?? "";
 
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var command = new NpgsqlCommand(
@@ -210,12 +250,14 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
             LEFT JOIN taxonomy.competency AS competency ON competency.competency_id = link.competency_id
             LEFT JOIN access.workspace_grant AS grant_row ON grant_row.subject_id = person.employee_id
             WHERE person.employee_id <> 'admin'
+              AND person.employment_status = 'active'
               AND ($1::uuid IS NULL OR EXISTS (
                   SELECT 1 FROM workforce.person_competency AS filter_link
                   WHERE filter_link.employee_id = person.employee_id AND filter_link.competency_id = $1))
               AND ($2 = '' OR EXISTS (
                   SELECT 1 FROM access.workspace_grant AS filter_grant
                   WHERE filter_grant.subject_id = person.employee_id AND filter_grant.workspace = $2))
+              AND ($4 = '' OR person.designation_code = $4)
               AND (
                   $3 = ''
                   OR person.email ILIKE '%' || $3 || '%'
@@ -241,6 +283,7 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
         command.Parameters.AddWithValue(competencyId.HasValue ? competencyId.Value : DBNull.Value);
         command.Parameters.AddWithValue(role);
         command.Parameters.AddWithValue(query);
+        command.Parameters.AddWithValue(designation);
 
         var rows = new List<PersonDirectoryRow>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -304,8 +347,6 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
                 throw new InvalidOperationException("That designation is not recognised.");
             if (isLead && !string.Equals(designation, "partner", StringComparison.Ordinal))
                 throw new InvalidOperationException("Competency leads must have the Partner designation.");
-            if (!isLead && string.Equals(designation, "partner", StringComparison.Ordinal))
-                throw new InvalidOperationException("Partner is reserved for competency leads.");
 
             var competencyCode = await PrimaryCompetencyCodeAsync(connection, transaction, id, cancellationToken).ConfigureAwait(false);
             if (competencyCode is null)
@@ -339,11 +380,17 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<CompetencyRow> CreateCompetencyAsync(string name, string? code, CancellationToken cancellationToken)
+    public async Task<CompetencyRow> CreateCompetencyAsync(
+        string name,
+        string? code,
+        string leadEmail,
+        CancellationToken cancellationToken)
     {
         var displayName = name.Trim();
         if (displayName.Length == 0)
             throw new InvalidOperationException("A competency needs a name.");
+
+        var normalizedLead = NormalizeEmail(leadEmail);
 
         var competencyCode = string.IsNullOrWhiteSpace(code) ? Slugify(displayName) : Slugify(code.Trim());
         if (competencyCode.Length == 0)
@@ -375,7 +422,8 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
             }
         }
 
-        await EnsureDesignationProfilesForCompetencyAsync(connection, transaction, competencyCode, displayName, cancellationToken).ConfigureAwait(false);
+        await UpsertSkillLanguageCompetencyAsync(connection, transaction, competencyId, displayName, cancellationToken).ConfigureAwait(false);
+        await AssignCompetencyLeadAsync(connection, transaction, competencyId, competencyCode, normalizedLead, cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return new CompetencyRow(competencyId, competencyCode, displayName);
     }
@@ -399,8 +447,7 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
         var designation = designationCode.Trim().ToLowerInvariant();
         if (designation.Length == 0)
             throw new InvalidOperationException("Choose a designation for this person.");
-        if (string.Equals(designation, "partner", StringComparison.Ordinal))
-            throw new InvalidOperationException("Partner is reserved for competency leads.");
+        var isPartner = string.Equals(designation, "partner", StringComparison.Ordinal);
 
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
@@ -409,9 +456,6 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
             throw new InvalidOperationException("That competency does not exist.");
         if (!await DesignationExistsAsync(connection, transaction, designation, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException("That designation is not recognised.");
-        var competencyCode = await CompetencyCodeAsync(connection, transaction, competencyId, cancellationToken).ConfigureAwait(false);
-        if (competencyCode is null)
-            throw new InvalidOperationException("That competency does not exist.");
         if (await EmailExistsAsync(connection, transaction, normalizedEmail, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException("That email is already in use.");
 
@@ -431,13 +475,14 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
             INSERT INTO workforce.person (
                 employee_id, legal_entity_id, country_code, manager_employee_id, employment_status,
                 personal_learning_assigned, display_name, projected_at, email, designation_code, job_profile_id)
-            VALUES ($1, 'LE-LOCAL', 'ZZ', $2, 'active', true, $3, now(), $4, $5, NULL)
+            VALUES ($1, 'LE-LOCAL', 'ZZ', $2, 'active', $3, $4, now(), $5, $6, NULL)
             """,
             connection,
             transaction))
         {
             insert.Parameters.AddWithValue(employeeId);
             insert.Parameters.AddWithValue((object?)managerId ?? DBNull.Value);
+            insert.Parameters.AddWithValue(!isPartner);
             insert.Parameters.AddWithValue(name);
             insert.Parameters.AddWithValue(normalizedEmail);
             insert.Parameters.AddWithValue(designation);
@@ -799,40 +844,166 @@ public sealed class PlatformProvisioningStore(NpgsqlDataSource dataSource)
         return await byBand.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) as Guid?;
     }
 
-    private static async Task EnsureDesignationProfilesForCompetencyAsync(
+    private static string NormalizeEmail(string email)
+    {
+        var normalized = email.Trim().ToLowerInvariant();
+        if (normalized.Length == 0 || !normalized.Contains('@', StringComparison.Ordinal))
+            throw new InvalidOperationException("A competency lead email is required.");
+        return normalized;
+    }
+
+    private static async Task UpsertSkillLanguageCompetencyAsync(
         NpgsqlConnection connection,
         NpgsqlTransaction transaction,
-        string competencyCode,
-        string competencyName,
+        Guid competencyId,
+        string displayName,
         CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand(
             """
-            INSERT INTO job_architecture.job_profile (
-                profile_id, framework_id, level_id, code, display_name, purpose, band, family_name, competency_code)
-            SELECT
-                gen_random_uuid(),
-                framework.framework_id,
-                level.level_id,
-                $1 || '-' || designation.designation_code,
-                $2 || ' · ' || designation.display_name,
-                'Role for ' || $2 || ' at ' || designation.display_name || ' designation.',
-                designation.display_name,
-                $2,
-                $1
-            FROM job_architecture.framework AS framework
-            CROSS JOIN workforce.designation AS designation
-            JOIN job_architecture.level AS level
-                ON level.framework_id = framework.framework_id
-               AND level.code = designation.designation_code
-            WHERE framework.code = 'demo-ladder'
-            ON CONFLICT (code) DO NOTHING
+            INSERT INTO skill_language.competency (competency_id, display_name)
+            VALUES ($1, $2)
+            ON CONFLICT (competency_id) DO UPDATE SET display_name = EXCLUDED.display_name
             """,
             connection,
             transaction);
-        command.Parameters.AddWithValue(competencyCode);
-        command.Parameters.AddWithValue(competencyName);
-        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        command.Parameters.AddWithValue(competencyId);
+        command.Parameters.AddWithValue(displayName);
+        try
+        {
+            await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            throw new InvalidOperationException("That competency name is already used in the skill catalogue.");
+        }
+    }
+
+    private static async Task AssignCompetencyLeadAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        Guid competencyId,
+        string competencyCode,
+        string leadEmail,
+        CancellationToken cancellationToken)
+    {
+        var employeeId = await FindActiveEmployeeByEmailAsync(connection, transaction, leadEmail, cancellationToken).ConfigureAwait(false);
+        if (employeeId is null)
+            employeeId = await InsertLeadPersonAsync(connection, transaction, leadEmail, cancellationToken).ConfigureAwait(false);
+        if (string.Equals(employeeId, "admin", StringComparison.Ordinal))
+            throw new InvalidOperationException("The admin account cannot be a competency lead.");
+
+        await using (var clear = new NpgsqlCommand(
+            """
+            DELETE FROM workforce.person_competency AS link
+            WHERE link.competency_id = $1
+              AND link.employee_id <> $2
+              AND EXISTS (
+                  SELECT 1 FROM access.workspace_grant AS grant_row
+                  WHERE grant_row.subject_id = link.employee_id
+                    AND grant_row.workspace = 'competency_lead')
+            """,
+            connection,
+            transaction))
+        {
+            clear.Parameters.AddWithValue(competencyId);
+            clear.Parameters.AddWithValue(employeeId);
+            await clear.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        await ReplacePersonCompetencyAsync(connection, transaction, employeeId, competencyId, cancellationToken).ConfigureAwait(false);
+
+        await using (var person = new NpgsqlCommand(
+            """
+            UPDATE workforce.person
+            SET
+                designation_code = 'partner',
+                personal_learning_assigned = false,
+                manager_employee_id = NULL
+            WHERE employee_id = $1 AND employment_status = 'active'
+            """,
+            connection,
+            transaction))
+        {
+            person.Parameters.AddWithValue(employeeId);
+            await person.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        await using (var grant = new NpgsqlCommand(
+            """
+            INSERT INTO access.workspace_grant (grant_id, subject_id, workspace, granted_at)
+            VALUES (gen_random_uuid(), $1, 'competency_lead', now())
+            ON CONFLICT (subject_id, workspace) DO NOTHING
+            """,
+            connection,
+            transaction))
+        {
+            grant.Parameters.AddWithValue(employeeId);
+            await grant.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        await using (var scope = new NpgsqlCommand(
+            """
+            INSERT INTO access.practice_scope (subject_id, practice_code, granted_at)
+            VALUES ($1, $2, now())
+            ON CONFLICT (subject_id, practice_code) DO NOTHING
+            """,
+            connection,
+            transaction))
+        {
+            scope.Parameters.AddWithValue(employeeId);
+            scope.Parameters.AddWithValue(competencyCode.Trim());
+            await scope.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        await RebuildManagementAndGrantsAsync(connection, transaction, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<string> InsertLeadPersonAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        string email,
+        CancellationToken cancellationToken)
+    {
+        var local = email.Split('@')[0];
+        var employeeId = "lead-" + Slugify(local);
+        if (employeeId.Length > 32)
+            employeeId = employeeId[..32];
+        if (await EmployeeIdExistsAsync(connection, transaction, employeeId, cancellationToken).ConfigureAwait(false))
+            employeeId = "lead-" + Guid.NewGuid().ToString("N")[..12];
+
+        var displayName = local.Replace('.', ' ').Replace('-', ' ').Trim();
+        if (displayName.Length == 0)
+            displayName = "Competency lead";
+
+        await using var insert = new NpgsqlCommand(
+            """
+            INSERT INTO workforce.person (
+                employee_id, legal_entity_id, country_code, manager_employee_id, employment_status,
+                personal_learning_assigned, display_name, projected_at, email, designation_code, job_profile_id)
+            VALUES ($1, 'LE-LOCAL', 'ZZ', NULL, 'active', false, $2, now(), $3, 'partner', NULL)
+            """,
+            connection,
+            transaction);
+        insert.Parameters.AddWithValue(employeeId);
+        insert.Parameters.AddWithValue(displayName);
+        insert.Parameters.AddWithValue(email);
+        await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        return employeeId;
+    }
+
+    private static async Task<bool> EmployeeIdExistsAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        string employeeId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            "SELECT 1 FROM workforce.person WHERE employee_id = $1",
+            connection,
+            transaction);
+        command.Parameters.AddWithValue(employeeId);
+        return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is not null;
     }
 
     private static string Slugify(string value) =>

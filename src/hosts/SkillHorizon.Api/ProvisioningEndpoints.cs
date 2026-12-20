@@ -67,12 +67,13 @@ public static class ProvisioningEndpoints
         Guid? competencyId,
         string? workspace,
         string? q,
+        string? designationCode,
         CancellationToken cancellationToken)
     {
         var refused = await RefuseUnless(context, grants, Workspaces.PlatformAdmin, cancellationToken).ConfigureAwait(false);
         if (refused is not null)
             return refused;
-        var people = await store.ListPeopleAsync(competencyId, workspace, q, cancellationToken).ConfigureAwait(false);
+        var people = await store.ListPeopleAsync(competencyId, workspace, q, designationCode, cancellationToken).ConfigureAwait(false);
         return Results.Ok(new { people });
     }
 
@@ -89,7 +90,12 @@ public static class ProvisioningEndpoints
             return refused;
         try
         {
-            var updated = await store.UpdateCompetencyAsync(competencyId, body?.Name ?? "", body?.Code, cancellationToken).ConfigureAwait(false);
+            var updated = await store.UpdateCompetencyAsync(
+                competencyId,
+                body?.Name ?? "",
+                body?.Code,
+                body?.LeadEmail ?? "",
+                cancellationToken).ConfigureAwait(false);
             return Results.Ok(updated);
         }
         catch (InvalidOperationException exception)
@@ -137,7 +143,11 @@ public static class ProvisioningEndpoints
             return refused;
         try
         {
-            var created = await store.CreateCompetencyAsync(body?.Name ?? "", body?.Code, cancellationToken).ConfigureAwait(false);
+            var created = await store.CreateCompetencyAsync(
+                body?.Name ?? "",
+                body?.Code,
+                body?.LeadEmail ?? "",
+                cancellationToken).ConfigureAwait(false);
             return Results.Ok(created);
         }
         catch (InvalidOperationException exception)
@@ -246,7 +256,7 @@ public static class ProvisioningEndpoints
     private static IResult Forbidden(string detail) =>
         Results.Problem(title: "Grant required", detail: detail, statusCode: StatusCodes.Status403Forbidden);
 
-    private sealed record CompetencyBody(string? Name, string? Code);
+    private sealed record CompetencyBody(string? Name, string? Code, string? LeadEmail);
 
     private sealed record PersonBody(string? Email, string? DisplayName, string? ManagerEmail, Guid CompetencyId, string? DesignationCode);
 

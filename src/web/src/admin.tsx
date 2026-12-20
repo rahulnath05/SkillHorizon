@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } f
 import { Navigate, useParams } from "react-router-dom";
 import {
   createAdminCompetency,
+  updateAdminCompetency,
   createAdminPerson,
   exportPersonalMetadata,
   getAdminAudit,
@@ -82,17 +83,24 @@ export function AdminHome() {
   );
 }
 
-function AddCompetencyDialog({
+function CompetencyDialog({
+  title,
   pending,
+  initial,
   onClose,
   onSave,
 }: {
+  title: string;
   pending: boolean;
+  initial?: AdminCompetency;
   onClose: () => void;
-  onSave: (body: { name: string; code: string }) => void;
+  onSave: (body: { name: string; code: string; leadEmail: string }) => void;
 }) {
-  const [name, setName] = useState("");
-  const [code, setCode] = useState("");
+  const [name, setName] = useState(initial?.displayName ?? "");
+  const [code, setCode] = useState(initial?.code ?? "");
+  const [leadEmail, setLeadEmail] = useState(initial?.leadEmail ?? "");
+  const [partners, setPartners] = useState<AdminPerson[] | null>(null);
+  const [partnersProblem, setPartnersProblem] = useState<string | null>(null);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -102,27 +110,70 @@ function AddCompetencyDialog({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  useEffect(() => {
+    void getAdminPeople({ designationCode: "partner" })
+      .then((list) => {
+        setPartners(list);
+        setPartnersProblem(null);
+      })
+      .catch((error: unknown) => {
+        setPartners(null);
+        setPartnersProblem(error instanceof Error ? error.message : "Partners could not be loaded.");
+      });
+  }, []);
+
+  const partnerOptions = useMemo(() => {
+    const list = (partners ?? []).map((row) => ({
+      employeeId: row.employeeId,
+      email: row.email,
+      displayName: row.displayName,
+    }));
+    if (initial?.leadEmail && !list.some((row) => row.email === initial.leadEmail)) {
+      list.unshift({ employeeId: initial.leadEmail, email: initial.leadEmail, displayName: initial.leadEmail });
+    }
+    return list;
+  }, [partners, initial?.leadEmail]);
+
+  useEffect(() => {
+    if (leadEmail || partnerOptions.length === 0) return;
+    setLeadEmail(partnerOptions[0]?.email ?? "");
+  }, [leadEmail, partnerOptions]);
+
+  const canSave = name.trim().length > 0 && leadEmail.trim().length > 0;
+
   return (
     <div className="ld-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="ld-sheet" role="dialog" aria-modal="true" aria-labelledby="add-competency-title">
+      <section className="ld-sheet" role="dialog" aria-modal="true" aria-labelledby="competency-dialog-title">
         <header>
           <div>
             <p>Competency catalogue</p>
-            <h2 id="add-competency-title">Add competency</h2>
+            <h2 id="competency-dialog-title">{title}</h2>
           </div>
           <button type="button" className="close-x" aria-label="Close" onClick={onClose}>×</button>
         </header>
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            onSave({ name, code });
+            onSave({ name, code, leadEmail });
           }}
         >
           <label>Name<input value={name} onChange={(event) => setName(event.target.value)} required autoComplete="off" /></label>
           <label>Code (optional)<input value={code} onChange={(event) => setCode(event.target.value)} placeholder="Derived from the name when empty" autoComplete="off" /></label>
+          <label>Competency lead
+            <select value={leadEmail} required onChange={(event) => setLeadEmail(event.target.value)} disabled={partnerOptions.length === 0}>
+              {partnerOptions.length === 0 ? <option value="">No Partner in the directory</option> : null}
+              {partnerOptions.map((row) => (
+                <option key={row.employeeId || row.email} value={row.email}>{row.displayName} ({row.email})</option>
+              ))}
+            </select>
+          </label>
+          {partnersProblem ? <p className="gate-alert" role="alert">{partnersProblem}</p> : null}
+          {partners && partners.length === 0 ? (
+            <p className="card-note">Add a person with the Partner designation on the People screen, then return here.</p>
+          ) : null}
           <div className="dialog-actions">
             <button type="button" className="outline-btn" onClick={onClose}>Cancel</button>
-            <button type="submit" className="fill-btn" disabled={pending || name.trim().length === 0}>Save competency</button>
+            <button type="submit" className="fill-btn" disabled={pending || !canSave}>Save competency</button>
           </div>
         </form>
       </section>
@@ -139,6 +190,7 @@ function CompetenciesPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [editRow, setEditRow] = useState<AdminCompetency | null>(null);
 
   const load = useCallback(async () => {
     const list = await getAdminCompetencies();
@@ -233,6 +285,7 @@ function CompetenciesPage() {
               <th scope="col">Employees</th>
               <th scope="col">Lead</th>
               <th scope="col">Job roles</th>
+              <th scope="col">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -257,10 +310,13 @@ function CompetenciesPage() {
                     <td>{row.employeeCount ?? 0}</td>
                     <td><span className="inline-mono">{row.leadEmail ?? "—"}</span></td>
                     <td>{row.jobRoleCount ?? 0}</td>
+                    <td>
+                      <button type="button" className="outline-btn" disabled={pending} onClick={() => setEditRow(row)}>Edit</button>
+                    </td>
                   </tr>
                   {open ? (
                     <tr className="admin-nested-row">
-                      <td colSpan={6}>
+                      <td colSpan={7}>
                         <div className="team-scroll admin-nested-scroll">
                         <table className="team-table">
                           <thead>
@@ -268,7 +324,7 @@ function CompetenciesPage() {
                               <th scope="col">Role</th>
                               <th scope="col">Code</th>
                               <th scope="col">Band</th>
-                              <th scope="col">Skills (published benchmark)</th>
+                              <th scope="col">Skills (L&amp;D role)</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -306,14 +362,29 @@ function CompetenciesPage() {
         ) : null}
       </article>
       {addOpen ? (
-        <AddCompetencyDialog
+        <CompetencyDialog
+          title="Add competency"
           pending={pending}
           onClose={() => setAddOpen(false)}
           onSave={(body) => {
             void run(async () => {
-              await createAdminCompetency(body.name, body.code);
+              await createAdminCompetency(body.name, body.leadEmail, body.code);
               setAddOpen(false);
             }, "The competency is stored.");
+          }}
+        />
+      ) : null}
+      {editRow ? (
+        <CompetencyDialog
+          title="Edit competency"
+          pending={pending}
+          initial={editRow}
+          onClose={() => setEditRow(null)}
+          onSave={(body) => {
+            void run(async () => {
+              await updateAdminCompetency(editRow.competencyId, body.name, body.leadEmail, body.code);
+              setEditRow(null);
+            }, "The competency is updated.");
           }}
         />
       ) : null}
@@ -342,7 +413,10 @@ function AddEmployeeDialog({
   onClose: () => void;
   onSave: (body: { email: string; displayName: string; managerEmail: string; competencyId: string; designationCode: string }) => void;
 }) {
-  const employeeDesignations = designations.filter((row) => row.designationCode !== "partner");
+  const employeeDesignations = useMemo(
+    () => [...designations].sort((a, b) => a.rank - b.rank),
+    [designations],
+  );
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [managerEmail, setManagerEmail] = useState("");
