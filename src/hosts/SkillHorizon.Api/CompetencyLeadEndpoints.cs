@@ -14,6 +14,8 @@ public static class CompetencyLeadEndpoints
         app.MapGet("/practice/lead/approval-queue", ApprovalQueue);
         app.MapPost("/practice/lead/approval-queue/decide", Decide);
         app.MapGet("/practice/lead/requests", Requests);
+        app.MapPost("/practice/lead/requests", CreateRequest);
+        app.MapPatch("/practice/lead/requests/{requestId:guid}", UpdateRequest);
         app.MapGet("/practice/lead/roles", Roles);
         app.MapGet("/practice/lead/people", People);
         app.MapGet("/practice/lead/people/{employeeId}", Person);
@@ -151,6 +153,65 @@ public static class CompetencyLeadEndpoints
             return await lead.GetRoleFamilyDetailAsync(leadId, familyId, ctx.CompetencyName, cancellationToken).ConfigureAwait(false);
         }, cancellationToken);
 
+    private static async Task<IResult> CreateRequest(
+        HttpContext context,
+        IGrantCheck grants,
+        ICompetencyLead lead,
+        LeadCatalogRequestBody? body,
+        CancellationToken cancellationToken)
+    {
+        var refused = await Require(context, grants, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        try
+        {
+            var skills = body?.Skills?
+                .Select(row => new LeadSkillBenchmark(row.Name ?? "", row.TargetLevel))
+                .Where(row => row.Name.Length > 0)
+                .ToList();
+            var write = new LeadCatalogRequestWrite(
+                body?.Flow ?? "",
+                body?.Title ?? "",
+                body?.Family,
+                body?.Level,
+                body?.Track,
+                body?.Group,
+                body?.Brief,
+                body?.Note,
+                body?.Roles,
+                skills,
+                body?.Draft ?? false);
+            var id = await lead.CreateCatalogRequestAsync(Subject(context), write, cancellationToken).ConfigureAwait(false);
+            return Results.Ok(new { requestId = id });
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Results.Problem(title: "Request refused", detail: exception.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
+    }
+
+    private static async Task<IResult> UpdateRequest(
+        HttpContext context,
+        IGrantCheck grants,
+        ICompetencyLead lead,
+        Guid requestId,
+        LeadRequestStatusBody? body,
+        CancellationToken cancellationToken)
+    {
+        var refused = await Require(context, grants, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        try
+        {
+            await lead.UpdateCatalogRequestStatusAsync(Subject(context), requestId, body?.Status ?? "", cancellationToken).ConfigureAwait(false);
+            return Results.NoContent();
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Results.Problem(title: "Request refused", detail: exception.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
+    }
+
     private static async Task<IResult> LeadRead<T>(
         HttpContext context,
         IGrantCheck grants,
@@ -183,4 +244,21 @@ public static class CompetencyLeadEndpoints
     private static string Subject(HttpContext context) => context.User.FindFirst("sub")?.Value ?? "";
 
     private sealed record LeadDecideBody(IReadOnlyList<Guid>? VariantIds, string? Decision, string? Comment);
+
+    private sealed record LeadCatalogRequestBody(
+        string? Flow,
+        string? Title,
+        string? Family,
+        string? Level,
+        string? Track,
+        string? Group,
+        string? Brief,
+        string? Note,
+        string? Roles,
+        bool Draft,
+        IReadOnlyList<LeadCatalogSkillBody>? Skills);
+
+    private sealed record LeadCatalogSkillBody(string? Name, int TargetLevel);
+
+    private sealed record LeadRequestStatusBody(string? Status);
 }

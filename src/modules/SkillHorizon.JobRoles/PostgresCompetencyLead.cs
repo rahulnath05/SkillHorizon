@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Npgsql;
+using NpgsqlTypes;
 
 namespace SkillHorizon.JobRoles;
 
@@ -71,6 +73,15 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
 
     public Task<LeadRequestsView> GetRequestsAsync(string leadId, string? kind, string? status, string? query, CancellationToken cancellationToken) =>
         WithContext(leadId, (connection, ctx) => BuildRequestsAsync(connection, ctx, kind, status, query, cancellationToken), cancellationToken);
+
+    public Task<Guid> CreateCatalogRequestAsync(string leadId, LeadCatalogRequestWrite write, CancellationToken cancellationToken) =>
+        WithContext(leadId, (connection, ctx) => InsertCatalogRequestAsync(connection, ctx, leadId, write, cancellationToken), cancellationToken);
+
+    public Task UpdateCatalogRequestStatusAsync(string leadId, Guid requestId, string status, CancellationToken cancellationToken) =>
+        WithContext(leadId, async (connection, ctx) =>
+        {
+            await PatchCatalogRequestStatusAsync(connection, ctx, ctx.CompetencyId, requestId, status, cancellationToken).ConfigureAwait(false);
+        }, cancellationToken);
 
     public Task<LeadRolesView> GetRolesAsync(string leadId, string? level, string? roleFilter, string? query, CancellationToken cancellationToken) =>
         WithContext(leadId, (connection, ctx) => BuildRolesAsync(connection, ctx, level, roleFilter, query, cancellationToken), cancellationToken);
@@ -409,6 +420,53 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         return skills;
     }
 
+    private static async Task<IReadOnlyList<LeadSkillBenchmark>> LoadVariantSkillBenchmarksAsync(
+        NpgsqlConnection connection,
+        Guid variantId,
+        CancellationToken cancellationToken)
+    {
+        Guid familyId = Guid.Empty;
+        var levelCode = "Mid";
+        await using (var command = new NpgsqlCommand(
+            """
+            SELECT v.role_family_id,
+                   COALESCE(
+                       (SELECT lv.level_code FROM job_roles.employee_role_assignment a
+                        JOIN job_roles.role_level lv ON lv.role_level_id = a.role_level_id
+                        WHERE a.variant_id = v.variant_id AND a.effective_to IS NULL AND NOT a.is_provisional
+                        ORDER BY a.effective_from DESC NULLS LAST LIMIT 1),
+                       (SELECT level_code FROM job_roles.role_level WHERE role_family_id = v.role_family_id ORDER BY rank LIMIT 1))
+            FROM job_roles.role_variant v
+            WHERE v.variant_id = $1
+            """,
+            connection))
+        {
+            command.Parameters.AddWithValue(variantId);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                familyId = reader.GetGuid(0);
+                if (!reader.IsDBNull(1))
+                    levelCode = reader.GetString(1);
+            }
+        }
+
+        if (familyId == Guid.Empty)
+            return [];
+
+        return await LoadLeadLevelSkillsAsync(connection, familyId, levelCode, variantId, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task WithContext(
+        string leadId,
+        Func<NpgsqlConnection, LeadContext, Task> action,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        var ctx = await ResolveContextAsync(connection, leadId, cancellationToken).ConfigureAwait(false);
+        await action(connection, ctx).ConfigureAwait(false);
+    }
+
     private async Task<LeadRequestsView> BuildRequestsAsync(
         NpgsqlConnection connection,
         LeadContext ctx,
@@ -420,12 +478,29 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         var items = new List<LeadRequestRow>();
         await using (var command = new NpgsqlCommand(
             """
-            SELECT v.variant_id, f.name, vv.status, vv.created_at, vv.created_by
+            SELECT request_id, kind, origin, status, title, payload, updated_at
+            FROM job_roles.lead_catalog_request
+            WHERE competency_id = $1
+            ORDER BY updated_at DESC
+            LIMIT 50
+            """,
+            connection))
+        {
+            command.Parameters.AddWithValue(ctx.CompetencyId);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                items.Add(MapCatalogRequest(reader));
+        }
+
+        var variantRows = new List<(Guid VariantId, string Name, string State, DateTimeOffset Updated, string Code)>();
+        await using (var command = new NpgsqlCommand(
+            """
+            SELECT v.variant_id, f.name, vv.status, coalesce(vv.updated_at, vv.created_at), f.code
             FROM job_roles.role_variant v
             JOIN job_roles.role_family f ON f.role_family_id = v.role_family_id
             JOIN job_roles.variant_version vv ON vv.variant_version_id = COALESCE(v.working_version_id, (
                 SELECT variant_version_id FROM job_roles.variant_version WHERE variant_id = v.variant_id ORDER BY version_number DESC LIMIT 1))
-            WHERE v.competency_id = $1 AND vv.status IN ('draft', 'changes_requested')
+            WHERE v.competency_id = $1 AND vv.status IN ('draft', 'changes_requested', 'in_review')
             ORDER BY vv.updated_at DESC NULLS LAST
             LIMIT 30
             """,
@@ -435,17 +510,37 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                var state = reader.GetString(2);
-                items.Add(new LeadRequestRow(
+                variantRows.Add((
                     reader.GetGuid(0),
-                    "job_role",
                     reader.GetString(1),
-                    string.Equals(reader.GetString(4), ctx.CompetencyName, StringComparison.OrdinalIgnoreCase) ? "lead_draft" : "lead_draft",
-                    ctx.CompetencyName,
-                    state == "changes_requested" ? "With L&D" : "Draft",
-                    reader.IsDBNull(3) ? DateTimeOffset.UtcNow : reader.GetFieldValue<DateTimeOffset>(3),
-                    reader.GetGuid(0).ToString()));
+                    reader.GetString(2),
+                    reader.GetFieldValue<DateTimeOffset>(3),
+                    reader.GetString(4)));
             }
+        }
+
+        foreach (var row in variantRows)
+        {
+            var display = row.State switch
+            {
+                "in_review" => "Ready to review",
+                "changes_requested" => "With L&D",
+                _ => "Draft",
+            };
+            var skills = display == "Ready to review"
+                ? await LoadVariantSkillBenchmarksAsync(connection, row.VariantId, cancellationToken).ConfigureAwait(false)
+                : null;
+            items.Add(new LeadRequestRow(
+                row.VariantId,
+                "job_role",
+                row.Name,
+                "lead_draft",
+                row.Code,
+                display,
+                row.Updated,
+                row.VariantId.ToString(),
+                Note: display == "Ready to review" ? "L&D drafted the role with skills and target benchmarks. Review the draft and add it to your practice, or send it back with comments." : null,
+                Skills: skills));
         }
 
         await using (var command = new NpgsqlCommand(
@@ -465,12 +560,14 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
                 items.Add(new LeadRequestRow(
                     reader.GetGuid(0),
                     "job_role",
-                    reader.GetString(1),
+                    reader.GetString(1).Length > 80 ? reader.GetString(1)[..80] : reader.GetString(1),
                     "lead_requested_ld",
                     ctx.CompetencyName,
                     "With L&D",
                     reader.GetFieldValue<DateTimeOffset>(2),
-                    null));
+                    null,
+                    Brief: reader.GetString(1),
+                    Note: "L&D has received your request and will draft the role and its skills for your review."));
             }
         }
 
@@ -478,12 +575,165 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         var statusFilter = status?.Trim().ToLowerInvariant() ?? "all";
         var needle = query?.Trim() ?? "";
         var filtered = items
-            .Where(row => kindFilter is "all" || (kindFilter.StartsWith("job") && row.Kind == "job_role") || (kindFilter.StartsWith("tech") && row.Kind == "technology"))
-            .Where(row => statusFilter is "all" || row.Status.Replace(" ", "_").Equals(statusFilter, StringComparison.OrdinalIgnoreCase) || row.Status.Equals(statusFilter, StringComparison.OrdinalIgnoreCase))
-            .Where(row => needle.Length == 0 || row.Title.Contains(needle, StringComparison.OrdinalIgnoreCase))
+            .Where(row => kindFilter is "all" or "" || (kindFilter.StartsWith("job") && row.Kind == "job_role") || (kindFilter.StartsWith("tech") && row.Kind == "technology"))
+            .Where(row => MatchesRequestStatus(row.Status, statusFilter))
+            .Where(row => needle.Length == 0 || row.Title.Contains(needle, StringComparison.OrdinalIgnoreCase) || (row.Brief?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false))
+            .OrderByDescending(row => row.UpdatedAt)
             .ToList();
         var open = filtered.Count(row => row.Status is "Draft" or "With L&D" or "Ready to review");
         return new LeadRequestsView(filtered.Count, open, filtered);
+    }
+
+    private static bool MatchesRequestStatus(string displayStatus, string filter)
+    {
+        if (filter is "all" or "") return true;
+        if (filter == "open") return displayStatus is "With L&D" or "Ready to review";
+        if (filter == "draft") return displayStatus == "Draft";
+        if (filter == "completed") return displayStatus == "Added";
+        return displayStatus.Replace(" ", "_", StringComparison.Ordinal).Equals(filter, StringComparison.OrdinalIgnoreCase)
+               || displayStatus.Equals(filter, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static LeadRequestRow MapCatalogRequest(NpgsqlDataReader reader)
+    {
+        var origin = reader.GetString(2);
+        var rawStatus = reader.GetString(3);
+        var title = reader.GetString(4);
+        var payload = reader.IsDBNull(5) ? "{}" : reader.GetFieldValue<object>(5)?.ToString() ?? "{}";
+        using var doc = JsonDocument.Parse(payload);
+        var root = doc.RootElement;
+        string? Read(string name) => root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+        IReadOnlyList<LeadSkillBenchmark>? skills = null;
+        if (root.TryGetProperty("skills", out var skillsNode) && skillsNode.ValueKind == JsonValueKind.Array)
+        {
+            var list = new List<LeadSkillBenchmark>();
+            foreach (var entry in skillsNode.EnumerateArray())
+            {
+                if (entry.ValueKind != JsonValueKind.Array || entry.GetArrayLength() < 2) continue;
+                var skillName = entry[0].GetString() ?? "";
+                var levelLabel = entry[1].GetString() ?? "L3";
+                var level = int.TryParse(levelLabel.TrimStart('L', 'l'), out var parsed) ? parsed : 3;
+                if (skillName.Length > 0) list.Add(new LeadSkillBenchmark(skillName, level));
+            }
+            skills = list;
+        }
+
+        var displayStatus = rawStatus switch
+        {
+            "with_ld" => "With L&D",
+            "review" => "Ready to review",
+            "added" => "Added",
+            _ => "Draft",
+        };
+        return new LeadRequestRow(
+            reader.GetGuid(0),
+            reader.GetString(1),
+            title,
+            origin == "ld" ? "lead_requested_ld" : "lead_draft",
+            Read("family") ?? Read("group") ?? "",
+            displayStatus,
+            reader.GetFieldValue<DateTimeOffset>(6),
+            null,
+            Brief: Read("brief") ?? Read("description"),
+            Note: Read("note"),
+            Family: Read("family"),
+            Level: Read("level"),
+            Track: Read("track"),
+            Group: Read("group"),
+            Roles: Read("roles"),
+            Skills: skills);
+    }
+
+    private async Task<Guid> InsertCatalogRequestAsync(
+        NpgsqlConnection connection,
+        LeadContext ctx,
+        string leadId,
+        LeadCatalogRequestWrite write,
+        CancellationToken cancellationToken)
+    {
+        var title = write.Title.Trim();
+        if (title.Length == 0)
+            throw new InvalidOperationException("A title is required.");
+
+        var flow = write.Flow.Trim().ToLowerInvariant();
+        var (kind, origin, status) = flow switch
+        {
+            "role-self" => ("job_role", "self", write.Draft ? "draft" : "added"),
+            "role-ld" => ("job_role", "ld", "with_ld"),
+            "tech-self" => ("technology", "self", "added"),
+            "tech-ld" => ("technology", "ld", "with_ld"),
+            _ => throw new InvalidOperationException("That request type is not recognised."),
+        };
+
+        if (flow is "role-ld" or "tech-ld" && string.IsNullOrWhiteSpace(write.Brief))
+            throw new InvalidOperationException("Add a short brief for L&D.");
+
+        var payload = JsonSerializer.Serialize(new
+        {
+            family = write.Family,
+            level = write.Level,
+            track = write.Track,
+            group = write.Group,
+            brief = write.Brief,
+            description = write.Brief,
+            note = flow switch
+            {
+                "role-ld" => "L&D has received your request and will draft the role and its skills for your review.",
+                "tech-ld" => "L&D has received your request and will review it.",
+                _ => write.Note,
+            },
+            roles = write.Roles,
+            skills = write.Skills?.Select(skill => new[] { skill.Name, $"L{skill.TargetLevel}" }).ToList(),
+        });
+
+        var id = Guid.NewGuid();
+        await using var command = new NpgsqlCommand(
+            """
+            INSERT INTO job_roles.lead_catalog_request (
+                request_id, competency_id, raised_by, kind, origin, status, title, payload, created_at, updated_at)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, now(), now())
+            """,
+            connection);
+        command.Parameters.AddWithValue(id);
+        command.Parameters.AddWithValue(ctx.CompetencyId);
+        command.Parameters.AddWithValue(leadId);
+        command.Parameters.AddWithValue(kind);
+        command.Parameters.AddWithValue(origin);
+        command.Parameters.AddWithValue(status);
+        command.Parameters.AddWithValue(title);
+        command.Parameters.AddWithValue(NpgsqlDbType.Jsonb, payload);
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        return id;
+    }
+
+    private static async Task PatchCatalogRequestStatusAsync(
+        NpgsqlConnection connection,
+        LeadContext ctx,
+        Guid competencyId,
+        Guid requestId,
+        string status,
+        CancellationToken cancellationToken)
+    {
+        var normalized = status.Trim().ToLowerInvariant() switch
+        {
+            "added" or "approve" => "added",
+            "with_ld" or "send_back" => "with_ld",
+            "review" => "review",
+            "draft" => "draft",
+            _ => throw new InvalidOperationException("That status is not recognised."),
+        };
+        await using var command = new NpgsqlCommand(
+            """
+            UPDATE job_roles.lead_catalog_request
+            SET status = $3, updated_at = now()
+            WHERE request_id = $1 AND competency_id = $2
+            """,
+            connection);
+        command.Parameters.AddWithValue(requestId);
+        command.Parameters.AddWithValue(competencyId);
+        command.Parameters.AddWithValue(normalized);
+        if (await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 0)
+            throw new InvalidOperationException("That request was not found.");
     }
 
     private async Task<LeadRolesView> BuildRolesAsync(

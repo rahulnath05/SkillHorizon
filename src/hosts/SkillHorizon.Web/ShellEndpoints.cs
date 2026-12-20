@@ -237,6 +237,8 @@ public static class ShellEndpoints
         app.MapGet("/api/practice/lead/approval-queue", (Delegate)PracticeLeadApprovalQueue);
         app.MapPost("/api/practice/lead/approval-queue/decide", (Delegate)PracticeLeadDecide);
         app.MapGet("/api/practice/lead/requests", (Delegate)PracticeLeadRequests);
+        app.MapPost("/api/practice/lead/requests", (Delegate)PracticeLeadCreateRequest);
+        app.MapPatch("/api/practice/lead/requests/{requestId:guid}", (Delegate)PracticeLeadUpdateRequest);
         app.MapGet("/api/practice/lead/roles", (Delegate)PracticeLeadRoles);
         app.MapGet("/api/practice/lead/people", (Delegate)PracticeLeadPeople);
         app.MapGet("/api/practice/lead/people/{employeeId}", (Delegate)PracticeLeadPerson);
@@ -2047,6 +2049,12 @@ public static class ShellEndpoints
 
     private static Task<IResult> PracticeLeadRequests(HttpContext http) =>
         Proxy(http, HttpMethod.Get, "practice/lead/requests" + QuerySuffix(http), null);
+
+    private static async Task<IResult> PracticeLeadCreateRequest(HttpContext http) =>
+        await Proxy(http, HttpMethod.Post, "practice/lead/requests", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+
+    private static async Task<IResult> PracticeLeadUpdateRequest(HttpContext http, Guid requestId) =>
+        await Proxy(http, HttpMethod.Patch, $"practice/lead/requests/{requestId}", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
 
     private static Task<IResult> PracticeLeadRoles(HttpContext http) =>
         Proxy(http, HttpMethod.Get, "practice/lead/roles" + QuerySuffix(http), null);

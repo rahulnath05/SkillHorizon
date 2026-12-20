@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillHorizon · Competency Lead · Requests</title>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#F6F1E4; --card:#FFFDF8; --green:#1F3B2D; --green2:#2E5442;
+    --ink:#1F2A24; --muted:#6F7568; --faint:#9A9C8E;
+    --hair:rgba(31,59,45,.10); --hair2:rgba(31,59,45,.07);
+    --amber:#8A5A12; --amber-bg:#F6EBD3; --amber-line:#E6D3A8;
+    --top:#142A20; --side:#1F3B2D; --side-on:#2E5442; --side-ink:#F6F1E4;
+    --soft:#F3EEE0; --active:rgba(31,59,45,.06); --hover:rgba(31,59,45,.03);
+    --seg:#EFE9DA; --dot-off:rgba(31,59,45,.16);
+    --accent-warm:#E08A2E; --accent-mid:#C9B27A;
+    --shadow:0 14px 36px rgba(20,42,32,.16);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#121C17; --card:#1A2821; --green:#3A6A52; --green2:#9CC3AC;
+      --ink:#ECE7DA; --muted:#A8AC9E; --faint:#7F8578;
+      --hair:rgba(236,231,218,.10); --hair2:rgba(236,231,218,.06);
+      --amber:#E2B36A; --amber-bg:#3A3020; --amber-line:#5A4A2C;
+      --top:#0C1712; --side:#16261E; --side-on:#2E5442; --side-ink:#F1ECDF;
+      --soft:#21332A; --active:rgba(236,231,218,.07); --hover:rgba(236,231,218,.035);
+      --seg:#16241D; --dot-off:rgba(236,231,218,.18);
+      --accent-warm:#E2A04E; --accent-mid:#8F8A5E;
+      --shadow:0 14px 36px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased}
+  button,a,input,textarea,select{font:inherit; color:inherit}
+  button{cursor:pointer}
+  [hidden]{display:none !important}
+  :focus-visible{outline:2px solid var(--accent-warm); outline-offset:2px}
+
+  /* top */
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:16px;
+          height:52px; padding:0 24px; background:var(--top); color:#F6F1E4}
+  .topbar .brand{display:flex; align-items:center; gap:9px; font-weight:600; font-size:15px}
+  .topbar .logo{width:22px; height:22px; border-radius:6px; background:#E08A2E; display:inline-flex;
+                align-items:center; justify-content:center; color:#142A20; font-size:12px; font-weight:700}
+  .uchip{display:flex; align-items:center; gap:9px; background:rgba(255,255,255,.06);
+         border:1px solid rgba(246,241,228,.14); border-radius:999px; padding:4px 14px 4px 4px}
+  .uchip .av{width:28px; height:28px; border-radius:50%; background:#BFD8C8; color:#1F3B2D;
+             display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; letter-spacing:-.2px}
+  .uchip .nm{font-size:13px; font-weight:600; line-height:1.15; white-space:nowrap}
+  .uchip .rl{font-size:11px; color:#C9D3C9; line-height:1.15}
+
+  /* side navigation */
+  .shell{display:flex; min-height:calc(100vh - 52px)}
+  .side{flex:0 0 232px; background:var(--side); color:var(--side-ink); padding:26px 16px}
+  .side-label{font-size:11px; letter-spacing:.8px; color:#B9C6BB; margin:0 12px 12px; font-weight:600}
+  .nav{display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; text-align:left; border:0;
+       border-radius:8px; padding:10px 12px; margin-bottom:4px; background:transparent; color:var(--side-ink);
+       font-size:14px; font-weight:500; opacity:.86}
+  .nav:hover{background:rgba(255,255,255,.06); opacity:1}
+  .nav[aria-current="page"]{background:var(--side-on); opacity:1; font-weight:600}
+  .badge{min-width:22px; height:20px; padding:0 7px; border-radius:999px; display:inline-flex; align-items:center;
+         justify-content:center; font-size:11.5px; font-weight:600; background:rgba(246,241,228,.12);
+         color:#E9E4D6; font-variant-numeric:tabular-nums}
+
+  .main{flex:1 1 auto; min-width:0; padding:30px 44px 28px; display:flex; flex-direction:column}
+  .wrap{max-width:1160px; width:100%; margin:0 auto; flex:1 1 auto; display:flex; flex-direction:column; min-height:0}
+
+  /* single header line */
+  .head{display:flex; align-items:center; justify-content:space-between; gap:24px; margin-bottom:20px}
+  .htitle{display:flex; align-items:baseline; gap:12px}
+  h1{font-size:28px; line-height:1.15; font-weight:600; margin:0; letter-spacing:-.5px}
+  .hcount{font-size:13.5px; color:var(--muted)}
+  .controls{display:flex; align-items:center; gap:10px}
+  .seg{display:inline-flex; background:var(--seg); border-radius:9px; padding:3px; gap:2px}
+  .seg button{border:0; background:transparent; color:var(--muted); font-size:13px; font-weight:500; padding:4px 12px; border-radius:7px}
+  .seg button[aria-pressed="true"]{background:var(--card); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(31,59,45,.10)}
+  .select, .search{height:34px; border:1px solid var(--hair); background:var(--card); color:var(--ink); border-radius:9px; font-size:13px}
+  .select{padding:0 30px 0 12px; appearance:none; -webkit-appearance:none; cursor:pointer;
+          background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5l3 3 3-3' fill='none' stroke='%236F7568' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+          background-repeat:no-repeat; background-position:right 10px center}
+  .searchwrap{position:relative; width:210px}
+  .searchwrap svg{position:absolute; left:11px; top:10px; width:14px; height:14px; color:var(--faint)}
+  .search{width:100%; padding:0 12px 0 32px}
+  .search::placeholder{color:var(--faint)}
+
+  .card{background:var(--card); border:1px solid var(--hair); border-radius:16px}
+
+  .topbar .right{display:flex; align-items:center; gap:18px}
+  .signout{background:none; border:0; color:#E6E2D5; font-size:13px; padding:6px 4px}
+  .signout:hover{color:#FFFDF8; text-decoration:underline}
+
+  .btn-primary{background:var(--green); color:#FFFDF8; border:1px solid var(--green); border-radius:10px; padding:8px 18px;
+               font-size:14px; font-weight:500; white-space:nowrap}
+  .btn-primary:hover{filter:brightness(1.12)}
+  .btn-outline{background:transparent; color:var(--ink); border:1px solid rgba(31,59,45,.22); border-radius:10px; padding:8px 16px;
+               font-size:14px; font-weight:500; white-space:nowrap}
+  .btn-outline:hover{border-color:var(--green2)}
+  .btn-ghost{background:transparent; color:var(--muted); border:0; padding:8px 10px; font-size:13.5px}
+  .btn-ghost:hover{color:var(--ink)}
+  .lnk{background:none; border:0; color:var(--green2); font-size:13.5px; font-weight:500; padding:4px 6px; border-radius:6px; white-space:nowrap}
+  .lnk:hover{background:var(--active)}
+
+  /* page header */
+  .phead{margin-bottom:24px}
+  .phead h1{font-size:28px; line-height:1.15; font-weight:600; margin:0; letter-spacing:-.5px}
+  .phead p{margin:8px 0 0; font-size:14.5px; color:var(--muted)}
+
+  /* creation cards */
+  .create{display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:40px}
+  .ccard{position:relative; overflow:hidden; padding:26px 30px 26px}
+  .ccard::before{content:""; position:absolute; left:0; right:0; top:0; height:3px;
+                 background:linear-gradient(90deg,var(--accent-warm) 0%,var(--accent-mid) 45%,var(--green2) 100%)}
+  .ccard h2{font-size:20px; font-weight:600; margin:0; letter-spacing:-.3px}
+  .ccard p{margin:6px 0 20px; font-size:14px; color:var(--muted)}
+  .ccard .btns{display:flex; gap:10px}
+
+  /* requests list */
+  .lhead{display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:14px}
+  .lhead h2{font-size:18px; font-weight:600; margin:0; letter-spacing:-.2px; display:flex; align-items:baseline; gap:10px}
+  .lhead h2 span{font-size:13px; font-weight:400; color:var(--muted)}
+  .filters{display:flex; align-items:center; gap:10px}
+  .seg{display:inline-flex; background:var(--seg); border-radius:9px; padding:3px; gap:2px}
+  .seg button{border:0; background:transparent; color:var(--muted); font-size:13px; font-weight:500; padding:4px 12px; border-radius:7px}
+  .seg button[aria-pressed="true"]{background:var(--card); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(31,59,45,.10)}
+  .select, .search{height:34px; border:1px solid var(--hair); background:var(--card); color:var(--ink); border-radius:9px; font-size:13px}
+  .select{padding:0 30px 0 12px; appearance:none; -webkit-appearance:none; cursor:pointer;
+          background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5l3 3 3-3' fill='none' stroke='%236F7568' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+          background-repeat:no-repeat; background-position:right 10px center}
+  .searchwrap{position:relative; width:200px}
+  .searchwrap svg{position:absolute; left:11px; top:10px; width:14px; height:14px; color:var(--faint)}
+  .search{width:100%; padding:0 12px 0 32px}
+  .search::placeholder{color:var(--faint)}
+
+  .list{overflow:hidden}
+  .lrow{display:grid; grid-template-columns:minmax(0,1fr) 150px 130px; align-items:center; gap:20px; padding:17px 28px;
+        border-bottom:1px solid var(--hair2); cursor:pointer}
+  .lrow:last-child{border-bottom:0}
+  .lrow:hover{background:var(--hover)}
+  .lrow .t{font-size:15px; font-weight:600; line-height:1.3}
+  .lrow .m{font-size:13px; color:var(--muted); margin-top:3px}
+  .st{font-size:13px; font-weight:500; color:var(--muted); display:inline-flex; align-items:center; gap:8px}
+  .st::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--dot-off)}
+  .st.withld::before{background:var(--accent-mid)}
+  .st.review{color:var(--green2); font-weight:600}
+  .st.review::before{background:var(--green2)}
+  .st.draft::before{background:transparent; box-shadow:inset 0 0 0 1.5px var(--faint)}
+  .st.added::before{background:var(--green2); opacity:.55}
+  .lact{text-align:right}
+  .lempty{padding:44px 24px; text-align:center; color:var(--muted); font-size:14px}
+
+  /* right drawer */
+  .scrim{position:fixed; inset:0; background:rgba(20,42,32,.22); z-index:70; opacity:0; transition:opacity .2s ease}
+  .scrim.on{opacity:1}
+  .drawer{position:fixed; top:0; right:0; bottom:0; width:520px; z-index:80; background:var(--card); border-left:1px solid var(--hair);
+          box-shadow:-18px 0 48px rgba(20,42,32,.14); display:flex; flex-direction:column; transform:translateX(100%); transition:transform .22s ease}
+  .drawer.on{transform:none}
+  @media (prefers-color-scheme: dark){ .scrim{background:rgba(0,0,0,.45)} .drawer{box-shadow:-18px 0 48px rgba(0,0,0,.5)} }
+  .dhead{position:relative; padding:28px 32px 20px; border-bottom:1px solid var(--hair2)}
+  .dhead::before{content:""; position:absolute; left:0; right:0; top:0; height:3px;
+                 background:linear-gradient(90deg,var(--accent-warm) 0%,var(--accent-mid) 45%,var(--green2) 100%)}
+  .dhead .eyebrow{font-size:11.5px; letter-spacing:1.4px; font-weight:600; color:var(--muted); margin:0 0 8px}
+  .dhead h2{font-size:22px; font-weight:600; margin:0; letter-spacing:-.3px; padding-right:36px}
+  .dhead p{margin:6px 0 0; font-size:13.5px; color:var(--muted)}
+  .dclose{position:absolute; top:22px; right:22px; width:32px; height:32px; border-radius:8px; border:0; background:none; color:var(--muted); font-size:20px; line-height:1}
+  .dclose:hover{background:var(--hover); color:var(--ink)}
+  .dbody{flex:1 1 auto; overflow-y:auto; padding:24px 32px 24px}
+  .dfoot{border-top:1px solid var(--hair2); padding:16px 32px; display:flex; justify-content:flex-end; align-items:center; gap:10px}
+  .dfoot .left{margin-right:auto}
+
+  .fld{margin-bottom:18px}
+  .fld label, .lbl{display:block; font-size:13px; font-weight:600; margin-bottom:6px}
+  .fld label span, .lbl span{font-weight:400; color:var(--muted)}
+  .fld input, .fld select, .fld textarea{width:100%; border:1px solid var(--hair); border-radius:10px; background:var(--bg); color:var(--ink);
+          font-size:14px; padding:9px 12px}
+  .fld select{appearance:none; -webkit-appearance:none; cursor:pointer; padding-right:32px;
+          background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5l3 3 3-3' fill='none' stroke='%236F7568' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+          background-repeat:no-repeat; background-position:right 11px center}
+  .fld textarea{min-height:92px; resize:vertical}
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+  .ferr{font-size:12.5px; color:var(--amber); margin-top:6px}
+  .skrows{display:flex; flex-direction:column; gap:8px}
+  .skrow{display:grid; grid-template-columns:minmax(0,1fr) 170px 30px; gap:8px; align-items:center}
+  .skrow input, .skrow select{border:1px solid var(--hair); border-radius:10px; background:var(--bg); color:var(--ink); font-size:14px; padding:8px 12px}
+  .skrow select{appearance:none; -webkit-appearance:none; cursor:pointer; padding-right:30px;
+          background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5l3 3 3-3' fill='none' stroke='%236F7568' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+          background-repeat:no-repeat; background-position:right 10px center}
+  .rm{width:30px; height:30px; border:0; background:none; color:var(--faint); border-radius:8px; font-size:17px}
+  .rm:hover{background:var(--hover); color:var(--ink)}
+  .addrow{margin-top:10px; background:none; border:0; color:var(--green2); font-size:13.5px; font-weight:500; padding:4px 0}
+
+  .kv{display:grid; grid-template-columns:150px minmax(0,1fr); gap:10px 16px; font-size:14px; margin:0 0 22px}
+  .kv dt{color:var(--muted)}
+  .kv dd{margin:0}
+  .note{padding:14px 16px; background:var(--bg); border:1px solid var(--hair); border-radius:12px; font-size:13.5px; margin-bottom:22px}
+  .note b{display:block; font-size:12px; letter-spacing:.6px; font-weight:600; color:var(--muted); margin-bottom:4px}
+  .dsec{font-size:13px; font-weight:600; margin:0 0 8px}
+  table.sk{width:100%; border-collapse:collapse; margin-bottom:8px}
+  table.sk td{padding:9px 0; border-bottom:1px solid var(--hair2); font-size:14px}
+  table.sk tr:last-child td{border-bottom:0}
+  table.sk td.bm{text-align:right; white-space:nowrap}
+  table.sk td.bm span{color:var(--muted)}
+  .dots{display:inline-flex; gap:4px; margin-right:10px; vertical-align:middle}
+  .dots i{width:6px; height:6px; border-radius:50%; background:var(--dot-off); display:block}
+  .dots i.on{background:var(--green2)}
+
+  /* toast */
+  .toast{position:fixed; left:calc(232px + (100vw - 232px)/2); bottom:26px; transform:translateX(-50%); z-index:90;
+         display:flex; align-items:center; gap:18px; background:var(--top); color:#F6F1E4; border-radius:12px; padding:10px 12px 10px 18px;
+         font-size:13.5px; box-shadow:var(--shadow); max-width:640px}
+  .toast button{background:none; border:0; color:#F0C58A; font-weight:600; font-size:13.5px; padding:2px 6px}
+  .toast button:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo" aria-hidden="true">S</span>SkillHorizon</div>
+    <div class="right">
+      <div class="uchip"><span class="av">D&amp;</span><div><div class="nm">Data &amp; Analytics Lead</div><div class="rl">Competency lead</div></div></div>
+      <button class="signout" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="side" aria-label="Your practice">
+      <p class="side-label">YOUR PRACTICE</p>
+      <button class="nav" type="button" data-href="home.html"><span>Home</span></button>
+      <button class="nav" type="button" data-href="approval-queue-option-c.html"><span>Approval queue</span><span class="badge">12</span></button>
+      <button class="nav" type="button" aria-current="page"><span>Requests</span><span class="badge" id="badgeReq">2</span></button>
+      <button class="nav" type="button"><span>Competency roles</span></button>
+      <button class="nav" type="button"><span>Readiness &amp; technology</span></button>
+    </nav>
+
+    <main class="main"><div class="wrap">
+      <div class="phead">
+        <h1>Requests</h1>
+        <p>Add a new job role or technology to your practice — draft it yourself or ask L&amp;D to create it.</p>
+      </div>
+
+      <div class="create">
+        <section class="card ccard" aria-labelledby="c1">
+          <h2 id="c1">New job role</h2>
+          <p>Create a new role or seniority level for your competency.</p>
+          <div class="btns">
+            <button class="btn-primary" type="button" data-flow="role-self">Draft myself</button>
+            <button class="btn-outline" type="button" data-flow="role-ld">Ask L&amp;D to draft</button>
+          </div>
+        </section>
+        <section class="card ccard" aria-labelledby="c2">
+          <h2 id="c2">New technology or tool</h2>
+          <p>Add a new platform, framework, or tool to the skill taxonomy.</p>
+          <div class="btns">
+            <button class="btn-primary" type="button" data-flow="tech-self">Add myself</button>
+            <button class="btn-outline" type="button" data-flow="tech-ld">Ask L&amp;D to add</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="lhead">
+        <h2>Your requests <span id="reqCount"></span></h2>
+        <div class="filters">
+          <div class="seg" role="group" aria-label="Filter by type">
+            <button type="button" data-type="all" aria-pressed="true">All</button>
+            <button type="button" data-type="role" aria-pressed="false">Job roles</button>
+            <button type="button" data-type="tech" aria-pressed="false">Technologies</button>
+          </div>
+          <select class="select" id="statusSel" aria-label="Filter by status">
+            <option value="all">All statuses</option>
+            <option value="open">Open</option>
+            <option value="draft">Draft</option>
+            <option value="completed">Completed</option>
+          </select>
+          <div class="searchwrap"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <input class="search" id="searchInp" type="search" placeholder="Search requests" aria-label="Search requests"></div>
+        </div>
+      </div>
+
+      <section class="card list" id="list" aria-label="Your requests"></section>
+    </div></main>
+  </div>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden></aside>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+
+/* ---------- Sample data (fallback when opened offline) ---------- */
+const SAMPLE_REQUESTS = [
+  { id: "Q-01", name: "Microsoft Fabric", type: "tech", origin: "ld", group: "Data platforms", updated: "Updated 2 days ago",
+    status: "withld", brief: "Add Microsoft Fabric as a data platform so teams moving workloads from Synapse can be assessed on it.",
+    note: "L&D is checking where Fabric fits in the Data platforms group and which roles should include it. You will be notified when it is ready." },
+  { id: "Q-02", name: "Principal Analytics Engineer", type: "role", origin: "ld", family: "Analytics & BI", level: "Principal", track: "dbt",
+    updated: "Updated yesterday", status: "review",
+    brief: "A principal-level analytics engineering role to lead modelling standards across the practice.",
+    note: "L&D drafted the role with 7 skills and target benchmarks. Review the draft and add it to your practice, or send it back with comments.",
+    skills: [["Analytics engineering leadership","L5"],["dbt Core","L5"],["Dimensional modelling","L5"],["Data modelling standards","L4"],["SQL","L4"],["Data quality & testing","L4"],["Stakeholder communication","L4"]] },
+  { id: "Q-03", name: "Apache Iceberg", type: "tech", origin: "self", group: "Data platforms", updated: "Saved 3 days ago",
+    status: "draft", brief: "Open table format used for lakehouse tables.", roles: "Lead Data Engineer, Senior Data Engineer" },
+  { id: "Q-04", name: "Lead GenAI Engineer", type: "role", origin: "self", family: "AI & ML", level: "Lead", track: "Generative AI",
+    updated: "Added 1 week ago", status: "added", brief: "Leads delivery of generative AI solutions for the practice.",
+    skills: [["LLM application design","L4"],["Prompt engineering","L4"],["Python programming","L4"],["Retrieval-augmented generation","L4"],["Model evaluation & validation","L3"]] },
+  { id: "Q-05", name: "dbt Mesh", type: "tech", origin: "ld", group: "Data engineering", updated: "Added 2 weeks ago",
+    status: "added", brief: "Cross-project dbt collaboration pattern requested for larger analytics engineering teams.",
+    note: "Added to the Data engineering group by L&D." }
+];
+
+/* ---------- API hook ----------
+   In the app:
+     GET  /api/competency-lead/requests
+     POST /api/competency-lead/requests/roles/draft
+     POST /api/competency-lead/requests/roles/ask-ld
+     POST /api/competency-lead/requests/technologies
+     POST /api/competency-lead/requests/technologies/ask-ld
+   When opened offline (or a call fails) the sample data is used and changes stay local. */
+async function apiCall(path, body) {
+  if (location.protocol === "file:") return { ok: true, offline: true };
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 2500);
+    const res = await fetch(window.SkillHorizonRequestsAPI.endpoint + path, body === undefined
+      ? { headers: { Accept: "application/json" }, signal: ctl.signal }
+      : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
+    clearTimeout(t);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  } catch (err) {
+    return { ok: true, offline: true };
+  }
+}
+window.SkillHorizonRequestsAPI = {
+  endpoint: "/api/competency-lead/requests",
+  listRequests: async function () {
+    const r = await apiCall("");
+    return r && Array.isArray(r.requests) ? r.requests : SAMPLE_REQUESTS.map(x => ({ ...x }));
+  },
+  createRoleDraft: (payload) => apiCall("/roles/draft", payload),
+  requestLdRole: (payload) => apiCall("/roles/ask-ld", payload),
+  addTechnology: (payload) => apiCall("/technologies", payload),
+  requestLdTechnology: (payload) => apiCall("/technologies/ask-ld", payload)
+};
+
+/* ---------- State ---------- */
+let ITEMS = [];
+let typeFilter = "all";
+let statusFilter = "all";
+let query = "";
+let drawerMode = null;     // flow key or "detail"
+let drawerItem = null;
+let skillRows = [];
+let toastTimer = null;
+let nextId = 100;
+
+const FAMILIES = ["Data Engineering", "Analytics & BI", "AI & ML", "Architecture"];
+const LEVELS = ["Junior", "Mid", "Senior", "Lead", "Principal"];
+const GROUPS = ["Data platforms", "BI & visualization", "AI & ML frameworks", "Cloud & orchestration"];
+const BENCH = [["L1","Foundational"],["L2","Developing"],["L3","Intermediate"],["L4","Advanced"],["L5","Expert"]];
+const STATUS = {
+  withld: { label: "With L&D", group: "open", cls: "withld" },
+  review: { label: "Ready to review", group: "open", cls: "review" },
+  draft:  { label: "Draft", group: "draft", cls: "draft" },
+  added:  { label: "Added", group: "completed", cls: "added" }
+};
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const opts = (arr, sel) => arr.map(v => '<option' + (v === sel ? " selected" : "") + '>' + esc(v) + '</option>').join("");
+const isOpen = it => STATUS[it.status].group === "open";
+
+function metaLine(it) {
+  const parts = [it.type === "role" ? "Job role" : "Technology", it.origin === "ld" ? "Requested from L&D" : "Drafted by you"];
+  if (it.type === "role") parts.push([it.family, it.level].filter(Boolean).join(" · "));
+  else if (it.group) parts.push(it.group);
+  parts.push(it.updated);
+  return parts.filter(Boolean).map(esc).join(" · ");
+}
+function actionLabel(it) {
+  if (it.status === "review") return "Review";
+  if (it.status === "draft") return "Continue draft";
+  return "View";
+}
+
+/* ---------- List ---------- */
+function visibleItems() {
+  const q = query.trim().toLowerCase();
+  return ITEMS.filter(it =>
+    (typeFilter === "all" || it.type === typeFilter) &&
+    (statusFilter === "all" || STATUS[it.status].group === statusFilter) &&
+    (!q || it.name.toLowerCase().includes(q) || metaLine(it).toLowerCase().includes(q)));
+}
+function renderCounts() {
+  const open = ITEMS.filter(isOpen).length;
+  const b = document.getElementById("badgeReq");
+  b.textContent = open; b.hidden = open === 0;
+  document.getElementById("reqCount").textContent = ITEMS.length + " total · " + open + " open";
+}
+function renderList() {
+  const vis = visibleItems();
+  const list = document.getElementById("list");
+  if (!vis.length) { list.innerHTML = '<div class="lempty">No requests match these filters.</div>'; return; }
+  list.innerHTML = vis.map(it => {
+    const s = STATUS[it.status];
+    return '<div class="lrow" data-id="' + it.id + '" tabindex="0" role="button" aria-label="Open ' + esc(it.name) + '">' +
+      '<div><div class="t">' + esc(it.name) + '</div><div class="m">' + metaLine(it) + '</div></div>' +
+      '<div><span class="st ' + s.cls + '">' + s.label + '</span></div>' +
+      '<div class="lact"><button class="lnk" type="button" data-open="' + it.id + '">' + actionLabel(it) + ' →</button></div>' +
+      '</div>';
+  }).join("");
+  list.querySelectorAll(".lrow").forEach(row => {
+    const open = () => openDetail(row.dataset.id);
+    row.onclick = open;
+    row.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
+  });
+}
+function render() {
+  document.querySelectorAll("[data-type]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.type === typeFilter)));
+  renderCounts();
+  renderList();
+}
+
+/* ---------- Toast ---------- */
+function showToast(text, undoFn) {
+  const t = document.getElementById("toast");
+  t.innerHTML = '<span>' + esc(text) + '</span>' + (undoFn ? '<button type="button" id="toastUndo">Undo</button>' : "");
+  t.hidden = false;
+  const u = document.getElementById("toastUndo");
+  if (u) u.onclick = () => { undoFn(); t.hidden = true; };
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 6000);
+}
+
+/* ---------- Drawer ---------- */
+const drawer = document.getElementById("drawer");
+const scrim = document.getElementById("scrim");
+function showDrawer() {
+  scrim.hidden = false; drawer.hidden = false;
+  requestAnimationFrame(() => { scrim.classList.add("on"); drawer.classList.add("on"); });
+  const f = drawer.querySelector("input, textarea, select");
+  if (f) setTimeout(() => f.focus(), 240);
+}
+function closeDrawer() {
+  scrim.classList.remove("on"); drawer.classList.remove("on");
+  drawerMode = null; drawerItem = null;
+  setTimeout(() => { if (!drawerMode) { scrim.hidden = true; drawer.hidden = true; drawer.innerHTML = ""; } }, 220);
+}
+scrim.onclick = closeDrawer;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && drawerMode) closeDrawer(); });
+
+const head = (eyebrow, title, sub) =>
+  '<div class="dhead"><button class="dclose" type="button" id="dclose" aria-label="Close">×</button>' +
+  '<p class="eyebrow">' + eyebrow + '</p><h2 id="drawerTitle">' + title + '</h2>' + (sub ? '<p>' + sub + '</p>' : "") + '</div>';
+const field = (id, label, inner, hint) =>
+  '<div class="fld"><label for="' + id + '">' + label + (hint ? ' <span>' + hint + '</span>' : "") + '</label>' + inner + '<div class="ferr" id="' + id + 'Err" hidden></div></div>';
+const input = (id, ph) => '<input id="' + id + '" type="text" placeholder="' + esc(ph || "") + '">';
+const select = (id, arr, ph) => '<select id="' + id + '"><option value="">' + ph + '</option>' + opts(arr) + '</select>';
+const area = (id, ph) => '<textarea id="' + id + '" placeholder="' + esc(ph || "") + '"></textarea>';
+
+function skillRowsHtml() {
+  return '<div class="skrows" id="skrows">' + skillRows.map((r, i) =>
+    '<div class="skrow"><input type="text" data-sk="' + i + '" value="' + esc(r.skill) + '" placeholder="Skill name" aria-label="Skill name">' +
+    '<select data-lv="' + i + '" aria-label="Target benchmark">' + BENCH.map(([l, n]) => '<option value="' + l + '"' + (r.level === l ? " selected" : "") + '>' + l + ' · ' + n + '</option>').join("") + '</select>' +
+    '<button class="rm" type="button" data-rm="' + i + '" aria-label="Remove skill">×</button></div>').join("") + '</div>' +
+    '<button class="addrow" type="button" id="addSkill">+ Add skill</button><div class="ferr" id="skillsErr" hidden></div>';
+}
+function bindSkillRows() {
+  drawer.querySelectorAll("[data-sk]").forEach(el => el.oninput = () => { skillRows[+el.dataset.sk].skill = el.value; });
+  drawer.querySelectorAll("[data-lv]").forEach(el => el.onchange = () => { skillRows[+el.dataset.lv].level = el.value; });
+  drawer.querySelectorAll("[data-rm]").forEach(el => el.onclick = () => { skillRows.splice(+el.dataset.rm, 1); refreshSkillRows(); });
+  const add = document.getElementById("addSkill");
+  if (add) add.onclick = () => { skillRows.push({ skill: "", level: "L3" }); refreshSkillRows(); const ins = drawer.querySelectorAll("[data-sk]"); if (ins.length) ins[ins.length - 1].focus(); };
+}
+function refreshSkillRows() {
+  const holder = document.getElementById("skillsBlock");
+  holder.innerHTML = '<div class="lbl">Skills &amp; target benchmarks</div>' + skillRowsHtml();
+  bindSkillRows();
+}
+
+const FLOWS = {
+  "role-self": {
+    eyebrow: "NEW JOB ROLE · DRAFT MYSELF", title: "Draft a new job role", sub: "Save it as a draft, or submit it to add it to your practice.",
+    body: () => field("fTitle", "Role title", input("fTitle", "e.g. Lead Analytics Engineer")) +
+      '<div class="two">' + field("fFamily", "Role family", select("fFamily", FAMILIES, "Choose a family")) +
+      field("fLevel", "Seniority", select("fLevel", LEVELS, "Choose a seniority")) + '</div>' +
+      field("fTrack", "Track or focus", input("fTrack", "e.g. dbt"), "(optional)") +
+      '<div class="fld" id="skillsBlock"><div class="lbl">Skills &amp; target benchmarks</div>' + skillRowsHtml() + '</div>',
+    foot: () => '<button class="btn-ghost left" type="button" id="dCancel">Cancel</button>' +
+      '<button class="btn-outline" type="button" id="saveDraft">Save draft</button>' +
+      '<button class="btn-primary" type="button" id="submitRole">Submit role</button>'
+  },
+  "role-ld": {
+    eyebrow: "NEW JOB ROLE · ASK L&amp;D TO DRAFT", title: "Ask L&D to draft a job role", sub: "L&D will draft the role and skills, then send it back for your review.",
+    body: () => field("fTitle", "Role title", input("fTitle", "e.g. Principal Analytics Engineer")) +
+      '<div class="two">' + field("fFamily", "Role family", select("fFamily", FAMILIES, "Choose a family")) +
+      field("fLevel", "Seniority", select("fLevel", LEVELS, "Choose a seniority")) + '</div>' +
+      field("fTrack", "Target tools or track", input("fTrack", "e.g. dbt, Snowflake")) +
+      field("fBrief", "Short brief for L&D", area("fBrief", "Why is this role needed?")),
+    foot: () => '<button class="btn-ghost left" type="button" id="dCancel">Cancel</button>' +
+      '<button class="btn-primary" type="button" id="sendRole">Send to L&amp;D</button>'
+  },
+  "tech-self": {
+    eyebrow: "NEW TECHNOLOGY OR TOOL · ADD MYSELF", title: "Add a technology or tool", sub: "It will be added to the skill taxonomy for your practice.",
+    body: () => field("fName", "Technology or tool name", input("fName", "e.g. Apache Iceberg")) +
+      field("fGroup", "Skill group", select("fGroup", GROUPS, "Choose a skill group")) +
+      field("fDesc", "Short description", area("fDesc", "What is it, and what is it used for?")) +
+      field("fRoles", "Roles that use it", input("fRoles", "e.g. Lead Data Engineer, Senior Data Engineer"), "(optional)"),
+    foot: () => '<button class="btn-ghost left" type="button" id="dCancel">Cancel</button>' +
+      '<button class="btn-primary" type="button" id="addTech">Add to taxonomy</button>'
+  },
+  "tech-ld": {
+    eyebrow: "NEW TECHNOLOGY OR TOOL · ASK L&amp;D TO ADD", title: "Ask L&D to add a technology", sub: "L&D will review the request and add it to the skill taxonomy.",
+    body: () => field("fName", "Technology or tool name", input("fName", "e.g. Microsoft Fabric")) +
+      field("fGroup", "Skill group", select("fGroup", GROUPS, "Choose a skill group")) +
+      field("fBrief", "Why your practice needs it", area("fBrief", "Context for L&D")),
+    foot: () => '<button class="btn-ghost left" type="button" id="dCancel">Cancel</button>' +
+      '<button class="btn-primary" type="button" id="sendTech">Send to L&amp;D</button>'
+  }
+};
+
+function openFlow(flow, preset) {
+  drawerMode = flow; drawerItem = preset || null;
+  if (flow === "role-self") skillRows = preset && preset.skills ? preset.skills.map(([skill, level]) => ({ skill, level })) : [{ skill: "", level: "L3" }, { skill: "", level: "L3" }];
+  const f = FLOWS[flow];
+  drawer.innerHTML = head(f.eyebrow, preset ? "Continue draft" : f.title, f.sub) + '<div class="dbody">' + f.body() + '</div><div class="dfoot">' + f.foot() + '</div>';
+  if (preset) fillPreset(flow, preset);
+  bindSkillRows();
+  document.getElementById("dclose").onclick = closeDrawer;
+  document.getElementById("dCancel").onclick = closeDrawer;
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+  on("saveDraft", () => submitRoleSelf(true));
+  on("submitRole", () => submitRoleSelf(false));
+  on("sendRole", submitRoleLd);
+  on("addTech", submitTechSelf);
+  on("sendTech", submitTechLd);
+  showDrawer();
+}
+function fillPreset(flow, it) {
+  const set = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+  if (flow === "role-self") { set("fTitle", it.name); set("fFamily", it.family); set("fLevel", it.level); set("fTrack", it.track); }
+  if (flow === "tech-self") { set("fName", it.name); set("fGroup", it.group); set("fDesc", it.brief); set("fRoles", it.roles); }
+}
+const val = id => { const el = document.getElementById(id); return el ? el.value.trim() : ""; };
+function require_(id, msg) {
+  const ok = !!val(id);
+  const err = document.getElementById(id + "Err");
+  if (err) { err.hidden = ok; err.textContent = ok ? "" : msg; }
+  return ok;
+}
+
+function addItem(item, replaceId) {
+  const snapshot = ITEMS.map(x => ({ ...x }));
+  if (replaceId) ITEMS = ITEMS.filter(x => x.id !== replaceId);
+  item.id = "Q-" + (nextId++);
+  ITEMS.unshift(item);
+  typeFilter = "all"; statusFilter = "all"; query = "";
+  document.getElementById("statusSel").value = "all";
+  document.getElementById("searchInp").value = "";
+  render();
+  return () => { ITEMS = snapshot; render(); };
+}
+
+async function submitRoleSelf(asDraft) {
+  const editing = drawerItem;
+  let ok = require_("fTitle", "Enter a role title.");
+  ok = require_("fFamily", "Choose a role family.") && ok;
+  ok = require_("fLevel", "Choose a seniority.") && ok;
+  const skills = skillRows.filter(r => r.skill.trim()).map(r => [r.skill.trim(), r.level]);
+  const se = document.getElementById("skillsErr");
+  if (!asDraft && !skills.length) { se.hidden = false; se.textContent = "Add at least one skill before submitting."; ok = false; } else se.hidden = true;
+  if (!ok) return;
+  const payload = { title: val("fTitle"), family: val("fFamily"), level: val("fLevel"), track: val("fTrack"), skills, draft: asDraft };
+  await window.SkillHorizonRequestsAPI.createRoleDraft(payload);
+  const undo = addItem({ name: payload.title, type: "role", origin: "self", family: payload.family, level: payload.level, track: payload.track,
+    skills, brief: "", updated: "Just now", status: asDraft ? "draft" : "added" }, editing && editing.id);
+  closeDrawer();
+  showToast(payload.title + (asDraft ? " saved as a draft." : " submitted and added to your practice."), undo);
+}
+async function submitRoleLd() {
+  let ok = require_("fTitle", "Enter a role title.");
+  ok = require_("fFamily", "Choose a role family.") && ok;
+  ok = require_("fLevel", "Choose a seniority.") && ok;
+  ok = require_("fBrief", "Add a short brief for L&D.") && ok;
+  if (!ok) return;
+  const payload = { title: val("fTitle"), family: val("fFamily"), level: val("fLevel"), track: val("fTrack"), brief: val("fBrief") };
+  await window.SkillHorizonRequestsAPI.requestLdRole(payload);
+  const undo = addItem({ name: payload.title, type: "role", origin: "ld", family: payload.family, level: payload.level, track: payload.track,
+    brief: payload.brief, updated: "Sent just now", status: "withld", note: "L&D has received your request and will draft the role and its skills for your review." });
+  closeDrawer();
+  showToast("Request for " + payload.title + " sent to L&D.", undo);
+}
+async function submitTechSelf() {
+  const editing = drawerItem;
+  let ok = require_("fName", "Enter a technology or tool name.");
+  ok = require_("fGroup", "Choose a skill group.") && ok;
+  if (!ok) return;
+  const payload = { name: val("fName"), group: val("fGroup"), description: val("fDesc"), roles: val("fRoles") };
+  await window.SkillHorizonRequestsAPI.addTechnology(payload);
+  const undo = addItem({ name: payload.name, type: "tech", origin: "self", group: payload.group, brief: payload.description, roles: payload.roles,
+    updated: "Just now", status: "added" }, editing && editing.id);
+  closeDrawer();
+  showToast(payload.name + " added to the skill taxonomy.", undo);
+}
+async function submitTechLd() {
+  let ok = require_("fName", "Enter a technology or tool name.");
+  ok = require_("fGroup", "Choose a skill group.") && ok;
+  ok = require_("fBrief", "Tell L&D why your practice needs it.") && ok;
+  if (!ok) return;
+  const payload = { name: val("fName"), group: val("fGroup"), brief: val("fBrief") };
+  await window.SkillHorizonRequestsAPI.requestLdTechnology(payload);
+  const undo = addItem({ name: payload.name, type: "tech", origin: "ld", group: payload.group, brief: payload.brief,
+    updated: "Sent just now", status: "withld", note: "L&D has received your request and will review it." });
+  closeDrawer();
+  showToast("Request for " + payload.name + " sent to L&D.", undo);
+}
+
+/* ---------- Detail drawer ---------- */
+function openDetail(id) {
+  const it = ITEMS.find(x => x.id === id);
+  if (!it) return;
+  if (it.status === "draft") { openFlow(it.type === "role" ? "role-self" : "tech-self", it); return; }
+  drawerMode = "detail"; drawerItem = it;
+  const s = STATUS[it.status];
+  const kv = [];
+  kv.push(["Type", it.type === "role" ? "Job role" : "Technology or tool"]);
+  kv.push(["Started by", it.origin === "ld" ? "Requested from L&D" : "Drafted by you"]);
+  if (it.type === "role") { kv.push(["Role family", it.family]); kv.push(["Seniority", it.level]); if (it.track) kv.push(["Track or focus", it.track]); }
+  else { if (it.group) kv.push(["Skill group", it.group]); if (it.roles) kv.push(["Roles that use it", it.roles]); }
+  kv.push(["Status", s.label]);
+  kv.push(["Last update", it.updated]);
+
+  let foot;
+  if (it.status === "review") foot = '<button class="btn-outline left" type="button" id="sendBackLd">Send back to L&amp;D</button><button class="btn-primary" type="button" id="approveAdd">Approve &amp; add</button>';
+  else foot = '<button class="btn-outline" type="button" id="dCancel">Close</button>';
+
+  drawer.innerHTML = head((it.type === "role" ? "JOB ROLE" : "TECHNOLOGY") + " REQUEST", esc(it.name), "") +
+    '<div class="dbody"><dl class="kv">' + kv.filter(k => k[1]).map(k => '<dt>' + k[0] + '</dt><dd>' + esc(k[1]) + '</dd>').join("") + '</dl>' +
+    (it.brief ? '<div class="note"><b>' + (it.origin === "ld" ? "REQUEST BRIEF" : "DESCRIPTION") + '</b>' + esc(it.brief) + '</div>' : "") +
+    (it.note ? '<div class="note"><b>NOTE FROM L&amp;D</b>' + esc(it.note) + '</div>' : "") +
+    (it.skills && it.skills.length ? '<p class="dsec">Skills &amp; target benchmarks</p><table class="sk"><tbody>' + it.skills.map(([sk, lv]) =>
+      '<tr><td>' + esc(sk) + '</td><td class="bm">' + dots(lv) + lv + ' <span>· ' + (BENCH.find(b => b[0] === lv) || [,""])[1] + '</span></td></tr>').join("") + '</tbody></table>' : "") +
+    '</div><div class="dfoot">' + foot + '</div>';
+  document.getElementById("dclose").onclick = closeDrawer;
+  const c = document.getElementById("dCancel"); if (c) c.onclick = closeDrawer;
+  const a = document.getElementById("approveAdd");
+  if (a) a.onclick = () => {
+    const prev = it.status, prevUpd = it.updated;
+    it.status = "added"; it.updated = "Added just now";
+    render(); closeDrawer();
+    showToast(it.name + " approved and added to your practice.", () => { it.status = prev; it.updated = prevUpd; render(); });
+  };
+  const sb = document.getElementById("sendBackLd");
+  if (sb) sb.onclick = () => {
+    const prev = it.status, prevUpd = it.updated;
+    it.status = "withld"; it.updated = "Sent back just now";
+    render(); closeDrawer();
+    showToast(it.name + " sent back to L&D.", () => { it.status = prev; it.updated = prevUpd; render(); });
+  };
+  showDrawer();
+}
+function dots(t) {
+  const n = parseInt(String(t).replace("L", ""), 10) || 0;
+  let s = '<span class="dots" aria-hidden="true">';
+  for (let i = 1; i <= 5; i++) s += '<i' + (i <= n ? ' class="on"' : '') + '></i>';
+  return s + '</span>';
+}
+
+/* ---------- Controls ---------- */
+document.querySelectorAll("[data-flow]").forEach(b => b.onclick = () => openFlow(b.dataset.flow));
+document.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { typeFilter = b.dataset.type; render(); });
+document.getElementById("statusSel").onchange = e => { statusFilter = e.target.value; render(); };
+document.getElementById("searchInp").oninput = e => { query = e.target.value; renderList(); };
+document.querySelectorAll("[data-href]").forEach(b => b.onclick = () => { location.href = b.dataset.href; });
+
+(async function init() {
+  ITEMS = await window.SkillHorizonRequestsAPI.listRequests();
+  render();
+  const p = new URLSearchParams(location.search);
+  if (p.get("flow")) openFlow(p.get("flow"));
+  if (p.get("open")) openDetail(p.get("open"));
+})();
+</script>
+</body>
+</html>
