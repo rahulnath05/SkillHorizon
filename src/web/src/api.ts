@@ -2646,23 +2646,30 @@ export function getAdminJobRoles(competencyCode?: string): Promise<AdminJobRole[
 export function getAdminPeople(params: {
   competencyId?: string;
   workspace?: string;
+  designationCode?: string;
   q?: string;
 }): Promise<AdminPerson[]> {
   const query = new URLSearchParams();
   if (params.competencyId) query.set("competencyId", params.competencyId);
   if (params.workspace) query.set("workspace", params.workspace);
+  if (params.designationCode) query.set("designationCode", params.designationCode);
   if (params.q) query.set("q", params.q);
   const suffix = query.toString();
   return readOk<{ people?: AdminPerson[] }>(`/api/admin/people${suffix ? `?${suffix}` : ""}`).then((body) => body.people ?? []);
 }
 
-export async function createAdminCompetency(name: string, code?: string): Promise<AdminCompetency> {
-  const response = await postJson("/api/admin/competencies", { name, code: code ?? "" });
+export async function createAdminCompetency(name: string, leadEmail: string, code?: string): Promise<AdminCompetency> {
+  const response = await postJson("/api/admin/competencies", { name, leadEmail, code: code ?? "" });
   if (!response.ok) throw new Error(await readError(response));
   return (await response.json()) as AdminCompetency;
 }
 
-export async function updateAdminCompetency(competencyId: string, name: string, code?: string): Promise<AdminCompetency> {
+export async function updateAdminCompetency(
+  competencyId: string,
+  name: string,
+  leadEmail: string,
+  code?: string,
+): Promise<AdminCompetency> {
   const response = await fetch(`/api/admin/competencies/${encodeURIComponent(competencyId)}`, {
     method: "PATCH",
     headers: {
@@ -2670,7 +2677,7 @@ export async function updateAdminCompetency(competencyId: string, name: string, 
       "Content-Type": "application/json",
       ...(requestToken ? { RequestVerificationToken: requestToken } : {}),
     },
-    body: JSON.stringify({ name, code: code ?? "" }),
+    body: JSON.stringify({ name, leadEmail, code: code ?? "" }),
   });
   if (!response.ok) throw new Error(await readError(response));
   return (await response.json()) as AdminCompetency;
