@@ -238,6 +238,39 @@ public sealed class RoleMappingFlowProofTests
     }
 
     [Fact]
+    public async Task Declared_employee_skills_promote_skill_profile_for_manager_assign()
+    {
+        var manager = "rm-mgr-decl-" + _suffix;
+        var employee = "rm-emp-decl-" + _suffix;
+        await Execute(
+            """
+            INSERT INTO workforce.person (employee_id, legal_entity_id, country_code, manager_employee_id, employment_status, personal_learning_assigned, display_name, projected_at, email, designation_code)
+            VALUES ($1, 'LE-LOCAL', 'IN', NULL, 'active', true, 'Mgr', now(), $1 || '@local', 'manager'),
+                   ($2, 'LE-LOCAL', 'IN', $1, 'active', true, 'Emp', now(), $2 || '@local', 'associate')
+            """,
+            manager,
+            employee);
+        await Execute(
+            "INSERT INTO workforce.person_team_membership (membership_id, employee_id, manager_employee_id, from_date) VALUES (gen_random_uuid(), $1, $2, CURRENT_DATE)",
+            employee,
+            manager);
+        await Execute(
+            """
+            INSERT INTO workforce.person_declared_skill (employee_id, skill_id, skill_code, proficiency_rank, recorded_at)
+            SELECT $1, skill_id, public_code, 2, now()
+            FROM skill_language.skill
+            LIMIT 1
+            """,
+            employee);
+        using var api = _infrastructure.Api.CreateClient();
+        var response = await Send(api, HttpMethod.Get, "/manager/role-mapping/reportees", manager, "people_manager", null);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var rows = JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync());
+        var row = rows.EnumerateArray().Single(r => r.GetProperty("employeeId").GetString() == employee);
+        Assert.True(row.GetProperty("hasCompleteProfile").GetBoolean());
+    }
+
+    [Fact]
     public async Task Assessment_start_and_intro_blocked_while_role_pending_employee()
     {
         var (manager, employee, variantId) = await PrepareReadyEmployeeAsync();

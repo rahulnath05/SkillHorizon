@@ -10,6 +10,7 @@ public static class SkillProfileReadiness
         CancellationToken cancellationToken,
         NpgsqlTransaction? transaction = null)
     {
+        await SkillProfileBridge.PromoteEmployeeAsync(connection, employeeId, cancellationToken, transaction).ConfigureAwait(false);
         await using var command = new NpgsqlCommand(
             """
             SELECT sp.status = 'done' AND EXISTS (
@@ -30,6 +31,7 @@ public static class SkillProfileReadiness
         CancellationToken cancellationToken,
         NpgsqlTransaction? transaction = null)
     {
+        await SkillProfileBridge.PromoteEmployeeAsync(connection, employeeId, cancellationToken, transaction).ConfigureAwait(false);
         await using var command = new NpgsqlCommand(
             """
             SELECT sp.status,
