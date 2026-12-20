@@ -10,6 +10,7 @@ public sealed class PostgresRoleMappingFlow(NpgsqlDataSource dataSource) : IRole
     public async Task<IReadOnlyList<RoleMappingReportee>> ListReporteesAsync(string managerId, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await SkillProfileBridge.PromoteManagerTeamAsync(connection, managerId, cancellationToken).ConfigureAwait(false);
         var rows = new List<RoleMappingReportee>();
         await using var command = new NpgsqlCommand(
             """
