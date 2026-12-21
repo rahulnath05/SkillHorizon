@@ -246,6 +246,9 @@ public sealed class ApiFactory : WebApplicationFactory<ApiHost::Program>
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<ILoggerProvider>(new CaptureLoggerProvider(_infrastructure.Logs));
+            services.AddSingleton<TestAssessmentQuestionLlmGenerator>();
+            services.AddSingleton<SkillHorizon.SkillAssessment.IAssessmentQuestionLlmGenerator>(sp =>
+                sp.GetRequiredService<TestAssessmentQuestionLlmGenerator>());
         });
     }
 

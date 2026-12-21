@@ -14,7 +14,8 @@ VALUES
     ('manager', 'Manager', 3),
     ('senior-manager', 'Senior Manager', 4),
     ('director', 'Director', 5),
-    ('partner', 'Partner', 6);
+    ('managing-director', 'Managing Director', 6),
+    ('partner', 'Partner', 7);
 
 ALTER TABLE workforce.person
     ADD COLUMN designation_code text REFERENCES workforce.designation (designation_code),

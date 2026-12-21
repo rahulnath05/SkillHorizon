@@ -403,7 +403,7 @@ public static class SkillAssessmentEndpoints
             var result = await draw.DrawAsync(sessionId, employeeId, level.Value, cancellationToken).ConfigureAwait(false);
             return Results.Ok(result);
         }
-        catch (SkillAssessmentException error) when (error.Status is 404 or 409 or 422)
+        catch (SkillAssessmentException error) when (error.Status is 404 or 409 or 422 or 502 or 503)
         {
             return AssessmentError(error);
         }

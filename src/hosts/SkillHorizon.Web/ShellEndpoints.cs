@@ -231,6 +231,20 @@ public static class ShellEndpoints
         app.MapPost("/api/practice/requests/{requestId:guid}/accept", (Delegate)AcceptPracticeRequest);
         app.MapPost("/api/cohorts", (Delegate)CreateCohort);
         app.MapGet("/api/practice/readiness", (Delegate)PracticeReadiness);
+        app.MapGet("/api/practice/lead/context", (Delegate)PracticeLeadContext);
+        app.MapGet("/api/practice/lead/nav-counts", (Delegate)PracticeLeadNavCounts);
+        app.MapGet("/api/practice/lead/home", (Delegate)PracticeLeadHome);
+        app.MapGet("/api/practice/lead/approval-queue", (Delegate)PracticeLeadApprovalQueue);
+        app.MapPost("/api/practice/lead/approval-queue/decide", (Delegate)PracticeLeadDecide);
+        app.MapGet("/api/practice/lead/requests", (Delegate)PracticeLeadRequests);
+        app.MapPost("/api/practice/lead/requests", (Delegate)PracticeLeadCreateRequest);
+        app.MapPatch("/api/practice/lead/requests/{requestId:guid}", (Delegate)PracticeLeadUpdateRequest);
+        app.MapGet("/api/practice/lead/roles", (Delegate)PracticeLeadRoles);
+        app.MapGet("/api/practice/lead/people", (Delegate)PracticeLeadPeople);
+        app.MapGet("/api/practice/lead/people/{employeeId}", (Delegate)PracticeLeadPerson);
+        app.MapGet("/api/practice/lead/readiness", (Delegate)PracticeLeadReadiness);
+        app.MapGet("/api/practice/lead/technology", (Delegate)PracticeLeadTechnology);
+        app.MapGet("/api/practice/lead/role-families/{familyId:guid}", (Delegate)PracticeLeadFamily);
         app.MapGet("/api/admin/grants", (Delegate)AdminGrants);
         app.MapPost("/api/admin/grants", (Delegate)AdminGrant);
         app.MapPost("/api/admin/grants/revoke", (Delegate)AdminRevoke);
@@ -2011,6 +2025,59 @@ public static class ShellEndpoints
     {
         var practice = Uri.EscapeDataString(http.Request.Query["practice"].ToString());
         return Proxy(http, HttpMethod.Get, "practice/market?practice=" + practice, null);
+    }
+
+    private static Task<IResult> PracticeLeadContext(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, "practice/lead/context" + QuerySuffix(http), null);
+
+    private static Task<IResult> PracticeLeadNavCounts(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, "practice/lead/nav-counts", null);
+
+    private static Task<IResult> PracticeLeadHome(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, "practice/lead/home", null);
+
+    private static Task<IResult> PracticeLeadApprovalQueue(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, "practice/lead/approval-queue" + QuerySuffix(http), null);
+
+    private static async Task<IResult> PracticeLeadDecide(HttpContext http)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        var body = await ReadBody(http).ConfigureAwait(false);
+        return await Proxy(http, HttpMethod.Post, "practice/lead/approval-queue/decide", body).ConfigureAwait(false);
+    }
+
+    private static Task<IResult> PracticeLeadRequests(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, "practice/lead/requests" + QuerySuffix(http), null);
+
+    private static async Task<IResult> PracticeLeadCreateRequest(HttpContext http) =>
+        await Proxy(http, HttpMethod.Post, "practice/lead/requests", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+
+    private static async Task<IResult> PracticeLeadUpdateRequest(HttpContext http, Guid requestId) =>
+        await Proxy(http, HttpMethod.Patch, $"practice/lead/requests/{requestId}", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+
+    private static Task<IResult> PracticeLeadRoles(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, "practice/lead/roles" + QuerySuffix(http), null);
+
+    private static Task<IResult> PracticeLeadPeople(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, "practice/lead/people" + QuerySuffix(http), null);
+
+    private static Task<IResult> PracticeLeadPerson(HttpContext http, string employeeId) =>
+        Proxy(http, HttpMethod.Get, $"practice/lead/people/{Uri.EscapeDataString(employeeId)}", null);
+
+    private static Task<IResult> PracticeLeadReadiness(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, "practice/lead/readiness" + QuerySuffix(http), null);
+
+    private static Task<IResult> PracticeLeadTechnology(HttpContext http) =>
+        Proxy(http, HttpMethod.Get, "practice/lead/technology" + QuerySuffix(http), null);
+
+    private static Task<IResult> PracticeLeadFamily(HttpContext http, Guid familyId) =>
+        Proxy(http, HttpMethod.Get, $"practice/lead/role-families/{familyId}", null);
+
+    private static string QuerySuffix(HttpContext http)
+    {
+        var query = http.Request.QueryString.Value;
+        return string.IsNullOrEmpty(query) ? "" : query!;
     }
 
     private static Task<IResult> PracticeBriefing(HttpContext http)

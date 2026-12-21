@@ -41,8 +41,25 @@ public sealed class PostgresLessonGenerator(
             LessonRewriteContext? rewrite = attempt > 1
                 ? new LessonRewriteContext(attempt, fixInstructions)
                 : null;
-            using var lessonJson = await aiCompletion.RunLessonWriterAsync(material, rewrite, cancellationToken)
-                .ConfigureAwait(false);
+            JsonDocument lessonJson;
+            try
+            {
+                lessonJson = await aiCompletion.RunLessonWriterAsync(material, rewrite, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (HttpRequestException ex)
+            {
+                logger.LogWarning(
+                    ex,
+                    "Lesson writer request failed for {Skill} L{Level} on attempt {Attempt}; using structured fallback",
+                    skillCode,
+                    level,
+                    attempt);
+                break;
+            }
+
+            using (lessonJson)
+            {
             writerVersion = lessonJson.RootElement.TryGetProperty("ai_skill_version", out var versionProp)
                 ? versionProp.GetString() ?? StructuredLessonDraftWriter.AiSkillVersion
                 : StructuredLessonDraftWriter.AiSkillVersion;
@@ -140,6 +157,7 @@ public sealed class PostgresLessonGenerator(
                     }),
                 cancellationToken).ConfigureAwait(false);
             break;
+            }
         }
 
         using var fallback = StructuredLessonDraftWriter.Write(material);

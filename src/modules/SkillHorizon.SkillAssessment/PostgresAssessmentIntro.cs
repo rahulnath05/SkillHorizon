@@ -325,20 +325,44 @@ public sealed class PostgresAssessmentIntro(
             NpgsqlDbType = NpgsqlDbType.Array | NpgsqlDbType.Smallint,
             Value = levels.Select(level => (short)level).ToArray()
         });
-        var list = new List<BlueprintRow>();
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        var byLevel = new Dictionary<int, BlueprintRow>();
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
         {
-            var seconds = reader.GetInt32(2);
-            list.Add(new BlueprintRow(
-                reader.GetInt16(0),
-                reader.GetInt16(1),
-                (int)Math.Ceiling(seconds / 60.0),
-                reader.GetInt16(3)));
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                var seconds = reader.GetInt32(2);
+                byLevel[reader.GetInt16(0)] = new BlueprintRow(
+                    reader.GetInt16(0),
+                    reader.GetInt16(1),
+                    (int)Math.Ceiling(seconds / 60.0),
+                    reader.GetInt16(3));
+            }
         }
 
-        if (list.Count != levels.Count)
+        var list = new List<BlueprintRow>(levels.Count);
+        foreach (var level in levels.OrderBy(row => row))
+        {
+            if (byLevel.TryGetValue(level, out var fromDb))
+            {
+                list.Add(fromDb);
+                continue;
+            }
+
+            if (await SkillBankAssessability.LevelHasDescriptorAndSubTopicsAsync(
+                    connection, null, skillCode, level, cancellationToken).ConfigureAwait(false))
+            {
+                var defaults = SkillBankBlueprintDefaults.ForLevel(level);
+                list.Add(new BlueprintRow(
+                    level,
+                    defaults.QuestionCount,
+                    SkillBankBlueprintDefaults.MinutesForLevel(level),
+                    defaults.PassMarkPercent));
+                continue;
+            }
+
             throw new SkillAssessmentException(409, "no_blueprint", "Blueprint coverage is incomplete for this sitting.");
+        }
+
         return list;
     }
 

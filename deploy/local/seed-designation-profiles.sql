@@ -14,7 +14,8 @@ CROSS JOIN (
         ('d0000002-0000-4000-8000-000000000003'::uuid, 'manager', 'Manager', 3),
         ('d0000002-0000-4000-8000-000000000004'::uuid, 'senior-manager', 'Senior Manager', 4),
         ('d0000002-0000-4000-8000-000000000005'::uuid, 'director', 'Director', 5),
-        ('d0000002-0000-4000-8000-000000000006'::uuid, 'partner', 'Partner', 6)
+        ('d0000002-0000-4000-8000-000000000007'::uuid, 'managing-director', 'Managing Director', 6),
+        ('d0000002-0000-4000-8000-000000000006'::uuid, 'partner', 'Partner', 7)
 ) AS v(level_id, code, display_name, rank)
 WHERE f.code = 'demo-ladder'
 ON CONFLICT (framework_id, code) DO UPDATE SET display_name = EXCLUDED.display_name, rank = EXCLUDED.rank;

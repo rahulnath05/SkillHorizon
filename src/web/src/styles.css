@@ -3215,8 +3215,19 @@ button.mgr-count { width: auto; font: inherit; text-align: left; }
 .mgr-skill-people p { display: flex; justify-content: space-between; gap: 12px; margin: 0; }
 .mgr-dialog label { display: grid; gap: 4px; font-size: 13px; }
 .mgr-dialog select, .mgr-dialog textarea, .mgr-dialog input { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid rgba(23, 34, 31, 0.16); border-radius: 8px; background: #fff; }
-.mgr-dialog button, .dialog-actions button { min-height: 36px; padding: 0 12px; border: 1px solid rgba(23, 34, 31, 0.14); border-radius: 8px; background: #fff; }
-.mgr-dialog button[type="submit"], .dialog-actions button[type="submit"] { background: var(--forest); color: #fff; }
+.mgr-dialog button:not(.fill-btn):not(.outline-btn),
+.dialog-actions button:not(.fill-btn):not(.outline-btn) {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(23, 34, 31, 0.14);
+  border-radius: 8px;
+  background: #fff;
+}
+.mgr-dialog button[type="submit"]:not(.outline-btn),
+.dialog-actions button[type="submit"]:not(.outline-btn) {
+  background: var(--forest);
+  color: #fff;
+}
 .empty-copy { color: var(--muted); }
 .bar { display: flex; gap: 8px; margin-bottom: 12px; }
 .bar .in, .bar select { min-height: 40px; padding: 8px 10px; border: 1px solid rgba(23, 34, 31, 0.16); border-radius: 8px; background: #fff; }
@@ -5706,6 +5717,8 @@ button.mgr-count { width: auto; font: inherit; text-align: left; }
 [data-screen="roles"] .jr-basics-levels > .jr-label { display: block; margin-bottom: 4px; }
 [data-screen="roles"] .jr-pick-sheet { width: min(640px, 100%); background: #fffdf8; }
 [data-screen="roles"] .jr-pick-sheet header h2 { font-size: 16px; font-weight: 600; }
+[data-screen="roles"] .jr-pick-sheet .dialog-actions .fill-btn { background: var(--forest); color: #fff; border: 0; }
+[data-screen="roles"] .jr-pick-sheet .dialog-actions .outline-btn { background: #fff; color: var(--forest); }
 [data-screen="roles"] .jr-pick-note { margin: -6px 0 0; font-size: 12px; color: var(--muted); }
 [data-screen="roles"] .jr-picker { max-height: 380px; overflow: auto; border: 1px solid #e2d9c3; border-radius: 8px; padding: 4px; background: #fff; }
 [data-screen="roles"] .jr-pick-area { display: flex; align-items: center; gap: 6px; width: 100%; padding: 8px; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: inherit; text-align: left; cursor: pointer; }
@@ -5723,4 +5736,22 @@ button.mgr-count { width: auto; font: inherit; text-align: left; }
 [data-screen="roles"] .jr-pick-name { flex: 1 1 0; min-width: 0; }
 [data-screen="roles"] .jr-pick-name small, [data-screen="roles"] .jr-pick-in { font-size: 10px; color: var(--muted); }
 [data-screen="roles"] .jr-pick-empty { margin: 0; padding: 14px 8px; font-size: 12px; color: var(--muted); }
+[data-screen="review"] .jr-lead-queue,
+[data-screen="roles"] .jr-lead-queue { margin: 0 0 24px; padding: 18px 20px; border: 1px solid var(--persona-line); border-radius: 16px; background: var(--surface); }
+[data-screen="review"] .jr-lead-queue.is-compact { margin-bottom: 20px; }
+.jr-lead-queue-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.jr-lead-queue-head h2 { margin: 6px 0 0; font-size: 18px; font-weight: 600; }
+.jr-lead-queue-head .lede { margin: 8px 0 0; max-width: 42rem; font-size: 13px; }
+.jr-lead-queue-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.jr-lead-queue-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid rgba(23, 34, 31, 0.08); border-radius: 12px; background: #fffdf8; }
+.jr-lead-queue-main { min-width: 0; }
+.jr-lead-queue-main strong { display: block; font-size: 13px; font-weight: 600; }
+.jr-lead-queue-meta { font-size: 11px; color: var(--muted); }
+.jr-lead-queue-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.jr-lead-queue-actions .fill-btn,
+.jr-lead-queue-actions .outline-btn { min-height: 30px; padding: 0 10px; font-size: 10.5px; }
+.jr-lead-queue-sheet { width: min(480px, 100%); padding: 18px; display: grid; gap: 12px; }
+.jr-lead-queue-sheet header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 0; padding: 0; border: 0; }
+.jr-lead-queue-sheet h2 { margin: 0; font-size: 16px; }
+.jr-lead-queue-skills { margin: 0; padding-left: 18px; font-size: 12px; }
 @media (max-width: 800px) { [data-screen="roles"] .jr-row { grid-template-columns: 1fr; } }

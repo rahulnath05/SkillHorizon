@@ -1,0 +1,674 @@
+/* Port of docs/jobprofile/approval-queue-option-c.html — scoped to approval queue page. */
+.workspace .persona-page section.aq-oc {
+  --aq-bg: #f6f1e4;
+  --aq-card: #fffdf8;
+  --aq-green: #1f3b2d;
+  --aq-green2: #2e5442;
+  --aq-ink: #1f2a24;
+  --aq-muted: #6f7568;
+  --aq-faint: #9a9c8e;
+  --aq-hair: rgba(31, 59, 45, 0.1);
+  --aq-hair2: rgba(31, 59, 45, 0.07);
+  --aq-seg: #efe9da;
+  --aq-dot-off: rgba(31, 59, 45, 0.16);
+  --aq-active: rgba(31, 59, 45, 0.06);
+  --aq-hover: rgba(31, 59, 45, 0.03);
+  --aq-accent-warm: #e08a2e;
+  --aq-accent-mid: #c9b27a;
+  max-width: 1160px;
+  margin: 0 auto;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--aq-ink);
+}
+
+/* Isolate Option C from global persona-page Manrope / article card rules. */
+.workspace .persona-page section.aq-oc h1,
+.workspace .persona-page section.aq-oc h2,
+.workspace .persona-page section.aq-oc p {
+  font-family: inherit;
+}
+
+.workspace .persona-page section.aq-oc > header.head {
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.workspace .persona-page section.aq-oc section.card.fempty {
+  margin-top: 0;
+  padding: 48px 24px;
+  border-radius: 16px;
+  background: var(--aq-card);
+  border: 1px solid var(--aq-hair);
+}
+
+/* Family list cards (reference: section.card.fam) */
+.workspace .persona-page section.aq-oc .families > section.card.fam {
+  margin-top: 0;
+  display: block;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: var(--aq-card);
+  border: 1px solid var(--aq-hair);
+  padding: 24px 30px;
+  box-shadow: none;
+}
+
+.workspace .persona-page section.aq-oc .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 20px;
+}
+
+.workspace .persona-page section.aq-oc .htitle {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.workspace .persona-page section.aq-oc .head h1 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+
+.workspace .persona-page section.aq-oc .hcount {
+  font-size: 13.5px;
+  color: var(--aq-muted);
+  font-weight: 400;
+}
+
+.workspace .persona-page section.aq-oc .controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+  gap: 10px;
+}
+
+.workspace .persona-page section.aq-oc .seg {
+  display: inline-flex;
+  background: var(--aq-seg);
+  border-radius: 9px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.workspace .persona-page section.aq-oc .seg button {
+  border: 0;
+  background: transparent;
+  color: var(--aq-muted);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 4px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.workspace .persona-page section.aq-oc .seg button[aria-pressed="true"] {
+  background: var(--aq-card);
+  color: var(--aq-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(31, 59, 45, 0.1);
+}
+
+.workspace .persona-page section.aq-oc .select,
+.workspace .persona-page section.aq-oc .search {
+  height: 34px;
+  border: 1px solid var(--aq-hair);
+  background: var(--aq-card);
+  color: var(--aq-ink);
+  border-radius: 9px;
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.workspace .persona-page section.aq-oc .select {
+  padding: 0 30px 0 12px;
+  appearance: none;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5l3 3 3-3' fill='none' stroke='%236F7568' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+.workspace .persona-page section.aq-oc .searchwrap {
+  position: relative;
+  width: 210px;
+}
+
+.workspace .persona-page section.aq-oc .searchwrap svg {
+  position: absolute;
+  left: 11px;
+  top: 10px;
+  width: 14px;
+  height: 14px;
+  color: var(--aq-faint);
+  pointer-events: none;
+}
+
+.workspace .persona-page section.aq-oc .search {
+  width: 100%;
+  padding: 0 12px 0 32px;
+}
+
+.workspace .persona-page section.aq-oc .search::placeholder {
+  color: var(--aq-faint);
+}
+
+.workspace .persona-page section.aq-oc input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--aq-green2);
+  margin: 0;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.workspace .persona-page section.aq-oc .selrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 50px;
+  padding: 7px 30px;
+  margin-bottom: 16px;
+  background: var(--aq-card);
+  border: 1px solid var(--aq-hair);
+  border-radius: 14px;
+}
+
+.workspace .persona-page section.aq-oc .selrow .l {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.workspace .persona-page section.aq-oc .selrow label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13.5px;
+  color: var(--aq-ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.workspace .persona-page section.aq-oc .selrow .cnt {
+  font-size: 13px;
+  color: var(--aq-muted);
+  padding-left: 14px;
+  border-left: 1px solid var(--aq-hair);
+}
+
+.workspace .persona-page section.aq-oc .selrow.active .cnt {
+  color: var(--aq-ink);
+  font-weight: 500;
+}
+
+.workspace .persona-page section.aq-oc .selrow .r {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.workspace .persona-page section.aq-oc .selrow .clear {
+  background: none;
+  border: 0;
+  color: var(--aq-muted);
+  font-size: 13.5px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.workspace .persona-page section.aq-oc .selrow .clear:hover:not(:disabled) {
+  color: var(--aq-ink);
+  background: var(--aq-hover);
+}
+
+.workspace .persona-page section.aq-oc .selrow .clear:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.workspace .persona-page section.aq-oc .selrow .go {
+  background: var(--aq-green);
+  color: #fffdf8;
+  border: 1px solid var(--aq-green);
+  border-radius: 9px;
+  padding: 7px 15px;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.workspace .persona-page section.aq-oc .selrow .go:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.workspace .persona-page section.aq-oc .selrow .go:disabled {
+  background: transparent;
+  color: var(--aq-faint);
+  border-color: var(--aq-hair);
+  cursor: default;
+}
+
+.workspace .persona-page section.aq-oc .families {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.workspace .persona-page section.aq-oc .fam {
+  position: relative;
+  overflow: hidden;
+}
+
+.workspace .persona-page section.aq-oc .fam.open::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--aq-accent-warm) 0%, var(--aq-accent-mid) 45%, var(--aq-green2) 100%);
+}
+
+.workspace .persona-page section.aq-oc .fhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.workspace .persona-page section.aq-oc .fleft {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.workspace .persona-page section.aq-oc .fleft > input {
+  margin-top: 6px;
+}
+
+.workspace .persona-page section.aq-oc .fchk-sp {
+  width: 15px;
+  flex: 0 0 auto;
+}
+
+.workspace .persona-page section.aq-oc .finfo {
+  min-width: 0;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.workspace .persona-page section.aq-oc .finfo h2 {
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+  letter-spacing: -0.3px;
+  line-height: 1.25;
+}
+
+.workspace .persona-page section.aq-oc .fmeta {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--aq-muted);
+}
+
+.workspace .persona-page section.aq-oc .ftech {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--aq-faint);
+}
+
+.workspace .persona-page section.aq-oc .factions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 0 0 auto;
+}
+
+.workspace .persona-page section.aq-oc .btn-outline {
+  background: transparent;
+  color: var(--aq-ink);
+  border: 1px solid rgba(31, 59, 45, 0.22);
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.workspace .persona-page section.aq-oc .btn-outline:hover {
+  border-color: var(--aq-green2);
+}
+
+.workspace .persona-page section.aq-oc .btn-sm {
+  padding: 6px 13px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+
+.workspace .persona-page section.aq-oc .toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: none;
+  border: 0;
+  color: var(--aq-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 6px 8px;
+  border-radius: 8px;
+  min-width: 132px;
+  justify-content: flex-end;
+  cursor: pointer;
+}
+
+.workspace .persona-page section.aq-oc .toggle:hover {
+  color: var(--aq-ink);
+  background: var(--aq-hover);
+}
+
+.workspace .persona-page section.aq-oc .toggle svg {
+  transition: transform 0.18s ease;
+}
+
+.workspace .persona-page section.aq-oc .fam.open .toggle svg {
+  transform: rotate(180deg);
+}
+
+.workspace .persona-page section.aq-oc .fbody {
+  margin-top: 20px;
+  padding-top: 0;
+  /* Nest roles under the family header (reference is flush; we inset when family + role titles compete visually). */
+  padding-left: 20px;
+  border-top: 1px solid var(--aq-hair);
+  background: var(--aq-card);
+}
+
+.workspace .persona-page section.aq-oc .frole {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--aq-hair2);
+}
+
+.workspace .persona-page section.aq-oc .frole:last-child {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.workspace .persona-page section.aq-oc .rtop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.workspace .persona-page section.aq-oc .rleft {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.workspace .persona-page section.aq-oc .rname {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.workspace .persona-page section.aq-oc .rname .t {
+  font-size: 15px;
+  font-weight: 600;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.workspace .persona-page section.aq-oc .rname .m {
+  font-size: 13px;
+  color: var(--aq-muted);
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.workspace .persona-page section.aq-oc .racts {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-width: 168px;
+}
+
+.workspace .persona-page section.aq-oc .quiet-lnk {
+  background: none;
+  border: 0;
+  color: var(--aq-muted);
+  font-size: 13.5px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.workspace .persona-page section.aq-oc .quiet-lnk:hover {
+  color: var(--aq-ink);
+  background: var(--aq-hover);
+}
+
+.workspace .persona-page section.aq-oc .frole .skills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px 36px;
+  margin-top: 12px;
+  padding-left: 31px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.workspace .persona-page section.aq-oc .frole .cbox {
+  margin-left: 31px;
+}
+
+.workspace .persona-page section.aq-oc .sk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+  min-width: 0;
+}
+
+.workspace .persona-page section.aq-oc .sk .n {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.workspace .persona-page section.aq-oc .sk .b {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  flex: 0 0 auto;
+  min-width: 68px;
+}
+
+.workspace .persona-page section.aq-oc .dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.workspace .persona-page section.aq-oc .dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--aq-dot-off);
+  display: block;
+  font-style: normal;
+}
+
+.workspace .persona-page section.aq-oc .dots i.on {
+  background: var(--aq-green2);
+}
+
+.workspace .persona-page section.aq-oc .lvl {
+  font-size: 12.5px;
+  color: var(--aq-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace .persona-page section.aq-oc .cbox {
+  margin-top: 14px;
+  margin-left: 31px;
+  padding: 14px 16px;
+  background: var(--aq-bg);
+  border: 1px solid var(--aq-hair);
+  border-radius: 12px;
+}
+
+.workspace .persona-page section.aq-oc .cbox label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.workspace .persona-page section.aq-oc .cbox label span {
+  font-weight: 400;
+  color: var(--aq-muted);
+}
+
+.workspace .persona-page section.aq-oc .cbox textarea {
+  width: 100%;
+  min-height: 56px;
+  resize: vertical;
+  border: 1px solid var(--aq-hair);
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: var(--aq-card);
+  color: var(--aq-ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.workspace .persona-page section.aq-oc .cbox .crow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.workspace .persona-page section.aq-oc .cbox .err {
+  font-size: 12.5px;
+  color: #8a5a12;
+}
+
+.workspace .persona-page section.aq-oc .btn-primary {
+  background: var(--aq-green);
+  color: #fffdf8;
+  border: 1px solid var(--aq-green);
+  border-radius: 10px;
+  padding: 8px 18px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.workspace .persona-page section.aq-oc .btn-ghost {
+  background: transparent;
+  color: var(--aq-muted);
+  border: 0;
+  padding: 8px 10px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.workspace .persona-page section.aq-oc .btn-ghost:hover {
+  color: var(--aq-ink);
+}
+
+.workspace .persona-page section.aq-oc .fempty {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--aq-muted);
+  font-size: 14px;
+}
+
+.workspace .persona-page section.aq-oc .fempty a {
+  color: var(--aq-green2);
+  font-weight: 500;
+}
+
+@media (max-width: 960px) {
+  .workspace .persona-page section.aq-oc .head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .workspace .persona-page section.aq-oc .controls {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .workspace .persona-page section.aq-oc .rname {
+    flex-wrap: wrap;
+  }
+  .workspace .persona-page section.aq-oc .rname .m {
+    white-space: normal;
+  }
+  .workspace .persona-page section.aq-oc .racts {
+    min-width: 0;
+  }
+  .workspace .persona-page section.aq-oc .searchwrap {
+    width: 100%;
+  }
+  .workspace .persona-page section.aq-oc .frole .skills {
+    grid-template-columns: 1fr;
+    padding-left: 0;
+  }
+  .workspace .persona-page section.aq-oc .frole .cbox,
+  .workspace .persona-page section.aq-oc .cbox {
+    margin-left: 0;
+  }
+  .workspace .persona-page section.aq-oc .selrow {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px 16px;
+  }
+  .workspace .persona-page section.aq-oc .fhead {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .workspace .persona-page section.aq-oc .factions {
+    justify-content: flex-start;
+  }
+  .workspace .persona-page section.aq-oc .fbody {
+    padding-left: 12px;
+  }
+}
