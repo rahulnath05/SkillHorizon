@@ -7,11 +7,19 @@ using SkillHorizon.SkillAssessment;
 namespace SkillHorizon.Framework.Tests;
 
 [Collection(FrameworkCollection.Name)]
-public sealed class RuntimeQuestionBankGenerationTests
+public sealed class RuntimeQuestionBankGenerationTests : IAsyncLifetime
 {
     private readonly FrameworkInfrastructure _infrastructure;
+    private const string RuntimeTestSkill = "SEP-047";
 
     public RuntimeQuestionBankGenerationTests(FrameworkInfrastructure infrastructure) => _infrastructure = infrastructure;
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
+    {
+        await SkillBankTestCleanup.PurgeGeneratedBankAsync(_infrastructure.DomainConnection, RuntimeTestSkill);
+    }
 
     [Fact]
     public async Task Pre_seeded_skill_draw_does_not_invoke_llm()
@@ -47,7 +55,7 @@ public sealed class RuntimeQuestionBankGenerationTests
         generator.Reset();
         var ensurer = _infrastructure.Api.Services.GetRequiredService<IAssessmentQuestionBankEnsurer>();
 
-        const string skillCode = "SEP-047";
+        const string skillCode = RuntimeTestSkill;
         const int level = 1;
         Assert.Equal(0, await CountQuestionsAsync(skillCode, level));
 
@@ -87,10 +95,10 @@ public sealed class RuntimeQuestionBankGenerationTests
 
         var ensurer = _infrastructure.Api.Services.GetRequiredService<IAssessmentQuestionBankEnsurer>();
         await Assert.ThrowsAsync<SkillAssessmentException>(() =>
-            ensurer.EnsureSkillLevelBankAsync("SEP-047", 2, CancellationToken.None));
+            ensurer.EnsureSkillLevelBankAsync(RuntimeTestSkill, 2, CancellationToken.None));
 
-        Assert.Equal(0, await CountQuestionsAsync("SEP-047", 2));
-        Assert.False(await HasBlueprintAsync("SEP-047", 2));
+        Assert.Equal(0, await CountQuestionsAsync(RuntimeTestSkill, 2));
+        Assert.False(await HasBlueprintAsync(RuntimeTestSkill, 2));
     }
 
     [Fact]
@@ -105,9 +113,9 @@ public sealed class RuntimeQuestionBankGenerationTests
 
         var ensurer = _infrastructure.Api.Services.GetRequiredService<IAssessmentQuestionBankEnsurer>();
         var error = await Assert.ThrowsAsync<SkillAssessmentException>(() =>
-            ensurer.EnsureSkillLevelBankAsync("SEP-047", 3, CancellationToken.None));
+            ensurer.EnsureSkillLevelBankAsync(RuntimeTestSkill, 3, CancellationToken.None));
         Assert.Equal("question_bank_unavailable", error.Code);
-        Assert.Equal(0, await CountQuestionsAsync("SEP-047", 3));
+        Assert.Equal(0, await CountQuestionsAsync(RuntimeTestSkill, 3));
     }
 
     private async Task EnsureSkillLanguageSeedAsync()
