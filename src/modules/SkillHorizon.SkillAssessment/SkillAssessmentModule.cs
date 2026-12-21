@@ -10,6 +10,8 @@ public static class SkillAssessmentModule
         services.AddSingleton<IRoleSkillTargets, PostgresRoleSkillTargets>();
         services.AddSingleton<IEmployeeSkillProgress, PostgresEmployeeSkillProgress>();
         services.AddSingleton<IAssessmentSitting, PostgresAssessmentSitting>();
+        services.AddSingleton<IAssessmentQuestionLlmGenerator, UnavailableAssessmentQuestionLlmGenerator>();
+        services.AddSingleton<IAssessmentQuestionBankEnsurer, PostgresAssessmentQuestionBankEnsurer>();
         services.AddSingleton<ILevelTestDraw, PostgresLevelTestDraw>();
         services.AddSingleton<IL5JustificationGrader, Part1L5JustificationGrader>();
         services.AddSingleton<ILevelTestScoring, PostgresLevelTestScoring>();

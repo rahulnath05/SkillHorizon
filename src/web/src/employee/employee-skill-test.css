@@ -905,6 +905,14 @@
   gap: 10px;
 }
 
+.emp-test-preparing {
+  margin: 0;
+  font-size: 15px;
+  color: var(--emp-green);
+  max-width: 36rem;
+  line-height: 1.5;
+}
+
 .emp-test-error {
   margin: 0;
   padding: 12px 16px;

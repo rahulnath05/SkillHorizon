@@ -301,10 +301,15 @@ export function StartAssessmentPage() {
             Not now
           </Link>
           <button type="button" className="employee-start-primary" disabled={primaryDisabled} onClick={() => void onStart()}>
-            {primaryLabel}
+            {pending ? "Starting…" : primaryLabel}
           </button>
         </div>
       </div>
+      {pending ? (
+        <p className="employee-start-preparing" role="status">
+          Preparing your assessment… This may take a few seconds the first time for this skill.
+        </p>
+      ) : null}
       {blockMsg ? (
         <p className="employee-start-msg" role="status">
           {blockMsg}

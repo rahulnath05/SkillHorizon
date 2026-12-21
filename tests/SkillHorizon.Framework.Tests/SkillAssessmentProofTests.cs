@@ -233,8 +233,7 @@ public sealed class SkillAssessmentProofTests
 
         var roleSkills = await _infrastructure.Api.Services.GetRequiredService<IRoleSkillTargets>()
             .ListForEmployeeAsync(employeeId, today, "primary", CancellationToken.None);
-        var bank = await AssessableSkillCodesAsync(roleSkills.Skills.Select(s => s.SkillCode).ToArray());
-        var notBank = roleSkills.Skills.FirstOrDefault(s => !bank.Contains(s.SkillCode))?.SkillCode;
+        var notBank = await FindSkillWithoutDescriptorOrBankAsync(roleSkills.Skills.Select(s => s.SkillCode).ToArray());
         if (notBank is not null)
         {
             var notAssessable = await Assert.ThrowsAsync<SkillAssessmentException>(() =>
@@ -1154,14 +1153,32 @@ public sealed class SkillAssessmentProofTests
         SchemaMigrator.ApplyCatalogueSeed(_infrastructure.DomainConnection);
     }
 
+    private async Task<string?> FindSkillWithoutDescriptorOrBankAsync(string[] codes)
+    {
+        var assessable = await AssessableSkillCodesAsync(codes);
+        foreach (var code in codes)
+        {
+            if (!assessable.Contains(code))
+                return code;
+        }
+
+        return null;
+    }
+
     private async Task<HashSet<string>> AssessableSkillCodesAsync(string[] codes)
     {
         await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(
             """
-            SELECT DISTINCT skill_id FROM skill_bank.question
+            SELECT DISTINCT skill_id
+            FROM skill_bank.question
             WHERE skill_id = ANY($1) AND status = 'active' AND is_scored = true
+            UNION
+            SELECT DISTINCT d.skill_id
+            FROM skill_bank.skill_level_descriptor d
+            INNER JOIN skill_bank.sub_topic st ON st.descriptor_id = d.id
+            WHERE d.skill_id = ANY($1)
             """,
             connection);
         command.Parameters.Add(new NpgsqlParameter

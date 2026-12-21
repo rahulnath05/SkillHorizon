@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SkillHorizon.Hosting;
+using SkillHorizon.SkillAssessment;
 
 namespace SkillHorizon.LearningPath;
 
@@ -21,6 +22,8 @@ public static class LearningPathModule
         services.AddHttpClient<GeminiGenerateContentClient>(client =>
             client.Timeout = TimeSpan.FromMinutes(10));
         services.AddSingleton<GeminiApiKeyResolver>();
+        services.AddSingleton<GeminiAssessmentQuestionLlmGenerator>();
+        services.AddSingleton<IAssessmentQuestionLlmGenerator, AdaptiveAssessmentQuestionLlmGenerator>();
         services.AddSingleton<LearningPathSkillPackPrompts>();
         services.AddSingleton<FileBackedLearningPathAiCompletion>();
         services.AddSingleton<GeminiLearningPathAiCompletion>();

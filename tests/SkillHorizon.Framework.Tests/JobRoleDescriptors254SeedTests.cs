@@ -78,6 +78,7 @@ public sealed class JobRoleDescriptors254SeedTests
 
     private static async Task PurgeSampleJobRoleDescriptorRowsAsync(NpgsqlConnection connection)
     {
+        await SkillBankTestCleanup.PurgeGeneratedBankAsync(connection, "SEP-047", "SEC-044");
         const string purge = """
             DELETE FROM skill_bank.sub_topic WHERE skill_id IN ('SEP-047', 'SEC-044');
             DELETE FROM skill_bank.skill_level_descriptor WHERE skill_id IN ('SEP-047', 'SEC-044');

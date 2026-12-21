@@ -22,7 +22,9 @@ public sealed class PostgresEmployeeSkillProgress(
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 
-        var assessable = await LoadAssessableSkillsAsync(connection, transaction, codes, cancellationToken).ConfigureAwait(false);
+        var assessable = await SkillBankAssessability
+            .LoadAssessableSkillCodesAsync(connection, transaction, codes, cancellationToken)
+            .ConfigureAwait(false);
         var verifiedByCode = await LoadVerifiedLevelsAsync(connection, transaction, employeeId, cancellationToken).ConfigureAwait(false);
         var assessedOnByCode = await LoadVerifiedAssessedOnAsync(connection, transaction, employeeId, cancellationToken).ConfigureAwait(false);
         var assessedSkills = await LoadAssessedSkillCodesAsync(connection, transaction, employeeId, cancellationToken).ConfigureAwait(false);
@@ -129,28 +131,6 @@ public sealed class PostgresEmployeeSkillProgress(
         if (!hasAssessmentHistory && verified == 0)
             return (ProgressStatus.NotTested, Math.Max(0, target - verified));
         return (ProgressStatus.Gap, Math.Max(0, target - verified));
-    }
-
-    private static async Task<HashSet<string>> LoadAssessableSkillsAsync(
-        NpgsqlConnection connection,
-        NpgsqlTransaction transaction,
-        string[] codes,
-        CancellationToken cancellationToken)
-    {
-        await using var command = new NpgsqlCommand(
-            """
-            SELECT DISTINCT skill_id
-            FROM skill_bank.question
-            WHERE skill_id = ANY($1) AND status = 'active' AND is_scored = true
-            """,
-            connection,
-            transaction);
-        command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Array | NpgsqlDbType.Text, Value = codes });
-        var set = new HashSet<string>(StringComparer.Ordinal);
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            set.Add(reader.GetString(0));
-        return set;
     }
 
     private static async Task<Dictionary<string, int>> LoadVerifiedLevelsAsync(

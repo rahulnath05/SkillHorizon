@@ -62,6 +62,7 @@ export function SkillTestPage() {
   const [dlgLeave, setDlgLeave] = useState(false);
   const [dlgSubmit, setDlgSubmit] = useState(false);
   const [pending, setPending] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const submitLock = useRef(false);
   const saveTimers = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
 
@@ -124,6 +125,7 @@ export function SkillTestPage() {
       return;
     }
     setError(null);
+    setPreparing(true);
     const view = await getLevelTestScreen(sessionId);
     setScreen(view);
     if (view.sessionStatus === "completed" || (view.sessionVerifiedLevel !== null && !view.activeAttempt && !view.betweenLevels)) {
@@ -148,14 +150,19 @@ export function SkillTestPage() {
     if (!applyActive(again)) {
       throw new Error("The level test could not be started.");
     }
+    setPreparing(false);
   }, [sessionId, navigate, applyActive]);
 
   useEffect(() => {
     let live = true;
-    void load().catch((err: unknown) => {
-      if (!live) return;
-      setError(err instanceof Error ? err.message : "The test could not be loaded.");
-    });
+    void load()
+      .catch((err: unknown) => {
+        if (!live) return;
+        setError(err instanceof Error ? err.message : "The test could not be loaded.");
+      })
+      .finally(() => {
+        if (live) setPreparing(false);
+      });
     return () => {
       live = false;
       Object.values(saveTimers.current).forEach(clearTimeout);
@@ -256,6 +263,7 @@ export function SkillTestPage() {
   const startNextLevel = () => {
     if (!between) return;
     setPending(true);
+    setPreparing(true);
     void drawLevelTest(sessionId, between.nextLevel)
       .then(() => load())
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "The next level could not be started."))
@@ -353,7 +361,11 @@ export function SkillTestPage() {
   if (!screen || (mode === "question" && !current && !between)) {
     return (
       <SkillTestShell>
-        <p>Loading test…</p>
+        <p className="emp-test-preparing" role="status">
+          {preparing
+            ? "Preparing your assessment… This may take a few seconds the first time for this skill."
+            : "Loading test…"}
+        </p>
       </SkillTestShell>
     );
   }
