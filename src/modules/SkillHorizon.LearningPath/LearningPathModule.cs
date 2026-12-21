@@ -23,6 +23,7 @@ public static class LearningPathModule
             client.Timeout = TimeSpan.FromMinutes(10));
         services.AddSingleton<GeminiApiKeyResolver>();
         services.AddSingleton<GeminiAssessmentQuestionLlmGenerator>();
+        services.AddSingleton<DeterministicAssessmentQuestionLlmGenerator>();
         services.AddSingleton<IAssessmentQuestionLlmGenerator, AdaptiveAssessmentQuestionLlmGenerator>();
         services.AddSingleton<LearningPathSkillPackPrompts>();
         services.AddSingleton<FileBackedLearningPathAiCompletion>();
