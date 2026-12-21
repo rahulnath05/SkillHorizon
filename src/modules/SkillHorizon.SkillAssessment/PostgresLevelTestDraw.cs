@@ -2,7 +2,9 @@ using Npgsql;
 
 namespace SkillHorizon.SkillAssessment;
 
-public sealed class PostgresLevelTestDraw(NpgsqlDataSource dataSource) : ILevelTestDraw
+public sealed class PostgresLevelTestDraw(
+    NpgsqlDataSource dataSource,
+    IAssessmentQuestionBankEnsurer bankEnsurer) : ILevelTestDraw
 {
     public async Task<LevelTestDrawResult> DrawAsync(
         long sessionId,
@@ -14,6 +16,11 @@ public sealed class PostgresLevelTestDraw(NpgsqlDataSource dataSource) : ILevelT
             throw new SkillAssessmentException(422, "validation", "Level must be between 1 and 5.");
 
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+
+        var sessionPreview = await LoadSessionPreviewAsync(connection, sessionId, employeeId, cancellationToken)
+            .ConfigureAwait(false);
+        await bankEnsurer.EnsureSkillLevelBankAsync(sessionPreview.SkillId, level, cancellationToken).ConfigureAwait(false);
+
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 
         var session = await LoadSessionAsync(connection, transaction, sessionId, employeeId, cancellationToken).ConfigureAwait(false);
@@ -89,6 +96,29 @@ public sealed class PostgresLevelTestDraw(NpgsqlDataSource dataSource) : ILevelT
 
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return new LevelTestDrawResult(attemptId, sessionId, blueprint.Id, level, limitedPool, drawn);
+    }
+
+    private static async Task<(string SkillId, Guid? AssignmentId)> LoadSessionPreviewAsync(
+        NpgsqlConnection connection,
+        long sessionId,
+        string employeeId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT skill_id, status
+            FROM skill_bank.assessment_session
+            WHERE id = $1 AND employee_id = $2
+            """,
+            connection);
+        command.Parameters.AddWithValue(sessionId);
+        command.Parameters.AddWithValue(employeeId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            throw new SkillAssessmentException(404, "session_not_found", "That sitting was not found.");
+        if (!string.Equals(reader.GetString(1), "in_progress", StringComparison.Ordinal))
+            throw new SkillAssessmentException(409, "session_closed", "That sitting is no longer open.");
+        return (reader.GetString(0), null);
     }
 
     private static async Task<(string SkillId, Guid? AssignmentId)> LoadSessionAsync(

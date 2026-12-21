@@ -1,3 +1,9 @@
+.employee-start-preparing {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--emp-green);
+}
+
 .employee-start-back {
   display: inline-flex;
   align-items: center;
