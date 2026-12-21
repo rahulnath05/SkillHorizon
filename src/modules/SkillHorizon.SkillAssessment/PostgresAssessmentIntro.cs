@@ -326,15 +326,17 @@ public sealed class PostgresAssessmentIntro(
             Value = levels.Select(level => (short)level).ToArray()
         });
         var byLevel = new Dictionary<int, BlueprintRow>();
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
         {
-            var seconds = reader.GetInt32(2);
-            byLevel[reader.GetInt16(0)] = new BlueprintRow(
-                reader.GetInt16(0),
-                reader.GetInt16(1),
-                (int)Math.Ceiling(seconds / 60.0),
-                reader.GetInt16(3));
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                var seconds = reader.GetInt32(2);
+                byLevel[reader.GetInt16(0)] = new BlueprintRow(
+                    reader.GetInt16(0),
+                    reader.GetInt16(1),
+                    (int)Math.Ceiling(seconds / 60.0),
+                    reader.GetInt16(3));
+            }
         }
 
         var list = new List<BlueprintRow>(levels.Count);

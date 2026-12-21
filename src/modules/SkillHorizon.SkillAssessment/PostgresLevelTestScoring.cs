@@ -203,23 +203,14 @@ public sealed class PostgresLevelTestScoring(
         int level,
         CancellationToken cancellationToken)
     {
-        await using var command = new NpgsqlCommand(
-            """
-            SELECT question_count, time_limit_seconds
-            FROM skill_bank.test_blueprint
-            WHERE skill_id = $1 AND is_active AND level = $2
-            """,
-            connection,
-            transaction);
-        command.Parameters.AddWithValue(skillId);
-        command.Parameters.AddWithValue((short)level);
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        var blueprint = await SkillBankBlueprintResolver.ResolveAsync(
+            connection, transaction, skillId, level, cancellationToken).ConfigureAwait(false);
+        if (blueprint is null)
             throw new SkillAssessmentException(409, "no_blueprint", "No active blueprint for the next level.");
         return new LevelTestNextLevelPreview(
             level,
-            reader.GetInt16(0),
-            (int)Math.Ceiling(reader.GetInt32(1) / 60.0));
+            blueprint.QuestionCount,
+            (int)Math.Ceiling(blueprint.TimeLimitSeconds / 60.0));
     }
 
     private sealed record SessionContextRow(string SkillId, string Kind, string Status);
