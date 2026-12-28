@@ -1,11 +1,13 @@
 using Npgsql;
+using SkillHorizon.JobRoles;
 
 namespace SkillHorizon.SkillAssessment;
 
 public sealed class PostgresAssessmentSitting(
     NpgsqlDataSource dataSource,
     IEmployeeSkillProgress employeeSkillProgress,
-    IRoleSkillTargets roleSkillTargets) : IAssessmentSitting
+    IRoleSkillTargets roleSkillTargets,
+    IRoleAssignmentSkillProgress roleAssignmentSkillProgress) : IAssessmentSitting
 {
     public Task<StartedSession> StartInitialAsync(
         string employeeId,
@@ -76,14 +78,6 @@ public sealed class PostgresAssessmentSitting(
             throw new SkillAssessmentException(409, "not_assessable", "This skill cannot be assessed yet.");
 
         var now = DateTimeOffset.UtcNow;
-        if (skillProgress.CooldownUntil is DateTimeOffset cooldown && cooldown > now)
-        {
-            throw new SkillAssessmentException(
-                409,
-                "cool_down",
-                "A cooldown is active until " + cooldown.ToString("O"),
-                cooldown);
-        }
 
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         var open = await LoadOpenSessionAsync(connection, employeeId, normalizedSkill, cancellationToken).ConfigureAwait(false);
@@ -129,6 +123,10 @@ public sealed class PostgresAssessmentSitting(
             throw new SkillAssessmentException(500, "start_failed", "The sitting could not be created.");
         var sessionId = reader.GetInt64(0);
         var startedAt = reader.GetFieldValue<DateTimeOffset>(1);
+
+        await roleAssignmentSkillProgress
+            .MarkAssessmentStartedAsync(employeeId, assignment.AssignmentId, normalizedSkill, startedAt, cancellationToken)
+            .ConfigureAwait(false);
 
         return new StartedSession(
             sessionId,

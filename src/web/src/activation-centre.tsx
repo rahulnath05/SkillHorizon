@@ -14,6 +14,7 @@ import {
   type ActivationPendingRow,
   type ActivationRecentRow,
   type ActivationScheduledRow,
+  ROLE_READINESS_WINDOW_PRESETS,
 } from "./api";
 import { PageHead } from "./frame";
 import { useTitle } from "./ui";
@@ -541,12 +542,21 @@ function ActivateDialog({
   rows: ActivationPendingRow[];
   pending: boolean;
   onClose: () => void;
-  onSubmit: (body: { variantVersionIds: string[]; mode: "now" | "scheduled"; goLiveAt?: string; notifyScope: "competency_managers" | "none"; note?: string }) => Promise<void>;
+  onSubmit: (body: {
+    variantVersionIds: string[];
+    mode: "now" | "scheduled";
+    goLiveAt?: string;
+    notifyScope: "competency_managers" | "none";
+    note?: string;
+    readinessWindowDays?: number;
+  }) => Promise<void>;
 }) {
   const [mode, setMode] = useState<"now" | "scheduled">("now");
   const [goLive, setGoLive] = useState(tomorrowLocalInput());
   const [notifyScope, setNotifyScope] = useState<"competency_managers" | "none">("competency_managers");
   const [note, setNote] = useState("");
+  const defaultWindow = rows.length === 1 ? rows[0]!.readinessWindowDays : 60;
+  const [readinessWindowDays, setReadinessWindowDays] = useState(defaultWindow);
   const primary = rows[0]!;
   const preview = notifyPreview(primary.roleName, primary.competency, primary.version, note);
   const managers = rows.reduce((max, row) => Math.max(max, row.managersToNotify), 0);
@@ -582,6 +592,22 @@ function ActivateDialog({
             </label>
             <label className="ac-rad"><input type="radio" name="notify" checked={notifyScope === "none"} onChange={() => setNotifyScope("none")} /> Don&apos;t notify anyone</label>
           </fieldset>
+          <fieldset className="ac-readiness-window">
+            <legend className="label">Role readiness window</legend>
+            <p className="card-note">Sets how long employees have to clear role skills after assignment. Due dates use assigned date + this window.</p>
+            <div className="ac-window-pills">
+              {ROLE_READINESS_WINDOW_PRESETS.map((days) => (
+                <button
+                  key={days}
+                  type="button"
+                  className={`ac-window-pill${readinessWindowDays === days ? " is-on" : ""}`}
+                  onClick={() => setReadinessWindowDays(days)}
+                >
+                  {days} days{days === 60 ? " (default)" : ""}
+                </button>
+              ))}
+            </div>
+          </fieldset>
           <label className="ac-field">
             Optional note for managers
             <textarea value={note} rows={3} onChange={(e) => setNote(e.target.value)} />
@@ -602,6 +628,7 @@ function ActivateDialog({
                 goLiveAt: mode === "scheduled" ? localInputToIso(goLive) : undefined,
                 notifyScope,
                 note: note.trim() || undefined,
+                readinessWindowDays,
               });
             }}
           >

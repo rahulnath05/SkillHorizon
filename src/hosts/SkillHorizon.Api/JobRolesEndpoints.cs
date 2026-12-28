@@ -31,6 +31,7 @@ public static class JobRolesEndpoints
         app.MapPost("/catalogue/variant-versions/activate", ActivateVersions);
         app.MapPost("/catalogue/variant-versions/{id:guid}/activate", ActivateVersion);
         app.MapPost("/catalogue/variant-versions/{id:guid}/cancel-schedule", CancelSchedule);
+        app.MapPatch("/catalogue/variants/{id:guid}/readiness-window", SetReadinessWindow);
         app.MapPost("/catalogue/variants/{id:guid}/revise", Revise);
         app.MapPost("/catalogue/benchmark-cycles", StartCycle);
         app.MapGet("/catalogue/benchmark-cycles", ListCycles);
@@ -239,9 +240,24 @@ public static class JobRolesEndpoints
                 body.Mode ?? "now",
                 body.GoLiveAt,
                 body.NotifyScope ?? "competency_managers",
-                body.Note),
+                body.Note,
+                body.ReadinessWindowDays),
             Subject(context),
             cancellationToken)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> SetReadinessWindow(HttpContext context, IGrantCheck grants, IJobRoles roles, Guid id, ReadinessWindowBody body, CancellationToken cancellationToken)
+    {
+        var refused = await Learning(context, grants, cancellationToken).ConfigureAwait(false);
+        if (refused is not null)
+            return refused;
+        if (body.ReadinessWindowDays is null)
+            return Results.Problem(title: "Job role refused", detail: "Readiness window days is required.", statusCode: StatusCodes.Status400BadRequest);
+        return await Run(200, async () =>
+        {
+            var days = await roles.SetVariantReadinessWindowAsync(id, body.ReadinessWindowDays.Value, Subject(context), cancellationToken).ConfigureAwait(false);
+            return new { readinessWindowDays = days };
+        }).ConfigureAwait(false);
     }
 
     private static async Task<IResult> RescheduleActivation(HttpContext context, IGrantCheck grants, IJobRoles roles, Guid id, RescheduleActivationBody body, CancellationToken cancellationToken)
@@ -453,7 +469,10 @@ public static class JobRolesEndpoints
         string? Mode,
         DateTimeOffset? GoLiveAt,
         string? NotifyScope,
-        string? Note);
+        string? Note,
+        int? ReadinessWindowDays);
+
+    private sealed record ReadinessWindowBody(int? ReadinessWindowDays);
 
     private sealed record RescheduleActivationBody(DateTimeOffset? GoLiveAt);
 

@@ -44,6 +44,7 @@ public static class Briefing
         AddResult(messages, now, before, t);
         AddPath(messages, now, before, t);
         AddSteps(messages, now, before, t, context.DueSoonDays);
+        RoleReadinessAssistant.AddBriefing(messages, now, before);
 
         if (messages.Count == 0)
             messages.Add(NothingChanged(now, t));

@@ -206,7 +206,7 @@ public sealed class SkillAssessmentProofTests
     }
 
     [Fact]
-    public async Task Start_session_blocks_cooldown_assessable_and_duplicate_open()
+    public async Task Start_session_allows_retake_while_legacy_cooldown_set_and_duplicate_open()
     {
         await EnsureSkillLanguageSeedAsync();
         SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
@@ -265,10 +265,9 @@ public sealed class SkillAssessmentProofTests
 
         if (roleSkills.Skills.Any(skill => skill.SkillCode == "PRG-031"))
         {
-            var cooled = await Assert.ThrowsAsync<SkillAssessmentException>(() =>
-                sittings.StartInitialAsync(employeeId, "PRG-031", today, "primary", CancellationToken.None));
-            Assert.Equal("cool_down", cooled.Code);
-            Assert.NotNull(cooled.CooldownUntil);
+            var retake = await sittings.StartInitialAsync(employeeId, "PRG-031", today, "primary", CancellationToken.None);
+            Assert.Equal("in_progress", retake.Status);
+            Assert.False(retake.Resumed);
         }
     }
 
@@ -340,7 +339,7 @@ public sealed class SkillAssessmentProofTests
     }
 
     [Fact]
-    public async Task Retake_fail_keeps_verified_level_sets_cooldown_and_notice()
+    public async Task Retake_fail_keeps_verified_level_without_cooldown_and_marks_timeline_retake_pending()
     {
         await EnsureSkillLanguageSeedAsync();
         SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
@@ -364,17 +363,38 @@ public sealed class SkillAssessmentProofTests
         await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
         {
             await connection.OpenAsync();
-            await using var seed = new NpgsqlCommand(
+            await using (var seed = new NpgsqlCommand(
                 """
                 UPDATE skill_bank.employee_skill_progress
                 SET verified_level = $3, gap = target_level - $3, status = 'gap', cooldown_until = NULL
                 WHERE employee_id = $1 AND skill_id = $2
                 """,
-                connection);
-            seed.Parameters.AddWithValue(employeeId);
-            seed.Parameters.AddWithValue(skillCode);
-            seed.Parameters.AddWithValue(priorVerified);
-            await seed.ExecuteNonQueryAsync();
+                connection))
+            {
+                seed.Parameters.AddWithValue(employeeId);
+                seed.Parameters.AddWithValue(skillCode);
+                seed.Parameters.AddWithValue(priorVerified);
+                await seed.ExecuteNonQueryAsync();
+            }
+
+            await using (var assessed = new NpgsqlCommand(
+                """
+                INSERT INTO job_roles.person_skill_level (
+                    person_skill_level_id, employee_id, skill_id, current_level, source, assessed_on)
+                SELECT gen_random_uuid(), $1, s.skill_id, $3, 'assessment', $4
+                FROM skill_language.skill s
+                WHERE s.public_code = $2
+                ON CONFLICT ON CONSTRAINT person_skill_level_once
+                DO UPDATE SET current_level = EXCLUDED.current_level, created_at = now()
+                """,
+                connection))
+            {
+                assessed.Parameters.AddWithValue(employeeId);
+                assessed.Parameters.AddWithValue(skillCode);
+                assessed.Parameters.AddWithValue(priorVerified);
+                assessed.Parameters.AddWithValue(today);
+                await assessed.ExecuteNonQueryAsync();
+            }
         }
 
         var session = await sittings.StartRetakeAsync(
@@ -400,10 +420,28 @@ public sealed class SkillAssessmentProofTests
             verify);
         progressRow.Parameters.AddWithValue(employeeId);
         progressRow.Parameters.AddWithValue(skillCode);
-        await using var reader = await progressRow.ExecuteReaderAsync();
-        Assert.True(await reader.ReadAsync());
-        Assert.Equal(priorVerified, reader.GetInt16(0));
-        Assert.False(reader.IsDBNull(1));
+        await using (var reader = await progressRow.ExecuteReaderAsync())
+        {
+            Assert.True(await reader.ReadAsync());
+            Assert.Equal(priorVerified, reader.GetInt16(0));
+            Assert.True(reader.IsDBNull(1));
+        }
+
+        await using var timeline = new NpgsqlCommand(
+            """
+            SELECT status, missed_sub_topics::text, soft_retake_start_day
+            FROM job_roles.role_assignment_skill_progress p
+            JOIN job_roles.employee_role_assignment a ON a.assignment_id = p.assignment_id
+            WHERE a.employee_id = $1 AND p.skill_code = $2
+            """,
+            verify);
+        timeline.Parameters.AddWithValue(employeeId);
+        timeline.Parameters.AddWithValue(skillCode);
+        await using var timelineReader = await timeline.ExecuteReaderAsync();
+        Assert.True(await timelineReader.ReadAsync());
+        Assert.Equal("retake_pending", timelineReader.GetString(0));
+        Assert.NotEqual("[]", timelineReader.GetString(1));
+        Assert.False(timelineReader.IsDBNull(2));
     }
 
     [Fact]
@@ -622,7 +660,7 @@ public sealed class SkillAssessmentProofTests
     }
 
     [Fact]
-    public async Task Completed_sitting_stores_assessment_level_and_cooldown_on_fail_at_target()
+    public async Task Completed_sitting_stores_assessment_level_without_cooldown_on_fail_at_target()
     {
         await EnsureSkillLanguageSeedAsync();
         SchemaMigrator.ApplySkillBankSeed(_infrastructure.DomainConnection);
@@ -698,8 +736,21 @@ public sealed class SkillAssessmentProofTests
             Assert.Equal(0, reader.GetInt16(0));
             Assert.Equal(target, reader.GetInt16(1));
             Assert.Equal(ProgressStatus.Gap, reader.GetString(2));
-            Assert.False(reader.IsDBNull(3));
+            Assert.True(reader.IsDBNull(3));
             Assert.Equal(session.SessionId, reader.GetInt64(4));
+        }
+
+        await using (var timelineRow = new NpgsqlCommand(
+            """
+            SELECT status FROM job_roles.role_assignment_skill_progress p
+            JOIN job_roles.employee_role_assignment a ON a.assignment_id = p.assignment_id
+            WHERE a.employee_id = $1 AND p.skill_code = $2
+            """,
+            connection))
+        {
+            timelineRow.Parameters.AddWithValue(employeeId);
+            timelineRow.Parameters.AddWithValue(skillCode);
+            Assert.Equal("retake_pending", (string)(await timelineRow.ExecuteScalarAsync())!);
         }
     }
 

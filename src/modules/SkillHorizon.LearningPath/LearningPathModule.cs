@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SkillHorizon.Hosting;
+using SkillHorizon.JobRoles;
 using SkillHorizon.SkillAssessment;
 
 namespace SkillHorizon.LearningPath;
@@ -42,6 +43,9 @@ public static class LearningPathModule
         services.AddSingleton<IWeeklyPlanWriter, PostgresWeeklyPlanWriter>();
         services.AddSingleton<ILearningPathScreenView, PostgresLearningPathScreenView>();
         services.AddSingleton<IEmployeeHomeScreen, PostgresEmployeeHomeScreen>();
+        services.AddSingleton<PostgresEmployeeReadinessTimeline>();
+        services.AddSingleton<IEmployeeHomeTimeline>(sp => sp.GetRequiredService<PostgresEmployeeReadinessTimeline>());
+        services.AddSingleton<IEmployeeRoleLearningPathList>(sp => sp.GetRequiredService<PostgresEmployeeReadinessTimeline>());
         services.AddSingleton<ILearningPathStepDetailView, PostgresLearningPathStepDetailView>();
         services.AddSingleton<ILessonReaderView, PostgresLessonReaderView>();
         services.AddSingleton<PostgresLessonExtenderStepResolver>();

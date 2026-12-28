@@ -1,11 +1,11 @@
 using Npgsql;
+using SkillHorizon.JobRoles;
 
 namespace SkillHorizon.SkillAssessment;
 
-public sealed class PostgresAssessmentSessionResultWriter : IAssessmentSessionResultWriter
+public sealed class PostgresAssessmentSessionResultWriter(IRoleAssignmentSkillProgress roleAssignmentSkillProgress)
+    : IAssessmentSessionResultWriter
 {
-    public const int CooldownDaysAfterFailAtTarget = 14;
-
     public async Task<AssessmentResultNotice?> WriteCompletedSessionAsync(
         NpgsqlConnection connection,
         NpgsqlTransaction transaction,
@@ -42,11 +42,7 @@ public sealed class PostgresAssessmentSessionResultWriter : IAssessmentSessionRe
             assessedOn,
             cancellationToken).ConfigureAwait(false);
 
-        DateTimeOffset? cooldown = progress?.CooldownUntil;
-        if (failedAtTarget || retakeFailed)
-            cooldown = DateTimeOffset.UtcNow.AddDays(CooldownDaysAfterFailAtTarget);
-        else if (retakePassed)
-            cooldown = null;
+        DateTimeOffset? cooldown = null;
 
         var (status, gap) = ComputeStatus(
             assessable: true,
@@ -65,6 +61,20 @@ public sealed class PostgresAssessmentSessionResultWriter : IAssessmentSessionRe
             status,
             missedSubTopics,
             cooldown,
+            cancellationToken).ConfigureAwait(false);
+
+        var failedAttempt = session.VerifiedLevel < targetLevel || retakeFailed;
+        await roleAssignmentSkillProgress.ApplyAssessmentOutcomeAsync(
+            connection,
+            transaction,
+            employeeId,
+            session.AssignmentId,
+            session.SkillCode,
+            targetLevel,
+            session.VerifiedLevel,
+            missedSubTopics,
+            failedAttempt,
+            nowUtc: DateTimeOffset.UtcNow,
             cancellationToken).ConfigureAwait(false);
 
         bool? noticePassed = string.Equals(session.Kind, "retake", StringComparison.Ordinal) ? retakePassed : null;

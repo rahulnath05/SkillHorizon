@@ -11,21 +11,33 @@ public static class FixedAnswers
 
     public static readonly IReadOnlyList<string> All = [WhatNext, WhySkills, WhatMoves, WhoSees, WhyNotMeasured];
 
-    public static bool IsKnown(string id) => All.Contains(id);
+    public static bool IsKnown(string id) => All.Contains(id) || RoleReadinessAssistant.IsKnownChip(id);
 
-    public static string Question(string id, AssistantTexts t) => IsKnown(id) ? t.Say("question." + id) : id;
-
-    public static BriefingMessage Answer(string id, FactSheet facts, AssistantTexts t, int minAnswers) => id switch
+    public static string Question(string id, AssistantTexts t)
     {
-        WhySkills => facts.Skills.Count == 0
-            ? new("answer", t.Say("answer.why-skills.none"), null, [])
-            : new("answer", t.Say("answer.why-skills", ("skills", t.Count(facts.Skills.Count, "skill"))), Briefing.SkillsCard(facts, t), []),
-        WhoSees => new("answer", t.Say("answer.who-sees"), null, []),
-        WhatMoves => new("answer", t.Say("answer.what-moves", ("min", minAnswers)), null, []),
-        WhatNext => Next(facts, t),
-        WhyNotMeasured => NotMeasured(facts, t, minAnswers),
-        _ => new("answer", t.Say("answer.unknown"), null, [])
-    };
+        if (RoleReadinessAssistant.IsKnownChip(id))
+            return RoleReadinessAssistant.QuestionLabel(id);
+        return IsKnown(id) ? t.Say("question." + id) : id;
+    }
+
+    public static BriefingMessage Answer(string id, FactSheet facts, AssistantTexts t, int minAnswers)
+    {
+        if (RoleReadinessAssistant.TryAnswer(id, facts, minAnswers) is { } timeline)
+            return timeline;
+        return id switch
+        {
+            WhySkills => facts.Skills.Count == 0
+                ? new("answer", t.Say("answer.why-skills.none"), null, [])
+                : new("answer", t.Say("answer.why-skills", ("skills", t.Count(facts.Skills.Count, "skill"))), Briefing.SkillsCard(facts, t), []),
+            WhoSees => new("answer", t.Say("answer.who-sees"), null, []),
+            WhatMoves => new("answer", t.Say("answer.what-moves", ("min", minAnswers)), null, []),
+            WhatNext => RoleReadinessAssistant.AnswerWhatNext(facts, t, minAnswers),
+            WhyNotMeasured => NotMeasured(facts, t, minAnswers),
+            _ => new("answer", t.Say("answer.unknown"), null, [])
+        };
+    }
+
+    internal static BriefingMessage LegacyWhatNext(FactSheet facts, AssistantTexts t, int minAnswers) => Next(facts, t);
 
     private static BriefingMessage Next(FactSheet facts, AssistantTexts t)
     {

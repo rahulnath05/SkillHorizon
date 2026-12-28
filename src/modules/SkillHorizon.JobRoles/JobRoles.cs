@@ -79,6 +79,8 @@ public interface IJobRoles
     Task RetireVariantVersionAsync(Guid variantVersionId, string actor, CancellationToken cancellationToken);
 
     Task<int> ProcessDueScheduledActivationsAsync(string actor, CancellationToken cancellationToken);
+
+    Task<int> SetVariantReadinessWindowAsync(Guid variantId, int readinessWindowDays, string actor, CancellationToken cancellationToken);
 }
 
 public sealed record LdHomeAttention(
@@ -268,7 +270,8 @@ public sealed record ActivationPendingRow(
     decimal? ReadinessAfter,
     bool Blocked,
     string? BlockReason,
-    IReadOnlyList<ActivationCheckItem> Checks);
+    IReadOnlyList<ActivationCheckItem> Checks,
+    int ReadinessWindowDays);
 
 public sealed record ActivationScheduledRow(
     Guid ActivationId,
@@ -312,7 +315,8 @@ public sealed record ActivationCommitRequest(
     string Mode,
     DateTimeOffset? GoLiveAt,
     string NotifyScope,
-    string? Note);
+    string? Note,
+    int? ReadinessWindowDays = null);
 
 public sealed record ActivationCommitResult(
     int Activated,

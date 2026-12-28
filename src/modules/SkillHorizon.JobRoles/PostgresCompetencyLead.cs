@@ -273,32 +273,23 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         CancellationToken cancellationToken)
     {
         var families = new Dictionary<Guid, LeadApprovalFamilyBuilder>();
-        var pendingRows = new List<(Guid FamilyId, string FamilyName, string Code, Guid VariantId, Guid VersionId, int VersionNumber, string LevelCode, string? Track, int Assigned, string? RoleData)>();
+        var pendingRows = new List<(Guid FamilyId, string FamilyName, string Code, Guid VariantId, Guid VersionId, int VersionNumber, string? Track, string? RoleData)>();
         await using (var command = new NpgsqlCommand(
             """
-            SELECT f.role_family_id, f.name, f.code, v.variant_id, vv.variant_version_id, vv.version_number,
-                   lv.level_code, tr.name,
-                   (SELECT count(*)::int FROM job_roles.employee_role_assignment a
-                    WHERE a.variant_id = v.variant_id AND a.effective_to IS NULL AND NOT a.is_provisional),
+            SELECT DISTINCT ON (v.variant_id)
+                   f.role_family_id, f.name, f.code, v.variant_id, vv.variant_version_id, vv.version_number,
+                   (SELECT tr.name
+                    FROM job_roles.variant_track vt
+                    JOIN job_roles.role_track tr ON tr.role_track_id = vt.track_id
+                    WHERE vt.variant_id = v.variant_id AND vt.is_enabled
+                    ORDER BY tr.name
+                    LIMIT 1),
                    vv.role_data::text
             FROM job_roles.role_variant v
             JOIN job_roles.role_family f ON f.role_family_id = v.role_family_id
             JOIN job_roles.variant_version vv ON vv.variant_version_id = v.working_version_id
-            LEFT JOIN LATERAL (
-                SELECT lv2.role_level_id, lv2.level_code
-                FROM job_roles.employee_role_assignment a
-                JOIN job_roles.role_level lv2 ON lv2.role_level_id = a.role_level_id
-                WHERE a.variant_id = v.variant_id AND a.effective_to IS NULL AND NOT a.is_provisional
-                ORDER BY a.effective_from DESC NULLS LAST
-                LIMIT 1
-            ) assigned_lv ON true
-            LEFT JOIN job_roles.role_level lv ON lv.role_level_id = COALESCE(
-                assigned_lv.role_level_id,
-                (SELECT role_level_id FROM job_roles.role_level WHERE role_family_id = f.role_family_id ORDER BY rank LIMIT 1))
-            LEFT JOIN job_roles.variant_track vt ON vt.variant_id = v.variant_id AND vt.is_enabled
-            LEFT JOIN job_roles.role_track tr ON tr.role_track_id = vt.track_id
             WHERE v.competency_id = $1 AND vv.status = 'in_review'
-            ORDER BY f.name, f.code, v.variant_id
+            ORDER BY v.variant_id, f.name, f.code
             """,
             connection))
         {
@@ -313,12 +304,13 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
                     reader.GetGuid(3),
                     reader.GetGuid(4),
                     reader.GetInt32(5),
-                    reader.IsDBNull(6) ? "Mid" : reader.GetString(6),
-                    reader.IsDBNull(7) ? null : reader.GetString(7),
-                    reader.GetInt32(8),
-                    reader.IsDBNull(9) ? null : reader.GetString(9)));
+                    reader.IsDBNull(6) ? null : reader.GetString(6),
+                    reader.IsDBNull(7) ? null : reader.GetString(7)));
             }
         }
+
+        var familyIds = pendingRows.Select(row => row.FamilyId).Distinct().ToArray();
+        var levelsByFamily = await LoadFamilyLevelCodesAsync(connection, familyIds, cancellationToken).ConfigureAwait(false);
 
         foreach (var row in pendingRows)
         {
@@ -328,18 +320,25 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
                 families[row.FamilyId] = bucket;
             }
 
-            var roleTitle = BuildApprovalRoleTitle(row.FamilyName, row.LevelCode, row.Track);
-            var needsJudgement = NeedsJudgement(row.VersionNumber, row.RoleData);
-            var skills = await LoadLeadLevelSkillsAsync(connection, row.FamilyId, row.LevelCode, row.VariantId, cancellationToken).ConfigureAwait(false);
-            bucket.Roles.Add(new LeadApprovalRole(
-                row.VariantId,
-                row.VersionId,
-                roleTitle,
-                row.LevelCode,
-                row.Track,
-                row.Assigned,
-                needsJudgement,
-                skills));
+            if (!levelsByFamily.TryGetValue(row.FamilyId, out var levelCodes) || levelCodes.Count == 0)
+                levelCodes = ["Mid"];
+
+            foreach (var levelCode in levelCodes)
+            {
+                var roleTitle = BuildApprovalRoleTitle(row.FamilyName, levelCode, row.Track);
+                var needsJudgement = NeedsJudgement(row.VersionNumber, row.RoleData);
+                var skills = await LoadLeadLevelSkillsAsync(connection, row.FamilyId, levelCode, row.VariantId, cancellationToken).ConfigureAwait(false);
+                var assigned = await CountAssignedAtLevelAsync(connection, row.VariantId, levelCode, cancellationToken).ConfigureAwait(false);
+                bucket.Roles.Add(new LeadApprovalRole(
+                    row.VariantId,
+                    row.VersionId,
+                    roleTitle,
+                    levelCode,
+                    row.Track,
+                    assigned,
+                    needsJudgement,
+                    skills));
+            }
         }
 
         var familyFilter = family?.Trim() ?? "";
@@ -395,6 +394,57 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
             || roleDataJson.Contains("extraSkills", StringComparison.OrdinalIgnoreCase)
             || roleDataJson.Contains("excludedSkills", StringComparison.OrdinalIgnoreCase);
     }
+
+    private static async Task<Dictionary<Guid, List<string>>> LoadFamilyLevelCodesAsync(
+        NpgsqlConnection connection,
+        Guid[] familyIds,
+        CancellationToken cancellationToken)
+    {
+        var levels = new Dictionary<Guid, List<string>>();
+        if (familyIds.Length == 0)
+            return levels;
+
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT role_family_id, level_code
+            FROM job_roles.role_level
+            WHERE role_family_id = ANY ($1)
+            ORDER BY role_family_id, rank
+            """,
+            connection);
+        command.Parameters.AddWithValue(familyIds);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var familyId = reader.GetGuid(0);
+            if (!levels.TryGetValue(familyId, out var list))
+            {
+                list = [];
+                levels[familyId] = list;
+            }
+
+            list.Add(reader.GetString(1));
+        }
+
+        return levels;
+    }
+
+    private static async Task<int> CountAssignedAtLevelAsync(
+        NpgsqlConnection connection,
+        Guid variantId,
+        string levelCode,
+        CancellationToken cancellationToken) =>
+        await ScalarIntAsync(
+            connection,
+            """
+            SELECT count(*)::int
+            FROM job_roles.employee_role_assignment a
+            JOIN job_roles.role_level lv ON lv.role_level_id = a.role_level_id
+            WHERE a.variant_id = $1 AND lv.level_code = $2 AND a.effective_to IS NULL AND NOT a.is_provisional
+            """,
+            cancellationToken,
+            variantId,
+            levelCode).ConfigureAwait(false);
 
     private static async Task<IReadOnlyList<LeadSkillBenchmark>> LoadLeadLevelSkillsAsync(
         NpgsqlConnection connection,

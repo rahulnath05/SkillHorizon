@@ -300,7 +300,7 @@ public sealed class LearningPathProofTests
     }
 
     [Fact]
-    public async Task Retake_request_blocked_by_cooldown_stores_date_on_step()
+    public async Task Retake_request_honors_removed_cooldown_and_starts_session()
     {
         SchemaMigrator.ApplyDomain(_infrastructure.DomainConnection);
         await EnsureSkillLanguageSeedAsync();
@@ -320,7 +320,6 @@ public sealed class LearningPathProofTests
 
         var stepId = await SeedDoneStepAsync(employeeId, skill, fromLevel: 2, toLevel: 3);
 
-        DateTimeOffset expectedCooldown;
         await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
         {
             await connection.OpenAsync();
@@ -329,26 +328,18 @@ public sealed class LearningPathProofTests
                 UPDATE skill_bank.employee_skill_progress
                 SET cooldown_until = now() + interval '14 days', status = 'gap'
                 WHERE employee_id = $1 AND skill_id = $2
-                RETURNING cooldown_until
                 """,
                 connection);
             cooldown.Parameters.AddWithValue(employeeId);
             cooldown.Parameters.AddWithValue(skill);
-            var rawCooldown = await cooldown.ExecuteScalarAsync();
-            expectedCooldown = rawCooldown switch
-            {
-                DateTimeOffset dto => dto,
-                DateTime dt => new DateTimeOffset(DateTime.SpecifyKind(dt, DateTimeKind.Utc)),
-                _ => throw new InvalidOperationException("Expected cooldown_until from progress seed."),
-            };
+            await cooldown.ExecuteNonQueryAsync();
         }
 
         var result = await stepActions.RequestRetakeAsync(employeeId, stepId, CancellationToken.None);
-        Assert.Equal("blocked", result.Outcome);
-        Assert.Equal("retake_waiting_cooldown", result.Status);
-        Assert.Equal("cool_down", result.BlockCode);
-        Assert.NotNull(result.CooldownUntil);
-        Assert.True(result.CooldownUntil >= expectedCooldown.AddMinutes(-1));
+        Assert.Equal("accepted", result.Outcome);
+        Assert.Equal("retake_requested", result.Status);
+        Assert.Null(result.BlockCode);
+        Assert.NotNull(result.SessionId);
 
         await using var verify = new NpgsqlConnection(_infrastructure.DomainConnection);
         await verify.OpenAsync();
@@ -358,11 +349,10 @@ public sealed class LearningPathProofTests
         stepRow.Parameters.AddWithValue(stepId);
         await using var reader = await stepRow.ExecuteReaderAsync();
         Assert.True(await reader.ReadAsync());
-        Assert.Equal("retake_waiting_cooldown", reader.GetString(0));
-        Assert.False(reader.IsDBNull(1));
-        Assert.Equal(result.CooldownUntil, reader.GetFieldValue<DateTimeOffset>(1));
+        Assert.Equal("retake_requested", reader.GetString(0));
+        Assert.True(reader.IsDBNull(1));
 
-        Assert.Equal(1, await CountEventsAsync(employeeId, stepId, LearningPathEventTypes.RetakeBlocked));
+        Assert.Equal(1, await CountEventsAsync(employeeId, stepId, LearningPathEventTypes.RetakeRequested));
     }
 
     [Fact]

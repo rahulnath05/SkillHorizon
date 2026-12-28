@@ -1,11 +1,13 @@
 using Npgsql;
 using NpgsqlTypes;
+using SkillHorizon.JobRoles;
 
 namespace SkillHorizon.SkillAssessment;
 
 public sealed class PostgresEmployeeSkillProgress(
     NpgsqlDataSource dataSource,
-    IRoleSkillTargets roleSkillTargets) : IEmployeeSkillProgress
+    IRoleSkillTargets roleSkillTargets,
+    IRoleAssignmentSkillProgress roleAssignmentSkillProgress) : IEmployeeSkillProgress
 {
     public async Task<IReadOnlyList<EmployeeSkillProgressRow>> SyncFromCurrentRoleAsync(
         string employeeId,
@@ -119,7 +121,38 @@ public sealed class PostgresEmployeeSkillProgress(
         }
 
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+
+        var resolved = assignment.Skills
+            .Select(skill => new ResolvedRoleSkillTarget(
+                skill.SkillCode,
+                skill.Name,
+                skill.TargetLevel,
+                skill.IsCore,
+                skill.ChoiceGroupLabel,
+                false))
+            .ToList();
+        var windowDays = await LoadReadinessWindowDaysAsync(assignment.AssignmentId, cancellationToken).ConfigureAwait(false);
+        await roleAssignmentSkillProgress
+            .SyncForAssignmentAsync(employeeId, assignment.AssignmentId, resolved, windowDays, cancellationToken)
+            .ConfigureAwait(false);
+
         return rows.OrderBy(row => row.SkillCode, StringComparer.Ordinal).ToList();
+    }
+
+    private async Task<int> LoadReadinessWindowDaysAsync(Guid assignmentId, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT v.readiness_window_days
+            FROM job_roles.employee_role_assignment a
+            JOIN job_roles.role_variant v ON v.variant_id = a.variant_id
+            WHERE a.assignment_id = $1
+            """,
+            connection);
+        command.Parameters.AddWithValue(assignmentId);
+        var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        return value is int days && days > 0 ? days : TimelineService.DefaultWindowDays;
     }
 
     private static (string Status, int Gap) ComputeStatus(bool assessable, int target, int verified, bool hasAssessmentHistory)

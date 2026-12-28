@@ -105,6 +105,8 @@ public static class ShellEndpoints
         app.MapPost("/api/profile-assignment/{assignmentId:guid}/change-request", (Delegate)EmployeeChangeRequest);
         app.MapGet("/api/employee/role", (Delegate)EmployeeRolePage);
         app.MapGet("/api/employee/home", (Delegate)EmployeeHomeScreen);
+        app.MapGet("/api/employee/home-timeline", (Delegate)EmployeeHomeTimeline);
+        app.MapGet("/api/employee/learning-path", (Delegate)EmployeeRoleLearningPathList);
         app.MapGet("/api/employee/role-mapping/pending", (Delegate)EmployeeRoleMappingPending);
         app.MapPost("/api/employee/role-mapping/assignments/{assignmentId:guid}/approve", (Delegate)EmployeeRoleMappingApprove);
         app.MapPost("/api/employee/role-mapping/assignments/{assignmentId:guid}/reject", (Delegate)EmployeeRoleMappingReject);
@@ -176,6 +178,7 @@ public static class ShellEndpoints
         app.MapPost("/api/catalogue/variant-versions/activate", (Delegate)JobRolesActivateVersions);
         app.MapPost("/api/catalogue/variant-versions/{id:guid}/activate", (Delegate)JobRolesActivateVersion);
         app.MapPost("/api/catalogue/variant-versions/{id:guid}/cancel-schedule", (Delegate)JobRolesCancelSchedule);
+        app.MapPatch("/api/catalogue/variants/{id:guid}/readiness-window", (Delegate)JobRolesSetReadinessWindow);
         app.MapPost("/api/catalogue/variants/{id:guid}/revise", (Delegate)JobRolesRevise);
         app.MapPost("/api/catalogue/benchmark-cycles", (Delegate)JobRolesStartCycle);
         app.MapGet("/api/catalogue/benchmark-cycles", (Delegate)JobRolesListCycles);
@@ -575,6 +578,13 @@ public static class ShellEndpoints
         if (!await IsValidForm(http).ConfigureAwait(false))
             return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
         return await Proxy(http, HttpMethod.Post, "catalogue/variant-versions/" + id + "/cancel-schedule", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> JobRolesSetReadinessWindow(HttpContext http, Guid id)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Patch, "catalogue/variants/" + id + "/readiness-window", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
     }
 
     private static async Task<IResult> JobRolesRevise(HttpContext http, Guid id)
@@ -1527,6 +1537,12 @@ public static class ShellEndpoints
 
     private static Task<IResult> EmployeeHomeScreen(HttpContext http) =>
         EmployeeProxy(http, HttpMethod.Get, "employee/home", null);
+
+    private static Task<IResult> EmployeeHomeTimeline(HttpContext http) =>
+        EmployeeProxy(http, HttpMethod.Get, "employee/home-timeline" + http.Request.QueryString.Value, null);
+
+    private static Task<IResult> EmployeeRoleLearningPathList(HttpContext http) =>
+        EmployeeProxy(http, HttpMethod.Get, "employee/learning-path" + http.Request.QueryString.Value, null);
 
     private static Task<IResult> EmployeeRoleMappingPending(HttpContext http) =>
         EmployeeProxy(http, HttpMethod.Get, "employee/role-mapping/pending", null);

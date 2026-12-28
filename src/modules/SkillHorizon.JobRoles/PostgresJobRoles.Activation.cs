@@ -133,6 +133,13 @@ public sealed partial class PostgresJobRoles
                     continue;
                 }
 
+                await ApplyReadinessWindowIfRequestedAsync(
+                    connection,
+                    transaction,
+                    head.VariantId,
+                    request.ReadinessWindowDays,
+                    cancellationToken).ConfigureAwait(false);
+
                 DateTimeOffset goLiveAt;
                 if (mode == "now")
                 {
@@ -479,7 +486,8 @@ public sealed partial class PostgresJobRoles
             bundle.Impact?.ReadinessAfter,
             blocked,
             blockReason,
-            bundle.Checks);
+            bundle.Checks,
+            row.ReadinessWindowDays);
     }
 
     private async Task<ActivationCheckBundle> LoadCheckBundleForRowAsync(
@@ -832,7 +840,8 @@ public sealed partial class PostgresJobRoles
         string? ApprovalNotes,
         bool NotesAcknowledged,
         ApprovalNotesContext? Notes,
-        ActivationReplacesInfo? Replaces);
+        ActivationReplacesInfo? Replaces,
+        int ReadinessWindowDays);
 
     private async Task<List<PendingVersionRow>> LoadPendingVersionRowsAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
     {
@@ -840,7 +849,7 @@ public sealed partial class PostgresJobRoles
         await using var command = new NpgsqlCommand(
             """
             SELECT vv.variant_version_id, vv.variant_id, f.role_family_id, f.name, f.code, c.display_name,
-                   vv.version_number, vv.status, vv.approved_by, vv.approved_at
+                   vv.version_number, vv.status, vv.approved_by, vv.approved_at, v.readiness_window_days
             FROM job_roles.variant_version AS vv
             JOIN job_roles.role_variant AS v ON v.variant_id = vv.variant_id
             JOIN job_roles.role_family AS f ON f.role_family_id = v.role_family_id
@@ -852,7 +861,7 @@ public sealed partial class PostgresJobRoles
             ORDER BY f.name, c.display_name
             """,
             connection);
-        var raw = new List<(Guid VersionId, Guid VariantId, Guid FamilyId, string Name, string Code, string Comp, int Ver, string Status, string? ApprovedBy, DateTimeOffset? ApprovedAt)>();
+        var raw = new List<(Guid VersionId, Guid VariantId, Guid FamilyId, string Name, string Code, string Comp, int Ver, string Status, string? ApprovedBy, DateTimeOffset? ApprovedAt, int ReadinessWindowDays)>();
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
         {
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -867,7 +876,8 @@ public sealed partial class PostgresJobRoles
                     reader.GetInt32(6),
                     reader.GetString(7),
                     reader.IsDBNull(8) ? null : reader.GetString(8),
-                    reader.IsDBNull(9) ? null : reader.GetFieldValue<DateTimeOffset>(9)));
+                    reader.IsDBNull(9) ? null : reader.GetFieldValue<DateTimeOffset>(9),
+                    reader.GetInt32(10)));
             }
         }
 
@@ -909,7 +919,8 @@ public sealed partial class PostgresJobRoles
                 notes?.NoteText,
                 notes is { Acknowledged: true },
                 notes,
-                replaces));
+                replaces,
+                row.ReadinessWindowDays));
         }
 
         return rows;

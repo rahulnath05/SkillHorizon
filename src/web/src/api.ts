@@ -2010,7 +2010,10 @@ export type ActivationPendingRow = {
   blocked: boolean;
   blockReason: string | null;
   checks: ActivationCheckItem[];
+  readinessWindowDays: number;
 };
+
+export const ROLE_READINESS_WINDOW_PRESETS = [60, 90, 120, 180] as const;
 
 export type ActivationScheduledRow = {
   activationId: string;
@@ -2070,12 +2073,20 @@ export type ActivationCommitResult = {
   batchId: string | null;
 };
 
+export async function setVariantReadinessWindow(variantId: string, readinessWindowDays: number): Promise<number> {
+  const response = await patchJson(`/api/catalogue/variants/${variantId}/readiness-window`, { readinessWindowDays });
+  if (!response.ok) throw new Error(await readError(response));
+  const body = (await response.json()) as { readinessWindowDays: number };
+  return body.readinessWindowDays;
+}
+
 export async function commitActivations(body: {
   variantVersionIds: string[];
   mode: "now" | "scheduled";
   goLiveAt?: string;
   notifyScope: "competency_managers" | "none";
   note?: string;
+  readinessWindowDays?: number;
 }): Promise<ActivationCommitResult> {
   const response = await postJson("/api/catalogue/activations", body);
   if (!response.ok) throw new Error(await readError(response));
@@ -2827,6 +2838,15 @@ export type ManagerPerson = {
   changed: boolean;
   versionLabel: string | null;
   gaps: string[];
+  roleReadiness: {
+    dayCount: number;
+    windowDays: number;
+    pctWindowUsed: number;
+    clearedCount: number;
+    totalSkills: number;
+    retakePendingCount: number;
+    isOverdue: boolean;
+  } | null;
 };
 
 export type ManagerProfileSkill = {
@@ -3070,6 +3090,149 @@ export function getEmployeeHomeScreen(): Promise<EmployeeHomeScreen> {
   return readJson<EmployeeHomeScreen>("/api/employee/home");
 }
 
+export type EmployeeHomeTimelineRole = {
+  roleName: string;
+  assignedAt: string;
+  dueAt: string;
+  windowDays: number;
+  dayCount: number;
+  daysLeft: number;
+  pctWindowUsed: number;
+  isOverdue: boolean;
+  retakePolicy: { cooldownDays: number };
+};
+
+export type EmployeeHomeTimelineMetrics = {
+  expectedCleared: number;
+  actualCleared: number;
+  clearedGap: number;
+  expectedStarted: number;
+  actualStarted: number;
+  startedGap: number;
+  takenCount: number;
+  retakePendingCount: number;
+  totalSkills: number;
+};
+
+export type EmployeeHomeTimelineCheckpoint = {
+  checkpointPercent: number;
+  checkpointDay: number;
+  expectedCleared: number;
+  expectedStarted: number;
+};
+
+export type EmployeeHomeTimelineNextAction = {
+  skillCode: string;
+  skillName: string;
+  currentLevel: number;
+  targetLevel: number;
+  actionText: string;
+  missedSubTopics: string[];
+  startByDate: string | null;
+  softRetakeStartDay: number | null;
+  latestStartDay: number | null;
+};
+
+export type EmployeeHomeTimelineUrgentSkill = {
+  skillCode: string;
+  skillName: string;
+  targetLevel: number;
+  pendingTrack: string;
+  missedSubTopics: string[];
+  softRetakeStartDate: string | null;
+  latestStartDate: string | null;
+  latestStartDay: number | null;
+};
+
+export type EmployeeHomeTimelineWeeklyActivity = {
+  clearedThisWeek: number;
+  clearedLastWeek: number;
+  attemptsThisWeek: number;
+  attemptsLastWeek: number;
+  startedThisWeek: number;
+  openByTrack: {
+    retakePending: number;
+    benchmarkLearning: number;
+    assessmentPending: number;
+    notStarted: number;
+  };
+};
+
+export type EmployeeHomeTimelineBufferForecast = {
+  projectedFinishDay: number | null;
+  projectedFinishDate: string | null;
+  bufferDays: number | null;
+  motivationSentence: string;
+};
+
+export type EmployeeHomeTimelinePayload = {
+  role: EmployeeHomeTimelineRole;
+  statusSummary: string;
+  metrics: EmployeeHomeTimelineMetrics;
+  checkpoints: EmployeeHomeTimelineCheckpoint[];
+  slippageReason: string | null;
+  nextAction: EmployeeHomeTimelineNextAction | null;
+  urgentSkills: EmployeeHomeTimelineUrgentSkill[];
+  weeklyActivity: EmployeeHomeTimelineWeeklyActivity;
+  bufferForecast: EmployeeHomeTimelineBufferForecast;
+};
+
+export type EmployeeHomeTimelineResponse = {
+  hasActiveRole: boolean;
+  timeline: EmployeeHomeTimelinePayload | null;
+};
+
+export function getEmployeeHomeTimeline(): Promise<EmployeeHomeTimelineResponse> {
+  return readJson<EmployeeHomeTimelineResponse>("/api/employee/home-timeline");
+}
+
+export type EmployeeRoleLearningPathSkill = {
+  skillCode: string;
+  skillName: string;
+  currentLevel: number;
+  targetLevel: number;
+  status: string;
+  workType: string;
+  statusLabel: string;
+  missedSubTopics: string[];
+  latestStartDate: string | null;
+  softRetakeStartDate: string | null;
+  latestStartDay: number | null;
+  isSlipping: boolean;
+  isCore: boolean;
+};
+
+export type EmployeeRoleLearningPathFilterCounts = {
+  allOpen: number;
+  retakePending: number;
+  benchmarkLearning: number;
+  assessmentPending: number;
+  cleared: number;
+};
+
+export type EmployeeRoleLearningPathAlert = {
+  skillCode: string;
+  skillName: string;
+  alertKind: string;
+  message: string;
+};
+
+export type EmployeeRoleLearningPathPayload = {
+  role: EmployeeHomeTimelineRole;
+  skills: EmployeeRoleLearningPathSkill[];
+  filterCounts: EmployeeRoleLearningPathFilterCounts;
+  alerts: EmployeeRoleLearningPathAlert[];
+};
+
+export type EmployeeRoleLearningPathResponse = {
+  hasActiveRole: boolean;
+  learningPath: EmployeeRoleLearningPathPayload | null;
+};
+
+export function getEmployeeRoleLearningPath(): Promise<EmployeeRoleLearningPathResponse> {
+  return readJson<EmployeeRoleLearningPathResponse>("/api/employee/learning-path");
+}
+
 export function getEmployeeRoleMappingPending(): Promise<RoleMappingPendingAssignment | null> {
   return readNullableJson<RoleMappingPendingAssignment>("/api/employee/role-mapping/pending");
 }
@@ -3158,6 +3321,22 @@ export type AssistantMessage = {
   at: string;
 };
 
+export type AssistantTimelineStrip = {
+  hasActiveRole: boolean;
+  roleName?: string | null;
+  currentDay?: number | null;
+  windowDays?: number | null;
+  percentConsumed?: number | null;
+  clearedCount?: number | null;
+  expectedCleared?: number | null;
+  startedCount?: number | null;
+  expectedStarted?: number | null;
+  retakePendingCount?: number | null;
+  isOverdue?: boolean | null;
+  statusLabel?: string | null;
+  bufferSummary?: string | null;
+};
+
 export type AssistantConversation = {
   assistantName: string;
   assistantMeaning: string;
@@ -3165,6 +3344,7 @@ export type AssistantConversation = {
   messages: AssistantMessage[];
   chips: AssistantChip[];
   briefedAt?: string | null;
+  timeline?: AssistantTimelineStrip | null;
 };
 
 export function getConversation(): Promise<AssistantConversation> {

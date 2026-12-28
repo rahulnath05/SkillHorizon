@@ -168,7 +168,7 @@ public sealed class PostgresAssessmentIntro(
                 progress.CooldownUntil),
             startLevel,
             passMark,
-            PostgresAssessmentSessionResultWriter.CooldownDaysAfterFailAtTarget,
+            0,
             MaxLevelsPerSitting,
             likely,
             totalMinutes,
@@ -183,15 +183,6 @@ public sealed class PostgresAssessmentIntro(
         CancellationToken cancellationToken)
     {
         var now = DateTimeOffset.UtcNow;
-        if (progress.CooldownUntil is DateTimeOffset cooldown && cooldown > now)
-        {
-            return new AssessmentIntroBlock(
-                "cooldown",
-                cooldown,
-                null,
-                "You can retake this on " + cooldown.ToString("yyyy-MM-dd") + ".");
-        }
-
         if (string.Equals(progress.Status, ProgressStatus.NotAssessable, StringComparison.Ordinal))
         {
             return new AssessmentIntroBlock(
