@@ -6,6 +6,14 @@ import "./approval-queue-option-c.css";
 
 type QueueTab = "pending" | "decided";
 
+function roleRowKey(role: LeadApprovalRole): string {
+  return `${role.variantId}:${role.levelCode}`;
+}
+
+function variantIdsFromRowKeys(keys: Iterable<string>): string[] {
+  return [...new Set([...keys].map((key) => key.split(":")[0]!).filter(Boolean))];
+}
+
 export function LeadApprovalQueuePage() {
   useTitle("Approval queue");
   const [params] = useSearchParams();
@@ -51,7 +59,7 @@ export function LeadApprovalQueuePage() {
       return first ? new Set([first.familyId]) : new Set();
     });
     if (params.get("bulk") === "routine") {
-      const routine = body.families.flatMap((f) => f.roles.filter((r) => !r.needsJudgement).map((r) => r.variantId));
+      const routine = body.families.flatMap((f) => f.roles.filter((r) => !r.needsJudgement).map(roleRowKey));
       setSelected(new Set(routine));
     }
     setLoaded(true);
@@ -71,20 +79,20 @@ export function LeadApprovalQueuePage() {
   }, [searchDraft]);
 
   const visibleFamilies = tab === "pending" ? families : [];
-  const visibleRoleIds = useMemo(
-    () => visibleFamilies.flatMap((family) => family.roles.map((role) => role.variantId)),
+  const visibleRoleKeys = useMemo(
+    () => visibleFamilies.flatMap((family) => family.roles.map(roleRowKey)),
     [visibleFamilies],
   );
-  const selectedCount = visibleRoleIds.filter((id) => selected.has(id)).length;
+  const selectedCount = visibleRoleKeys.filter((key) => selected.has(key)).length;
   const selectedFamilyCount = useMemo(() => {
     const names = new Set<string>();
     visibleFamilies.forEach((family) => {
-      if (family.roles.some((role) => selected.has(role.variantId))) names.add(family.familyId);
+      if (family.roles.some((role) => selected.has(roleRowKey(role)))) names.add(family.familyId);
     });
     return names.size;
   }, [selected, visibleFamilies]);
 
-  const allVisibleSelected = visibleRoleIds.length > 0 && visibleRoleIds.every((id) => selected.has(id));
+  const allVisibleSelected = visibleRoleKeys.length > 0 && visibleRoleKeys.every((key) => selected.has(key));
 
   const toggleRole = (id: string) => setSelected((current) => {
     const next = new Set(current);
@@ -98,7 +106,7 @@ export function LeadApprovalQueuePage() {
     setBusy(true);
     setProblem(null);
     try {
-      await decideLeadApproval(ids, "approve");
+      await decideLeadApproval(variantIdsFromRowKeys(ids), "approve");
       await load();
       setSelected(new Set());
       setCommentForId(null);
@@ -198,14 +206,14 @@ export function LeadApprovalQueuePage() {
             <label>
               <input
                 type="checkbox"
-                disabled={visibleRoleIds.length === 0}
+                disabled={visibleRoleKeys.length === 0}
                 checked={allVisibleSelected}
                 ref={(input) => {
                   if (input) input.indeterminate = selectedCount > 0 && !allVisibleSelected;
                 }}
-                onChange={() => (allVisibleSelected ? setSelected(new Set()) : setSelected(new Set(visibleRoleIds)))}
+                onChange={() => (allVisibleSelected ? setSelected(new Set()) : setSelected(new Set(visibleRoleKeys)))}
               />
-              Select all ({visibleRoleIds.length})
+              Select all ({visibleRoleKeys.length})
             </label>
             <span className="cnt">
               {selectedCount > 0
@@ -261,20 +269,21 @@ export function LeadApprovalQueuePage() {
                 return next;
               })}
               onToggleFamily={() => {
-                const ids = family.roles.map((r) => r.variantId);
-                const every = ids.every((id) => selected.has(id));
+                const keys = family.roles.map(roleRowKey);
+                const every = keys.every((key) => selected.has(key));
                 setSelected((current) => {
                   const next = new Set(current);
-                  if (every) ids.forEach((id) => next.delete(id));
-                  else ids.forEach((id) => next.add(id));
+                  if (every) keys.forEach((key) => next.delete(key));
+                  else keys.forEach((key) => next.add(key));
                   return next;
                 });
               }}
               onToggleRole={toggleRole}
-              onApproveFamily={() => void approve(family.roles.map((r) => r.variantId))}
-              onApproveRole={(id) => void approve([id])}
+              onApproveFamily={() => void approve(family.roles.map(roleRowKey))}
+              onApproveRole={(key) => void approve([key])}
               onAskChanges={(role) => {
-                setCommentForId((current) => (current === role.variantId ? null : role.variantId));
+                const key = roleRowKey(role);
+                setCommentForId((current) => (current === key ? null : key));
                 setComment("");
                 setCommentError(false);
               }}
@@ -316,16 +325,16 @@ function FamilyCard({
   commentError: boolean;
   onToggleExpand: () => void;
   onToggleFamily: () => void;
-  onToggleRole: (id: string) => void;
+  onToggleRole: (key: string) => void;
   onApproveFamily: () => void;
-  onApproveRole: (id: string) => void;
+  onApproveRole: (key: string) => void;
   onAskChanges: (role: LeadApprovalRole) => void;
   onCommentChange: (value: string) => void;
   onCancelComment: () => void;
   onSendComment: (role: LeadApprovalRole) => void;
 }) {
-  const familySelected = family.roles.length > 0 && family.roles.every((r) => selected.has(r.variantId));
-  const familyIndeterminate = !familySelected && family.roles.some((r) => selected.has(r.variantId));
+  const familySelected = family.roles.length > 0 && family.roles.every((r) => selected.has(roleRowKey(r)));
+  const familyIndeterminate = !familySelected && family.roles.some((r) => selected.has(roleRowKey(r)));
   const techLine = family.skillTags.length > 0 ? family.skillTags.join(", ") : null;
 
   return (
@@ -363,15 +372,15 @@ function FamilyCard({
         <div className="fbody">
           {family.roles.map((role) => (
             <RoleRow
-              key={role.variantId}
+              key={roleRowKey(role)}
               role={role}
-              checked={selected.has(role.variantId)}
+              checked={selected.has(roleRowKey(role))}
               busy={busy}
-              commentOpen={commentForId === role.variantId}
+              commentOpen={commentForId === roleRowKey(role)}
               comment={comment}
               commentError={commentError}
-              onToggle={() => onToggleRole(role.variantId)}
-              onApprove={() => onApproveRole(role.variantId)}
+              onToggle={() => onToggleRole(roleRowKey(role))}
+              onApprove={() => onApproveRole(roleRowKey(role))}
               onAskChanges={() => onAskChanges(role)}
               onCommentChange={onCommentChange}
               onCancelComment={onCancelComment}
