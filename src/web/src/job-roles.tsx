@@ -63,7 +63,7 @@ type Variant = {
   notes: string;
   versions?: VariantVersionLine[];
 };
-type Role = {
+export type Role = {
   id?: string;
   name: string;
   code: string;
@@ -77,7 +77,7 @@ type Role = {
   variants: Variant[];
 };
 
-function blankRole(): Role {
+export function blankRole(): Role {
   return { name: "", code: "", summary: "", levels: [false, false, false, false, false], pickLabel: "", status: "Draft", version: 1, common: [], tracks: [], variants: [] };
 }
 
@@ -89,7 +89,7 @@ function autoCode(name: string): string {
   return suffix ? `RF-${suffix}` : "";
 }
 
-function roleForWrite(role: Role, codeTouched: boolean): Role {
+export function roleForWrite(role: Role, codeTouched: boolean): Role {
   if (codeTouched || role.code.trim()) return role;
   const code = autoCode(role.name);
   return code ? { ...role, code } : role;
@@ -184,7 +184,7 @@ function targetsOf(values: Record<string, number> | undefined): number[] {
   return LEVELS.map((level) => values?.[level.name] ?? 0);
 }
 
-function fromDetail(detail: JobRoleDetail): Role {
+export function fromDetail(detail: JobRoleDetail): Role {
   const skill = (row: JobRoleDetail["roleSkills"][number]): Skill => ({
     id: row.skillId,
     name: row.name,
@@ -248,7 +248,7 @@ function toWrite(role: Role): JobRoleWrite {
   };
 }
 
-function selectedLevels(role: Role): number[] {
+export function selectedLevels(role: Role): number[] {
   return role.levels.flatMap((on, index) => (on ? [index] : []));
 }
 
@@ -276,7 +276,7 @@ function blankVariant(comp: string, version: number): Variant {
   return { comp, status: "Draft", version, off: [], ov: [], excluded: [], extras: [], notes: "" };
 }
 
-function guard(role: Role, blockFairness: boolean) {
+export function guard(role: Role, blockFairness: boolean) {
   const selected = selectedLevels(role);
   const drops: string[] = [];
   const bad = new Set<string>();
@@ -822,8 +822,8 @@ function StepSecHead({ title, lede, action }: { title: string; lede: string; act
   );
 }
 
-function Builder({
-  role, mode, step, names, groups, catalog, pending, blockFairness, openVariants, crOpen, problem, notice, versionNote, codeTouched, onChange, onCodeTouched, onStep, onBack, onSave, onSubmit, onCloneFrom, onToggleVariant, onPick, onToggleCr, onRefreshRole,
+export function Builder({
+  role, mode, step, names, groups, catalog, pending, blockFairness, openVariants, crOpen, problem, notice, versionNote, codeTouched, onChange, onCodeTouched, onStep, onBack, onBackLabel, onSave, onSubmit, onCloneFrom, onToggleVariant, onPick, onToggleCr, onRefreshRole, competencyScope, reviewLede, reviewSubmitLabel, reviewLeadPractice,
 }: {
   role: Role;
   mode: "new" | "edit" | "clone" | "view";
@@ -843,6 +843,7 @@ function Builder({
   onCodeTouched: () => void;
   onStep: (step: number) => void;
   onBack: () => void;
+  onBackLabel?: string;
   onSave: () => void;
   onSubmit: () => void;
   onCloneFrom: (id: string) => void;
@@ -850,6 +851,10 @@ function Builder({
   onPick: (target: string) => void;
   onToggleCr: (name: string) => void;
   onRefreshRole: () => void;
+  competencyScope?: string[];
+  reviewLede?: string;
+  reviewSubmitLabel?: string;
+  reviewLeadPractice?: boolean;
 }) {
   const report = guard(role, blockFairness);
   const selected = selectedLevels(role);
@@ -868,7 +873,7 @@ function Builder({
     <>
       <div className="jr-builder-top">
         <div>
-          <button type="button" className="jr-link" onClick={onBack}>← Back to job roles</button>
+          <button type="button" className="jr-link" onClick={onBack}>{onBackLabel ?? "← Back to job roles"}</button>
           <div className="jr-builder-title">
             <h1>{role.name.trim() || "New job role"}</h1>
             {role.code ? <span className="jr-builder-code">{role.code}</span> : null}
@@ -1058,9 +1063,22 @@ function Builder({
           onToggleVariant={onToggleVariant}
           onToggleCr={onToggleCr}
           onRefreshRole={onRefreshRole}
+          competencyScope={competencyScope}
         />
       ) : null}
-      {step === 5 ? <Review role={role} selected={selected} report={report} pending={pending} readOnly={readOnly} onSubmit={onSubmit} /> : null}
+      {step === 5 ? (
+        <Review
+          role={role}
+          selected={selected}
+          report={report}
+          pending={pending}
+          readOnly={readOnly}
+          onSubmit={onSubmit}
+          lede={reviewLede}
+          submitLabel={reviewSubmitLabel}
+          leadPractice={reviewLeadPractice}
+        />
+      ) : null}
       </div>
       <div className="jr-foot">
         <button type="button" className="jr-btn" disabled={step === 0} onClick={() => onStep(step - 1)}>← Previous</button>
@@ -1071,13 +1089,16 @@ function Builder({
   );
 }
 
-function Review({ role, selected, report, pending, readOnly, onSubmit }: {
+function Review({ role, selected, report, pending, readOnly, onSubmit, lede, submitLabel, leadPractice }: {
   role: Role;
   selected: number[];
   report: ReturnType<typeof guard>;
   pending: boolean;
   readOnly?: boolean;
   onSubmit: () => void;
+  lede?: string;
+  submitLabel?: string;
+  leadPractice?: boolean;
 }) {
   const core = role.common.filter((skill) => skill.core).length;
   const common = `${role.common.length} (${core} core, ${role.common.length - core} secondary)${report.pickers ? ` · pick 1 of ${report.pickers}${role.pickLabel ? `: ${role.pickLabel}` : ""}` : ""}`;
@@ -1091,7 +1112,10 @@ function Review({ role, selected, report, pending, readOnly, onSubmit }: {
   ];
   return (
     <>
-      <StepSecHead title="Review & submit" lede={readOnly ? "A read-only summary of this role." : "Check the pre-flight summary, then send each variant to its competency lead."} />
+      <StepSecHead
+        title="Review & submit"
+        lede={readOnly ? "A read-only summary of this role." : (lede ?? "Check the pre-flight summary, then send each variant to its competency lead.")}
+      />
       <div className="jr-review">
         <article className="jr-card jr-review-main">
           <span className="jr-label">Pre-flight summary</span>
@@ -1105,23 +1129,36 @@ function Review({ role, selected, report, pending, readOnly, onSubmit }: {
           {report.warnings.length ? <div className="jr-box2 is-warn"><b>Worth a look</b>{report.warnings.map((item) => <div key={item}>• {item}</div>)}</div> : null}
         </article>
         <article className="jr-card jr-review-side">
-          <span className="jr-label">Competency leads to notify</span>
-          {role.variants.length ? sortVariants(role.variants).map((variant) => {
-            const tracks = role.tracks.filter((track) => !variant.off.includes(track.name)).map((track) => track.name);
-            return (
-              <div key={variant.comp} className="jr-lead">
-                <b>{leadOf(variant.comp)}</b> <span className="jr-lead-meta">· {variant.comp} lead (sample)</span>
-                <div className="jr-muted-fs">
-                  Reviews the {variant.comp} variant
-                  {role.tracks.length ? ` · tracks: ${tracks.join(", ") || "none"}` : ""}
-                  {variant.ov.length ? ` · ${variant.ov.length} custom benchmark${variant.ov.length === 1 ? "" : "s"}` : ""}
-                </div>
+          {leadPractice ? (
+            <>
+              <span className="jr-label">Your practice</span>
+              <div className="jr-muted-fs">
+                {role.variants.length
+                  ? `This role will be added for ${role.variants.map((variant) => variant.comp).join(", ")}.`
+                  : "Link your competency on the previous step before submitting."}
               </div>
-            );
-          }) : <div className="jr-muted-note">No competency linked yet.</div>}
+            </>
+          ) : (
+            <>
+              <span className="jr-label">Competency leads to notify</span>
+              {role.variants.length ? sortVariants(role.variants).map((variant) => {
+                const tracks = role.tracks.filter((track) => !variant.off.includes(track.name)).map((track) => track.name);
+                return (
+                  <div key={variant.comp} className="jr-lead">
+                    <b>{leadOf(variant.comp)}</b> <span className="jr-lead-meta">· {variant.comp} lead (sample)</span>
+                    <div className="jr-muted-fs">
+                      Reviews the {variant.comp} variant
+                      {role.tracks.length ? ` · tracks: ${tracks.join(", ") || "none"}` : ""}
+                      {variant.ov.length ? ` · ${variant.ov.length} custom benchmark${variant.ov.length === 1 ? "" : "s"}` : ""}
+                    </div>
+                  </div>
+                );
+              }) : <div className="jr-muted-note">No competency linked yet.</div>}
+            </>
+          )}
           {readOnly ? null : (
             <div className="jr-submit-wrap">
-              <button type="button" className="jr-btn jr-btn-primary jr-submit" disabled={pending || report.blockers.length > 0} onClick={onSubmit}>Submit for approval</button>
+              <button type="button" className="jr-btn jr-btn-primary jr-submit" disabled={pending || report.blockers.length > 0} onClick={onSubmit}>{submitLabel ?? "Submit for approval"}</button>
             </div>
           )}
         </article>
@@ -1247,7 +1284,7 @@ function Benchmarks({ role, selected, drops, uneven, fair, bad, readOnly, onCycl
   );
 }
 
-function Competencies({ role, selected, names, openVariants, crOpen, readOnly, pending, onChange, onToggleVariant, onToggleCr, onRefreshRole }: {
+function Competencies({ role, selected, names, openVariants, crOpen, readOnly, pending, onChange, onToggleVariant, onToggleCr, onRefreshRole, competencyScope }: {
   role: Role;
   selected: number[];
   names: Map<string, string>;
@@ -1259,7 +1296,9 @@ function Competencies({ role, selected, names, openVariants, crOpen, readOnly, p
   onToggleVariant: (name: string) => void;
   onToggleCr: (name: string) => void;
   onRefreshRole: () => void;
+  competencyScope?: string[];
 }) {
+  const competencyOptions = competencyScope ?? COMPETENCIES;
   const toggleCompetency = (name: string) => {
     const on = role.variants.some((variant) => variant.comp === name);
     onChange({
@@ -1274,7 +1313,7 @@ function Competencies({ role, selected, names, openVariants, crOpen, readOnly, p
     <>
       <StepSecHead title="Competencies" lede="Each linked competency gets a variant that inherits the base role. Only differences are stored." />
       <div className="jr-comp-bar">
-        {COMPETENCIES.map((name) => {
+        {competencyOptions.map((name) => {
           const on = role.variants.some((variant) => variant.comp === name);
           return (
             <button key={name} type="button" className={`jr-card jr-comp-chk${on ? " is-on" : ""}`} role="checkbox" aria-checked={on} disabled={readOnly} onClick={() => toggleCompetency(name)}>
@@ -1431,7 +1470,7 @@ function pickerTarget(role: Role, target: string): string {
   return `${role.tracks[index]?.name ?? "track"} track`;
 }
 
-function Picker({ taxonomy, role, picker, onChange, onClose, onAdd }: {
+export function Picker({ taxonomy, role, picker, onChange, onClose, onAdd }: {
   taxonomy: SkillLanguageCatalogue | null;
   role: Role;
   picker: { target: string; query: string; selected: string[]; open: string[] };

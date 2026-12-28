@@ -20,6 +20,7 @@ public static class CompetencyLeadEndpoints
         app.MapGet("/practice/lead/people", People);
         app.MapGet("/practice/lead/people/{employeeId}", Person);
         app.MapGet("/practice/lead/readiness", Readiness);
+        app.MapGet("/practice/lead/readiness/roles/{variantId:guid}", ReadinessRole);
         app.MapGet("/practice/lead/technology", Technology);
         app.MapGet("/practice/lead/role-families/{familyId:guid}", Family);
         return app;
@@ -129,6 +130,14 @@ public static class CompetencyLeadEndpoints
         return LeadRead(context, grants, lead, leadId => lead.GetReadinessAsync(leadId, level, q, cancellationToken), cancellationToken);
     }
 
+    private static Task<IResult> ReadinessRole(
+        HttpContext context,
+        IGrantCheck grants,
+        ICompetencyLead lead,
+        Guid variantId,
+        CancellationToken cancellationToken) =>
+        LeadRead(context, grants, lead, leadId => lead.GetReadinessRoleDetailAsync(leadId, variantId, cancellationToken), cancellationToken);
+
     private static Task<IResult> Technology(
         HttpContext context,
         IGrantCheck grants,
@@ -180,7 +189,9 @@ public static class CompetencyLeadEndpoints
                 body?.Note,
                 body?.Roles,
                 skills,
-                body?.Draft ?? false);
+                body?.Draft ?? false,
+                body?.RequestId,
+                body?.RoleDefinition);
             var id = await lead.CreateCatalogRequestAsync(Subject(context), write, cancellationToken).ConfigureAwait(false);
             return Results.Ok(new { requestId = id });
         }
@@ -256,7 +267,9 @@ public static class CompetencyLeadEndpoints
         string? Note,
         string? Roles,
         bool Draft,
-        IReadOnlyList<LeadCatalogSkillBody>? Skills);
+        IReadOnlyList<LeadCatalogSkillBody>? Skills,
+        Guid? RequestId,
+        string? RoleDefinition);
 
     private sealed record LeadCatalogSkillBody(string? Name, int TargetLevel);
 
