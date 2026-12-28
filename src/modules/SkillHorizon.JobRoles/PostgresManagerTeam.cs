@@ -669,10 +669,49 @@ public sealed class PostgresManagerTeam(NpgsqlDataSource dataSource, IJobRoles r
 
             var fit = await ScoreAssignmentAsync(connection, person.EmployeeId, variantId, person.Level, person.Track, cancellationToken).ConfigureAwait(false);
             var gaps = fit.Gaps.Take(2).Select(gap => $"{gap.Name} L{gap.Current}—L{gap.Target}").ToList();
-            scored.Add(person with { Readiness = fit.ReadinessPct, Gaps = gaps });
+            var roleReadiness = await LoadRoleReadinessForEmployeeAsync(connection, person.EmployeeId, cancellationToken).ConfigureAwait(false);
+            scored.Add(person with { Readiness = fit.ReadinessPct, Gaps = gaps, RoleReadiness = roleReadiness });
         }
 
         return scored;
+    }
+
+    private static async Task<ManagerRoleReadinessView?> LoadRoleReadinessForEmployeeAsync(
+        NpgsqlConnection connection,
+        string employeeId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT a.assignment_id, a.assigned_at, v.readiness_window_days,
+                   count(p.skill_id) FILTER (WHERE true)::int,
+                   count(p.skill_id) FILTER (WHERE p.status = 'cleared')::int,
+                   count(p.skill_id) FILTER (WHERE p.status = 'retake_pending')::int
+            FROM job_roles.employee_role_assignment a
+            JOIN job_roles.role_variant v ON v.variant_id = a.variant_id
+            LEFT JOIN job_roles.role_assignment_skill_progress p ON p.assignment_id = a.assignment_id
+            WHERE a.employee_id = $1
+              AND a.assignment_type = 'primary'
+              AND a.effective_to IS NULL
+              AND a.decision_status = 'approved'
+              AND NOT a.is_provisional
+            GROUP BY a.assignment_id, a.assigned_at, v.readiness_window_days
+            LIMIT 1
+            """,
+            connection);
+        command.Parameters.AddWithValue(employeeId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            return null;
+
+        var assigned = reader.GetFieldValue<DateTimeOffset>(1);
+        var windowDays = RoleReadinessWindow.NormalizeOrDefault(reader.GetInt32(2));
+        var total = reader.GetInt32(3);
+        var cleared = reader.GetInt32(4);
+        var retakes = reader.GetInt32(5);
+        var dayCount = TimelineService.ElapsedWholeDays(assigned, DateTimeOffset.UtcNow);
+        var pct = windowDays == 0 ? 0m : Math.Round((decimal)dayCount / windowDays * 100m, 2);
+        return new ManagerRoleReadinessView(dayCount, windowDays, pct, cleared, total, retakes, dayCount > windowDays);
     }
 
     private async Task<ReadinessResult> ScoreAssignmentAsync(NpgsqlConnection connection, string employeeId, Guid variantId, string level, string? track, CancellationToken cancellationToken)

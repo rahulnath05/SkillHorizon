@@ -178,6 +178,7 @@ public static class ShellEndpoints
         app.MapPost("/api/catalogue/variant-versions/activate", (Delegate)JobRolesActivateVersions);
         app.MapPost("/api/catalogue/variant-versions/{id:guid}/activate", (Delegate)JobRolesActivateVersion);
         app.MapPost("/api/catalogue/variant-versions/{id:guid}/cancel-schedule", (Delegate)JobRolesCancelSchedule);
+        app.MapPatch("/api/catalogue/variants/{id:guid}/readiness-window", (Delegate)JobRolesSetReadinessWindow);
         app.MapPost("/api/catalogue/variants/{id:guid}/revise", (Delegate)JobRolesRevise);
         app.MapPost("/api/catalogue/benchmark-cycles", (Delegate)JobRolesStartCycle);
         app.MapGet("/api/catalogue/benchmark-cycles", (Delegate)JobRolesListCycles);
@@ -577,6 +578,13 @@ public static class ShellEndpoints
         if (!await IsValidForm(http).ConfigureAwait(false))
             return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
         return await Proxy(http, HttpMethod.Post, "catalogue/variant-versions/" + id + "/cancel-schedule", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> JobRolesSetReadinessWindow(HttpContext http, Guid id)
+    {
+        if (!await IsValidForm(http).ConfigureAwait(false))
+            return Results.BadRequest(new { error = "The form expired. Reload the page and try again." });
+        return await Proxy(http, HttpMethod.Patch, "catalogue/variants/" + id + "/readiness-window", await ReadBody(http).ConfigureAwait(false)).ConfigureAwait(false);
     }
 
     private static async Task<IResult> JobRolesRevise(HttpContext http, Guid id)

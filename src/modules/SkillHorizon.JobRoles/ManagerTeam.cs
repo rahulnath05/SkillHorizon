@@ -82,10 +82,20 @@ public sealed record ManagerPerson(
     decimal? Readiness,
     bool Changed,
     string? VersionLabel,
-    IReadOnlyList<string> Gaps)
+    IReadOnlyList<string> Gaps,
+    ManagerRoleReadinessView? RoleReadiness = null)
 {
     public bool Official => VariantId is not null && !Provisional && !AwaitingEmployeeApproval;
 }
+
+public sealed record ManagerRoleReadinessView(
+    int DayCount,
+    int WindowDays,
+    decimal PctWindowUsed,
+    int ClearedCount,
+    int TotalSkills,
+    int RetakePendingCount,
+    bool IsOverdue);
 
 public sealed record ManagerPersonDetail(
     ManagerPerson Person,

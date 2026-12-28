@@ -2010,7 +2010,10 @@ export type ActivationPendingRow = {
   blocked: boolean;
   blockReason: string | null;
   checks: ActivationCheckItem[];
+  readinessWindowDays: number;
 };
+
+export const ROLE_READINESS_WINDOW_PRESETS = [60, 90, 120, 180] as const;
 
 export type ActivationScheduledRow = {
   activationId: string;
@@ -2070,12 +2073,20 @@ export type ActivationCommitResult = {
   batchId: string | null;
 };
 
+export async function setVariantReadinessWindow(variantId: string, readinessWindowDays: number): Promise<number> {
+  const response = await patchJson(`/api/catalogue/variants/${variantId}/readiness-window`, { readinessWindowDays });
+  if (!response.ok) throw new Error(await readError(response));
+  const body = (await response.json()) as { readinessWindowDays: number };
+  return body.readinessWindowDays;
+}
+
 export async function commitActivations(body: {
   variantVersionIds: string[];
   mode: "now" | "scheduled";
   goLiveAt?: string;
   notifyScope: "competency_managers" | "none";
   note?: string;
+  readinessWindowDays?: number;
 }): Promise<ActivationCommitResult> {
   const response = await postJson("/api/catalogue/activations", body);
   if (!response.ok) throw new Error(await readError(response));
@@ -2827,6 +2838,15 @@ export type ManagerPerson = {
   changed: boolean;
   versionLabel: string | null;
   gaps: string[];
+  roleReadiness: {
+    dayCount: number;
+    windowDays: number;
+    pctWindowUsed: number;
+    clearedCount: number;
+    totalSkills: number;
+    retakePendingCount: number;
+    isOverdue: boolean;
+  } | null;
 };
 
 export type ManagerProfileSkill = {

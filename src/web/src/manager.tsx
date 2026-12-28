@@ -603,6 +603,20 @@ function TeamPage() {
               <div className="c2">
                 {assignment}
                 <div className="mgr-fs mgr-muted">v{version ?? "—"}</div>
+                {person.roleReadiness ? (
+                  <div className="mgr-readiness-tl" aria-label="Role readiness window">
+                    <span>
+                      Day {person.roleReadiness.dayCount} of {person.roleReadiness.windowDays}
+                    </span>
+                    <span>
+                      {person.roleReadiness.clearedCount} / {person.roleReadiness.totalSkills} cleared
+                    </span>
+                    {person.roleReadiness.retakePendingCount > 0 ? (
+                      <span className="mgr-tag mgr-tag-sug">{person.roleReadiness.retakePendingCount} retake pending</span>
+                    ) : null}
+                    {person.roleReadiness.isOverdue ? <span className="mgr-tag mgr-tag-overdue">Overdue</span> : null}
+                  </div>
+                ) : null}
                 {person.changed && person.variantId ? (
                   <button
                     type="button"

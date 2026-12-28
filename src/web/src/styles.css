@@ -3133,6 +3133,52 @@ button.mgr-count { width: auto; font: inherit; text-align: left; }
 .mgr-tm .c3 { flex: 1 1 140px; }
 .mgr-tm .c4 { flex: 2 1 230px; display: flex; flex-wrap: wrap; gap: 4px; }
 
+.mgr-readiness-tl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--mgr-muted, #6f7568);
+}
+
+.mgr-tag-overdue {
+  background: #fdf0ee;
+  border-color: #e8c4be;
+  color: #9b3d32;
+}
+
+.ac-readiness-window {
+  border: 0;
+  padding: 0;
+  margin: 0 0 14px;
+}
+
+.ac-window-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ac-window-pill {
+  border: 1px solid #e7e0cf;
+  background: #fffdf8;
+  color: #2e5442;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ac-window-pill.is-on {
+  background: #e8f0ea;
+  border-color: #2e5442;
+  color: #1f3b2d;
+}
+
 .mgr-rb { display: flex; align-items: center; gap: 6px; }
 .mgr-rb .mgr-prog { flex: 1 1 auto; min-width: 70px; margin: 0; }
 .mgr-rb b { min-width: 34px; font-size: 12px; }
