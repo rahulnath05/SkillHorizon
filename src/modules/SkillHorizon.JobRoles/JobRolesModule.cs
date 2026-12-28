@@ -10,6 +10,7 @@ public static class JobRolesModule
         services.AddSingleton<ICompetencyLead, PostgresCompetencyLead>();
         services.AddSingleton<IManagerTeam, PostgresManagerTeam>();
         services.AddSingleton<IRoleMappingFlow, PostgresRoleMappingFlow>();
+        services.AddSingleton<IRoleAssignmentSkillProgress, PostgresRoleAssignmentSkillProgress>();
         return services;
     }
 }
