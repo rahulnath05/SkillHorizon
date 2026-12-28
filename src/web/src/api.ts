@@ -3321,6 +3321,22 @@ export type AssistantMessage = {
   at: string;
 };
 
+export type AssistantTimelineStrip = {
+  hasActiveRole: boolean;
+  roleName?: string | null;
+  currentDay?: number | null;
+  windowDays?: number | null;
+  percentConsumed?: number | null;
+  clearedCount?: number | null;
+  expectedCleared?: number | null;
+  startedCount?: number | null;
+  expectedStarted?: number | null;
+  retakePendingCount?: number | null;
+  isOverdue?: boolean | null;
+  statusLabel?: string | null;
+  bufferSummary?: string | null;
+};
+
 export type AssistantConversation = {
   assistantName: string;
   assistantMeaning: string;
@@ -3328,6 +3344,7 @@ export type AssistantConversation = {
   messages: AssistantMessage[];
   chips: AssistantChip[];
   briefedAt?: string | null;
+  timeline?: AssistantTimelineStrip | null;
 };
 
 export function getConversation(): Promise<AssistantConversation> {

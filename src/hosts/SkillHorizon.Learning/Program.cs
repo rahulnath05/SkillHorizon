@@ -112,10 +112,13 @@ builder.Services.AddSingleton<IAssistantModel>(serviceProvider =>
     http.Timeout = TimeSpan.FromMinutes(2);
     return new OpenAiChatModel(http, assistantOptions, key);
 });
+builder.Services.AddSingleton(serviceProvider =>
+    new TimelineReader(serviceProvider.GetRequiredService<CoreCaller>().Client));
 builder.Services.AddSingleton(serviceProvider => new FactReader(
     serviceProvider.GetRequiredService<NpgsqlDataSource>(),
     serviceProvider.GetRequiredService<ProgressData>().Source,
-    serviceProvider.GetRequiredService<CoreCaller>().Client));
+    serviceProvider.GetRequiredService<CoreCaller>().Client,
+    serviceProvider.GetRequiredService<TimelineReader>()));
 builder.Services.AddSingleton(serviceProvider => new AssistantTextStore(serviceProvider.GetRequiredService<ProgressData>().Source));
 builder.Services.AddSingleton(serviceProvider => new TableSettings(
     serviceProvider.GetRequiredService<NpgsqlDataSource>(),

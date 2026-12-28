@@ -8,7 +8,14 @@ namespace SkillHorizon.Learning.Assistant;
 public sealed record ConversationMessage(Guid MessageId, string Sender, string Kind, string Text, Card? Card, IReadOnlyList<Chip> Chips, string WordedBy, DateTimeOffset At);
 
 // BriefedAt is when this visit's briefing was written; messages at or after it are new to the person.
-public sealed record ConversationView(string AssistantName, string AssistantMeaning, bool FreeQuestions, IReadOnlyList<ConversationMessage> Messages, IReadOnlyList<Chip> Chips, DateTimeOffset? BriefedAt);
+public sealed record ConversationView(
+    string AssistantName,
+    string AssistantMeaning,
+    bool FreeQuestions,
+    IReadOnlyList<ConversationMessage> Messages,
+    IReadOnlyList<Chip> Chips,
+    DateTimeOffset? BriefedAt,
+    AssistantTimelineStrip? Timeline);
 
 public sealed record AskBody(string? Text, string? ChipId);
 
@@ -109,7 +116,14 @@ public sealed class EmployeeAssistant
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         var messages = await ReadMessagesAsync(subject, ShownMessages, cancellationToken).ConfigureAwait(false);
         var free = await FreeQuestionsAsync(caller, cancellationToken).ConfigureAwait(false);
-        return new ConversationView(_options.Name, _options.NameMeaning, free, messages, Briefing.StandingChips(facts, t), quiet ? null : now);
+        return new ConversationView(
+            _options.Name,
+            _options.NameMeaning,
+            free,
+            messages,
+            RoleReadinessAssistant.DynamicChips(facts),
+            quiet ? null : now,
+            TimelineReader.ToStrip(facts.RoleReadiness));
     }
 
     public async Task<IReadOnlyList<ConversationMessage>> AskAsync(Caller caller, AskBody body, CancellationToken cancellationToken)
@@ -117,6 +131,13 @@ public sealed class EmployeeAssistant
         var t = await _texts.CurrentAsync(cancellationToken).ConfigureAwait(false);
         var chipId = body.ChipId?.Trim() ?? "";
         var text = (body.Text ?? "").Trim();
+        if (chipId.Length == 0 && text.Length > 0)
+        {
+            var intent = RoleReadinessAssistant.MatchFreeTextIntent(text);
+            if (intent is not null)
+                chipId = intent;
+        }
+
         if (chipId.Length > 0 && !FixedAnswers.IsKnown(chipId))
             throw new InvalidOperationException(t.Say("error.unknown-question"));
         if (chipId.Length == 0 && text.Length == 0)

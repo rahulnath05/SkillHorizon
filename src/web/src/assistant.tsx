@@ -1,6 +1,14 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { askAssistant, getConversation, type AssistantCard, type AssistantChip, type AssistantConversation, type AssistantMessage } from "./api";
+import {
+  askAssistant,
+  getConversation,
+  type AssistantCard,
+  type AssistantChip,
+  type AssistantConversation,
+  type AssistantMessage,
+  type AssistantTimelineStrip,
+} from "./api";
 import { useTitle } from "./ui";
 
 const SHOWN_AT_FIRST = 14;
@@ -127,6 +135,8 @@ export function AssistantPage() {
           <p>{conversation?.assistantMeaning ? conversation.assistantMeaning + " · " : ""}reads your record and says what changed. It suggests; the measurement decides.</p>
         </div>
       </header>
+
+      {conversation?.timeline?.hasActiveRole ? <ReadinessStrip timeline={conversation.timeline} onNavigate={(path) => navigate(path)} /> : null}
 
       {!conversation && !problem ? <p className="assistant-wait">Reading your record…</p> : null}
 
@@ -263,8 +273,53 @@ function Turn({ message, name, continued, fresh, onChip, disabled }: { message: 
   );
 }
 
+function ReadinessStrip({ timeline, onNavigate }: { timeline: AssistantTimelineStrip; onNavigate: (path: string) => void }) {
+  const day = timeline.currentDay ?? 0;
+  const window = timeline.windowDays ?? 60;
+  const pct = Math.min(100, Math.max(0, Number(timeline.percentConsumed ?? 0)));
+  const clearedGap = (timeline.expectedCleared ?? 0) - (timeline.clearedCount ?? 0);
+  return (
+    <div className="assistant-readiness" aria-label="Role readiness window">
+      <div className="assistant-readiness-top">
+        <span className="assistant-readiness-role">{timeline.roleName}</span>
+        <span className="assistant-readiness-day">
+          Day {day} of {window} ({pct.toFixed(0)}%)
+        </span>
+      </div>
+      <div className="assistant-readiness-bar" aria-hidden="true">
+        <span className="assistant-readiness-fill" style={{ width: `${pct}%` }} />
+        {[25, 50, 75].map((tick) => (
+          <span key={tick} className="assistant-readiness-tick" style={{ left: `${tick}%` }} />
+        ))}
+      </div>
+      <div className="assistant-readiness-meta">
+        <span className={`assistant-pill${clearedGap > 0 ? " warn" : ""}`}>
+          {timeline.clearedCount ?? 0} / exp. {timeline.expectedCleared ?? 0} cleared
+        </span>
+        {(timeline.retakePendingCount ?? 0) > 0 ? (
+          <span className="assistant-pill warn">{timeline.retakePendingCount} retake pending</span>
+        ) : null}
+        {timeline.isOverdue ? <span className="assistant-pill overdue">Overdue</span> : null}
+        <button type="button" className="assistant-link" onClick={() => onNavigate("/workspace/home")}>
+          Home
+        </button>
+        <button type="button" className="assistant-link" onClick={() => onNavigate("/workspace/learning-path")}>
+          My learning path
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function MessageCard({ card }: { card: AssistantCard }) {
   const navigate = useNavigate();
+  const reviewTopics =
+    card.kind === "retake_review"
+      ? card.rows.find((row) => row.label === "Review")?.value.split("·").map((t) => t.trim()).filter(Boolean) ?? []
+      : [];
+  const windowRow = card.kind === "timeline_snapshot" ? card.rows.find((row) => row.label === "Window")?.value : null;
+  const windowPct = windowRow?.match(/\(([\d.]+)%\)/)?.[1];
+
   return (
     <div className="assistant-card" data-card={card.kind}>
       <div className="assistant-card-head">
@@ -275,6 +330,11 @@ function MessageCard({ card }: { card: AssistantCard }) {
           </button>
         ) : null}
       </div>
+      {card.kind === "timeline_snapshot" && windowPct ? (
+        <div className="assistant-card-bar" aria-hidden="true">
+          <span className="assistant-readiness-fill" style={{ width: `${Math.min(100, Number(windowPct))}%` }} />
+        </div>
+      ) : null}
       <ul>
         {card.rows.map((row, index) => (
           <li key={row.label + row.value} data-tone={row.tone ?? undefined} style={{ "--i": index, "--tick": `${SOURCE_TICK_MS}ms` } as CSSProperties}>
@@ -283,6 +343,15 @@ function MessageCard({ card }: { card: AssistantCard }) {
           </li>
         ))}
       </ul>
+      {card.kind === "retake_review" && reviewTopics.length > 0 ? (
+        <div className="assistant-topic-tags">
+          {reviewTopics.map((topic) => (
+            <span key={topic} className="assistant-topic-tag">
+              {topic}
+            </span>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -15,7 +15,8 @@ public sealed record FactSheet(
     FactSitting? Sitting,
     FactResult? Result,
     FactPath? Path,
-    FactRecord? Record = null);
+    FactRecord? Record = null,
+    FactRoleReadiness? RoleReadiness = null);
 
 // Where the facts came from: the HR feed row and the role profile the person is measured against.
 // Either can be missing; the assistant says so instead of filling the gap.
@@ -54,12 +55,14 @@ public sealed class FactReader
     private readonly NpgsqlDataSource _assessment;
     private readonly NpgsqlDataSource _progress;
     private readonly HttpClient _core;
+    private readonly TimelineReader _timeline;
 
-    public FactReader(NpgsqlDataSource assessment, NpgsqlDataSource progress, HttpClient core)
+    public FactReader(NpgsqlDataSource assessment, NpgsqlDataSource progress, HttpClient core, TimelineReader timeline)
     {
         _assessment = assessment;
         _progress = progress;
         _core = core;
+        _timeline = timeline;
     }
 
     public async Task<string> SubjectAsync(Caller caller, CancellationToken cancellationToken)
@@ -84,7 +87,8 @@ public sealed class FactReader
         var sitting = await SittingAsync(subjectId, cancellationToken).ConfigureAwait(false);
         var result = await ResultAsync(subjectId, cancellationToken).ConfigureAwait(false);
         var path = await PathAsync(subjectId, cancellationToken).ConfigureAwait(false);
-        return new FactSheet(subjectId, today, skills, sitting, result, path, record);
+        var roleReadiness = await _timeline.ReadAsync(caller, cancellationToken).ConfigureAwait(false);
+        return new FactSheet(subjectId, today, skills, sitting, result, path, record, roleReadiness);
     }
 
     // A missing or refused record is not an error: the briefing says the source was not read.
