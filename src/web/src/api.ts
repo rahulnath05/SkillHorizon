@@ -3166,6 +3166,53 @@ export function getEmployeeHomeTimeline(): Promise<EmployeeHomeTimelineResponse>
   return readJson<EmployeeHomeTimelineResponse>("/api/employee/home-timeline");
 }
 
+export type EmployeeRoleLearningPathSkill = {
+  skillCode: string;
+  skillName: string;
+  currentLevel: number;
+  targetLevel: number;
+  status: string;
+  workType: string;
+  statusLabel: string;
+  missedSubTopics: string[];
+  latestStartDate: string | null;
+  softRetakeStartDate: string | null;
+  latestStartDay: number | null;
+  isSlipping: boolean;
+  isCore: boolean;
+};
+
+export type EmployeeRoleLearningPathFilterCounts = {
+  allOpen: number;
+  retakePending: number;
+  benchmarkLearning: number;
+  assessmentPending: number;
+  cleared: number;
+};
+
+export type EmployeeRoleLearningPathAlert = {
+  skillCode: string;
+  skillName: string;
+  alertKind: string;
+  message: string;
+};
+
+export type EmployeeRoleLearningPathPayload = {
+  role: EmployeeHomeTimelineRole;
+  skills: EmployeeRoleLearningPathSkill[];
+  filterCounts: EmployeeRoleLearningPathFilterCounts;
+  alerts: EmployeeRoleLearningPathAlert[];
+};
+
+export type EmployeeRoleLearningPathResponse = {
+  hasActiveRole: boolean;
+  learningPath: EmployeeRoleLearningPathPayload | null;
+};
+
+export function getEmployeeRoleLearningPath(): Promise<EmployeeRoleLearningPathResponse> {
+  return readJson<EmployeeRoleLearningPathResponse>("/api/employee/learning-path");
+}
+
 export function getEmployeeRoleMappingPending(): Promise<RoleMappingPendingAssignment | null> {
   return readNullableJson<RoleMappingPendingAssignment>("/api/employee/role-mapping/pending");
 }
