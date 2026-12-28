@@ -3240,6 +3240,7 @@ export type LeadRequestRow = {
   group?: string | null;
   roles?: string | null;
   skills?: { name: string; targetLevel: number }[] | null;
+  roleDefinition?: Record<string, unknown> | null;
 };
 export type LeadPersonRow = {
   employeeId: string;
@@ -3253,6 +3254,151 @@ export type LeadPersonRow = {
   topGap: string;
   lastAssessed?: string | null;
   initials: string;
+};
+
+export type LeadRolesSummary = {
+  activeRoles: number;
+  families: number;
+  peopleAssigned: number;
+  rolesWithPeople: number;
+  unassignedRoles: number;
+  avgReadinessPercent: number;
+};
+
+export type LeadRoleCatalogRow = {
+  variantId: string;
+  title: string;
+  subtitle: string;
+  peopleAssigned: number;
+  unassigned: boolean;
+  readinessPercent: number | null;
+  skillCount: number;
+};
+
+export type LeadRoleFamilyCard = {
+  familyId: string;
+  name: string;
+  roleCount: number;
+  peopleAssigned: number;
+  sharePercent: number;
+  readinessPercent: number;
+  expandedDefault: boolean;
+  roles: LeadRoleCatalogRow[];
+};
+
+export type LeadPeopleSummary = {
+  total: number;
+  atBenchmark: number;
+  close: number;
+  needsDevelopment: number;
+  notAssessed: number;
+};
+
+export type LeadReadinessRole = {
+  variantId: string;
+  title: string;
+  subtitle: string;
+  peopleAssigned: number;
+  atBenchmark: number;
+  close: number;
+  needsDevelopment: number;
+  notAssessed: number;
+  benchmarkPercent: number;
+  topGap: string;
+};
+
+export type LeadReadinessRoleSkillRow = {
+  name: string;
+  targetLevel: number;
+  atTarget: number;
+  assessedPeople: number;
+};
+
+export type LeadReadinessRolePersonRow = {
+  employeeId: string;
+  displayName: string;
+  initials: string;
+  statusLabel: string;
+  atBenchmark: boolean;
+};
+
+export type LeadReadinessRoleDetailView = {
+  variantId: string;
+  competencyName: string;
+  familyName: string;
+  title: string;
+  subtitle: string;
+  atBenchmark: number;
+  close: number;
+  needsDevelopment: number;
+  notAssessed: number;
+  skills: LeadReadinessRoleSkillRow[];
+  people: LeadReadinessRolePersonRow[];
+  assessedPeople: number;
+  peopleShown: number;
+};
+
+export type LeadReadinessFamily = {
+  familyId: string;
+  name: string;
+  roleCount: number;
+  people: number;
+  benchmarkPercent: number;
+  roles: LeadReadinessRole[];
+};
+
+export type LeadTechnologyRow = {
+  skillId: string;
+  name: string;
+  group: string;
+  verifiedPeople: number;
+  level12: number;
+  level3: number;
+  level45: number;
+  avgLevel: number;
+  rolesUsing: number;
+  coverage: string;
+};
+
+export type LeadTechnologySummary = {
+  tracked: number;
+  groups: number;
+  strong: number;
+  growing: number;
+  thin: number;
+};
+
+export type LeadPersonSkillRow = {
+  code: string;
+  name: string;
+  verifiedLevel: number;
+  targetLevel?: number | null;
+  status: string;
+};
+
+export type LeadPersonReadinessSnapshot = {
+  readinessPercent: number;
+  skillsMet: number;
+  skillsTotal: number;
+  belowBenchmark: number;
+  notAssessed: number;
+};
+
+export type LeadAssignmentHistoryRow = {
+  role: string;
+  level: string;
+  track?: string | null;
+  from: string;
+  to?: string | null;
+  type: string;
+};
+
+export type LeadPersonDetailView = {
+  summary: LeadPersonRow;
+  readiness: LeadPersonReadinessSnapshot | null;
+  roleSkills: LeadPersonSkillRow[];
+  otherSkills: LeadPersonSkillRow[];
+  history: LeadAssignmentHistoryRow[];
 };
 
 export function getLeadContext(): Promise<LeadContext> {
@@ -3294,6 +3440,7 @@ export function getLeadRequests(params?: { kind?: string; status?: string; q?: s
 export async function createLeadCatalogRequest(body: {
   flow: string;
   title: string;
+  requestId?: string;
   family?: string;
   level?: string;
   track?: string;
@@ -3302,8 +3449,13 @@ export async function createLeadCatalogRequest(body: {
   roles?: string;
   draft?: boolean;
   skills?: { name: string; targetLevel: number }[];
+  roleDefinition?: Record<string, unknown>;
 }): Promise<{ requestId: string }> {
-  const response = await postJson("/api/practice/lead/requests", body);
+  const payload = {
+    ...body,
+    roleDefinition: body.roleDefinition ? JSON.stringify(body.roleDefinition) : undefined,
+  };
+  const response = await postJson("/api/practice/lead/requests", payload);
   if (!response.ok) throw new Error(await readError(response));
   return (await response.json()) as { requestId: string };
 }
@@ -3321,7 +3473,7 @@ export async function updateLeadCatalogRequest(requestId: string, status: string
   if (!response.ok && response.status !== 204) throw new Error(await readError(response));
 }
 
-export function getLeadRoles(params?: { level?: string; role?: string; q?: string }): Promise<{ summary: Record<string, number>; families: Record<string, unknown>[] }> {
+export function getLeadRoles(params?: { level?: string; role?: string; q?: string }): Promise<{ summary: LeadRolesSummary; families: LeadRoleFamilyCard[] }> {
   const search = new URLSearchParams();
   if (params?.level) search.set("level", params.level);
   if (params?.role) search.set("role", params.role);
@@ -3331,7 +3483,7 @@ export function getLeadRoles(params?: { level?: string; role?: string; q?: strin
 }
 
 export function getLeadPeople(params?: { family?: string; status?: string; q?: string; page?: number; pageSize?: number }): Promise<{
-  summary: Record<string, number>;
+  summary: LeadPeopleSummary;
   people: LeadPersonRow[];
   total: number;
   page: number;
@@ -3347,11 +3499,15 @@ export function getLeadPeople(params?: { family?: string; status?: string; q?: s
   return readOk(`/api/practice/lead/people${query ? `?${query}` : ""}`);
 }
 
-export function getLeadPerson(employeeId: string): Promise<{ summary: LeadPersonRow; skills: { code: string; name: string; verifiedLevel: number; status: string }[] }> {
+export function getLeadPerson(employeeId: string): Promise<LeadPersonDetailView> {
   return readOk(`/api/practice/lead/people/${encodeURIComponent(employeeId)}`);
 }
 
-export function getLeadReadiness(params?: { level?: string; q?: string }): Promise<{ summary: Record<string, number>; families: Record<string, unknown>[] }> {
+export function getLeadReadinessRoleDetail(variantId: string): Promise<LeadReadinessRoleDetailView> {
+  return readOk(`/api/practice/lead/readiness/roles/${encodeURIComponent(variantId)}`);
+}
+
+export function getLeadReadiness(params?: { level?: string; q?: string }): Promise<{ summary: LeadPeopleSummary; families: LeadReadinessFamily[] }> {
   const search = new URLSearchParams();
   if (params?.level) search.set("level", params.level);
   if (params?.q) search.set("q", params.q);
@@ -3359,7 +3515,7 @@ export function getLeadReadiness(params?: { level?: string; q?: string }): Promi
   return readOk(`/api/practice/lead/readiness${query ? `?${query}` : ""}`);
 }
 
-export function getLeadTechnology(params?: { group?: string; coverage?: string; q?: string }): Promise<{ summary: Record<string, number>; technologies: Record<string, unknown>[] }> {
+export function getLeadTechnology(params?: { group?: string; coverage?: string; q?: string }): Promise<{ summary: LeadTechnologySummary; technologies: LeadTechnologyRow[] }> {
   const search = new URLSearchParams();
   if (params?.group) search.set("group", params.group);
   if (params?.coverage) search.set("coverage", params.coverage);

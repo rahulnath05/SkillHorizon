@@ -17,7 +17,7 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         var ctx = await GetContextAsync(leadId, cancellationToken).ConfigureAwait(false);
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         var pending = await CountPendingAsync(connection, ctx, cancellationToken).ConfigureAwait(false);
-        var openRequests = await CountOpenRequestsAsync(connection, ctx, cancellationToken).ConfigureAwait(false);
+        var openRequests = await CountOpenRequestsAsync(connection, ctx, leadId, cancellationToken).ConfigureAwait(false);
         return new LeadNavCounts(pending, openRequests);
     }
 
@@ -28,7 +28,7 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         var queue = await BuildApprovalQueueAsync(connection, ctx, null, null, null, cancellationToken).ConfigureAwait(false);
         var pendingRoles = queue.Families.SelectMany(f => f.Roles).ToList();
         var affected = queue.Families.Sum(f => f.PeopleAssigned);
-        var glance = await BuildGlanceAsync(connection, ctx, cancellationToken).ConfigureAwait(false);
+        var glance = await BuildGlanceAsync(connection, ctx, leadId, cancellationToken).ConfigureAwait(false);
         var tech = await BuildTechnologyAsync(connection, ctx, null, null, null, cancellationToken).ConfigureAwait(false);
         var strong = tech.Technologies
             .Where(t => t.Coverage == "Strong")
@@ -40,7 +40,7 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
             .Take(3)
             .Select(t => new LeadTechGap(t.Name, $"{t.VerifiedPeople} verified · avg L{t.AvgLevel:0.#} vs practice targets"))
             .ToList();
-        var openLd = await CountOpenRequestsAsync(connection, ctx, cancellationToken).ConfigureAwait(false);
+        var openLd = await CountOpenRequestsAsync(connection, ctx, leadId, cancellationToken).ConfigureAwait(false);
         var lastUpdated = await ScalarTimeAsync(
             connection,
             """
@@ -72,7 +72,7 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         WithContext(leadId, (connection, ctx) => BuildApprovalQueueAsync(connection, ctx, level, family, query, cancellationToken), cancellationToken);
 
     public Task<LeadRequestsView> GetRequestsAsync(string leadId, string? kind, string? status, string? query, CancellationToken cancellationToken) =>
-        WithContext(leadId, (connection, ctx) => BuildRequestsAsync(connection, ctx, kind, status, query, cancellationToken), cancellationToken);
+        WithContext(leadId, (connection, ctx) => BuildRequestsAsync(connection, ctx, leadId, kind, status, query, cancellationToken), cancellationToken);
 
     public Task<Guid> CreateCatalogRequestAsync(string leadId, LeadCatalogRequestWrite write, CancellationToken cancellationToken) =>
         WithContext(leadId, (connection, ctx) => InsertCatalogRequestAsync(connection, ctx, leadId, write, cancellationToken), cancellationToken);
@@ -92,6 +92,9 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
     public Task<LeadReadinessView> GetReadinessAsync(string leadId, string? level, string? query, CancellationToken cancellationToken) =>
         WithContext(leadId, (connection, ctx) => BuildReadinessAsync(connection, ctx, level, query, cancellationToken), cancellationToken);
 
+    public Task<LeadReadinessRoleDetail> GetReadinessRoleDetailAsync(string leadId, Guid variantId, CancellationToken cancellationToken) =>
+        WithContext(leadId, (connection, ctx) => BuildReadinessRoleDetailAsync(connection, ctx, variantId, cancellationToken), cancellationToken);
+
     public Task<LeadTechnologyView> GetTechnologyAsync(string leadId, string? group, string? coverage, string? query, CancellationToken cancellationToken) =>
         WithContext(leadId, (connection, ctx) => BuildTechnologyAsync(connection, ctx, group, coverage, query, cancellationToken), cancellationToken);
 
@@ -109,6 +112,28 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         var ctx = await ResolveContextAsync(connection, leadId, cancellationToken).ConfigureAwait(false);
         return await action(connection, ctx).ConfigureAwait(false);
+    }
+
+    private async Task<ReadinessResult?> TryReadinessAsync(string employeeId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await jobRoles.ReadinessAsync(
+                employeeId,
+                DateOnly.FromDateTime(DateTime.UtcNow),
+                "official",
+                employeeId,
+                "competency_lead",
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (JobRoleException)
+        {
+            return null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     private static async Task<LeadContext> ResolveContextAsync(NpgsqlConnection connection, string leadId, CancellationToken cancellationToken)
@@ -155,28 +180,19 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
             cancellationToken,
             ctx.CompetencyId).ConfigureAwait(false);
 
-    private async Task<int> CountOpenRequestsAsync(NpgsqlConnection connection, LeadContext ctx, CancellationToken cancellationToken)
-    {
-        var roleDrafts = await ScalarIntAsync(
+    private Task<int> CountOpenRequestsAsync(NpgsqlConnection connection, LeadContext ctx, string leadId, CancellationToken cancellationToken) =>
+        ScalarIntAsync(
             connection,
             """
             SELECT count(*)::int
-            FROM job_roles.role_variant v
-            JOIN job_roles.variant_version vv ON vv.variant_version_id = COALESCE(v.working_version_id, (
-                SELECT variant_version_id FROM job_roles.variant_version iv WHERE iv.variant_id = v.variant_id ORDER BY version_number DESC LIMIT 1))
-            WHERE v.competency_id = $1 AND vv.status IN ('draft', 'changes_requested')
+            FROM job_roles.lead_catalog_request
+            WHERE competency_id = $1 AND raised_by = $2 AND status IN ('draft', 'with_ld')
             """,
             cancellationToken,
-            ctx.CompetencyId).ConfigureAwait(false);
-        var flags = await ScalarIntAsync(
-            connection,
-            "SELECT count(*)::int FROM job_roles.missing_role_flag WHERE competency_id = $1 AND status = 'open'",
-            cancellationToken,
-            ctx.CompetencyId).ConfigureAwait(false);
-        return roleDrafts + flags;
-    }
+            ctx.CompetencyId,
+            leadId);
 
-    private async Task<LeadHomeGlance> BuildGlanceAsync(NpgsqlConnection connection, LeadContext ctx, CancellationToken cancellationToken)
+    private async Task<LeadHomeGlance> BuildGlanceAsync(NpgsqlConnection connection, LeadContext ctx, string leadId, CancellationToken cancellationToken)
     {
         var activeRoles = await ScalarIntAsync(
             connection,
@@ -209,7 +225,7 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         peopleTotal = Math.Max(peopleTotal, assigned);
         var unmapped = Math.Max(0, peopleTotal - assigned);
         var readiness = assigned == 0 ? 0m : await AverageReadinessAsync(connection, ctx.CompetencyId, cancellationToken).ConfigureAwait(false);
-        var openRequests = await CountOpenRequestsAsync(connection, ctx, cancellationToken).ConfigureAwait(false);
+        var openRequests = await CountOpenRequestsAsync(connection, ctx, leadId, cancellationToken).ConfigureAwait(false);
         return new LeadHomeGlance(activeRoles, assigned, peopleTotal, unmapped, readiness, openRequests);
     }
 
@@ -238,16 +254,11 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         var counted = 0;
         foreach (var employeeId in employeeIds)
         {
-            try
-            {
-                var fit = await jobRoles.ReadinessAsync(employeeId, DateOnly.FromDateTime(DateTime.UtcNow), "official", employeeId, "competency_lead", cancellationToken).ConfigureAwait(false);
-                total += fit.ReadinessPct;
-                counted++;
-            }
-            catch (InvalidOperationException)
-            {
-                // Person not fully scorable yet.
-            }
+            var fit = await TryReadinessAsync(employeeId, cancellationToken).ConfigureAwait(false);
+            if (fit is null)
+                continue;
+            total += fit.ReadinessPct;
+            counted++;
         }
 
         return counted == 0 ? 0m : Math.Round(total / counted, 1);
@@ -470,6 +481,7 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
     private async Task<LeadRequestsView> BuildRequestsAsync(
         NpgsqlConnection connection,
         LeadContext ctx,
+        string leadId,
         string? kind,
         string? status,
         string? query,
@@ -480,95 +492,17 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
             """
             SELECT request_id, kind, origin, status, title, payload, updated_at
             FROM job_roles.lead_catalog_request
-            WHERE competency_id = $1
+            WHERE competency_id = $1 AND raised_by = $2 AND status <> 'review'
             ORDER BY updated_at DESC
             LIMIT 50
             """,
             connection))
         {
             command.Parameters.AddWithValue(ctx.CompetencyId);
+            command.Parameters.AddWithValue(leadId);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 items.Add(MapCatalogRequest(reader));
-        }
-
-        var variantRows = new List<(Guid VariantId, string Name, string State, DateTimeOffset Updated, string Code)>();
-        await using (var command = new NpgsqlCommand(
-            """
-            SELECT v.variant_id, f.name, vv.status, coalesce(vv.updated_at, vv.created_at), f.code
-            FROM job_roles.role_variant v
-            JOIN job_roles.role_family f ON f.role_family_id = v.role_family_id
-            JOIN job_roles.variant_version vv ON vv.variant_version_id = COALESCE(v.working_version_id, (
-                SELECT variant_version_id FROM job_roles.variant_version WHERE variant_id = v.variant_id ORDER BY version_number DESC LIMIT 1))
-            WHERE v.competency_id = $1 AND vv.status IN ('draft', 'changes_requested', 'in_review')
-            ORDER BY vv.updated_at DESC NULLS LAST
-            LIMIT 30
-            """,
-            connection))
-        {
-            command.Parameters.AddWithValue(ctx.CompetencyId);
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            {
-                variantRows.Add((
-                    reader.GetGuid(0),
-                    reader.GetString(1),
-                    reader.GetString(2),
-                    reader.GetFieldValue<DateTimeOffset>(3),
-                    reader.GetString(4)));
-            }
-        }
-
-        foreach (var row in variantRows)
-        {
-            var display = row.State switch
-            {
-                "in_review" => "Ready to review",
-                "changes_requested" => "With L&D",
-                _ => "Draft",
-            };
-            var skills = display == "Ready to review"
-                ? await LoadVariantSkillBenchmarksAsync(connection, row.VariantId, cancellationToken).ConfigureAwait(false)
-                : null;
-            items.Add(new LeadRequestRow(
-                row.VariantId,
-                "job_role",
-                row.Name,
-                "lead_draft",
-                row.Code,
-                display,
-                row.Updated,
-                row.VariantId.ToString(),
-                Note: display == "Ready to review" ? "L&D drafted the role with skills and target benchmarks. Review the draft and add it to your practice, or send it back with comments." : null,
-                Skills: skills));
-        }
-
-        await using (var command = new NpgsqlCommand(
-            """
-            SELECT flag_id, note, created_at
-            FROM job_roles.missing_role_flag
-            WHERE competency_id = $1 AND status = 'open'
-            ORDER BY created_at DESC
-            LIMIT 10
-            """,
-            connection))
-        {
-            command.Parameters.AddWithValue(ctx.CompetencyId);
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            {
-                items.Add(new LeadRequestRow(
-                    reader.GetGuid(0),
-                    "job_role",
-                    reader.GetString(1).Length > 80 ? reader.GetString(1)[..80] : reader.GetString(1),
-                    "lead_requested_ld",
-                    ctx.CompetencyName,
-                    "With L&D",
-                    reader.GetFieldValue<DateTimeOffset>(2),
-                    null,
-                    Brief: reader.GetString(1),
-                    Note: "L&D has received your request and will draft the role and its skills for your review."));
-            }
         }
 
         var kindFilter = kind?.Trim().ToLowerInvariant() ?? "all";
@@ -580,7 +514,7 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
             .Where(row => needle.Length == 0 || row.Title.Contains(needle, StringComparison.OrdinalIgnoreCase) || (row.Brief?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false))
             .OrderByDescending(row => row.UpdatedAt)
             .ToList();
-        var open = filtered.Count(row => row.Status is "Draft" or "With L&D" or "Ready to review");
+        var open = filtered.Count(row => row.Status is "Draft" or "With L&D");
         return new LeadRequestsView(filtered.Count, open, filtered);
     }
 
@@ -618,6 +552,11 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
             skills = list;
         }
 
+        JsonElement? roleDefinition = null;
+        if (root.TryGetProperty("roleDefinition", out var roleDefinitionNode)
+            && roleDefinitionNode.ValueKind is JsonValueKind.Object or JsonValueKind.Array)
+            roleDefinition = roleDefinitionNode;
+
         var displayStatus = rawStatus switch
         {
             "with_ld" => "With L&D",
@@ -641,7 +580,8 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
             Track: Read("track"),
             Group: Read("group"),
             Roles: Read("roles"),
-            Skills: skills);
+            Skills: skills,
+            RoleDefinition: roleDefinition);
     }
 
     private async Task<Guid> InsertCatalogRequestAsync(
@@ -668,6 +608,13 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         if (flow is "role-ld" or "tech-ld" && string.IsNullOrWhiteSpace(write.Brief))
             throw new InvalidOperationException("Add a short brief for L&D.");
 
+        JsonElement? roleDefinition = null;
+        if (!string.IsNullOrWhiteSpace(write.RoleDefinition))
+        {
+            using var definition = JsonDocument.Parse(write.RoleDefinition);
+            roleDefinition = definition.RootElement.Clone();
+        }
+
         var payload = JsonSerializer.Serialize(new
         {
             family = write.Family,
@@ -684,7 +631,28 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
             },
             roles = write.Roles,
             skills = write.Skills?.Select(skill => new[] { skill.Name, $"L{skill.TargetLevel}" }).ToList(),
+            roleDefinition,
         });
+
+        if (write.RequestId is Guid existingId)
+        {
+            await using var update = new NpgsqlCommand(
+                """
+                UPDATE job_roles.lead_catalog_request
+                SET title = $3, status = $4, payload = $5::jsonb, updated_at = now()
+                WHERE request_id = $1 AND competency_id = $2 AND raised_by = $6
+                """,
+                connection);
+            update.Parameters.AddWithValue(existingId);
+            update.Parameters.AddWithValue(ctx.CompetencyId);
+            update.Parameters.AddWithValue(title);
+            update.Parameters.AddWithValue(status);
+            update.Parameters.AddWithValue(NpgsqlDbType.Jsonb, payload);
+            update.Parameters.AddWithValue(leadId);
+            if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 0)
+                throw new InvalidOperationException("That request was not found.");
+            return existingId;
+        }
 
         var id = Guid.NewGuid();
         await using var command = new NpgsqlCommand(
@@ -744,55 +712,179 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         string? query,
         CancellationToken cancellationToken)
     {
-        var families = new Dictionary<Guid, LeadRoleFamilyCardBuilder>();
-        await using var command = new NpgsqlCommand(
+        var catalogRows = new List<(Guid FamilyId, string FamilyName, Guid VariantId, string LevelCode, string? Track, int People, int SkillCount)>();
+        await using (var command = new NpgsqlCommand(
             """
-            SELECT f.role_family_id, f.name, v.variant_id, f.name || ' · ' || lv.level_code,
-                   lv.level_code, tr.name,
-                   (SELECT count(*)::int FROM job_roles.employee_role_assignment a
-                    WHERE a.variant_id = v.variant_id AND a.effective_to IS NULL AND NOT a.is_provisional),
-                   (SELECT count(*)::int FROM job_roles.role_skill rs WHERE rs.role_family_id = f.role_family_id)
+            SELECT f.role_family_id,
+                   f.name,
+                   v.variant_id,
+                   COALESCE(
+                       assigned_lv.level_code,
+                       (SELECT lv_default.level_code
+                        FROM job_roles.role_level lv_default
+                        WHERE lv_default.role_family_id = f.role_family_id
+                        ORDER BY lv_default.rank
+                        LIMIT 1),
+                       'Mid') AS level_code,
+                   tr.name,
+                   (SELECT count(*)::int
+                    FROM job_roles.employee_role_assignment a
+                    WHERE a.variant_id = v.variant_id
+                      AND a.effective_to IS NULL
+                      AND NOT a.is_provisional),
+                   (SELECT count(*)::int
+                    FROM job_roles.role_skill rs
+                    JOIN job_roles.role_level lv_skill ON lv_skill.role_family_id = rs.role_family_id
+                       AND lv_skill.level_code = COALESCE(
+                           assigned_lv.level_code,
+                           (SELECT lv_inner.level_code
+                            FROM job_roles.role_level lv_inner
+                            WHERE lv_inner.role_family_id = f.role_family_id
+                            ORDER BY lv_inner.rank
+                            LIMIT 1),
+                           'Mid')
+                    LEFT JOIN job_roles.variant_override vo
+                      ON vo.variant_id = v.variant_id
+                     AND vo.role_skill_id = rs.role_skill_id
+                     AND vo.role_level_id = lv_skill.role_level_id
+                    WHERE rs.role_family_id = f.role_family_id
+                      AND COALESCE(vo.is_excluded, false) = false)
             FROM job_roles.role_variant v
             JOIN job_roles.role_family f ON f.role_family_id = v.role_family_id
-            JOIN job_roles.role_level lv ON lv.role_family_id = f.role_family_id
+            LEFT JOIN LATERAL (
+                SELECT lv2.level_code
+                FROM job_roles.employee_role_assignment a
+                JOIN job_roles.role_level lv2 ON lv2.role_level_id = a.role_level_id
+                WHERE a.variant_id = v.variant_id
+                  AND a.effective_to IS NULL
+                  AND NOT a.is_provisional
+                ORDER BY a.effective_from DESC NULLS LAST
+                LIMIT 1
+            ) assigned_lv ON true
             LEFT JOIN job_roles.variant_track vt ON vt.variant_id = v.variant_id AND vt.is_enabled
             LEFT JOIN job_roles.role_track tr ON tr.role_track_id = vt.track_id
-            WHERE v.competency_id = $1 AND (v.status = 'Active' OR v.status = 'Approved')
-            ORDER BY f.name, lv.rank
+            WHERE v.competency_id = $1
+              AND (lower(v.status) IN ('active', 'approved'))
+            ORDER BY f.name, v.variant_id
             """,
-            connection);
-        command.Parameters.AddWithValue(ctx.CompetencyId);
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            connection))
         {
-            var familyId = reader.GetGuid(0);
-            if (!families.TryGetValue(familyId, out var bucket))
+            command.Parameters.AddWithValue(ctx.CompetencyId);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                bucket = new LeadRoleFamilyCardBuilder(reader.GetString(1));
-                families[familyId] = bucket;
+                catalogRows.Add((
+                    reader.GetGuid(0),
+                    reader.GetString(1),
+                    reader.GetGuid(2),
+                    reader.GetString(3),
+                    reader.IsDBNull(4) ? null : reader.GetString(4),
+                    reader.GetInt32(5),
+                    reader.GetInt32(6)));
+            }
+        }
+
+        var families = new Dictionary<Guid, LeadRoleFamilyCardBuilder>();
+        foreach (var row in catalogRows)
+        {
+            if (!families.TryGetValue(row.FamilyId, out var bucket))
+            {
+                bucket = new LeadRoleFamilyCardBuilder(row.FamilyName);
+                families[row.FamilyId] = bucket;
             }
 
-            var people = reader.GetInt32(6);
-            bucket.Roles.Add(new LeadRoleRow(
-                reader.GetGuid(2),
-                reader.GetString(3),
-                $"{reader.GetString(1)} · {reader.GetString(4)}" + (reader.IsDBNull(5) ? "" : $" · {reader.GetString(5)}"),
-                people,
-                people == 0,
-                people == 0 ? null : 75m,
-                reader.GetInt32(7)));
+            var roleTitle = BuildApprovalRoleTitle(row.FamilyName, row.LevelCode, row.Track);
+            var subtitle = $"{row.FamilyName} · {row.LevelCode}" + (row.Track is { Length: > 0 } track ? $" · {track}" : "");
+            var leadRole = new LeadRoleRow(
+                row.VariantId,
+                roleTitle,
+                subtitle,
+                row.People,
+                row.People == 0,
+                row.People == 0 ? null : await VariantReadinessPercentAsync(connection, row.VariantId, cancellationToken).ConfigureAwait(false),
+                row.SkillCount);
+
+            if (!MatchesCatalogRoleFilter(leadRole, level, roleFilter, query))
+                continue;
+
+            bucket.Roles.Add(leadRole);
         }
 
         var peopleAssigned = families.Values.Sum(f => f.Roles.Sum(r => r.PeopleAssigned));
+        var avgReadiness = await AverageReadinessAsync(connection, ctx.CompetencyId, cancellationToken).ConfigureAwait(false);
         var summary = new LeadRolesSummary(
             families.Values.Sum(f => f.Roles.Count),
             families.Count,
             peopleAssigned,
             families.Values.Sum(f => f.Roles.Count(r => r.PeopleAssigned > 0)),
             families.Values.Sum(f => f.Roles.Count(r => r.Unassigned)),
-            await AverageReadinessAsync(connection, ctx.CompetencyId, cancellationToken).ConfigureAwait(false));
-        var cards = families.Values.Select(b => b.Build()).ToList();
+            avgReadiness);
+        var cards = families
+            .Select(pair => pair.Value.Build(pair.Key, peopleAssigned))
+            .Where(card => card.Roles.Count > 0)
+            .OrderBy(card => card.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
         return new LeadRolesView(summary, cards);
+    }
+
+    private static bool MatchesCatalogRoleFilter(LeadRoleRow role, string? level, string? roleFilter, string? query)
+    {
+        var levelFilter = level?.Trim() ?? "";
+        if (levelFilter.Length > 0)
+        {
+            var levelCode = role.Subtitle.Split('·', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(1) ?? "";
+            if (!string.Equals(levelCode, levelFilter, StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
+
+        var assign = roleFilter?.Trim().ToLowerInvariant() ?? "";
+        if (assign is "has" or "assigned" && role.PeopleAssigned == 0)
+            return false;
+        if (assign is "none" or "unassigned" && role.PeopleAssigned > 0)
+            return false;
+
+        var needle = query?.Trim() ?? "";
+        if (needle.Length > 0
+            && !role.Title.Contains(needle, StringComparison.OrdinalIgnoreCase)
+            && !role.Subtitle.Contains(needle, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return true;
+    }
+
+    private async Task<decimal?> VariantReadinessPercentAsync(NpgsqlConnection connection, Guid variantId, CancellationToken cancellationToken)
+    {
+        var employeeIds = new List<string>();
+        await using (var command = new NpgsqlCommand(
+            """
+            SELECT DISTINCT a.employee_id
+            FROM job_roles.employee_role_assignment a
+            WHERE a.variant_id = $1 AND a.effective_to IS NULL AND NOT a.is_provisional
+            LIMIT 50
+            """,
+            connection))
+        {
+            command.Parameters.AddWithValue(variantId);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                employeeIds.Add(reader.GetString(0));
+        }
+
+        if (employeeIds.Count == 0)
+            return null;
+
+        decimal total = 0;
+        var counted = 0;
+        foreach (var employeeId in employeeIds)
+        {
+            var fit = await TryReadinessAsync(employeeId, cancellationToken).ConfigureAwait(false);
+            if (fit is null)
+                continue;
+            total += fit.ReadinessPct;
+            counted++;
+        }
+
+        return counted == 0 ? 75m : Math.Round(total / counted, 0);
     }
 
     private async Task<LeadPeopleView> BuildPeopleAsync(
@@ -803,18 +895,20 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         string? query,
         int page,
         int pageSize,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? onlyEmployeeId = null)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 50);
-        var rows = new List<LeadPersonRow>();
-        await using var command = new NpgsqlCommand(
+        var rawPeople = new List<(string EmployeeId, string DisplayName, string ManagerLine, string RoleTitle, string RoleSubtitle, DateTimeOffset? LastAssessed)>();
+        await using (var command = new NpgsqlCommand(
             """
             SELECT p.employee_id, p.display_name,
                    COALESCE(mgr.display_name, ''),
                    f.name, lv.level_code, tr.name,
                    sp.completed_at
             FROM workforce.person_competency pc
+            JOIN taxonomy.competency tc ON tc.competency_id = pc.competency_id
             JOIN workforce.person p ON p.employee_id = pc.employee_id
             LEFT JOIN workforce.person_team_membership tm ON tm.employee_id = p.employee_id AND tm.to_date IS NULL
             LEFT JOIN workforce.person mgr ON mgr.employee_id = tm.manager_employee_id
@@ -824,50 +918,73 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
             LEFT JOIN job_roles.role_level lv ON lv.role_level_id = a.role_level_id
             LEFT JOIN job_roles.role_track tr ON tr.role_track_id = a.track_id
             LEFT JOIN job_roles.skill_profile sp ON sp.employee_id = p.employee_id
-            WHERE pc.competency_id = $1
+            WHERE lower(tc.display_name) = lower($2)
+              AND ($3 = '' OR p.employee_id = $3)
             ORDER BY p.display_name
             """,
-            connection);
-        command.Parameters.AddWithValue(ctx.CompetencyId);
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            connection))
         {
-            var employeeId = reader.GetString(0);
-            var displayName = reader.GetString(1);
-            var managerLine = reader.GetString(2);
-            var roleTitle = reader.IsDBNull(3) ? "Unassigned" : $"{reader.GetString(3)}";
-            var roleSubtitle = reader.IsDBNull(4) ? "" : $"{reader.GetString(3)} · {reader.GetString(4)}";
+            command.Parameters.AddWithValue(ctx.CompetencyId);
+            command.Parameters.AddWithValue(ctx.CompetencyName);
+            command.Parameters.AddWithValue(onlyEmployeeId ?? "");
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                var familyName = reader.IsDBNull(3) ? null : reader.GetString(3);
+                var levelCode = reader.IsDBNull(4) ? null : reader.GetString(4);
+                var trackName = reader.IsDBNull(5) ? null : reader.GetString(5);
+                var roleTitle = familyName is null ? "Unassigned" : BuildApprovalRoleTitle(familyName, levelCode ?? "Mid", trackName);
+                var roleSubtitle = familyName is null
+                    ? ""
+                    : $"{familyName} · {levelCode ?? "Mid"}" + (trackName is { Length: > 0 } track ? $" · {track}" : "");
+                var managerName = reader.GetString(2);
+                var managerLine = string.IsNullOrWhiteSpace(managerName)
+                    ? ""
+                    : familyName is { Length: > 0 }
+                        ? $"{managerName} · {familyName}"
+                        : managerName;
+                rawPeople.Add((
+                    reader.GetString(0),
+                    reader.GetString(1),
+                    managerLine,
+                    roleTitle,
+                    roleSubtitle,
+                    reader.IsDBNull(6) ? null : reader.GetFieldValue<DateTimeOffset>(6)));
+            }
+        }
+
+        var rows = new List<LeadPersonRow>();
+        foreach (var person in rawPeople)
+        {
             string personStatus;
             int met = 0;
             int total = 0;
             string topGap = "Not yet assessed";
-            try
+            var fit = await TryReadinessAsync(person.EmployeeId, cancellationToken).ConfigureAwait(false);
+            if (fit is null || fit.TargetPoints == 0)
             {
-                var fit = await jobRoles.ReadinessAsync(employeeId, DateOnly.FromDateTime(DateTime.UtcNow), "official", employeeId, "competency_lead", cancellationToken).ConfigureAwait(false);
+                personStatus = "Not assessed";
+            }
+            else
+            {
                 met = fit.AchievedPoints;
                 total = fit.TargetPoints;
                 topGap = fit.Gaps.Count == 0 ? "All benchmarks met" : $"{fit.Gaps[0].Name} · L{fit.Gaps[0].Current} vs L{fit.Gaps[0].Target}";
                 personStatus = fit.ReadinessPct >= 100 ? "At benchmark" : fit.Gaps.Count == 1 ? "Close (1 below)" : fit.ReadinessPct >= 60 ? "Needs development" : "Needs development";
-                if (total == 0)
-                    personStatus = "Not assessed";
-            }
-            catch (InvalidOperationException)
-            {
-                personStatus = reader.IsDBNull(3) ? "Not assessed" : "Not assessed";
             }
 
             rows.Add(new LeadPersonRow(
-                employeeId,
-                displayName,
-                managerLine,
-                roleTitle,
-                roleSubtitle,
+                person.EmployeeId,
+                person.DisplayName,
+                person.ManagerLine,
+                person.RoleTitle,
+                person.RoleSubtitle,
                 personStatus,
                 met,
                 total,
                 topGap,
-                reader.IsDBNull(6) ? null : reader.GetFieldValue<DateTimeOffset>(6),
-                Initials(displayName)));
+                person.LastAssessed,
+                Initials(person.DisplayName)));
         }
 
         var familyFilter = family?.Trim() ?? "";
@@ -876,7 +993,11 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         var filtered = rows
             .Where(row => familyFilter.Length == 0 || row.RoleSubtitle.Contains(familyFilter, StringComparison.OrdinalIgnoreCase))
             .Where(row => statusFilter.Length == 0 || row.Status.Replace(" ", "_").Contains(statusFilter, StringComparison.OrdinalIgnoreCase))
-            .Where(row => needle.Length == 0 || row.DisplayName.Contains(needle, StringComparison.OrdinalIgnoreCase) || row.RoleTitle.Contains(needle, StringComparison.OrdinalIgnoreCase) || row.TopGap.Contains(needle, StringComparison.OrdinalIgnoreCase))
+            .Where(row => needle.Length == 0
+                || string.Equals(row.EmployeeId, needle, StringComparison.OrdinalIgnoreCase)
+                || row.DisplayName.Contains(needle, StringComparison.OrdinalIgnoreCase)
+                || row.RoleTitle.Contains(needle, StringComparison.OrdinalIgnoreCase)
+                || row.TopGap.Contains(needle, StringComparison.OrdinalIgnoreCase))
             .ToList();
         var summary = new LeadPeopleSummary(
             filtered.Count,
@@ -897,35 +1018,479 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
     {
         var people = await BuildPeopleAsync(connection, ctx, null, null, null, 1, 500, cancellationToken).ConfigureAwait(false);
         var summary = people.Summary;
-        var families = people.People
-            .GroupBy(row => row.RoleSubtitle.Split('·').FirstOrDefault()?.Trim() ?? "Unassigned")
-            .Select(group => new LeadReadinessFamily(
-                Guid.NewGuid(),
-                group.Key,
-                group.Select(row => row.RoleTitle).Distinct().Count(),
-                group.Count(),
-                group.Count(row => row.Status == "At benchmark") * 100m / Math.Max(1, group.Count()),
-                group
-                    .GroupBy(row => row.RoleTitle)
-                    .Select(roleGroup => new LeadReadinessRole(
-                        Guid.Empty,
-                        roleGroup.Key,
-                        roleGroup.First().RoleSubtitle,
-                        roleGroup.Count(r => r.Status == "At benchmark"),
-                        roleGroup.Count(r => r.Status.StartsWith("Close", StringComparison.Ordinal)),
-                        roleGroup.Count(r => r.Status == "Needs development"),
-                        roleGroup.Count(r => r.Status == "Not assessed"),
-                        roleGroup.Count(r => r.Status == "At benchmark") * 100m / Math.Max(1, roleGroup.Count()),
-                        roleGroup.Select(r => r.TopGap).FirstOrDefault(g => !g.Contains("met", StringComparison.OrdinalIgnoreCase)) ?? "—"))
-                    .ToList()))
+        var variantBuckets = await LoadVariantReadinessBucketsAsync(connection, ctx, cancellationToken).ConfigureAwait(false);
+        var catalogRows = new List<(Guid FamilyId, string FamilyName, Guid VariantId, string LevelCode, string? Track)>();
+        await using (var command = new NpgsqlCommand(
+            """
+            SELECT f.role_family_id,
+                   f.name,
+                   v.variant_id,
+                   COALESCE(
+                       (SELECT lv2.level_code
+                        FROM job_roles.employee_role_assignment a
+                        JOIN job_roles.role_level lv2 ON lv2.role_level_id = a.role_level_id
+                        WHERE a.variant_id = v.variant_id
+                          AND a.effective_to IS NULL
+                          AND NOT a.is_provisional
+                        ORDER BY a.effective_from DESC NULLS LAST
+                        LIMIT 1),
+                       (SELECT lv_default.level_code
+                        FROM job_roles.role_level lv_default
+                        WHERE lv_default.role_family_id = f.role_family_id
+                        ORDER BY lv_default.rank
+                        LIMIT 1),
+                       'Mid') AS level_code,
+                   (SELECT tr.name
+                    FROM job_roles.variant_track vt
+                    JOIN job_roles.role_track tr ON tr.role_track_id = vt.track_id
+                    WHERE vt.variant_id = v.variant_id AND vt.is_enabled
+                    ORDER BY tr.name
+                    LIMIT 1)
+            FROM job_roles.role_variant v
+            JOIN job_roles.role_family f ON f.role_family_id = v.role_family_id
+            WHERE v.competency_id = $1
+              AND lower(v.status) IN ('active', 'approved')
+            ORDER BY f.name, v.variant_id
+            """,
+            connection))
+        {
+            command.Parameters.AddWithValue(ctx.CompetencyId);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                catalogRows.Add((
+                    reader.GetGuid(0),
+                    reader.GetString(1),
+                    reader.GetGuid(2),
+                    reader.GetString(3),
+                    reader.IsDBNull(4) ? null : reader.GetString(4)));
+            }
+        }
+
+        var familyMap = new Dictionary<Guid, (string Name, List<LeadReadinessRole> Roles)>();
+        foreach (var row in catalogRows)
+        {
+            if (!familyMap.TryGetValue(row.FamilyId, out var bucket))
+            {
+                bucket = (row.FamilyName, new List<LeadReadinessRole>());
+                familyMap[row.FamilyId] = bucket;
+            }
+
+            variantBuckets.ByVariant.TryGetValue(row.VariantId, out var peopleOnVariant);
+            peopleOnVariant ??= [];
+            var at = peopleOnVariant.Count(p => p.Status == "At benchmark");
+            var close = peopleOnVariant.Count(p => p.Status.StartsWith("Close", StringComparison.Ordinal));
+            var needs = peopleOnVariant.Count(p => p.Status == "Needs development");
+            var none = peopleOnVariant.Count(p => p.Status == "Not assessed");
+            var assigned = peopleOnVariant.Count;
+            var roleTitle = BuildApprovalRoleTitle(row.FamilyName, row.LevelCode, row.Track);
+            var subtitle = row.LevelCode + (row.Track is { Length: > 0 } track ? $" · {track}" : "");
+            var topGap = peopleOnVariant
+                .Select(p => p.TopGap)
+                .FirstOrDefault(g => !string.IsNullOrWhiteSpace(g) && !g.Contains("met", StringComparison.OrdinalIgnoreCase) && g != "Not yet assessed")
+                ?? "—";
+            bucket.Roles.Add(new LeadReadinessRole(
+                row.VariantId,
+                roleTitle,
+                subtitle,
+                assigned,
+                at,
+                close,
+                needs,
+                none,
+                assigned == 0 ? 0 : at * 100m / assigned,
+                topGap));
+        }
+
+        var families = familyMap
+            .Select(pair =>
+            {
+                var roles = pair.Value.Roles;
+                var fd = (
+                    roles.Sum(r => r.AtBenchmark),
+                    roles.Sum(r => r.Close),
+                    roles.Sum(r => r.NeedsDevelopment),
+                    roles.Sum(r => r.NotAssessed));
+                var people = fd.Item1 + fd.Item2 + fd.Item3 + fd.Item4;
+                return new LeadReadinessFamily(
+                    pair.Key,
+                    pair.Value.Name,
+                    roles.Count,
+                    people,
+                    people == 0 ? 0 : fd.Item1 * 100m / people,
+                    roles);
+            })
+            .Where(f => f.Roles.Count > 0)
+            .OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+        if (variantBuckets.Unassigned.Count > 0)
+        {
+            var unassigned = variantBuckets.Unassigned;
+            var at = unassigned.Count(p => p.Status == "At benchmark");
+            var close = unassigned.Count(p => p.Status.StartsWith("Close", StringComparison.Ordinal));
+            var needs = unassigned.Count(p => p.Status == "Needs development");
+            var none = unassigned.Count(p => p.Status == "Not assessed");
+            var total = unassigned.Count;
+            families.Add(new LeadReadinessFamily(
+                Guid.Empty,
+                "Unassigned",
+                1,
+                total,
+                total == 0 ? 0 : at * 100m / total,
+                [
+                    new LeadReadinessRole(
+                        Guid.Empty,
+                        "Unassigned",
+                        "No primary role",
+                        total,
+                        at,
+                        close,
+                        needs,
+                        none,
+                        total == 0 ? 0 : at * 100m / total,
+                        "—"),
+                ]));
+        }
+
         var levelFilter = level?.Trim() ?? "";
         var needle = query?.Trim() ?? "";
         if (levelFilter.Length > 0)
-            families = families.Select(f => f with { Roles = f.Roles.Where(r => r.Subtitle.Contains(levelFilter, StringComparison.OrdinalIgnoreCase)).ToList() }).Where(f => f.Roles.Count > 0).ToList();
+        {
+            families = families
+                .Select(f => f with
+                {
+                    Roles = f.Roles.Where(r =>
+                        r.Subtitle.StartsWith(levelFilter, StringComparison.OrdinalIgnoreCase)
+                        || r.Subtitle.Contains($" · {levelFilter}", StringComparison.OrdinalIgnoreCase)).ToList(),
+                })
+                .Where(f => f.Roles.Count > 0)
+                .ToList();
+        }
+
         if (needle.Length > 0)
-            families = families.Where(f => f.Name.Contains(needle, StringComparison.OrdinalIgnoreCase)).ToList();
+        {
+            families = families
+                .Select(f => f with
+                {
+                    Roles = f.Roles.Where(r =>
+                        f.Name.Contains(needle, StringComparison.OrdinalIgnoreCase)
+                        || r.Title.Contains(needle, StringComparison.OrdinalIgnoreCase)).ToList(),
+                })
+                .Where(f => f.Roles.Count > 0)
+                .ToList();
+        }
+
         return new LeadReadinessView(summary, families);
+    }
+
+    private sealed record VariantReadinessBuckets(
+        Dictionary<Guid, List<PersonReadinessStatus>> ByVariant,
+        List<PersonReadinessStatus> Unassigned);
+
+    private sealed record PersonReadinessStatus(string Status, string TopGap);
+
+    private async Task<VariantReadinessBuckets> LoadVariantReadinessBucketsAsync(
+        NpgsqlConnection connection,
+        LeadContext ctx,
+        CancellationToken cancellationToken)
+    {
+        var assignments = new List<(string EmployeeId, Guid? VariantId)>();
+        await using (var command = new NpgsqlCommand(
+            """
+            SELECT p.employee_id, v.variant_id
+            FROM workforce.person_competency pc
+            JOIN taxonomy.competency tc ON tc.competency_id = pc.competency_id
+            JOIN workforce.person p ON p.employee_id = pc.employee_id
+            LEFT JOIN job_roles.employee_role_assignment a ON a.employee_id = p.employee_id
+                AND a.assignment_type = 'primary'
+                AND a.effective_to IS NULL
+                AND NOT a.is_provisional
+            LEFT JOIN job_roles.role_variant v ON v.variant_id = a.variant_id AND v.competency_id = $1
+            WHERE lower(tc.display_name) = lower($2)
+            ORDER BY p.employee_id
+            """,
+            connection))
+        {
+            command.Parameters.AddWithValue(ctx.CompetencyId);
+            command.Parameters.AddWithValue(ctx.CompetencyName);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                assignments.Add((
+                    reader.GetString(0),
+                    reader.IsDBNull(1) ? null : reader.GetGuid(1)));
+            }
+        }
+
+        var byVariant = new Dictionary<Guid, List<PersonReadinessStatus>>();
+        var unassigned = new List<PersonReadinessStatus>();
+        foreach (var (employeeId, variantId) in assignments)
+        {
+            var status = await ClassifyEmployeeReadinessAsync(employeeId, cancellationToken).ConfigureAwait(false);
+            if (variantId is Guid vid)
+            {
+                if (!byVariant.TryGetValue(vid, out var bucket))
+                {
+                    bucket = [];
+                    byVariant[vid] = bucket;
+                }
+
+                bucket.Add(status);
+            }
+            else
+            {
+                unassigned.Add(status);
+            }
+        }
+
+        return new VariantReadinessBuckets(byVariant, unassigned);
+    }
+
+    private async Task<PersonReadinessStatus> ClassifyEmployeeReadinessAsync(string employeeId, CancellationToken cancellationToken)
+    {
+        var fit = await TryReadinessAsync(employeeId, cancellationToken).ConfigureAwait(false);
+        if (fit is null || fit.TargetPoints == 0)
+            return new PersonReadinessStatus("Not assessed", "Not yet assessed");
+
+        var topGap = fit.Gaps.Count == 0
+            ? "All benchmarks met"
+            : $"{fit.Gaps[0].Name} · L{fit.Gaps[0].Current} vs L{fit.Gaps[0].Target}";
+        var personStatus = fit.ReadinessPct >= 100
+            ? "At benchmark"
+            : fit.Gaps.Count == 1
+                ? "Close (1 below)"
+                : "Needs development";
+        return new PersonReadinessStatus(personStatus, topGap);
+    }
+
+    private async Task<LeadReadinessRoleDetail> BuildReadinessRoleDetailAsync(
+        NpgsqlConnection connection,
+        LeadContext ctx,
+        Guid variantId,
+        CancellationToken cancellationToken)
+    {
+        if (variantId == Guid.Empty)
+            return await BuildUnassignedReadinessRoleDetailAsync(connection, ctx, cancellationToken).ConfigureAwait(false);
+
+        var familyName = "Role";
+        var title = "Role";
+        var subtitle = "";
+        await using (var command = new NpgsqlCommand(
+            """
+            SELECT f.name,
+                   COALESCE(
+                       (SELECT lv.level_code
+                        FROM job_roles.employee_role_assignment a
+                        JOIN job_roles.role_level lv ON lv.role_level_id = a.role_level_id
+                        WHERE a.variant_id = v.variant_id
+                          AND a.effective_to IS NULL
+                          AND NOT a.is_provisional
+                        ORDER BY a.effective_from DESC NULLS LAST
+                        LIMIT 1),
+                       (SELECT lv_default.level_code
+                        FROM job_roles.role_level lv_default
+                        WHERE lv_default.role_family_id = f.role_family_id
+                        ORDER BY lv_default.rank
+                        LIMIT 1),
+                       'Mid'),
+                   (SELECT tr.name
+                    FROM job_roles.variant_track vt
+                    JOIN job_roles.role_track tr ON tr.role_track_id = vt.track_id
+                    WHERE vt.variant_id = v.variant_id AND vt.is_enabled
+                    ORDER BY tr.name
+                    LIMIT 1)
+            FROM job_roles.role_variant v
+            JOIN job_roles.role_family f ON f.role_family_id = v.role_family_id
+            WHERE v.variant_id = $1 AND v.competency_id = $2
+            """,
+            connection))
+        {
+            command.Parameters.AddWithValue(variantId);
+            command.Parameters.AddWithValue(ctx.CompetencyId);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                throw new InvalidOperationException("That role is not in your competency.");
+            familyName = reader.GetString(0);
+            var levelCode = reader.GetString(1);
+            var track = reader.IsDBNull(2) ? null : reader.GetString(2);
+            title = BuildApprovalRoleTitle(familyName, levelCode, track);
+            subtitle = levelCode + (track is { Length: > 0 } t ? $" · {t}" : "");
+        }
+
+        var employees = new List<(string EmployeeId, string DisplayName)>();
+        await using (var command = new NpgsqlCommand(
+            """
+            SELECT p.employee_id, p.display_name
+            FROM job_roles.employee_role_assignment a
+            JOIN workforce.person p ON p.employee_id = a.employee_id
+            WHERE a.variant_id = $1
+              AND a.effective_to IS NULL
+              AND NOT a.is_provisional
+            ORDER BY p.display_name
+            """,
+            connection))
+        {
+            command.Parameters.AddWithValue(variantId);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                employees.Add((reader.GetString(0), reader.GetString(1)));
+        }
+
+        var benchmarks = await LoadVariantSkillBenchmarksAsync(connection, variantId, cancellationToken).ConfigureAwait(false);
+        var skillStats = benchmarks.ToDictionary(
+            benchmark => benchmark.Name,
+            benchmark => (At: 0, Assessed: 0, Target: benchmark.TargetLevel),
+            StringComparer.OrdinalIgnoreCase);
+        var atBenchmark = 0;
+        var close = 0;
+        var needs = 0;
+        var notAssessed = 0;
+        var peopleRows = new List<LeadReadinessRolePersonRow>();
+        foreach (var (employeeId, displayName) in employees)
+        {
+            var fit = await TryReadinessAsync(employeeId, cancellationToken).ConfigureAwait(false);
+            var (status, label, ok) = RoleDrawerPersonStatus(fit);
+            switch (status)
+            {
+                case "At benchmark": atBenchmark++; break;
+                case "Close": close++; break;
+                case "Needs": needs++; break;
+                default: notAssessed++; break;
+            }
+
+            if (status != "None")
+            {
+                peopleRows.Add(new LeadReadinessRolePersonRow(
+                    employeeId,
+                    displayName,
+                    Initials(displayName),
+                    label,
+                    ok));
+            }
+
+            if (fit is null || fit.TargetPoints == 0)
+                continue;
+
+            foreach (var benchmark in benchmarks)
+            {
+                if (!skillStats.TryGetValue(benchmark.Name, out var stats))
+                    continue;
+                var skill = fit.Skills.FirstOrDefault(row =>
+                    row.CountsForReadiness
+                    && string.Equals(row.Name, benchmark.Name, StringComparison.OrdinalIgnoreCase));
+                if (skill is null || skill.Current <= 0)
+                    continue;
+                stats.Assessed++;
+                if (skill.Current >= benchmark.TargetLevel)
+                    stats.At++;
+                skillStats[benchmark.Name] = stats;
+            }
+        }
+
+        var assessedPeople = atBenchmark + close + needs;
+        const int peopleCap = 5;
+        var peopleShown = peopleRows.Take(peopleCap).ToList();
+        var skills = benchmarks
+            .Select(benchmark =>
+            {
+                skillStats.TryGetValue(benchmark.Name, out var stats);
+                return new LeadReadinessRoleSkillRow(
+                    benchmark.Name,
+                    benchmark.TargetLevel,
+                    stats.At,
+                    stats.Assessed);
+            })
+            .ToList();
+
+        return new LeadReadinessRoleDetail(
+            variantId,
+            ctx.CompetencyName,
+            familyName,
+            title,
+            subtitle,
+            atBenchmark,
+            close,
+            needs,
+            notAssessed,
+            skills,
+            peopleShown,
+            assessedPeople,
+            peopleShown.Count);
+    }
+
+    private async Task<LeadReadinessRoleDetail> BuildUnassignedReadinessRoleDetailAsync(
+        NpgsqlConnection connection,
+        LeadContext ctx,
+        CancellationToken cancellationToken)
+    {
+        var buckets = await LoadVariantReadinessBucketsAsync(connection, ctx, cancellationToken).ConfigureAwait(false);
+        var employees = new List<(string EmployeeId, string DisplayName)>();
+        await using (var command = new NpgsqlCommand(
+            """
+            SELECT p.employee_id, p.display_name
+            FROM workforce.person_competency pc
+            JOIN taxonomy.competency tc ON tc.competency_id = pc.competency_id
+            JOIN workforce.person p ON p.employee_id = pc.employee_id
+            LEFT JOIN job_roles.employee_role_assignment a ON a.employee_id = p.employee_id
+                AND a.assignment_type = 'primary'
+                AND a.effective_to IS NULL
+                AND NOT a.is_provisional
+            LEFT JOIN job_roles.role_variant v ON v.variant_id = a.variant_id AND v.competency_id = $1
+            WHERE lower(tc.display_name) = lower($2) AND v.variant_id IS NULL
+            ORDER BY p.display_name
+            """,
+            connection))
+        {
+            command.Parameters.AddWithValue(ctx.CompetencyId);
+            command.Parameters.AddWithValue(ctx.CompetencyName);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                employees.Add((reader.GetString(0), reader.GetString(1)));
+        }
+
+        var atBenchmark = buckets.Unassigned.Count(p => p.Status == "At benchmark");
+        var close = buckets.Unassigned.Count(p => p.Status.StartsWith("Close", StringComparison.Ordinal));
+        var needs = buckets.Unassigned.Count(p => p.Status == "Needs development");
+        var notAssessed = buckets.Unassigned.Count(p => p.Status == "Not assessed");
+        var peopleRows = new List<LeadReadinessRolePersonRow>();
+        foreach (var (employeeId, displayName) in employees)
+        {
+            var fit = await TryReadinessAsync(employeeId, cancellationToken).ConfigureAwait(false);
+            var (status, label, ok) = RoleDrawerPersonStatus(fit);
+            if (status == "None")
+                continue;
+            peopleRows.Add(new LeadReadinessRolePersonRow(employeeId, displayName, Initials(displayName), label, ok));
+        }
+
+        var assessedPeople = atBenchmark + close + needs;
+        const int peopleCap = 5;
+        var peopleShown = peopleRows.Take(peopleCap).ToList();
+        return new LeadReadinessRoleDetail(
+            Guid.Empty,
+            ctx.CompetencyName,
+            "Unassigned",
+            "Unassigned",
+            "No primary role",
+            atBenchmark,
+            close,
+            needs,
+            notAssessed,
+            [],
+            peopleShown,
+            assessedPeople,
+            peopleShown.Count);
+    }
+
+    private static (string Status, string Label, bool AtBenchmark) RoleDrawerPersonStatus(ReadinessResult? fit)
+    {
+        if (fit is null || fit.TargetPoints == 0)
+            return ("None", "Not assessed", false);
+        if (fit.ReadinessPct >= 100)
+            return ("At benchmark", "At benchmark", true);
+        if (fit.Gaps.Count == 1)
+            return ("Close", "1 skill below", false);
+        return ("Needs", "2+ skills below", false);
     }
 
     private async Task<LeadTechnologyView> BuildTechnologyAsync(
@@ -1002,16 +1567,44 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         string employeeId,
         CancellationToken cancellationToken)
     {
-        var page = await BuildPeopleAsync(connection, ctx, null, null, employeeId, 1, 5, cancellationToken).ConfigureAwait(false);
+        var page = await BuildPeopleAsync(connection, ctx, null, null, null, 1, 1, cancellationToken, employeeId).ConfigureAwait(false);
         var summary = page.People.FirstOrDefault(row => row.EmployeeId == employeeId)
             ?? throw new InvalidOperationException("That person is not in your competency.");
-        var skills = new List<LeadPersonSkill>();
+
+        var roleSkills = new List<LeadPersonSkill>();
+        LeadPersonReadinessSnapshot? readiness = null;
+        var fit = await TryReadinessAsync(employeeId, cancellationToken).ConfigureAwait(false);
+        var roleCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (fit is not null)
+        {
+            var required = fit.Skills.Where(skill => skill.CountsForReadiness).OrderBy(skill => skill.Name).ToList();
+            foreach (var skill in required)
+            {
+                roleCodes.Add(skill.SkillId);
+                roleSkills.Add(new LeadPersonSkill(
+                    skill.SkillId,
+                    skill.Name,
+                    skill.Current,
+                    skill.Target,
+                    LeadSkillStatus(skill.Current, skill.Target)));
+            }
+
+            readiness = new LeadPersonReadinessSnapshot(
+                fit.ReadinessPct,
+                fit.AchievedPoints,
+                fit.TargetPoints,
+                required.Count(skill => skill.Current > 0 && skill.Gap > 0),
+                required.Count(skill => skill.Current <= 0));
+        }
+
+        var otherSkills = new List<LeadPersonSkill>();
         await using (var command = new NpgsqlCommand(
             """
-            SELECT s.public_code, s.display_name, COALESCE(es.manager_level, es.self_level), es.status
+            SELECT s.public_code, s.display_name, GREATEST(COALESCE(es.manager_level, 0), COALESCE(es.self_level, 0))
             FROM job_roles.employee_skill es
             JOIN skill_language.skill s ON s.skill_id = es.skill_id
             WHERE es.employee_id = $1
+              AND GREATEST(COALESCE(es.manager_level, 0), COALESCE(es.self_level, 0)) > 0
             ORDER BY s.display_name
             """,
             connection))
@@ -1019,7 +1612,13 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
             command.Parameters.AddWithValue(employeeId);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                skills.Add(new LeadPersonSkill(reader.GetString(0), reader.GetString(1), reader.GetInt16(2), null, reader.GetString(3)));
+            {
+                var code = reader.GetString(0);
+                if (roleCodes.Contains(code))
+                    continue;
+                var level = reader.GetInt16(2);
+                otherSkills.Add(new LeadPersonSkill(code, reader.GetString(1), level, null, $"Verified · L{level}"));
+            }
         }
 
         var history = new List<LeadAssignmentHistory>();
@@ -1049,8 +1648,14 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
                     reader.GetString(5)));
         }
 
-        return new LeadPersonDetail(summary, skills, history);
+        return new LeadPersonDetail(summary, readiness, roleSkills, otherSkills, history);
     }
+
+    private static string LeadSkillStatus(int verified, int target) =>
+        target <= 0 ? "Not assessed" :
+        verified <= 0 ? "Not assessed" :
+        verified >= target ? "Met" :
+        target - verified == 1 ? "1 below" : $"{target - verified} below";
 
     private async Task<RoleFamilyDetail> BuildFamilyDetailAsync(
         NpgsqlConnection connection,
@@ -1152,12 +1757,12 @@ public sealed class PostgresCompetencyLead(NpgsqlDataSource dataSource, IJobRole
         public string Name { get; } = name;
         public List<LeadRoleRow> Roles { get; } = [];
 
-        public LeadRoleFamilyCard Build() => new(
-            Guid.NewGuid(),
+        public LeadRoleFamilyCard Build(Guid familyId, int competencyPeopleAssigned) => new(
+            familyId,
             Name,
             Roles.Count,
             Roles.Sum(r => r.PeopleAssigned),
-            0,
+            competencyPeopleAssigned == 0 ? 0 : Math.Round(Roles.Sum(r => r.PeopleAssigned) * 100m / competencyPeopleAssigned, 0),
             Roles.Where(r => r.ReadinessPercent is not null).DefaultIfEmpty().Average(r => r?.ReadinessPercent ?? 0),
             false,
             Roles);

@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillHorizon · Competency Lead · People</title>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#F6F1E4; --card:#FFFDF8; --green:#1F3B2D; --green2:#2E5442;
+    --ink:#1F2A24; --muted:#6F7568; --faint:#9A9C8E;
+    --hair:rgba(31,59,45,.10); --hair2:rgba(31,59,45,.07);
+    --amber:#8A5A12; --amber-bg:#F6EBD3; --amber-line:#E6D3A8;
+    --top:#142A20; --side:#1F3B2D; --side-on:#2E5442; --side-ink:#F6F1E4;
+    --soft:#F3EEE0; --active:rgba(31,59,45,.06); --hover:rgba(31,59,45,.03);
+    --seg:#EFE9DA; --dot-off:rgba(31,59,45,.16);
+    --accent-warm:#E08A2E; --accent-mid:#C9B27A;
+    --shadow:0 14px 36px rgba(20,42,32,.16);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#121C17; --card:#1A2821; --green:#3A6A52; --green2:#9CC3AC;
+      --ink:#ECE7DA; --muted:#A8AC9E; --faint:#7F8578;
+      --hair:rgba(236,231,218,.10); --hair2:rgba(236,231,218,.06);
+      --amber:#E2B36A; --amber-bg:#3A3020; --amber-line:#5A4A2C;
+      --top:#0C1712; --side:#16261E; --side-on:#2E5442; --side-ink:#F1ECDF;
+      --soft:#21332A; --active:rgba(236,231,218,.07); --hover:rgba(236,231,218,.035);
+      --seg:#16241D; --dot-off:rgba(236,231,218,.18);
+      --accent-warm:#E2A04E; --accent-mid:#8F8A5E;
+      --shadow:0 14px 36px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased}
+  button,a,input,textarea,select{font:inherit; color:inherit}
+  button{cursor:pointer}
+  [hidden]{display:none !important}
+  :focus-visible{outline:2px solid var(--accent-warm); outline-offset:2px}
+
+  /* top */
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:16px;
+          height:52px; padding:0 24px; background:var(--top); color:#F6F1E4}
+  .topbar .brand{display:flex; align-items:center; gap:9px; font-weight:600; font-size:15px}
+  .topbar .logo{width:22px; height:22px; border-radius:6px; background:#E08A2E; display:inline-flex;
+                align-items:center; justify-content:center; color:#142A20; font-size:12px; font-weight:700}
+  .uchip{display:flex; align-items:center; gap:9px; background:rgba(255,255,255,.06);
+         border:1px solid rgba(246,241,228,.14); border-radius:999px; padding:4px 14px 4px 4px}
+  .uchip .av{width:28px; height:28px; border-radius:50%; background:#BFD8C8; color:#1F3B2D;
+             display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; letter-spacing:-.2px}
+  .uchip .nm{font-size:13px; font-weight:600; line-height:1.15; white-space:nowrap}
+  .uchip .rl{font-size:11px; color:#C9D3C9; line-height:1.15}
+
+  /* side navigation */
+  .shell{display:flex; min-height:calc(100vh - 52px)}
+  .side{flex:0 0 232px; background:var(--side); color:var(--side-ink); padding:26px 16px}
+  .side-label{font-size:11px; letter-spacing:.8px; color:#B9C6BB; margin:0 12px 12px; font-weight:600}
+  .nav{display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; text-align:left; border:0;
+       border-radius:8px; padding:10px 12px; margin-bottom:4px; background:transparent; color:var(--side-ink);
+       font-size:14px; font-weight:500; opacity:.86}
+  .nav:hover{background:rgba(255,255,255,.06); opacity:1}
+  .nav[aria-current="page"]{background:var(--side-on); opacity:1; font-weight:600}
+  .badge{min-width:22px; height:20px; padding:0 7px; border-radius:999px; display:inline-flex; align-items:center;
+         justify-content:center; font-size:11.5px; font-weight:600; background:rgba(246,241,228,.12);
+         color:#E9E4D6; font-variant-numeric:tabular-nums}
+
+  .main{flex:1 1 auto; min-width:0; padding:30px 44px 28px; display:flex; flex-direction:column}
+  .wrap{max-width:1160px; width:100%; margin:0 auto; flex:1 1 auto; display:flex; flex-direction:column; min-height:0}
+
+  /* single header line */
+  .head{display:flex; align-items:center; justify-content:space-between; gap:24px; margin-bottom:20px}
+  .htitle{display:flex; align-items:baseline; gap:12px}
+  h1{font-size:28px; line-height:1.15; font-weight:600; margin:0; letter-spacing:-.5px}
+  .hcount{font-size:13.5px; color:var(--muted)}
+  .controls{display:flex; align-items:center; gap:10px}
+  .seg{display:inline-flex; background:var(--seg); border-radius:9px; padding:3px; gap:2px}
+  .seg button{border:0; background:transparent; color:var(--muted); font-size:13px; font-weight:500; padding:4px 12px; border-radius:7px}
+  .seg button[aria-pressed="true"]{background:var(--card); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(31,59,45,.10)}
+  .select, .search{height:34px; border:1px solid var(--hair); background:var(--card); color:var(--ink); border-radius:9px; font-size:13px}
+  .select{padding:0 30px 0 12px; appearance:none; -webkit-appearance:none; cursor:pointer;
+          background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5l3 3 3-3' fill='none' stroke='%236F7568' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+          background-repeat:no-repeat; background-position:right 10px center}
+  .searchwrap{position:relative; width:210px}
+  .searchwrap svg{position:absolute; left:11px; top:10px; width:14px; height:14px; color:var(--faint)}
+  .search{width:100%; padding:0 12px 0 32px}
+  .search::placeholder{color:var(--faint)}
+
+  .card{background:var(--card); border:1px solid var(--hair); border-radius:16px}
+
+  .topbar .right{display:flex; align-items:center; gap:18px}
+  .signout{background:none; border:0; color:#E6E2D5; font-size:13px; padding:6px 4px}
+  .signout:hover{color:#FFFDF8; text-decoration:underline}
+
+  .btn-primary{background:var(--green); color:#FFFDF8; border:1px solid var(--green); border-radius:10px; padding:8px 18px;
+               font-size:14px; font-weight:500; white-space:nowrap}
+  .btn-primary:hover{filter:brightness(1.12)}
+  .btn-outline{background:transparent; color:var(--ink); border:1px solid rgba(31,59,45,.22); border-radius:10px; padding:8px 16px;
+               font-size:14px; font-weight:500; white-space:nowrap}
+  .btn-outline:hover{border-color:var(--green2)}
+  .btn-ghost{background:transparent; color:var(--muted); border:0; padding:8px 10px; font-size:13.5px}
+  .btn-ghost:hover{color:var(--ink)}
+  .lnk{background:none; border:0; color:var(--green2); font-size:13.5px; font-weight:500; padding:4px 6px; border-radius:6px; white-space:nowrap}
+  .lnk:hover{background:var(--active)}
+
+  /* page header */
+  .phead{margin-bottom:24px}
+  .phead h1{font-size:28px; line-height:1.15; font-weight:600; margin:0; letter-spacing:-.5px}
+  .phead p{margin:8px 0 0; font-size:14.5px; color:var(--muted)}
+
+  /* creation cards */
+  .create{display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:40px}
+  .ccard{position:relative; overflow:hidden; padding:26px 30px 26px}
+  .ccard::before{content:""; position:absolute; left:0; right:0; top:0; height:3px;
+                 background:linear-gradient(90deg,var(--accent-warm) 0%,var(--accent-mid) 45%,var(--green2) 100%)}
+  .ccard h2{font-size:20px; font-weight:600; margin:0; letter-spacing:-.3px}
+  .ccard p{margin:6px 0 20px; font-size:14px; color:var(--muted)}
+  .ccard .btns{display:flex; gap:10px}
+
+  /* requests list */
+  .lhead{display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:14px}
+  .lhead h2{font-size:18px; font-weight:600; margin:0; letter-spacing:-.2px; display:flex; align-items:baseline; gap:10px}
+  .lhead h2 span{font-size:13px; font-weight:400; color:var(--muted)}
+  .filters{display:flex; align-items:center; gap:10px}
+  .seg{display:inline-flex; background:var(--seg); border-radius:9px; padding:3px; gap:2px}
+  .seg button{border:0; background:transparent; color:var(--muted); font-size:13px; font-weight:500; padding:4px 12px; border-radius:7px}
+  .seg button[aria-pressed="true"]{background:var(--card); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(31,59,45,.10)}
+  .select, .search{height:34px; border:1px solid var(--hair); background:var(--card); color:var(--ink); border-radius:9px; font-size:13px}
+  .select{padding:0 30px 0 12px; appearance:none; -webkit-appearance:none; cursor:pointer;
+          background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5l3 3 3-3' fill='none' stroke='%236F7568' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+          background-repeat:no-repeat; background-position:right 10px center}
+  .searchwrap{position:relative; width:200px}
+  .searchwrap svg{position:absolute; left:11px; top:10px; width:14px; height:14px; color:var(--faint)}
+  .search{width:100%; padding:0 12px 0 32px}
+  .search::placeholder{color:var(--faint)}
+
+  .list{overflow:hidden}
+  .lrow{display:grid; grid-template-columns:minmax(0,1fr) 150px 130px; align-items:center; gap:20px; padding:17px 28px;
+        border-bottom:1px solid var(--hair2); cursor:pointer}
+  .lrow:last-child{border-bottom:0}
+  .lrow:hover{background:var(--hover)}
+  .lrow .t{font-size:15px; font-weight:600; line-height:1.3}
+  .lrow .m{font-size:13px; color:var(--muted); margin-top:3px}
+  .st{font-size:13px; font-weight:500; color:var(--muted); display:inline-flex; align-items:center; gap:8px}
+  .st::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--dot-off)}
+  .st.withld::before{background:var(--accent-mid)}
+  .st.review{color:var(--green2); font-weight:600}
+  .st.review::before{background:var(--green2)}
+  .st.draft::before{background:transparent; box-shadow:inset 0 0 0 1.5px var(--faint)}
+  .st.added::before{background:var(--green2); opacity:.55}
+  .lact{text-align:right}
+  .lempty{padding:44px 24px; text-align:center; color:var(--muted); font-size:14px}
+
+  /* right drawer */
+  .scrim{position:fixed; inset:0; background:rgba(20,42,32,.22); z-index:70; opacity:0; transition:opacity .2s ease}
+  .scrim.on{opacity:1}
+  .drawer{position:fixed; top:0; right:0; bottom:0; width:520px; z-index:80; background:var(--card); border-left:1px solid var(--hair);
+          box-shadow:-18px 0 48px rgba(20,42,32,.14); display:flex; flex-direction:column; transform:translateX(100%); transition:transform .22s ease}
+  .drawer.on{transform:none}
+  @media (prefers-color-scheme: dark){ .scrim{background:rgba(0,0,0,.45)} .drawer{box-shadow:-18px 0 48px rgba(0,0,0,.5)} }
+  .dhead{position:relative; padding:28px 32px 20px; border-bottom:1px solid var(--hair2)}
+  .dhead::before{content:""; position:absolute; left:0; right:0; top:0; height:3px;
+                 background:linear-gradient(90deg,var(--accent-warm) 0%,var(--accent-mid) 45%,var(--green2) 100%)}
+  .dhead .eyebrow{font-size:11.5px; letter-spacing:1.4px; font-weight:600; color:var(--muted); margin:0 0 8px}
+  .dhead h2{font-size:22px; font-weight:600; margin:0; letter-spacing:-.3px; padding-right:36px}
+  .dhead p{margin:6px 0 0; font-size:13.5px; color:var(--muted)}
+  .dclose{position:absolute; top:22px; right:22px; width:32px; height:32px; border-radius:8px; border:0; background:none; color:var(--muted); font-size:20px; line-height:1}
+  .dclose:hover{background:var(--hover); color:var(--ink)}
+  .dbody{flex:1 1 auto; overflow-y:auto; padding:24px 32px 24px}
+  .dfoot{border-top:1px solid var(--hair2); padding:16px 32px; display:flex; justify-content:flex-end; align-items:center; gap:10px}
+  .dfoot .left{margin-right:auto}
+
+  .fld{margin-bottom:18px}
+  .fld label, .lbl{display:block; font-size:13px; font-weight:600; margin-bottom:6px}
+  .fld label span, .lbl span{font-weight:400; color:var(--muted)}
+  .fld input, .fld select, .fld textarea{width:100%; border:1px solid var(--hair); border-radius:10px; background:var(--bg); color:var(--ink);
+          font-size:14px; padding:9px 12px}
+  .fld select{appearance:none; -webkit-appearance:none; cursor:pointer; padding-right:32px;
+          background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5l3 3 3-3' fill='none' stroke='%236F7568' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+          background-repeat:no-repeat; background-position:right 11px center}
+  .fld textarea{min-height:92px; resize:vertical}
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+  .ferr{font-size:12.5px; color:var(--amber); margin-top:6px}
+  .skrows{display:flex; flex-direction:column; gap:8px}
+  .skrow{display:grid; grid-template-columns:minmax(0,1fr) 170px 30px; gap:8px; align-items:center}
+  .skrow input, .skrow select{border:1px solid var(--hair); border-radius:10px; background:var(--bg); color:var(--ink); font-size:14px; padding:8px 12px}
+  .skrow select{appearance:none; -webkit-appearance:none; cursor:pointer; padding-right:30px;
+          background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5l3 3 3-3' fill='none' stroke='%236F7568' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+          background-repeat:no-repeat; background-position:right 10px center}
+  .rm{width:30px; height:30px; border:0; background:none; color:var(--faint); border-radius:8px; font-size:17px}
+  .rm:hover{background:var(--hover); color:var(--ink)}
+  .addrow{margin-top:10px; background:none; border:0; color:var(--green2); font-size:13.5px; font-weight:500; padding:4px 0}
+
+  .kv{display:grid; grid-template-columns:150px minmax(0,1fr); gap:10px 16px; font-size:14px; margin:0 0 22px}
+  .kv dt{color:var(--muted)}
+  .kv dd{margin:0}
+  .note{padding:14px 16px; background:var(--bg); border:1px solid var(--hair); border-radius:12px; font-size:13.5px; margin-bottom:22px}
+  .note b{display:block; font-size:12px; letter-spacing:.6px; font-weight:600; color:var(--muted); margin-bottom:4px}
+  .dsec{font-size:13px; font-weight:600; margin:0 0 8px}
+  table.sk{width:100%; border-collapse:collapse; margin-bottom:8px}
+  table.sk td{padding:9px 0; border-bottom:1px solid var(--hair2); font-size:14px}
+  table.sk tr:last-child td{border-bottom:0}
+  table.sk td.bm{text-align:right; white-space:nowrap}
+  table.sk td.bm span{color:var(--muted)}
+  .dots{display:inline-flex; gap:4px; margin-right:10px; vertical-align:middle}
+  .dots i{width:6px; height:6px; border-radius:50%; background:var(--dot-off); display:block}
+  .dots i.on{background:var(--green2)}
+
+  /* toast */
+  .toast{position:fixed; left:calc(232px + (100vw - 232px)/2); bottom:26px; transform:translateX(-50%); z-index:90;
+         display:flex; align-items:center; gap:18px; background:var(--top); color:#F6F1E4; border-radius:12px; padding:10px 12px 10px 18px;
+         font-size:13.5px; box-shadow:var(--shadow); max-width:640px}
+  .toast button{background:none; border:0; color:#F0C58A; font-weight:600; font-size:13.5px; padding:2px 6px}
+  .toast button:hover{text-decoration:underline}
+
+  /* people */
+  .c-at{--c:#2E5442} .c-close{--c:#C9B27A} .c-needs{--c:#C8754A} .c-none{--c:#D9D2C0}
+  @media (prefers-color-scheme: dark){
+    .c-at{--c:#9CC3AC} .c-close{--c:#D8C28A} .c-needs{--c:#D9906A} .c-none{--c:#3A4A41}
+    button.stat:hover{border-color:rgba(236,231,218,.26)}
+  }
+  .phead{display:flex; align-items:center; justify-content:space-between; gap:24px; margin-bottom:22px}
+  .htitle{display:flex; align-items:center; gap:16px}
+  .phead h1{font-size:28px; line-height:1.15; font-weight:600; margin:0; letter-spacing:-.5px; white-space:nowrap}
+  .compsel{height:36px; border:1px solid var(--hair); background-color:var(--card); color:var(--ink); border-radius:10px; font-size:14px; font-weight:500;
+           padding:0 34px 0 14px; appearance:none; -webkit-appearance:none; cursor:pointer;
+           background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5l3 3 3-3' fill='none' stroke='%236F7568' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+           background-repeat:no-repeat; background-position:right 12px center}
+  .filters{display:flex; align-items:center; gap:10px}
+  .searchwrap{width:230px}
+  .clearf{background:none; border:0; color:var(--muted); font-size:13px; padding:4px 6px}
+  .clearf:hover{color:var(--ink); text-decoration:underline}
+
+  .stats{display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; margin-bottom:22px}
+  .stat{padding:18px 22px; text-align:left}
+  button.stat{cursor:pointer; font:inherit; color:inherit; width:100%}
+  button.stat:hover{border-color:rgba(31,59,45,.24)}
+  .stat.on{border-color:var(--green2); box-shadow:inset 0 0 0 1px var(--green2)}
+  .stat .k{font-size:12.5px; color:var(--muted); font-weight:500; display:flex; align-items:center; gap:8px}
+  .stat .k i{width:8px; height:8px; border-radius:50%; background:var(--c); display:inline-block}
+  .stat .k .pair{display:inline-flex; gap:2px}
+  .stat .k .pair i{width:6px}
+  .stat .v{font-size:28px; font-weight:600; letter-spacing:-.5px; margin-top:4px; line-height:1.1; font-variant-numeric:tabular-nums}
+  .stat .s{font-size:12.5px; color:var(--faint); margin-top:5px}
+
+  .pcard{overflow:hidden}
+  .pcols, .prow{display:grid; grid-template-columns:minmax(0,1.85fr) minmax(0,1.15fr) 156px 114px minmax(0,1.2fr) 90px 56px; gap:16px; align-items:center; padding-left:28px; padding-right:28px}
+  .pcols{padding-top:15px; padding-bottom:12px; font-size:11.5px; letter-spacing:.6px; font-weight:500; color:var(--muted); border-bottom:1px solid var(--hair)}
+  .prow{padding-top:14px; padding-bottom:14px; border-bottom:1px solid var(--hair2); cursor:pointer}
+  .prow:hover{background:var(--hover)}
+  .who{display:flex; align-items:center; gap:12px; min-width:0}
+  .wav{flex:0 0 auto; width:34px; height:34px; border-radius:50%; background:var(--soft); color:var(--green2); display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:600}
+  .who .txt, .prow .role, .prow > div{min-width:0}
+  .who .t, .who .m, .prow .role .t, .prow .role .m{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .prow .t{font-size:15px; font-weight:600; line-height:1.3}
+  .prow .m{font-size:13px; color:var(--muted); margin-top:2px}
+  .pst{font-size:13.5px; font-weight:500; color:var(--ink); display:inline-flex; align-items:center; gap:8px; white-space:nowrap}
+  .pst::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--c); flex:0 0 auto}
+  .pst.s-none{color:var(--muted)}
+  .met{display:flex; align-items:center; gap:10px; font-size:14px; font-variant-numeric:tabular-nums}
+  .met .thin{width:52px; height:4px; border-radius:3px; background:var(--seg); overflow:hidden; flex:0 0 auto}
+  .met .thin i{display:block; height:100%; background:var(--green2); opacity:.65; border-radius:3px}
+  .met.none{color:var(--faint)}
+  .gap{font-size:13.5px; color:var(--ink)}
+  .gap span{white-space:nowrap}
+  .gap span{color:var(--muted)}
+  .gap.ok{color:var(--green2); opacity:.85}
+  .gap.none{color:var(--faint)}
+  .last{font-size:13.5px; color:var(--muted); white-space:nowrap}
+  .last.none{color:var(--faint)}
+  .pact{text-align:right}
+  .lnk{background:none; border:0; color:var(--green2); font-size:13.5px; font-weight:500; padding:4px 6px; border-radius:6px; white-space:nowrap}
+  .lnk:hover{background:var(--active)}
+  .fempty{padding:44px 24px; text-align:center; color:var(--muted); font-size:14px}
+  .pfoot{display:flex; align-items:center; justify-content:space-between; gap:16px; padding:13px 28px; border-top:1px solid var(--hair); font-size:13px; color:var(--muted)}
+  .pager{display:flex; gap:4px}
+  .pager button{background:none; border:0; color:var(--green2); font-size:13px; font-weight:500; padding:4px 10px; border-radius:7px}
+  .pager button:hover:not(:disabled){background:var(--active)}
+  .pager button:disabled{color:var(--faint); cursor:default; opacity:.7}
+
+  /* person drawer */
+  .drawer{width:560px}
+  .dwho{display:flex; align-items:center; gap:16px}
+  .dwho .wav{width:48px; height:48px; font-size:15px}
+  .dmeta{display:grid; grid-template-columns:1fr 1fr; gap:10px 20px; margin:0 0 22px; font-size:13.5px}
+  .dmeta dt{font-size:12px; color:var(--muted); margin-bottom:1px}
+  .dmeta dd{margin:0}
+  .bsum{padding:16px 18px; background:var(--bg); border:1px solid var(--hair); border-radius:12px; margin-bottom:24px}
+  .bsum .bl{display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:14.5px; font-weight:500}
+  .bsum .bl .pst{font-size:13px; font-weight:500}
+  .bsum .thin{margin-top:12px; height:5px; border-radius:3px; background:var(--seg); overflow:hidden}
+  .bsum .thin i{display:block; height:100%; background:var(--green2); opacity:.7; border-radius:3px}
+  table.sk{width:100%; border-collapse:collapse; margin-bottom:8px}
+  table.sk th{font-size:11.5px; letter-spacing:.6px; font-weight:500; color:var(--muted); text-align:left; padding:6px 0; border-bottom:1px solid var(--hair)}
+  table.sk td{padding:10px 0; border-bottom:1px solid var(--hair2); font-size:14px}
+  table.sk tr:last-child td{border-bottom:0}
+  table.sk td.lv{white-space:nowrap; width:110px}
+  table.sk td.tg{white-space:nowrap; width:70px; color:var(--muted)}
+  table.sk td.ss{text-align:right; white-space:nowrap; width:110px; font-size:13px; color:var(--muted)}
+  table.sk td.ss.met{color:var(--green2)}
+  table.sk td.ss.below{color:var(--ink)}
+  table.sk td.ss.none{color:var(--faint)}
+  .ostatus{margin-top:24px}
+  .ainote{margin-top:20px; font-size:12.5px; color:var(--faint)}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo" aria-hidden="true">S</span>SkillHorizon</div>
+    <div class="right">
+      <div class="uchip"><span class="av">D&amp;</span><div><div class="nm">Data &amp; Analytics Lead</div><div class="rl">Competency lead</div></div></div>
+      <button class="signout" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="side" aria-label="Your practice">
+      <p class="side-label">YOUR PRACTICE</p>
+      <button class="nav" type="button" data-href="home.html"><span>Home</span></button>
+      <button class="nav" type="button" data-href="approval-queue-option-c.html"><span>Approval queue</span><span class="badge">12</span></button>
+      <button class="nav" type="button" data-href="requests.html"><span>Requests</span><span class="badge">2</span></button>
+      <button class="nav" type="button" data-href="competency-roles.html"><span>Competency roles</span></button>
+      <button class="nav" type="button" aria-current="page"><span>People</span></button>
+      <button class="nav" type="button" data-href="readiness-technology.html"><span>Readiness &amp; technology</span></button>
+    </nav>
+
+    <main class="main"><div class="wrap">
+      <div class="phead">
+        <div class="htitle">
+          <h1>People</h1>
+          <select class="compsel" id="compSel" aria-label="Choose competency"></select>
+        </div>
+        <div class="filters" id="filters"></div>
+      </div>
+
+      <div class="stats" id="stats"></div>
+      <section class="card pcard" id="peopleCard" aria-label="People"></section>
+    </div></main>
+  </div>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden></aside>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+
+/* ---------- Sample data (fallback when opened offline) ---------- */
+// role: [id, name, family, level, track, dist [at, close, needs, not assessed], skills [[skill, target]]]
+const R = (id, name, family, level, track, dist, skills) => ({ id, name, family, level, track, dist, skills: skills.map(([s, t]) => ({ skill: s, target: t })) });
+const DE_SK = [["SQL","L4"],["Python programming","L4"],["Apache Spark","L4"],["Databricks","L4"],["ELT design","L3"],["Dimensional modelling","L3"],["Apache Airflow","L3"],["Data pipeline testing","L3"],["Git","L2"]];
+
+const COMPS_DATA = [
+  { id: "da", name: "Data & Analytics", families: ["Data Engineering", "Analytics & BI", "AI & ML", "Architecture"],
+    managers: { "Data Engineering": ["Priya Menon", "Data platform"], "Analytics & BI": ["Sourav Ghosh", "BI delivery"], "AI & ML": ["Neha Kapoor", "Applied ML"], "Architecture": ["Arindam Bose", "Data architecture"] },
+    roles: [
+      R("DA-01","Principal Data Engineer","Data Engineering","Principal","Databricks",[0,0,0,0],DE_SK),
+      R("DA-02","Lead Data Engineer","Data Engineering","Lead","Databricks",[10,3,1,0],DE_SK),
+      R("DA-03","Senior Data Engineer","Data Engineering","Senior","Databricks",[8,3,1,0],DE_SK),
+      R("DA-04","Data Engineer","Data Engineering","Mid","Databricks",[6,3,1,1],DE_SK),
+      R("DA-05","Analytics Engineer","Data Engineering","Mid","dbt",[3,2,1,1],[["SQL","L3"],["dbt Core","L3"],["Dimensional modelling","L3"],["Data pipeline testing","L2"],["Git","L2"],["Python programming","L2"]]),
+      R("DA-06","Junior Data Engineer","Data Engineering","Junior","Databricks",[1,2,1,0],[["SQL","L2"],["Python programming","L2"],["Apache Spark","L1"],["Databricks","L1"],["ELT design","L1"],["Git","L1"]]),
+      R("DA-07","Lead BI Developer","Analytics & BI","Lead","Microsoft BI",[6,2,0,0],[["Power BI Desktop","L4"],["Power BI semantic models","L4"],["DAX","L4"],["SQL","L3"],["Dashboard design","L3"]]),
+      R("DA-08","Senior BI Developer","Analytics & BI","Senior","Microsoft BI",[6,3,1,0],[["Power BI Desktop","L4"],["Power BI semantic models","L4"],["DAX","L4"],["Power Query (M)","L3"],["SQL","L3"]]),
+      R("DA-09","Senior Data Analyst","Analytics & BI","Senior","Power BI",[5,2,1,1],[["Analytical SQL","L4"],["Data visualisation","L4"],["Data storytelling","L4"],["Power BI Desktop","L3"]]),
+      R("DA-10","BI Developer","Analytics & BI","Mid","Microsoft BI",[2,2,1,1],[["Power BI Desktop","L3"],["DAX","L3"],["Power Query (M)","L2"],["SQL","L2"]]),
+      R("DA-11","Data Analyst","Analytics & BI","Junior","Power BI",[2,2,1,0],[["Analytical SQL","L2"],["Power BI Desktop","L2"],["Data visualisation","L1"]]),
+      R("DA-12","Principal Machine Learning Engineer","AI & ML","Principal","Machine Learning",[0,0,0,0],[["Python programming","L5"],["Machine learning systems","L5"]]),
+      R("DA-13","Lead Data Scientist","AI & ML","Lead","Machine Learning",[3,1,1,0],[["Python programming","L4"],["scikit-learn","L4"],["Model evaluation & validation","L4"],["A/B testing","L4"]]),
+      R("DA-14","Senior Data Scientist","AI & ML","Senior","Machine Learning",[3,2,1,0],[["Python programming","L4"],["pandas","L4"],["Feature engineering","L3"],["scikit-learn","L3"]]),
+      R("DA-15","Data Scientist","AI & ML","Junior","Machine Learning",[3,2,1,1],[["Python programming","L2"],["pandas","L2"],["SQL","L1"],["scikit-learn","L1"]]),
+      R("DA-16","Principal Analytics Architect","Architecture","Principal","Analytics Strategy",[0,0,0,0],[["Enterprise data architecture","L5"]]),
+      R("DA-17","Lead Data Architect","Architecture","Lead","Lakehouse",[3,1,1,0],[["Enterprise data architecture","L5"],["Cloud data architecture","L4"],["Metadata management","L4"],["Data contracts","L3"]]),
+      R("DA-18","Data Architect","Architecture","Senior","Lakehouse",[1,1,0,1],[["Cloud data architecture","L3"],["Logical data modelling","L3"],["Lakehouse architecture","L3"]])
+    ],
+    others: ["Git", "Data governance", "Communication", "Agile delivery", "Azure", "Stakeholder management", "Data quality", "Python programming", "SQL"],
+    // first page, curated: name, role, status, below [[skill, steps]], last assessed, manager override
+    featured: [
+      ["Ananya Mukherjee", "DA-02", "at",    [], 6],
+      ["Karthik Iyer",     "DA-03", "close", [["Apache Airflow", 1]], 21],
+      ["Rahul Kulkarni",   "DA-08", "at",    [], 9],
+      ["Sneha Nair",       "DA-14", "needs", [["Feature engineering", 1], ["pandas", 1]], 12],
+      ["Meera Banerjee",   "DA-04", "close", [["Apache Spark", 1]], 5],
+      ["Arjun Ghosh",      "DA-10", "needs", [["DAX", 1], ["Power BI Desktop", 1]], 28],
+      ["Priya Sharma",     "DA-17", "at",    [], 3],
+      ["Rohan Das",        "DA-05", "none",  [], null],
+      ["Divya Menon",      "DA-09", "close", [["Data storytelling", 1]], 17],
+      ["Vikram Reddy",     "DA-06", "at",    [], 8],
+      ["Ishita Bose",      "DA-13", "close", [["A/B testing", 1]], 35],
+      ["Nikhil Patel",     "DA-18", "none",  [], null]
+    ] },
+
+  { id: "ae", name: "Application Engineering", families: ["Backend", "Frontend", "Quality Engineering", "Mobile"],
+    managers: { "Backend": ["Sanjay Rao", "Core services"], "Frontend": ["Ritu Sen", "Web experience"], "Quality Engineering": ["Deepak Nair", "Quality"], "Mobile": ["Kavya Pillai", "Mobile"] },
+    roles: [
+      R("AE-01","Lead Backend Engineer","Backend","Lead","Java",[6,2,1,0],[["Java","L4"],["Spring Boot","L4"],["System design","L4"],["Microservices","L3"],["REST API design","L3"]]),
+      R("AE-02","Senior Backend Engineer","Backend","Senior","Java",[9,4,2,1],[["Java","L4"],["Spring Boot","L3"],["Microservices","L3"],["REST API design","L3"]]),
+      R("AE-03","Backend Engineer","Backend","Mid","Python",[7,4,2,1],[["Python programming","L3"],["REST API design","L3"],["SQL","L2"],["Unit testing","L2"]]),
+      R("AE-04","Senior Frontend Engineer","Frontend","Senior","React",[7,3,1,0],[["React","L4"],["TypeScript","L4"],["Web accessibility","L3"],["Frontend performance","L3"]]),
+      R("AE-05","Frontend Engineer","Frontend","Mid","React",[6,4,2,1],[["React","L3"],["TypeScript","L3"],["CSS & responsive design","L2"],["Web accessibility","L2"]]),
+      R("AE-07","Senior QA Automation Engineer","Quality Engineering","Senior","Test automation",[4,2,1,0],[["Test automation","L4"],["CI/CD","L3"],["API testing","L3"]]),
+      R("AE-08","QA Engineer","Quality Engineering","Mid","Manual & automation",[4,3,1,1],[["Test design","L3"],["API testing","L2"],["Test automation","L2"]]),
+      R("AE-09","Mobile Engineer","Mobile","Mid","Flutter",[3,1,1,0],[["Flutter","L3"],["Dart","L3"],["Mobile testing","L2"]])
+    ],
+    others: ["Git", "Agile delivery", "Docker", "Communication", "SQL", "Code review"],
+    featured: [
+      ["Aditya Verma",   "AE-01", "at",    [], 4],
+      ["Pooja Iyer",     "AE-04", "close", [["Web accessibility", 1]], 15],
+      ["Sourav Dutta",   "AE-02", "needs", [["Microservices", 1], ["Spring Boot", 1]], 22],
+      ["Tanvi Joshi",    "AE-07", "at",    [], 11],
+      ["Manish Gupta",   "AE-03", "close", [["REST API design", 1]], 7],
+      ["Ritika Shah",    "AE-05", "none",  [], null],
+      ["Abhishek Roy",   "AE-09", "at",    [], 19],
+      ["Nandini Rao",    "AE-08", "close", [["API testing", 1]], 30],
+      ["Kunal Mehta",    "AE-02", "at",    [], 6],
+      ["Swati Kulkarni", "AE-05", "needs", [["TypeScript", 1], ["React", 1]], 26],
+      ["Varun Nair",     "AE-04", "at",    [], 9],
+      ["Aisha Khan",     "AE-03", "none",  [], null]
+    ] },
+
+  { id: "cp", name: "Cloud & Platform", families: ["Cloud Engineering", "Platform & DevOps", "Site Reliability"],
+    managers: { "Cloud Engineering": ["Manoj Pillai", "Cloud"], "Platform & DevOps": ["Shreya Iyer", "Platform"], "Site Reliability": ["Gaurav Singh", "Reliability"] },
+    roles: [
+      R("CP-01","Lead Cloud Engineer","Cloud Engineering","Lead","Azure",[4,1,1,0],[["Azure","L4"],["Cloud architecture","L4"],["Cloud security","L3"],["Infrastructure as code","L3"]]),
+      R("CP-02","Cloud Engineer","Cloud Engineering","Mid","AWS",[6,3,2,1],[["AWS","L3"],["Infrastructure as code","L3"],["Networking basics","L2"],["Cloud security","L2"]]),
+      R("CP-04","Senior DevOps Engineer","Platform & DevOps","Senior","Kubernetes",[6,2,1,1],[["Kubernetes","L4"],["Terraform","L3"],["CI/CD","L3"],["Docker","L3"]]),
+      R("CP-05","Platform Engineer","Platform & DevOps","Mid","Kubernetes",[4,2,1,1],[["Kubernetes","L3"],["Docker","L3"],["Terraform","L2"],["Linux administration","L2"]]),
+      R("CP-06","Site Reliability Engineer","Site Reliability","Senior","Observability",[3,1,1,0],[["Observability","L4"],["Incident management","L4"],["Kubernetes","L3"]])
+    ],
+    others: ["Git", "Python programming", "Agile delivery", "Communication", "Bash scripting"],
+    featured: [
+      ["Harish Menon",  "CP-01", "at",    [], 5],
+      ["Lakshmi Iyer",  "CP-04", "close", [["Terraform", 1]], 14],
+      ["Sameer Joshi",  "CP-02", "needs", [["Infrastructure as code", 1], ["AWS", 1]], 20],
+      ["Anjali Reddy",  "CP-06", "at",    [], 8],
+      ["Rohit Sharma",  "CP-05", "none",  [], null],
+      ["Neha Banerjee", "CP-02", "close", [["Cloud security", 1]], 33],
+      ["Akash Verma",   "CP-04", "at",    [], 10],
+      ["Divya Pillai",  "CP-01", "close", [["Cloud security", 1]], 18],
+      ["Siddharth Rao", "CP-06", "needs", [["Incident management", 1], ["Observability", 1]], 24],
+      ["Pallavi Das",   "CP-05", "at",    [], 7],
+      ["Mohit Kapoor",  "CP-02", "at",    [], 12],
+      ["Kiran Nair",    "CP-04", "none",  [], null]
+    ] }
+];
+
+const FIRST = ["Aarav", "Priya", "Rohan", "Sneha", "Vikram", "Ananya", "Karthik", "Meera", "Arjun", "Divya", "Nikhil", "Pooja", "Rahul", "Ishita", "Aditi", "Sanjay", "Kavya", "Amit", "Ritu", "Deepak", "Shreya", "Manish", "Tanvi", "Varun", "Nandini", "Kunal", "Swati", "Abhishek", "Ritika", "Sourav"];
+const LAST = ["Sharma", "Iyer", "Banerjee", "Nair", "Reddy", "Mukherjee", "Rao", "Das", "Kulkarni", "Menon", "Ghosh", "Patel", "Bose", "Sen", "Joshi", "Verma", "Pillai", "Gupta", "Shah", "Dutta"];
+const STATUS_KEYS = ["at", "close", "needs", "none"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const TODAY = new Date(2026, 11, 20);
+const lvlNum = t => parseInt(String(t || "").replace("L", ""), 10) || 0;
+const hash = s => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+function agoLabel(days) {
+  if (days == null) return "Not yet";
+  if (days === 1) return "Yesterday";
+  if (days < 14) return days + " days ago";
+  if (days < 60) return Math.round(days / 7) + " weeks ago";
+  return Math.round(days / 30) + " months ago";
+}
+function dateLabel(days) {
+  if (days == null) return "Not yet assessed";
+  const d = new Date(TODAY.getTime() - days * 86400000);
+  return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear();
+}
+
+/* Build the full people list for a competency so totals match the summary cards. */
+function buildPeople(c) {
+  const people = [];
+  const used = new Set();
+  const left = {};
+  c.roles.forEach(r => { left[r.id] = r.dist.slice(); });
+  const add = (name, role, status, below, days, id) => {
+    const si = STATUS_KEYS.indexOf(status);
+    left[role.id][si] = Math.max(0, left[role.id][si] - 1);
+    used.add(name);
+    people.push(makePerson(c, role, name, status, below, days, id));
+  };
+  c.featured.forEach((f, i) => {
+    const role = c.roles.find(r => r.id === f[1]);
+    add(f[0], role, f[2], f[3], f[4], c.id.toUpperCase() + "-P" + String(i + 1).padStart(3, "0"));
+  });
+  let n = c.featured.length;
+  c.roles.forEach(role => {
+    STATUS_KEYS.forEach((status, si) => {
+      while (left[role.id][si] > 0) {
+        n++;
+        const seed = hash(role.id + status + n);
+        let name = "";
+        for (let k = 0; !name || used.has(name); k++) {
+          const idx = (n * 197 + k * 37) % (FIRST.length * LAST.length);
+          name = FIRST[idx % FIRST.length] + " " + LAST[Math.floor(idx / FIRST.length)];
+        }
+        const below = pickBelow(role, status, seed);
+        const days = status === "none" ? null : 2 + (seed % 45);
+        add(name, role, status, below, days, c.id.toUpperCase() + "-P" + String(n).padStart(3, "0"));
+      }
+    });
+  });
+  return people;
+}
+function pickBelow(role, status, seed) {
+  if (status === "at" || status === "none") return [];
+  // only skills whose target is L2+ can fall below the benchmark (L1 is the floor)
+  const sk = role.skills.filter(k => lvlNum(k.target) >= 2);
+  const a = seed % sk.length;
+  if (status === "close") return [[sk[a].skill, 1]];
+  // needs development = 2 or more skills below benchmark
+  const b = (a + 1 + (seed % (sk.length - 1))) % sk.length;
+  const out = [[sk[a].skill, 1], [sk[b].skill, 1]];
+  if (seed % 3 === 0 && lvlNum(sk[a].target) >= 3) out[0][1] = 2;
+  return out;
+}
+function makePerson(c, role, name, status, below, days, id) {
+  const seed = hash(id + name);
+  const [manager, team] = c.managers[role.family] || ["—", ""];
+  const skills = role.skills.map(k => {
+    const t = lvlNum(k.target);
+    if (status === "none") return { skill: k.skill, target: k.target, verified: null };
+    const b = below.find(x => x[0] === k.skill);
+    const v = b ? Math.max(1, t - b[1]) : Math.min(5, t + (seed % 7 === 0 ? 1 : 0));
+    return { skill: k.skill, target: k.target, verified: "L" + v };
+  });
+  const inRole = new Set(role.skills.map(k => k.skill));
+  const pool = c.others.filter(s => !inRole.has(s));
+  const cnt = 2 + (seed % 2);
+  const other = [];
+  for (let i = 0; i < cnt && i < pool.length; i++) {
+    const s = pool[(seed + i * 3) % pool.length];
+    if (!other.some(o => o.skill === s)) other.push({ skill: s, verified: "L" + (2 + ((seed + i) % 3)) });
+  }
+  return { id, name, initials: name.split(" ").map(w => w[0]).join(""), manager, team, roleId: role.id, role: role.name, family: role.family,
+           level: role.level, track: role.track, status, days, skills, other, competency: c.name, competencyId: c.id };
+}
+function personStats(p) {
+  const total = p.skills.length;
+  if (p.status === "none") return { met: null, total, gap: null };
+  const below = p.skills.filter(k => lvlNum(k.verified) < lvlNum(k.target))
+    .sort((a, b) => (lvlNum(b.target) - lvlNum(b.verified)) - (lvlNum(a.target) - lvlNum(a.verified)));
+  return { met: total - below.length, total, gap: below[0] || null };
+}
+
+/* ---------- API hook ----------
+   In the app:
+     GET /api/competency-lead/people?competency={id}&family=&status=&q=&page=
+     GET /api/competency-lead/people/{personId}
+   When opened offline (or a call fails) the sample data is used. */
+async function apiGet(path) {
+  if (location.protocol === "file:") return null;
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 2500);
+    const res = await fetch(window.SkillHorizonPeopleAPI.endpoint + path, { headers: { Accept: "application/json" }, signal: ctl.signal });
+    clearTimeout(t);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  } catch (err) { return null; }
+}
+const findComp = id => COMPS_DATA.find(c => c.id === id) || COMPS_DATA[0];
+const CACHE = {};
+const peopleOf = c => (CACHE[c.id] = CACHE[c.id] || buildPeople(c));
+window.SkillHorizonPeopleAPI = {
+  endpoint: "/api/competency-lead/people",
+  listCompetencies: async () => COMPS_DATA.map(c => ({ id: c.id, name: c.name, families: c.families.slice() })),
+  listPeople: async function (compId, filters) {
+    const r = await apiGet("?competency=" + encodeURIComponent(compId));
+    if (r && Array.isArray(r.people)) return r;
+    const c = findComp(compId);
+    let list = peopleOf(c).map(p => ({ ...p }));
+    const f = filters || {};
+    if (f.family && f.family !== "all") list = list.filter(p => p.family === f.family);
+    if (f.status && f.status !== "all") list = list.filter(p => f.status === "below" ? (p.status === "close" || p.status === "needs") : p.status === f.status);
+    if (f.q) { const q = String(f.q).toLowerCase(); list = list.filter(p => matches(p, q)); }
+    return { id: c.id, name: c.name, families: c.families.slice(), total: peopleOf(c).length, people: list };
+  },
+  getPersonDetail: async function (personId) {
+    const r = await apiGet("/" + encodeURIComponent(personId));
+    if (r && r.id) return r;
+    for (const c of COMPS_DATA) { const p = peopleOf(c).find(x => x.id === personId); if (p) return { ...p }; }
+    return null;
+  }
+};
+function matches(p, q) {
+  return p.name.toLowerCase().includes(q) || p.role.toLowerCase().includes(q) || p.manager.toLowerCase().includes(q) ||
+    p.skills.some(k => k.skill.toLowerCase().includes(q)) || p.other.some(k => k.skill.toLowerCase().includes(q));
+}
+
+/* ---------- State ---------- */
+let COMPS = [];
+let COMP = null;
+let PEOPLE = [];
+let familyFilter = "all";
+let statusFilter = "all";   // all | at | close | needs | none | below (Close or needs dev card)
+let query = "";
+let page = 0;
+const PAGE_SIZE = 12;
+let drawerOpen = false;
+
+const STATUS_LABEL = { at: "At benchmark", close: "Close (1 below)", needs: "Needs development", none: "Not assessed" };
+const STATUS_CLS = { at: "c-at", close: "c-close", needs: "c-needs", none: "c-none" };
+const LEVEL_NAMES = { L1: "Foundational", L2: "Developing", L3: "Intermediate", L4: "Advanced", L5: "Expert" };
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const plural = (n, w, wp) => n + " " + (n === 1 ? w : (wp || w + "s"));
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+
+/* ---------- Rendering ---------- */
+function renderHeader() {
+  document.getElementById("compSel").innerHTML = COMPS.map(c => '<option value="' + c.id + '"' + (c.id === COMP.id ? " selected" : "") + '>' + esc(c.name) + '</option>').join("");
+  const active = familyFilter !== "all" || statusFilter !== "all" || query;
+  document.getElementById("filters").innerHTML =
+    (active ? '<button class="clearf" type="button" id="clearF">Clear filters</button>' : "") +
+    '<select class="select" id="familySel" aria-label="Filter by role family"><option value="all">All families</option>' +
+      COMP.families.map(f => '<option' + (f === familyFilter ? " selected" : "") + '>' + esc(f) + '</option>').join("") + '</select>' +
+    '<select class="select" id="statusSel" aria-label="Filter by status"><option value="all">All statuses</option>' +
+      (statusFilter === "below" ? '<option value="below" selected>Close or needs dev</option>' : "") +
+      [["at", "At benchmark"], ["close", "Close"], ["needs", "Needs development"], ["none", "Not assessed"]].map(([v, l]) => '<option value="' + v + '"' + (v === statusFilter ? " selected" : "") + '>' + l + '</option>').join("") + '</select>' +
+    '<div class="searchwrap"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' +
+    '<input class="search" id="peopleSearch" type="search" placeholder="Search name, role, or skill" aria-label="Search name, role, or skill" value="' + esc(query) + '"></div>';
+  document.getElementById("familySel").onchange = e => { familyFilter = e.target.value; page = 0; render(); };
+  document.getElementById("statusSel").onchange = e => { statusFilter = e.target.value; page = 0; render(); };
+  document.getElementById("peopleSearch").oninput = e => {
+    query = e.target.value; page = 0; const pos = e.target.selectionStart; render();
+    const s = document.getElementById("peopleSearch"); s.focus(); try { s.setSelectionRange(pos, pos); } catch (x) {}
+  };
+  const cf = document.getElementById("clearF");
+  if (cf) cf.onclick = () => { familyFilter = "all"; statusFilter = "all"; query = ""; page = 0; render(); };
+}
+
+function renderStats() {
+  const n = k => PEOPLE.filter(p => p.status === k).length;
+  const T = PEOPLE.length, at = n("at"), close = n("close"), needs = n("needs"), none = n("none");
+  const roles = new Set(PEOPLE.map(p => p.roleId)).size;
+  const cards = [
+    { key: "all", k: "Total people", v: T, s: "across " + plural(roles, "role"), click: true },
+    { key: "at", k: '<i class="c-at"></i>At or above benchmark', v: at, s: pct(at, T) + "% · click to filter", click: true },
+    { key: "below", k: '<span class="pair"><i class="c-close"></i><i class="c-needs"></i></span>Close or needs dev', v: close + needs, s: close + " close · " + needs + " needs dev", click: true },
+    { key: "none", k: '<i class="c-none"></i>Not yet assessed', v: none, s: pct(none, T) + "% · click to filter", click: true }
+  ];
+  document.getElementById("stats").innerHTML = cards.map(c =>
+    '<button class="card stat' + (c.key !== "all" && statusFilter === c.key ? " on" : "") + '" type="button" data-card="' + c.key + '" aria-pressed="' + (c.key !== "all" && statusFilter === c.key) + '">' +
+    '<div class="k">' + c.k + '</div><div class="v">' + c.v + '</div><div class="s">' + c.s + '</div></button>').join("");
+  document.querySelectorAll("[data-card]").forEach(b => b.onclick = () => {
+    const k = b.dataset.card;
+    statusFilter = (k === "all" || statusFilter === k) ? "all" : k;
+    page = 0; render();
+  });
+}
+
+function filtered() {
+  const q = query.trim().toLowerCase();
+  return PEOPLE.filter(p => (familyFilter === "all" || p.family === familyFilter) &&
+    (statusFilter === "all" || (statusFilter === "below" ? (p.status === "close" || p.status === "needs") : p.status === statusFilter)) &&
+    (!q || matches(p, q)));
+}
+
+function rowHtml(p) {
+  const s = personStats(p);
+  let gap;
+  if (p.status === "none") gap = '<div class="gap none">Assessment pending</div>';
+  else if (!s.gap) gap = '<div class="gap ok">All benchmarks met</div>';
+  else gap = '<div class="gap">' + esc(s.gap.skill) + ' <span>· ' + s.gap.verified + ' vs ' + s.gap.target + '</span></div>';
+  return '<div class="prow" role="button" tabindex="0" data-person="' + p.id + '">' +
+    '<div class="who"><span class="wav" aria-hidden="true">' + esc(p.initials) + '</span><div class="txt"><div class="t">' + esc(p.name) + '</div><div class="m">' + esc(p.manager) + ' · ' + esc(p.team) + '</div></div></div>' +
+    '<div class="role"><div class="t">' + esc(p.role) + '</div><div class="m">' + esc(p.family) + ' · ' + esc(p.level) + '</div></div>' +
+    '<div><span class="pst ' + STATUS_CLS[p.status] + ' s-' + p.status + '">' + STATUS_LABEL[p.status] + '</span></div>' +
+    (s.met == null ? '<div class="met none">—</div>' : '<div class="met"><span>' + s.met + ' / ' + s.total + '</span><span class="thin" aria-hidden="true"><i style="width:' + pct(s.met, s.total) + '%"></i></span></div>') +
+    gap +
+    '<div class="last' + (p.days == null ? " none" : "") + '">' + agoLabel(p.days) + '</div>' +
+    '<div class="pact"><button class="lnk" type="button" data-view="' + p.id + '">View →</button></div></div>';
+}
+
+function renderTable() {
+  const list = filtered();
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  if (page >= pages) page = pages - 1;
+  const start = page * PAGE_SIZE;
+  const slice = list.slice(start, start + PAGE_SIZE);
+  const total = PEOPLE.length;
+  let foot;
+  if (!list.length) foot = "Showing 0 of " + total + " people";
+  else if (list.length <= PAGE_SIZE) foot = "Showing " + list.length + " of " + (list.length === total ? total : list.length + " matching") + " people";
+  else foot = (page === 0 ? "Showing " + slice.length : "Showing " + (start + 1) + "–" + (start + slice.length)) + " of " + (list.length === total ? total : list.length + " matching") + " people";
+  if (list.length && list.length !== total && list.length <= PAGE_SIZE) foot = "Showing " + list.length + " of " + total + " people";
+  document.getElementById("peopleCard").innerHTML =
+    '<div class="pcols"><div>Person</div><div>Assigned role</div><div>Status</div><div>Role skills met</div><div>Top skill gap</div><div>Last assessed</div><div></div></div>' +
+    (slice.length ? slice.map(rowHtml).join("") : '<div class="fempty">No people match these filters.</div>') +
+    '<div class="pfoot"><span id="footText">' + foot + '</span><div class="pager">' +
+      '<button type="button" id="prevPg"' + (page === 0 ? " disabled" : "") + '>Previous</button>' +
+      '<button type="button" id="nextPg"' + (page >= pages - 1 ? " disabled" : "") + '>Next</button></div></div>';
+  document.querySelectorAll(".prow").forEach(row => {
+    row.onclick = () => openPersonDrawer(row.dataset.person);
+    row.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPersonDrawer(row.dataset.person); } };
+  });
+  document.getElementById("prevPg").onclick = () => { if (page > 0) { page--; renderTable(); } };
+  document.getElementById("nextPg").onclick = () => { page++; renderTable(); };
+}
+function render() { renderHeader(); renderStats(); renderTable(); }
+
+/* ---------- Drawer ---------- */
+const drawer = document.getElementById("drawer");
+const scrim = document.getElementById("scrim");
+function showDrawer() { drawerOpen = true; scrim.hidden = false; drawer.hidden = false; requestAnimationFrame(() => { scrim.classList.add("on"); drawer.classList.add("on"); }); }
+function closeDrawer() {
+  scrim.classList.remove("on"); drawer.classList.remove("on"); drawerOpen = false;
+  setTimeout(() => { if (!drawerOpen) { scrim.hidden = true; drawer.hidden = true; drawer.innerHTML = ""; } }, 220);
+}
+scrim.onclick = closeDrawer;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && drawerOpen) closeDrawer(); });
+
+function dots(t) {
+  const n = lvlNum(t);
+  let s = '<span class="dots" aria-hidden="true">';
+  for (let i = 1; i <= 5; i++) s += '<i' + (i <= n ? ' class="on"' : '') + '></i>';
+  return s + '</span>';
+}
+function skillStatus(k) {
+  if (k.verified == null) return ["Not assessed", "none"];
+  const d = lvlNum(k.target) - lvlNum(k.verified);
+  if (d <= 0) return ["Met", "met"];
+  return [d + " below", "below"];
+}
+
+async function openPersonDrawer(id) {
+  const p = await window.SkillHorizonPeopleAPI.getPersonDetail(id);
+  if (!p) return;
+  const s = personStats(p);
+  const summary = p.status === "none"
+    ? "Not yet assessed against the " + plural(s.total, "required skill")
+    : s.met + " of " + s.total + " required skills at or above benchmark";
+  drawer.innerHTML =
+    '<div class="dhead"><button class="dclose" type="button" id="dclose" aria-label="Close">×</button>' +
+      '<p class="eyebrow">' + esc(p.competency.toUpperCase()) + ' · ' + esc(p.family.toUpperCase()) + '</p>' +
+      '<div class="dwho"><span class="wav" aria-hidden="true">' + esc(p.initials) + '</span><div><h2 id="drawerTitle">' + esc(p.name) + '</h2>' +
+      '<p>' + esc(p.role) + ' · ' + esc(p.level) + ' · <span class="pst ' + STATUS_CLS[p.status] + ' s-' + p.status + '">' + STATUS_LABEL[p.status] + '</span></p></div></div></div>' +
+    '<div class="dbody">' +
+      '<dl class="dmeta">' +
+        '<div><dt>Competency</dt><dd>' + esc(p.competency) + '</dd></div>' +
+        '<div><dt>Role family</dt><dd>' + esc(p.family) + '</dd></div>' +
+        '<div><dt>Reporting manager</dt><dd>' + esc(p.manager) + '</dd></div>' +
+        '<div><dt>Last AI assessment</dt><dd>' + dateLabel(p.days) + '</dd></div>' +
+      '</dl>' +
+      '<div class="bsum"><div class="bl"><span>' + summary + '</span></div>' +
+        (s.met == null ? "" : '<div class="thin" aria-hidden="true"><i style="width:' + pct(s.met, s.total) + '%"></i></div>') + '</div>' +
+      '<p class="dsec">Role skills · AI-verified vs target</p>' +
+      '<table class="sk"><thead><tr><th>Skill</th><th>AI-verified</th><th>Target</th><th style="text-align:right">Status</th></tr></thead><tbody>' +
+        p.skills.map(k => { const [lab, cls] = skillStatus(k); return '<tr><td>' + esc(k.skill) + '</td>' +
+          '<td class="lv">' + (k.verified ? dots(k.verified) + k.verified : '<span style="color:var(--faint)">—</span>') + '</td>' +
+          '<td class="tg">' + k.target + '</td><td class="ss ' + cls + '">' + lab + '</td></tr>'; }).join("") + '</tbody></table>' +
+      '<div class="ostatus"><p class="dsec">Other verified skills</p>' +
+      '<table class="sk"><tbody>' + p.other.map(k => '<tr><td>' + esc(k.skill) + '</td><td class="lv">' + dots(k.verified) + k.verified + ' <span style="color:var(--muted); font-size:13px">· ' + LEVEL_NAMES[k.verified] + '</span></td></tr>').join("") + '</tbody></table></div>' +
+      '<p class="ainote">Levels are AI-verified from assessments and cannot be edited manually.</p>' +
+    '</div>' +
+    '<div class="dfoot"><button class="btn-outline" type="button" id="dCloseBtn">Close</button></div>';
+  document.getElementById("dclose").onclick = closeDrawer;
+  document.getElementById("dCloseBtn").onclick = closeDrawer;
+  showDrawer();
+}
+
+/* ---------- Controls ---------- */
+document.querySelectorAll("[data-href]").forEach(b => b.onclick = () => { location.href = b.dataset.href; });
+async function loadCompetency(id) {
+  const r = await window.SkillHorizonPeopleAPI.listPeople(id);
+  COMP = { id: r.id, name: r.name, families: r.families };
+  PEOPLE = r.people;
+  familyFilter = "all"; statusFilter = "all"; query = ""; page = 0;
+  render();
+}
+document.getElementById("compSel").onchange = e => loadCompetency(e.target.value);
+
+(async function init() {
+  COMPS = await window.SkillHorizonPeopleAPI.listCompetencies();
+  const p = new URLSearchParams(location.search);
+  await loadCompetency(p.get("comp") || "da");
+  if (p.get("person")) openPersonDrawer(p.get("person"));
+})();
+</script>
+</body>
+</html>

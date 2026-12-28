@@ -32,6 +32,7 @@ const LEGACY_ROUTES: Record<string, string> = {
 
 export function PracticeHome() {
   const { screen } = useParams();
+  if (screen === "job-role-draft") return <Navigate to="/workspace/requests?draft=role" replace />;
   const legacy = screen ? LEGACY_ROUTES[screen] : undefined;
   if (legacy) return <Navigate to={`/workspace/${legacy}`} replace />;
   const current = screens.some((item) => item.id === screen) ? screen! : "home";

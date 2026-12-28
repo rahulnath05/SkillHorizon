@@ -243,6 +243,7 @@ public static class ShellEndpoints
         app.MapGet("/api/practice/lead/people", (Delegate)PracticeLeadPeople);
         app.MapGet("/api/practice/lead/people/{employeeId}", (Delegate)PracticeLeadPerson);
         app.MapGet("/api/practice/lead/readiness", (Delegate)PracticeLeadReadiness);
+        app.MapGet("/api/practice/lead/readiness/roles/{variantId:guid}", (Delegate)PracticeLeadReadinessRole);
         app.MapGet("/api/practice/lead/technology", (Delegate)PracticeLeadTechnology);
         app.MapGet("/api/practice/lead/role-families/{familyId:guid}", (Delegate)PracticeLeadFamily);
         app.MapGet("/api/admin/grants", (Delegate)AdminGrants);
@@ -2067,6 +2068,9 @@ public static class ShellEndpoints
 
     private static Task<IResult> PracticeLeadReadiness(HttpContext http) =>
         Proxy(http, HttpMethod.Get, "practice/lead/readiness" + QuerySuffix(http), null);
+
+    private static Task<IResult> PracticeLeadReadinessRole(HttpContext http, Guid variantId) =>
+        Proxy(http, HttpMethod.Get, $"practice/lead/readiness/roles/{variantId}", null);
 
     private static Task<IResult> PracticeLeadTechnology(HttpContext http) =>
         Proxy(http, HttpMethod.Get, "practice/lead/technology" + QuerySuffix(http), null);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   createLeadCatalogRequest,
   getLeadRequests,
@@ -8,24 +8,15 @@ import {
 } from "../api";
 import { useTitle } from "../ui";
 import { SkillDots } from "./shared";
+import { LeadJobRoleDraftPage } from "./lead-job-role-draft";
 
-const FAMILIES = ["Data Engineering", "Analytics & BI", "AI & ML", "Architecture"];
-const LEVELS = ["Junior", "Mid", "Senior", "Lead", "Principal"];
 const GROUPS = ["Data platforms", "BI & visualization", "AI & ML frameworks", "Cloud & orchestration"];
-const BENCH = [
-  ["L1", "Foundational"],
-  ["L2", "Developing"],
-  ["L3", "Intermediate"],
-  ["L4", "Advanced"],
-  ["L5", "Expert"],
-] as const;
-
 type FlowKey = "role-self" | "role-ld" | "tech-self" | "tech-ld";
 type TypeFilter = "all" | "role" | "tech";
 type SkillRow = { skill: string; level: string };
 
-function isRoleFlow(flow: FlowKey): boolean {
-  return flow === "role-self" || flow === "role-ld";
+function isRoleLdFlow(flow: FlowKey): boolean {
+  return flow === "role-ld";
 }
 
 function isTechFlow(flow: FlowKey): boolean {
@@ -76,8 +67,10 @@ function formatUpdated(iso: string) {
 
 export function LeadRequestsPage() {
   useTitle("Requests");
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [items, setItems] = useState<LeadRequestRow[]>([]);
+  const [total, setTotal] = useState(0);
   const [open, setOpen] = useState(0);
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -87,12 +80,14 @@ export function LeadRequestsPage() {
   const [detail, setDetail] = useState<LeadRequestRow | null>(null);
   const [toast, setToast] = useState<{ text: string } | null>(null);
   const [pending, setPending] = useState(false);
+  const jobRoleDraft = params.get("draft") === "role";
 
   const reload = useCallback(() => {
     const kind = typeFilter === "role" ? "job" : typeFilter === "tech" ? "tech" : "all";
     void getLeadRequests({ kind, status: statusFilter, q: search })
       .then((body) => {
         setItems(body.items);
+        setTotal(body.total);
         setOpen(body.open);
         window.dispatchEvent(new Event("skillhorizon-lead-nav"));
       })
@@ -108,14 +103,31 @@ export function LeadRequestsPage() {
 
   useEffect(() => {
     const key = params.get("flow") as FlowKey | null;
-    if (key === "role-self" || key === "role-ld" || key === "tech-self" || key === "tech-ld") {
+    if (key === "role-self") {
+      params.delete("flow");
+      setParams(params, { replace: true });
+      const next = new URLSearchParams(params);
+      next.delete("flow");
+      next.set("draft", "role");
+      setParams(next, { replace: true });
+      return;
+    }
+    if (key === "role-ld" || key === "tech-self" || key === "tech-ld") {
       setFlow(key);
       params.delete("flow");
       setParams(params, { replace: true });
     }
-  }, [params, setParams]);
+  }, [navigate, params, setParams]);
 
   const visible = useMemo(() => items, [items]);
+  const hasActiveFilters = typeFilter !== "all" || statusFilter !== "all" || search.length > 0;
+
+  function clearFilters() {
+    setTypeFilter("all");
+    setStatusFilter("all");
+    setSearchDraft("");
+    setSearch("");
+  }
 
   function closeDrawer() {
     setFlow(null);
@@ -124,7 +136,11 @@ export function LeadRequestsPage() {
 
   function openDetail(row: LeadRequestRow) {
     if (row.status === "Draft") {
-      setFlow(row.kind === "job_role" ? "role-self" : "tech-self");
+      if (row.kind === "job_role") {
+        navigate(`/workspace/requests?draft=role&request=${encodeURIComponent(row.id)}`);
+        return;
+      }
+      setFlow("tech-self");
       setDetail(row);
       return;
     }
@@ -137,13 +153,15 @@ export function LeadRequestsPage() {
     window.setTimeout(() => setToast(null), 6000);
   }
 
+  if (jobRoleDraft) {
+    return <LeadJobRoleDraftPage />;
+  }
+
   return (
     <section className="cl-wrap" data-screen="requests">
-      <header className="cl-req-lhead" style={{ marginBottom: 24, alignItems: "flex-start" }}>
-        <div>
-          <h1 className="cl-title" style={{ margin: 0 }}>Requests</h1>
-          <p className="cl-sub">Add a new job role or technology to your practice — draft it yourself or ask L&amp;D to create it.</p>
-        </div>
+      <header className="cl-req-phead">
+        <h1 className="cl-title">Requests</h1>
+        <p className="cl-sub">Add a new job role or technology to your practice — draft it yourself or ask L&amp;D to create it.</p>
       </header>
 
       <div className="cl-req-create">
@@ -151,7 +169,7 @@ export function LeadRequestsPage() {
           <h2>New job role</h2>
           <p>Create a new role or seniority level for your competency.</p>
           <div className="cl-hero-actions">
-            <Link className="cl-btn-primary" to="/workspace/competency-roles?create=role">Draft myself</Link>
+            <button type="button" className="cl-btn-primary" onClick={() => navigate("/workspace/requests?draft=role")}>Draft myself</button>
             <button type="button" className="cl-btn-ghost" onClick={() => { setDetail(null); setFlow("role-ld"); }}>Ask L&amp;D to draft</button>
           </div>
         </article>
@@ -166,7 +184,7 @@ export function LeadRequestsPage() {
       </div>
 
       <div className="cl-req-lhead">
-        <h2>Your requests <span>{items.length} total · {open} open</span></h2>
+        <h2 className="cl-req-lhead-title">Your requests <span>{total} total · {open} open</span></h2>
         <div className="cl-req-filters">
           <div className="cl-req-seg" role="group" aria-label="Filter by type">
             {(["all", "role", "tech"] as const).map((value) => (
@@ -180,7 +198,7 @@ export function LeadRequestsPage() {
               </button>
             ))}
           </div>
-          <select className="table-field" value={statusFilter} aria-label="Filter by status" onChange={(e) => setStatusFilter(e.target.value)}>
+          <select className="cl-req-select" value={statusFilter} aria-label="Filter by status" onChange={(e) => setStatusFilter(e.target.value)}>
             <option value="all">All statuses</option>
             <option value="open">Open</option>
             <option value="draft">Draft</option>
@@ -194,7 +212,25 @@ export function LeadRequestsPage() {
       </div>
 
       <section className="cl-card cl-req-list" aria-label="Your requests">
-        {visible.length === 0 ? <p className="cl-req-empty">No requests match these filters.</p> : null}
+        {visible.length === 0 ? (
+          <div className="cl-req-empty">
+            <div className="cl-req-empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none">
+                <rect x="8" y="6" width="32" height="36" rx="6" stroke="currentColor" strokeWidth="1.5" />
+                <path d="M16 16h16M16 24h16M16 32h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+            </div>
+            <h3>{hasActiveFilters ? "No requests match these filters" : "No requests yet"}</h3>
+            <p>
+              {hasActiveFilters
+                ? "Try a different status, type, or search term."
+                : "Draft a job role or technology using the cards above — your open requests will appear here."}
+            </p>
+            {hasActiveFilters ? (
+              <button type="button" className="cl-btn-ghost cl-req-empty-action" onClick={clearFilters}>Clear filters</button>
+            ) : null}
+          </div>
+        ) : null}
         {visible.map((row) => (
           <button key={row.id} type="button" className="cl-req-row" onClick={() => openDetail(row)}>
             <div>
@@ -202,7 +238,7 @@ export function LeadRequestsPage() {
               <p className="cl-req-meta">{metaLine(row)}</p>
             </div>
             <span className={`cl-req-st ${statusClass(row.status)}`}>{row.status}</span>
-            <span className="cl-req-link">{actionLabel(row.status)} →</span>
+            <span className="cl-req-link cl-req-row-action">{actionLabel(row.status)} →</span>
           </button>
         ))}
       </section>
@@ -265,9 +301,6 @@ function RequestDrawer({
 }) {
   const open = Boolean(flow);
   const [title, setTitle] = useState("");
-  const [family, setFamily] = useState("");
-  const [level, setLevel] = useState("");
-  const [track, setTrack] = useState("");
   const [group, setGroup] = useState("");
   const [brief, setBrief] = useState("");
   const [roles, setRoles] = useState("");
@@ -277,9 +310,6 @@ function RequestDrawer({
   useEffect(() => {
     if (!flow) return;
     setTitle(detail?.title ?? "");
-    setFamily(detail?.family ?? "");
-    setLevel(detail?.level ?? "");
-    setTrack(detail?.track ?? "");
     setGroup(detail?.group ?? "");
     setBrief(detail?.brief ?? "");
     setRoles(detail?.roles ?? "");
@@ -305,17 +335,12 @@ function RequestDrawer({
     if (!flow) return;
     const nextErrors: Record<string, string> = {};
     if (!title.trim()) nextErrors.title = "Enter a title.";
-    if (isRoleFlow(flow)) {
-      if (!family) nextErrors.family = "Choose a role family.";
-      if (!level) nextErrors.level = "Choose a seniority.";
-    }
     if (isTechFlow(flow) && !group) nextErrors.group = "Choose a skill group.";
     if ((flow === "role-ld" || flow === "tech-ld") && !brief.trim()) nextErrors.brief = "Add a short brief for L&D.";
   const skillPayload = skills.filter((row) => row.skill.trim()).map((row) => ({
     name: row.skill.trim(),
     targetLevel: Number.parseInt(row.level.replace(/\D/g, ""), 10) || 3,
   }));
-    if (flow === "role-self" && !asDraft && skillPayload.length === 0) nextErrors.skills = "Add at least one skill before submitting.";
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
@@ -324,20 +349,15 @@ function RequestDrawer({
       await createLeadCatalogRequest({
         flow,
         title: title.trim(),
-        family: family || undefined,
-        level: level || undefined,
-        track: track || undefined,
         group: group || undefined,
         brief: brief || undefined,
         roles: roles || undefined,
         draft: asDraft,
         skills: skillPayload.length ? skillPayload : undefined,
       });
-      const message = flow === "role-self"
-        ? `${title.trim()}${asDraft ? " saved as a draft." : " submitted and added to your practice."}`
-        : flow === "tech-self"
-          ? `${title.trim()} added to the skill taxonomy.`
-          : `Request for ${title.trim()} sent to L&D.`;
+      const message = flow === "tech-self"
+        ? `${title.trim()} added to the skill taxonomy.`
+        : `Request for ${title.trim()} sent to L&D.`;
       showToast(message);
       onSaved();
     } catch (error: unknown) {
@@ -368,57 +388,18 @@ function RequestDrawer({
             {copy.sub ? <p className="cl-sub">{copy.sub}</p> : null}
           </header>
           <div className="cl-req-dbody">
-            {isRoleFlow(flow) ? (
+            {isRoleLdFlow(flow) ? (
               <>
                 <div className="cl-req-fld">
                   <label htmlFor="req-title">Role title</label>
                   <input id="req-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Lead Analytics Engineer" />
                   {errors.title ? <p className="cl-req-ferr">{errors.title}</p> : null}
                 </div>
-                <div className="cl-req-two">
-                  <div className="cl-req-fld">
-                    <label htmlFor="req-family">Role family</label>
-                    <select id="req-family" value={family} onChange={(e) => setFamily(e.target.value)}>
-                      <option value="">Choose a family</option>
-                      {FAMILIES.map((row) => <option key={row} value={row}>{row}</option>)}
-                    </select>
-                    {errors.family ? <p className="cl-req-ferr">{errors.family}</p> : null}
-                  </div>
-                  <div className="cl-req-fld">
-                    <label htmlFor="req-level">Seniority</label>
-                    <select id="req-level" value={level} onChange={(e) => setLevel(e.target.value)}>
-                      <option value="">Choose a seniority</option>
-                      {LEVELS.map((row) => <option key={row} value={row}>{row}</option>)}
-                    </select>
-                    {errors.level ? <p className="cl-req-ferr">{errors.level}</p> : null}
-                  </div>
-                </div>
                 <div className="cl-req-fld">
-                  <label htmlFor="req-track">Track or focus <span>(optional)</span></label>
-                  <input id="req-track" value={track} onChange={(e) => setTrack(e.target.value)} placeholder="e.g. dbt" />
+                  <label htmlFor="req-brief">Short brief for L&amp;D</label>
+                  <textarea id="req-brief" value={brief} onChange={(e) => setBrief(e.target.value)} placeholder="Why is this role needed?" />
+                  {errors.brief ? <p className="cl-req-ferr">{errors.brief}</p> : null}
                 </div>
-                {flow === "role-ld" ? (
-                  <div className="cl-req-fld">
-                    <label htmlFor="req-brief">Short brief for L&amp;D</label>
-                    <textarea id="req-brief" value={brief} onChange={(e) => setBrief(e.target.value)} placeholder="Why is this role needed?" />
-                    {errors.brief ? <p className="cl-req-ferr">{errors.brief}</p> : null}
-                  </div>
-                ) : (
-                  <>
-                    <p style={{ fontSize: 13, fontWeight: 600, margin: "0 0 8px" }}>Skills &amp; target benchmarks</p>
-                    {skills.map((row, index) => (
-                      <div key={index} className="cl-req-skrow">
-                        <input value={row.skill} placeholder="Skill name" aria-label="Skill name" onChange={(e) => setSkills((list) => list.map((item, i) => i === index ? { ...item, skill: e.target.value } : item))} />
-                        <select value={row.level} aria-label="Target benchmark" onChange={(e) => setSkills((list) => list.map((item, i) => i === index ? { ...item, level: e.target.value } : item))}>
-                          {BENCH.map(([code, name]) => <option key={code} value={code}>{code} · {name}</option>)}
-                        </select>
-                        <button type="button" className="cl-btn-ghost" aria-label="Remove skill" onClick={() => setSkills((list) => list.filter((_, i) => i !== index))}>×</button>
-                      </div>
-                    ))}
-                    <button type="button" className="cl-req-link" onClick={() => setSkills((list) => [...list, { skill: "", level: "L3" }])}>+ Add skill</button>
-                    {errors.skills ? <p className="cl-req-ferr">{errors.skills}</p> : null}
-                  </>
-                )}
               </>
             ) : (
               <>
@@ -458,16 +439,9 @@ function RequestDrawer({
           </div>
           <footer className="cl-req-dfoot">
             <button type="button" className="cl-btn-ghost left" onClick={onClose}>Cancel</button>
-            {flow === "role-self" ? (
-              <>
-                <button type="button" className="cl-btn-ghost" disabled={pending} onClick={() => void submit(true)}>Save draft</button>
-                <button type="button" className="cl-btn-primary" disabled={pending} onClick={() => void submit(false)}>Submit role</button>
-              </>
-            ) : (
-              <button type="button" className="cl-btn-primary" disabled={pending} onClick={() => void submit(false)}>
-                {flow === "role-ld" ? "Send to L&D" : flow === "tech-ld" ? "Send to L&D" : "Add to taxonomy"}
-              </button>
-            )}
+            <button type="button" className="cl-btn-primary" disabled={pending} onClick={() => void submit(false)}>
+              {flow === "role-ld" ? "Send to L&D" : flow === "tech-ld" ? "Send to L&D" : "Add to taxonomy"}
+            </button>
           </footer>
         </aside>
     </div>

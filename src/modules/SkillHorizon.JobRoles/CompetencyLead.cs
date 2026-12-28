@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace SkillHorizon.JobRoles;
 
 public interface ICompetencyLead
@@ -28,6 +30,8 @@ public interface ICompetencyLead
         CancellationToken cancellationToken);
 
     Task<LeadReadinessView> GetReadinessAsync(string leadId, string? level, string? query, CancellationToken cancellationToken);
+
+    Task<LeadReadinessRoleDetail> GetReadinessRoleDetailAsync(string leadId, Guid variantId, CancellationToken cancellationToken);
 
     Task<LeadTechnologyView> GetTechnologyAsync(string leadId, string? group, string? coverage, string? query, CancellationToken cancellationToken);
 
@@ -112,7 +116,8 @@ public sealed record LeadRequestRow(
     string? Track = null,
     string? Group = null,
     string? Roles = null,
-    IReadOnlyList<LeadSkillBenchmark>? Skills = null);
+    IReadOnlyList<LeadSkillBenchmark>? Skills = null,
+    JsonElement? RoleDefinition = null);
 
 public sealed record LeadCatalogRequestWrite(
     string Flow,
@@ -125,7 +130,9 @@ public sealed record LeadCatalogRequestWrite(
     string? Note,
     string? Roles,
     IReadOnlyList<LeadSkillBenchmark>? Skills,
-    bool Draft);
+    bool Draft,
+    Guid? RequestId = null,
+    string? RoleDefinition = null);
 
 public sealed record LeadRolesView(LeadRolesSummary Summary, IReadOnlyList<LeadRoleFamilyCard> Families);
 
@@ -169,8 +176,17 @@ public sealed record LeadPersonRow(
 
 public sealed record LeadPersonDetail(
     LeadPersonRow Summary,
-    IReadOnlyList<LeadPersonSkill> Skills,
+    LeadPersonReadinessSnapshot? Readiness,
+    IReadOnlyList<LeadPersonSkill> RoleSkills,
+    IReadOnlyList<LeadPersonSkill> OtherSkills,
     IReadOnlyList<LeadAssignmentHistory> History);
+
+public sealed record LeadPersonReadinessSnapshot(
+    decimal ReadinessPercent,
+    int SkillsMet,
+    int SkillsTotal,
+    int BelowBenchmark,
+    int NotAssessed);
 
 public sealed record LeadPersonSkill(string Code, string Name, int VerifiedLevel, int? TargetLevel, string Status);
 
@@ -190,12 +206,32 @@ public sealed record LeadReadinessRole(
     Guid VariantId,
     string Title,
     string Subtitle,
+    int PeopleAssigned,
     int AtBenchmark,
     int Close,
     int NeedsDevelopment,
     int NotAssessed,
     decimal BenchmarkPercent,
     string TopGap);
+
+public sealed record LeadReadinessRoleDetail(
+    Guid VariantId,
+    string CompetencyName,
+    string FamilyName,
+    string Title,
+    string Subtitle,
+    int AtBenchmark,
+    int Close,
+    int NeedsDevelopment,
+    int NotAssessed,
+    IReadOnlyList<LeadReadinessRoleSkillRow> Skills,
+    IReadOnlyList<LeadReadinessRolePersonRow> People,
+    int AssessedPeople,
+    int PeopleShown);
+
+public sealed record LeadReadinessRoleSkillRow(string Name, int TargetLevel, int AtTarget, int AssessedPeople);
+
+public sealed record LeadReadinessRolePersonRow(string EmployeeId, string DisplayName, string Initials, string StatusLabel, bool AtBenchmark);
 
 public sealed record LeadTechnologyView(LeadTechnologySummary Summary, IReadOnlyList<LeadTechnologyRow> Technologies);
 
