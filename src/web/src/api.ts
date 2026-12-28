@@ -3070,6 +3070,102 @@ export function getEmployeeHomeScreen(): Promise<EmployeeHomeScreen> {
   return readJson<EmployeeHomeScreen>("/api/employee/home");
 }
 
+export type EmployeeHomeTimelineRole = {
+  roleName: string;
+  assignedAt: string;
+  dueAt: string;
+  windowDays: number;
+  dayCount: number;
+  daysLeft: number;
+  pctWindowUsed: number;
+  isOverdue: boolean;
+  retakePolicy: { cooldownDays: number };
+};
+
+export type EmployeeHomeTimelineMetrics = {
+  expectedCleared: number;
+  actualCleared: number;
+  clearedGap: number;
+  expectedStarted: number;
+  actualStarted: number;
+  startedGap: number;
+  takenCount: number;
+  retakePendingCount: number;
+  totalSkills: number;
+};
+
+export type EmployeeHomeTimelineCheckpoint = {
+  checkpointPercent: number;
+  checkpointDay: number;
+  expectedCleared: number;
+  expectedStarted: number;
+};
+
+export type EmployeeHomeTimelineNextAction = {
+  skillCode: string;
+  skillName: string;
+  currentLevel: number;
+  targetLevel: number;
+  actionText: string;
+  missedSubTopics: string[];
+  startByDate: string | null;
+  softRetakeStartDay: number | null;
+  latestStartDay: number | null;
+};
+
+export type EmployeeHomeTimelineUrgentSkill = {
+  skillCode: string;
+  skillName: string;
+  targetLevel: number;
+  pendingTrack: string;
+  missedSubTopics: string[];
+  softRetakeStartDate: string | null;
+  latestStartDate: string | null;
+  latestStartDay: number | null;
+};
+
+export type EmployeeHomeTimelineWeeklyActivity = {
+  clearedThisWeek: number;
+  clearedLastWeek: number;
+  attemptsThisWeek: number;
+  attemptsLastWeek: number;
+  startedThisWeek: number;
+  openByTrack: {
+    retakePending: number;
+    benchmarkLearning: number;
+    assessmentPending: number;
+    notStarted: number;
+  };
+};
+
+export type EmployeeHomeTimelineBufferForecast = {
+  projectedFinishDay: number | null;
+  projectedFinishDate: string | null;
+  bufferDays: number | null;
+  motivationSentence: string;
+};
+
+export type EmployeeHomeTimelinePayload = {
+  role: EmployeeHomeTimelineRole;
+  statusSummary: string;
+  metrics: EmployeeHomeTimelineMetrics;
+  checkpoints: EmployeeHomeTimelineCheckpoint[];
+  slippageReason: string | null;
+  nextAction: EmployeeHomeTimelineNextAction | null;
+  urgentSkills: EmployeeHomeTimelineUrgentSkill[];
+  weeklyActivity: EmployeeHomeTimelineWeeklyActivity;
+  bufferForecast: EmployeeHomeTimelineBufferForecast;
+};
+
+export type EmployeeHomeTimelineResponse = {
+  hasActiveRole: boolean;
+  timeline: EmployeeHomeTimelinePayload | null;
+};
+
+export function getEmployeeHomeTimeline(): Promise<EmployeeHomeTimelineResponse> {
+  return readJson<EmployeeHomeTimelineResponse>("/api/employee/home-timeline");
+}
+
 export function getEmployeeRoleMappingPending(): Promise<RoleMappingPendingAssignment | null> {
   return readNullableJson<RoleMappingPendingAssignment>("/api/employee/role-mapping/pending");
 }
