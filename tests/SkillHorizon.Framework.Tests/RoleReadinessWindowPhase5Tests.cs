@@ -31,6 +31,7 @@ public sealed class RoleReadinessWindowPhase5Tests
         const string managerId = "person-multi";
 
         Guid variantId;
+        var originalWindowDays = 60;
         await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
         {
             await connection.OpenAsync();
@@ -90,13 +91,16 @@ public sealed class RoleReadinessWindowPhase5Tests
 
             await using (var pick = new NpgsqlCommand(
                 """
-                SELECT v.variant_id FROM job_roles.role_family rf
+                SELECT v.variant_id, v.readiness_window_days FROM job_roles.role_family rf
                 JOIN job_roles.role_variant v ON v.role_family_id = rf.role_family_id
                 WHERE rf.code = 'RF-DE' LIMIT 1
                 """,
                 connection))
             {
-                variantId = (Guid)(await pick.ExecuteScalarAsync())!;
+                await using var reader = await pick.ExecuteReaderAsync();
+                Assert.True(await reader.ReadAsync());
+                variantId = reader.GetGuid(0);
+                originalWindowDays = reader.GetInt32(1);
             }
 
             await using (var activate = new NpgsqlCommand(
@@ -112,72 +116,160 @@ public sealed class RoleReadinessWindowPhase5Tests
             }
         }
 
-        using var ldClient = _infrastructure.Api.CreateClient();
-        var ldToken = await _infrastructure.IssueTokenAsync("person-ld", "LE-LOCAL");
-        using var patch = new HttpRequestMessage(HttpMethod.Patch, $"/catalogue/variants/{variantId}/readiness-window");
-        patch.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ldToken);
-        patch.Headers.Add("X-Active-Workspace", "learning_and_development");
-        patch.Content = JsonContent.Create(new { readinessWindowDays = 90 });
-        var patchResponse = await ldClient.SendAsync(patch);
-        Assert.Equal(HttpStatusCode.OK, patchResponse.StatusCode);
-        var patchBody = JsonSerializer.Deserialize<JsonElement>(await patchResponse.Content.ReadAsStringAsync());
-        Assert.Equal(90, patchBody.GetProperty("readinessWindowDays").GetInt32());
-
-        await EnsureApprovedAssignmentAsync(employeeId, variantId);
-
-        DateTimeOffset assignedAt;
-        DateTimeOffset dueAt;
-        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        try
         {
-            await connection.OpenAsync();
-            await using var read = new NpgsqlCommand(
-                """
-                SELECT assigned_at, due_at FROM job_roles.employee_role_assignment
-                WHERE employee_id = $1 AND assignment_type = 'primary' AND effective_to IS NULL
-                """,
-                connection);
-            read.Parameters.AddWithValue(employeeId);
-            await using var reader = await read.ExecuteReaderAsync();
-            Assert.True(await reader.ReadAsync());
-            assignedAt = reader.GetFieldValue<DateTimeOffset>(0);
-            dueAt = reader.GetFieldValue<DateTimeOffset>(1);
+            using var ldClient = _infrastructure.Api.CreateClient();
+            var ldToken = await _infrastructure.IssueTokenAsync("person-ld", "LE-LOCAL");
+            using var patch = new HttpRequestMessage(HttpMethod.Patch, $"/catalogue/variants/{variantId}/readiness-window");
+            patch.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ldToken);
+            patch.Headers.Add("X-Active-Workspace", "learning_and_development");
+            patch.Content = JsonContent.Create(new { readinessWindowDays = 90 });
+            var patchResponse = await ldClient.SendAsync(patch);
+            Assert.Equal(HttpStatusCode.OK, patchResponse.StatusCode);
+            var patchBody = JsonSerializer.Deserialize<JsonElement>(await patchResponse.Content.ReadAsStringAsync());
+            Assert.Equal(90, patchBody.GetProperty("readinessWindowDays").GetInt32());
+
+            await EnsureApprovedAssignmentAsync(employeeId, variantId);
+
+            DateTimeOffset assignedAt;
+            DateTimeOffset dueAt;
+            await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+            {
+                await connection.OpenAsync();
+                await using var read = new NpgsqlCommand(
+                    """
+                    SELECT assigned_at, due_at FROM job_roles.employee_role_assignment
+                    WHERE employee_id = $1 AND assignment_type = 'primary' AND effective_to IS NULL
+                    """,
+                    connection);
+                read.Parameters.AddWithValue(employeeId);
+                await using var reader = await read.ExecuteReaderAsync();
+                Assert.True(await reader.ReadAsync());
+                assignedAt = reader.GetFieldValue<DateTimeOffset>(0);
+                dueAt = reader.GetFieldValue<DateTimeOffset>(1);
+            }
+
+            Assert.Equal(assignedAt.AddDays(90), dueAt);
+
+            var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
+            await progress.SyncFromCurrentRoleAsync(employeeId, DateOnly.FromDateTime(DateTime.UtcNow), "primary", CancellationToken.None);
+
+            var overdueAssignedAt = DateTimeOffset.UtcNow.AddDays(-91);
+            await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+            {
+                await connection.OpenAsync();
+                await using var shift = new NpgsqlCommand(
+                    """
+                    UPDATE job_roles.employee_role_assignment
+                    SET assigned_at = $2, due_at = $2 + interval '90 days'
+                    WHERE employee_id = $1 AND assignment_type = 'primary' AND effective_to IS NULL
+                    """,
+                    connection);
+                shift.Parameters.AddWithValue(employeeId);
+                shift.Parameters.AddWithValue(overdueAssignedAt);
+                await shift.ExecuteNonQueryAsync();
+            }
+
+            using var mgrClient = _infrastructure.Api.CreateClient();
+            var mgrToken = await _infrastructure.IssueTokenAsync(managerId, "LE-LOCAL");
+            using var teamReq = new HttpRequestMessage(HttpMethod.Get, "/manager/team?mapped=true");
+            teamReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", mgrToken);
+            teamReq.Headers.Add("X-Active-Workspace", "people_manager");
+            var teamResponse = await mgrClient.SendAsync(teamReq);
+            Assert.Equal(HttpStatusCode.OK, teamResponse.StatusCode);
+            var team = JsonSerializer.Deserialize<JsonElement>(await teamResponse.Content.ReadAsStringAsync());
+            var row = team.EnumerateArray().FirstOrDefault(e => e.GetProperty("employeeId").GetString() == employeeId);
+            Assert.NotEqual(default, row);
+            var readiness = row.GetProperty("roleReadiness");
+            Assert.Equal(90, readiness.GetProperty("windowDays").GetInt32());
+            Assert.Equal(91, readiness.GetProperty("dayCount").GetInt32());
+            Assert.True(readiness.GetProperty("isOverdue").GetBoolean());
+        }
+        finally
+        {
+            await CleanupPhase5ProofAsync(employeeId, variantId, originalWindowDays);
+        }
+    }
+
+    private async Task CleanupPhase5ProofAsync(string employeeId, Guid variantId, int restoreWindowDays)
+    {
+        await using var connection = new NpgsqlConnection(_infrastructure.DomainConnection);
+        await connection.OpenAsync();
+        await using (var progress = new NpgsqlCommand(
+            """
+            DELETE FROM job_roles.role_assignment_skill_progress
+            WHERE assignment_id IN (SELECT assignment_id FROM job_roles.employee_role_assignment WHERE employee_id = $1)
+            """,
+            connection))
+        {
+            progress.Parameters.AddWithValue(employeeId);
+            await progress.ExecuteNonQueryAsync();
         }
 
-        Assert.Equal(assignedAt.AddDays(90), dueAt);
-
-        var progress = _infrastructure.Api.Services.GetRequiredService<IEmployeeSkillProgress>();
-        await progress.SyncFromCurrentRoleAsync(employeeId, DateOnly.FromDateTime(DateTime.UtcNow), "primary", CancellationToken.None);
-
-        var overdueAssignedAt = DateTimeOffset.UtcNow.AddDays(-91);
-        await using (var connection = new NpgsqlConnection(_infrastructure.DomainConnection))
+        await using (var assignments = new NpgsqlCommand(
+            "DELETE FROM job_roles.employee_role_assignment WHERE employee_id = $1",
+            connection))
         {
-            await connection.OpenAsync();
-            await using var shift = new NpgsqlCommand(
-                """
-                UPDATE job_roles.employee_role_assignment
-                SET assigned_at = $2, due_at = $2 + interval '90 days'
-                WHERE employee_id = $1 AND assignment_type = 'primary' AND effective_to IS NULL
-                """,
-                connection);
-            shift.Parameters.AddWithValue(employeeId);
-            shift.Parameters.AddWithValue(overdueAssignedAt);
-            await shift.ExecuteNonQueryAsync();
+            assignments.Parameters.AddWithValue(employeeId);
+            await assignments.ExecuteNonQueryAsync();
         }
 
-        using var mgrClient = _infrastructure.Api.CreateClient();
-        var mgrToken = await _infrastructure.IssueTokenAsync(managerId, "LE-LOCAL");
-        using var teamReq = new HttpRequestMessage(HttpMethod.Get, "/manager/team?mapped=true");
-        teamReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", mgrToken);
-        teamReq.Headers.Add("X-Active-Workspace", "people_manager");
-        var teamResponse = await mgrClient.SendAsync(teamReq);
-        Assert.Equal(HttpStatusCode.OK, teamResponse.StatusCode);
-        var team = JsonSerializer.Deserialize<JsonElement>(await teamResponse.Content.ReadAsStringAsync());
-        var row = team.EnumerateArray().FirstOrDefault(e => e.GetProperty("employeeId").GetString() == employeeId);
-        Assert.NotEqual(default, row);
-        var readiness = row.GetProperty("roleReadiness");
-        Assert.Equal(90, readiness.GetProperty("windowDays").GetInt32());
-        Assert.Equal(91, readiness.GetProperty("dayCount").GetInt32());
-        Assert.True(readiness.GetProperty("isOverdue").GetBoolean());
+        await using (var skills = new NpgsqlCommand(
+            "DELETE FROM job_roles.employee_skill WHERE employee_id = $1",
+            connection))
+        {
+            skills.Parameters.AddWithValue(employeeId);
+            await skills.ExecuteNonQueryAsync();
+        }
+
+        await using (var profile = new NpgsqlCommand(
+            "DELETE FROM job_roles.skill_profile WHERE employee_id = $1",
+            connection))
+        {
+            profile.Parameters.AddWithValue(employeeId);
+            await profile.ExecuteNonQueryAsync();
+        }
+
+        await using (var membership = new NpgsqlCommand(
+            "DELETE FROM workforce.person_team_membership WHERE employee_id = $1",
+            connection))
+        {
+            membership.Parameters.AddWithValue(employeeId);
+            await membership.ExecuteNonQueryAsync();
+        }
+
+        await using (var competency = new NpgsqlCommand(
+            "DELETE FROM workforce.person_competency WHERE employee_id = $1",
+            connection))
+        {
+            competency.Parameters.AddWithValue(employeeId);
+            await competency.ExecuteNonQueryAsync();
+        }
+
+        await using (var grant = new NpgsqlCommand(
+            "DELETE FROM access.workspace_grant WHERE subject_id = $1 AND workspace = 'employee'",
+            connection))
+        {
+            grant.Parameters.AddWithValue(employeeId);
+            await grant.ExecuteNonQueryAsync();
+        }
+
+        await using (var person = new NpgsqlCommand(
+            "DELETE FROM workforce.person WHERE employee_id = $1",
+            connection))
+        {
+            person.Parameters.AddWithValue(employeeId);
+            await person.ExecuteNonQueryAsync();
+        }
+
+        await using (var window = new NpgsqlCommand(
+            "UPDATE job_roles.role_variant SET readiness_window_days = $2 WHERE variant_id = $1",
+            connection))
+        {
+            window.Parameters.AddWithValue(variantId);
+            window.Parameters.AddWithValue(RoleReadinessWindow.NormalizeOrDefault(restoreWindowDays));
+            await window.ExecuteNonQueryAsync();
+        }
     }
 
     private async Task EnsureApprovedAssignmentAsync(string employeeId, Guid variantId)
