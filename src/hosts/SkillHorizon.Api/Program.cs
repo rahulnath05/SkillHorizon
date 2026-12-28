@@ -52,6 +52,7 @@ app.MapWorkforce();
 app.MapManager();
 app.MapManagerTeam();
 app.MapRoleMapping();
+app.MapRoleReadinessTimeline();
 app.MapStandards();
 app.MapCatalogue();
 app.MapSkillLanguage();

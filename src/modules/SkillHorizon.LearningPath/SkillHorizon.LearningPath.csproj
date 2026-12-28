@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\building-blocks\SkillHorizon.Hosting\SkillHorizon.Hosting.csproj" />
+    <ProjectReference Include="..\SkillHorizon.JobRoles\SkillHorizon.JobRoles.csproj" />
     <ProjectReference Include="..\SkillHorizon.SkillAssessment\SkillHorizon.SkillAssessment.csproj" />
   </ItemGroup>
 
